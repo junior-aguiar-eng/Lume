@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { semearLegado } from "./banco.js";
 test("estudo, retomada e revisão sem revelar a solução", async ({ page }) => {
   const erros = [];
   page.on("pageerror", (e) => erros.push(e.message));
@@ -76,45 +77,22 @@ test("busca localiza a amostra pelo artigo e permite limpar uma busca vazia", as
 test("retoma uma sessão da base anterior no ID de pergunta salvo", async ({
   page,
 }) => {
+  await semearLegado(page, {
+    cards: {},
+    casos: [],
+    historico: [],
+    sessao: {
+      etapa: "recuperação",
+      ids: [
+        "renuncia.autorizacao",
+        "renuncia.habilitacao",
+        "inventario.legitimidade",
+      ],
+      i: 1,
+      aberta: false,
+    },
+  });
   await page.goto("/");
-  await expect(
-    page.getByRole("heading", { name: "Hoje", exact: true }),
-  ).toBeVisible();
-  await page.evaluate(
-    () =>
-      new Promise((resolve, reject) => {
-        const abrir = globalThis.indexedDB.open("keyval-store");
-        abrir.onerror = () => reject(abrir.error);
-        abrir.onsuccess = () => {
-          const banco = abrir.result;
-          const transacao = banco.transaction("keyval", "readwrite");
-          transacao.oncomplete = () => {
-            banco.close();
-            resolve();
-          };
-          transacao.onerror = () => reject(transacao.error);
-          transacao.objectStore("keyval").put(
-            {
-              cards: {},
-              casos: [],
-              historico: [],
-              sessao: {
-                etapa: "recuperação",
-                ids: [
-                  "renuncia.autorizacao",
-                  "renuncia.habilitacao",
-                  "inventario.legitimidade",
-                ],
-                i: 1,
-                aberta: false,
-              },
-            },
-            "lume.amostra.1",
-          );
-        };
-      }),
-  );
-  await page.reload();
   await page.getByRole("button", { name: "Retomar recuperação" }).click();
   await expect(
     page.getByRole("heading", { name: "Pergunta 2 de 3" }),

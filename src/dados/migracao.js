@@ -1,0 +1,219 @@
+import { esquemasFsrs } from "../dominio/revisao.js";
+
+// Identidades da única unidade distribuída antes do catálogo da F02.
+// O reconhecimento do legado independe de a unidade continuar disponível.
+const amostra = "civil.sucessoes.credores";
+const secaoDaAmostra = amostra + ".poderes";
+const casoDaAmostra = amostra + ".daniel";
+
+function exigir(condicao, campo) {
+  if (!condicao) throw new Error("Progresso inválido em " + campo + ".");
+}
+
+function objeto(valor, campo) {
+  exigir(
+    valor !== null &&
+      typeof valor === "object" &&
+      [Object.prototype, null].includes(Object.getPrototypeOf(valor)),
+    campo,
+  );
+}
+
+function id(valor, campo) {
+  exigir(typeof valor === "string" && valor.trim().length > 0, campo);
+}
+
+function lista(valor, campo) {
+  exigir(Array.isArray(valor), campo);
+  return valor;
+}
+
+// Só instantes absolutos são portáveis entre os navegadores. Date.parse pode
+// aceitar e normalizar dias inexistentes, como 30 de fevereiro.
+function instante(registro, chave, campo, migrar) {
+  let valor = registro[chave];
+  const local = campo + "." + chave;
+  if (migrar && typeof valor === "string") {
+    exigir(
+      /^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d{1,3})?)?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/.test(
+        valor,
+      ),
+      local,
+    );
+    const dia = valor.slice(0, 10);
+    const dataCivil = new Date(dia);
+    exigir(
+      Number.isFinite(+dataCivil) && dataCivil.toISOString().startsWith(dia),
+      local,
+    );
+    valor = new Date(valor);
+    registro[chave] = valor;
+  }
+  exigir(valor instanceof Date && Number.isFinite(valor.getTime()), local);
+}
+
+function datasFsrs(registro, campo, migrar) {
+  instante(registro, "dueAt", campo, migrar);
+  if (registro.lastReviewAt !== undefined && registro.lastReviewAt !== null)
+    instante(registro, "lastReviewAt", campo, migrar);
+}
+
+function verificarSessao(s, campo, migrar) {
+  objeto(s, campo);
+  if (migrar && s.id === undefined) s.id = "legado." + campo;
+  id(s.id, campo + ".id");
+  exigir(
+    ["leitura", "recuperação", "aplicação", "conclusão"].includes(s.etapa),
+    campo + ".etapa",
+  );
+  if (s.versaoFormato !== undefined)
+    exigir(s.versaoFormato === 2, campo + ".versaoFormato");
+  if (s.revisao !== undefined)
+    exigir(typeof s.revisao === "boolean", campo + ".revisao");
+  if (s.aberta !== undefined)
+    exigir(typeof s.aberta === "boolean", campo + ".aberta");
+  if (migrar && s.unidadeId === undefined && s.versaoFormato === undefined)
+    s.unidadeId = amostra;
+  if (!s.revisao || s.unidadeId !== undefined)
+    id(s.unidadeId, campo + ".unidadeId");
+  if (migrar && s.unidadeId === amostra) {
+    if (s.etapa === "leitura" && s.secaoId === undefined)
+      s.secaoId = secaoDaAmostra;
+    if (s.etapa === "aplicação" && s.casoId === undefined)
+      s.casoId = casoDaAmostra;
+  }
+  for (const chave of ["secaoId", "casoId"]) {
+    if (s[chave] !== undefined) id(s[chave], campo + "." + chave);
+  }
+  if (s.ids !== undefined) {
+    lista(s.ids, campo + ".ids").forEach((valor, i) =>
+      id(valor, campo + ".ids[" + i + "]"),
+    );
+    exigir(new Set(s.ids).size === s.ids.length, campo + ".ids");
+  }
+  if (s.etapa === "recuperação") {
+    exigir(s.ids?.length, campo + ".ids");
+    if (migrar && s.perguntaId !== undefined) s.i = s.ids.indexOf(s.perguntaId);
+    exigir(
+      Number.isSafeInteger(s.i) && s.i >= 0 && s.i < s.ids.length,
+      campo + ".i",
+    );
+    if (migrar) s.perguntaId = s.ids[s.i];
+    exigir(s.perguntaId === s.ids[s.i], campo + ".perguntaId");
+  }
+  for (const chave of ["iniciadaEm", "atualizadaEm"]) {
+    if (s[chave] !== undefined) instante(s, chave, campo, migrar);
+  }
+  if (s.rascunhos !== undefined) {
+    objeto(s.rascunhos, campo + ".rascunhos");
+    for (const [chave, valor] of Object.entries(s.rascunhos))
+      exigir(typeof valor === "string", campo + ".rascunhos." + chave);
+  }
+  if (s.secoesConcluidas !== undefined)
+    lista(s.secoesConcluidas, campo + ".secoesConcluidas").forEach((valor, i) =>
+      id(valor, campo + ".secoesConcluidas[" + i + "]"),
+    );
+}
+
+function verificar(estado, migrar, conferirFsrs) {
+  objeto(estado, "raiz");
+  objeto(estado.cards, "cards");
+  const perguntasPorCartao = new Map();
+  for (const [pergunta, cartao] of Object.entries(estado.cards)) {
+    const campo = "cards." + pergunta;
+    id(pergunta, "cards");
+    objeto(cartao, campo);
+    datasFsrs(cartao, campo, migrar);
+    if (conferirFsrs)
+      exigir(esquemasFsrs.card.safeParse(cartao).success, campo);
+    if (cartao.cardId !== undefined) {
+      id(cartao.cardId, campo + ".cardId");
+      exigir(!perguntasPorCartao.has(cartao.cardId), campo + ".cardId");
+      perguntasPorCartao.set(cartao.cardId, pergunta);
+    }
+  }
+  const eventos = new Set();
+  function verificarEvento(item, campo) {
+    objeto(item, campo);
+    if (item.data !== undefined) instante(item, "data", campo, migrar);
+    if (item.idEvento === undefined) return;
+    id(item.idEvento, campo + ".idEvento");
+    exigir(!eventos.has(item.idEvento), campo + ".idEvento");
+    eventos.add(item.idEvento);
+  }
+  for (const [i, item] of lista(estado.historico, "historico").entries()) {
+    const campo = "historico[" + i + "]";
+    verificarEvento(item, campo);
+    const r = item.registro;
+    objeto(r, campo + ".registro");
+    datasFsrs(r, campo + ".registro", migrar);
+    instante(r, "reviewTime", campo + ".registro", migrar);
+    exigir([1, 2, 3, 4].includes(r.rating), campo + ".registro.rating");
+    if (conferirFsrs)
+      exigir(esquemasFsrs.revlog.safeParse(r).success, campo + ".registro");
+    const pergunta = perguntasPorCartao.get(r.cardId);
+    if (migrar && item.id === undefined) {
+      if (pergunta !== undefined) item.id = pergunta;
+      else item.legadoAmbiguo = true;
+    }
+    if (item.id !== undefined || !item.legadoAmbiguo)
+      id(item.id, campo + ".id");
+    if (item.revisao !== undefined)
+      exigir(typeof item.revisao === "boolean", campo + ".revisao");
+    if (pergunta !== undefined && item.id !== undefined)
+      exigir(pergunta === item.id, campo + ".registro.cardId");
+  }
+  for (const [i, item] of lista(estado.casos, "casos").entries()) {
+    const campo = "casos[" + i + "]";
+    verificarEvento(item, campo);
+    exigir(typeof item.acerto === "boolean", campo + ".acerto");
+    // A versão anterior à F02 era a única que gravava somente acerto e data.
+    // A F02 sempre gravou também unidadeId e casoId.
+    if (
+      migrar &&
+      item.unidadeId === undefined &&
+      item.casoId === undefined &&
+      Object.keys(item).every((chave) => ["acerto", "data"].includes(chave)) &&
+      item.data !== undefined
+    ) {
+      item.unidadeId = amostra;
+      item.casoId = casoDaAmostra;
+    }
+    if (migrar && (item.unidadeId === undefined || item.casoId === undefined))
+      item.legadoAmbiguo = true;
+    for (const chave of ["unidadeId", "casoId"])
+      if (item[chave] !== undefined || !item.legadoAmbiguo)
+        id(item[chave], campo + "." + chave);
+  }
+  const sessoes = new Set();
+  function sessao(s, campo) {
+    verificarSessao(s, campo, migrar);
+    exigir(!sessoes.has(s.id), campo + ".id");
+    sessoes.add(s.id);
+  }
+  for (const campo of ["sessao", "pausa"]) {
+    if (estado[campo] !== null) sessao(estado[campo], campo);
+  }
+  for (const [i, s] of lista(
+    estado.sessoesGuardadas,
+    "sessoesGuardadas",
+  ).entries())
+    sessao(s, "sessoesGuardadas[" + i + "]");
+}
+
+export function validarEstado(estado, { conferirFsrs = false } = {}) {
+  verificar(estado, false, conferirFsrs);
+}
+
+export function migrarLegado(legado) {
+  const novo =
+    legado === undefined
+      ? { cards: {}, historico: [], casos: [] }
+      : globalThis.structuredClone(legado);
+  objeto(novo, "raiz");
+  if (novo.sessao === undefined) novo.sessao = null;
+  if (novo.pausa === undefined) novo.pausa = null;
+  if (novo.sessoesGuardadas === undefined) novo.sessoesGuardadas = [];
+  verificar(novo, true, true);
+  return novo;
+}

@@ -1,0 +1,195 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { avaliar } from "../src/dominio/revisao.js";
+import { migrarLegado, validarEstado } from "../src/dados/migracao.js";
+
+const amostra = "civil.sucessoes.credores";
+const pergunta = "renuncia.autorizacao";
+const tempo = new Date("2026-11-25T13:20:15.123Z");
+const vazio = () => ({ cards: {}, historico: [], casos: [] });
+
+test("migra sem mutação um cartão já revisado, a rodada aberta, a pausa e o caso único", async () => {
+  const primeira = await avaliar(null, 3, tempo);
+  const segunda = await avaliar(primeira.card, 3, primeira.card.dueAt);
+  const origem = JSON.parse(
+    JSON.stringify({
+      cards: { [pergunta]: segunda.card },
+      historico: [primeira, segunda].map(({ revlog }, i) => ({
+        id: pergunta,
+        revisao: i > 0,
+        registro: revlog,
+      })),
+      casos: [{ acerto: false, data: tempo }],
+      sessao: {
+        etapa: "recuperação",
+        revisao: true,
+        ids: [pergunta],
+        i: 0,
+        aberta: true,
+      },
+      pausa: { etapa: "aplicação", aberta: false },
+      notaPessoal: tempo.toISOString(),
+    }),
+  );
+  const copia = structuredClone(origem);
+  const novo = migrarLegado(origem);
+  assert.deepEqual(origem, copia);
+  assert.deepEqual(novo.cards[pergunta], segunda.card);
+  assert.deepEqual(
+    novo.historico.map((h) => h.registro),
+    [primeira.revlog, segunda.revlog],
+  );
+  assert.equal(novo.historico[0].registro.lastReviewAt, null);
+  assert.deepEqual(novo.casos, [
+    {
+      unidadeId: amostra,
+      casoId: amostra + ".daniel",
+      acerto: false,
+      data: tempo,
+    },
+  ]);
+  assert.equal(novo.sessao.unidadeId, amostra);
+  assert.equal(novo.sessao.aberta, true);
+  assert.equal(novo.sessao.perguntaId, pergunta);
+  assert.ok(novo.sessao.id);
+  assert.equal(novo.pausa.casoId, amostra + ".daniel");
+  assert.notEqual(novo.pausa.id, novo.sessao.id);
+  assert.equal(novo.notaPessoal, tempo.toISOString());
+  assert.deepEqual(migrarLegado(copia), novo);
+  assert.deepEqual(migrarLegado(novo), novo);
+  const terceira = await avaliar(novo.cards[pergunta], 2, segunda.card.dueAt);
+  assert.equal(terceira.card.cardId, segunda.card.cardId);
+  assert.equal(terceira.card.reps, 3);
+});
+
+test("guarda identidades indisponíveis, casos ambíguos e posição da rodada multiunidade", () => {
+  const guardada = {
+    id: "sessao-antiga",
+    unidadeId: "tema-retirado",
+    etapa: "leitura",
+    secaoId: "secao-antiga",
+  };
+  const ids = ["tema.antiga", "tema.retirada"];
+  const db = migrarLegado({
+    ...vazio(),
+    sessao: {
+      versaoFormato: 2,
+      revisao: true,
+      etapa: "recuperação",
+      ids,
+      i: 1,
+      aberta: false,
+    },
+    sessoesGuardadas: [guardada],
+    casos: [{ unidadeId: "tema-retirado", acerto: true, data: tempo }],
+  });
+  assert.equal(db.sessao.unidadeId, undefined);
+  assert.equal(db.sessao.perguntaId, "tema.retirada");
+  assert.deepEqual(db.sessao.ids, ids);
+  assert.equal(db.sessao.i, 1);
+  assert.deepEqual(db.sessoesGuardadas, [guardada]);
+  assert.equal(db.casos[0].casoId, undefined);
+  assert.equal(db.casos[0].legadoAmbiguo, true);
+});
+
+test("inicializa apenas a ausência da chave e bloqueia dados corrompidos", () => {
+  const db = migrarLegado(undefined);
+  assert.deepEqual(db, {
+    ...vazio(),
+    sessao: null,
+    pausa: null,
+    sessoesGuardadas: [],
+  });
+  for (const origem of [null, {}, [], { ...vazio(), casos: 42 }])
+    assert.throws(() => migrarLegado(origem));
+  for (const valor of [
+    "2026-02-30T02:00:00Z",
+    "2026-11-25",
+    0,
+    null,
+    new Date(NaN),
+  ]) {
+    assert.throws(
+      () => migrarLegado({ ...vazio(), cards: { q: { dueAt: valor } } }),
+      /dueAt/,
+    );
+  }
+  assert.throws(
+    () =>
+      migrarLegado({
+        ...vazio(),
+        sessao: { etapa: "recuperação", ids: ["a"], i: 8 },
+      }),
+    /posi|\.i/,
+  );
+  assert.throws(
+    () => validarEstado({ ...db, casos: [{ acerto: "talvez", data: tempo }] }),
+    /acerto/,
+  );
+});
+
+test("restaura somente instantes conhecidos sem interpretar rascunhos e campos extras", () => {
+  const db = migrarLegado({
+    ...vazio(),
+    casos: [
+      {
+        casoId: "c",
+        unidadeId: "u",
+        acerto: true,
+        data: "2026-11-25T10:20:15.123-03:00",
+      },
+    ],
+    pausa: {
+      etapa: "leitura",
+      unidadeId: "u",
+      secaoId: "s",
+      iniciadaEm: tempo.toISOString(),
+      rascunhos: { q: tempo.toISOString() },
+    },
+  });
+  assert.deepEqual(db.casos[0].data, tempo);
+  assert.deepEqual(db.pausa.iniciadaEm, tempo);
+  assert.equal(db.pausa.rascunhos.q, tempo.toISOString());
+  assert.throws(
+    () =>
+      validarEstado({
+        ...db,
+        pausa: { ...db.pausa, iniciadaEm: tempo.toISOString() },
+      }),
+    /iniciadaEm/,
+  );
+});
+
+test("bloqueia cartões e logs que o adaptador FSRS não consegue reler", async () => {
+  const { card, revlog } = await avaliar(null, 2, tempo);
+  const incompleto = { ...card };
+  delete incompleto.stability;
+  assert.throws(
+    () => migrarLegado({ ...vazio(), cards: { q: incompleto } }),
+    /cards.q/,
+  );
+  const convertido = migrarLegado({
+    ...vazio(),
+    cards: { q: card },
+    historico: [{ id: "q", registro: revlog }],
+  });
+  convertido.historico[0].registro.state = "inválido";
+  assert.throws(
+    () => validarEstado(convertido, { conferirFsrs: true }),
+    /historico\[0\]/,
+  );
+});
+
+test("liga histórico sem ID somente quando o ID nativo do cartão identifica a pergunta", async () => {
+  const { card, revlog } = await avaliar(null, 2, tempo);
+  const semCartao = { ...revlog, cardId: "id-de-cartao-retirado" };
+  const convertido = migrarLegado({
+    ...vazio(),
+    cards: { q: card },
+    historico: [{ registro: revlog }, { registro: semCartao }],
+  });
+  assert.equal(convertido.historico[0].id, "q");
+  assert.equal(convertido.historico[1].id, undefined);
+  assert.equal(convertido.historico[1].legadoAmbiguo, true);
+  assert.equal(convertido.historico[1].registro.cardId, semCartao.cardId);
+});

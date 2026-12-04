@@ -1,10 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {
-  agir,
-  reconhecerLegado,
-  unidadeDaSessao,
-} from "../src/dominio/sessao.js";
+import { agir, posicaoSalva, unidadeDaSessao } from "../src/dominio/sessao.js";
 test("uma revisão interrompe a leitura sem apagar o ponto salvo", async () => {
   const db = { cards: {}, historico: [], casos: [] },
     itens = [{ id: "x" }];
@@ -85,15 +81,14 @@ test("rodada entre unidades conserva a pergunta pendente e a pausa após recarga
   const now = new Date();
   let db = {
     cards: { q1: { dueAt: now }, q2: { dueAt: now } },
-    sessao: { etapa: "leitura" },
+    sessao: { id: "legado.sessao", unidadeId: "origem", etapa: "leitura" },
     historico: [],
     casos: [],
   };
-  reconhecerLegado(db, "origem");
   await agir(db, "revisar", unidades[0], perguntas, now);
-  db.sessao.i = 1;
+  // A retirada da primeira pergunta muda a posição e o ID juntos.
+  await agir(db, "pular-indisponivel", undefined, perguntas, now);
   db = structuredClone(db);
-  reconhecerLegado(db, "origem");
   assert.equal(db.sessao.unidadeId, undefined);
   assert.equal(unidadeDaSessao(db.sessao, unidades).id, "nova");
   assert.equal(db.pausa.unidadeId, "origem");
@@ -104,17 +99,50 @@ test("rodada entre unidades conserva a pergunta pendente e a pausa após recarga
   assert.equal(db.sessao.unidadeId, "origem");
 });
 
-test("sessão sem identificação só é atribuída à amostra pela compatibilidade legada", () => {
-  const db = {
-    sessao: { etapa: "recuperação", revisao: true, ids: ["antiga"], i: 0 },
-    pausa: { etapa: "leitura" },
+test("posição ausente fora da migração não seleciona um item por suposição", () => {
+  const itens = [{ id: "primeiro" }, { id: "segundo" }];
+  assert.equal(posicaoSalva(itens), -1);
+  assert.equal(posicaoSalva(itens, "retirado"), -1);
+  assert.equal(posicaoSalva(itens, "segundo"), 1);
+});
+
+test("tentativas registram identidade, instante e o rascunho do item correto", async () => {
+  const now = new Date("2026-12-04T12:00:00.000Z");
+  const unidade = {
+    id: "tema",
+    revisaoEditorial: 3,
+    secoes: [{ id: "s" }],
+    perguntas: [{ id: "q" }],
+    casos: [{ id: "c" }],
   };
-  const unidades = [
-    { id: "outra", perguntas: [{ id: "antiga" }] },
-    { id: "amostra", perguntas: [{ id: "antiga" }] },
-  ];
-  assert.equal(unidadeDaSessao(db.sessao, unidades), undefined);
-  reconhecerLegado(db, "amostra");
-  assert.equal(unidadeDaSessao(db.sessao, unidades).id, "amostra");
-  assert.equal(unidadeDaSessao(db.pausa, unidades).id, "amostra");
+  const db = { cards: {}, historico: [], casos: [] };
+  const executar = (acao) => agir(db, acao, unidade, unidade.perguntas, now);
+  await executar("ler");
+  const sessaoId = db.sessao.id;
+  assert.equal(typeof sessaoId, "string");
+  assert.equal(db.sessao.revisaoEditorial, 3);
+  assert.deepEqual(db.sessao.iniciadaEm, now);
+  await executar("perguntas");
+  assert.deepEqual(db.sessao.secoesConcluidas, ["s"]);
+  assert.equal(db.sessao.perguntaId, "q");
+  db.sessao.rascunhos = { q: "Primeira tentativa." };
+  await executar("abrir");
+  await executar("3");
+  assert.equal(db.sessao.perguntaId, undefined);
+  db.sessao.rascunhos.c = "Solução do caso.";
+  await executar("abrir");
+  await executar("erro");
+  const [questao, caso] = [db.historico[0], db.casos[0]];
+  for (const evento of [questao, caso]) {
+    assert.equal(typeof evento.idEvento, "string");
+    assert.equal(evento.sessaoId, sessaoId);
+    assert.equal(evento.unidadeId, "tema");
+    assert.deepEqual(evento.data, now);
+    assert.equal(evento.revisaoEditorial, 3);
+  }
+  assert.notEqual(questao.idEvento, caso.idEvento);
+  assert.equal(questao.perguntaId, "q");
+  assert.equal(caso.casoId, "c");
+  assert.equal(questao.rascunho, "Primeira tentativa.");
+  assert.equal(caso.rascunho, "Solução do caso.");
 });

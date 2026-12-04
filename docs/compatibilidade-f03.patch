@@ -1,0 +1,14 @@
+--- a/src/app.js
++++ b/src/app.js
+@@ -3 +3 @@
+-import { agir, reconhecerLegado, unidadeDaSessao } from "./dominio/sessao.js";
++import { agir, unidadeDaSessao } from "./dominio/sessao.js";
+@@ -7,0 +8 @@
++  revisao,
+@@ -41,2 +42 @@
+-  db = await carregar();
+-  if (demonstracao) reconhecerLegado(db, "civil.sucessoes.credores");
++  ({ estado: db, revisao } = await carregar());
+@@ -88 +88 @@
+-      await salvar(db);
++      revisao = await salvar(db, revisao);
