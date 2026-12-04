@@ -1,6 +1,6 @@
 # Lume · Plano de instauração, implementação e manutenção
 
-**Versão 1.3 · 4 de dezembro de 2026 · Documento mestre de implementação**
+**Versão 1.4 · 4 de dezembro de 2026 · Documento mestre de implementação**
 
 | Campo                       | Delimitação                                                                                                                                                     |
 | --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -10,7 +10,7 @@
 | Ponto de partida            | [Lume-organizado.zip](https://chatgpt.com/library?file_id=libfile_fde3_f-a1a914727f38819184099e62fc5d2834_f86d0efcf8b08191acd581a7d6a9c141&account_id=personal) |
 | Destino sugerido no projeto | `docs/implementacao.md`, em uma única cópia mantida no Git                                                                                                      |
 | Resultado esperado          | Site individual utilizável diariamente, com estudo guiado, revisão por pergunta e acervo juridicamente rastreável                                               |
-| Situação                    | F00 a F02 concluídas. A unidade da F03 está pronta para conferência jurídica e pedagógica humana.                                                               |
+| Situação                    | F00 a F03 concluídas. Unidade piloto aprovada para estudo.                                                                                                      |
 
 ## Como usar este documento
 
@@ -344,7 +344,7 @@ As fases são entregas verificáveis. Uma fase pode exigir mais de um commit. Ev
 | F00  | Instauração e reprodução da base        | Pacote organizado          | Concluída. Base importada e A01 reproduzido                               |
 | F01  | Normas do repositório e diagnóstico     | F00                        | Concluída. A02, CI, Windows nativo e proteção efetiva da main verificados |
 | F02  | Contrato do acervo e catálogo           | F01                        | Concluída. Contrato v2 e catálogo validados em A02, A03 e A04             |
-| F03  | Unidade piloto conferida                | F02 para integração        | Pronta para conferir. Unidade pendente de revisão humana                  |
+| F03  | Unidade piloto conferida                | F02 para integração        | Concluída. Unidade aprovada por junior-aguiar-eng em 04/12/2026           |
 | F04  | Persistência versionada e sessões       | F02                        | Estado legado funcional                                                   |
 | F05  | Fluxo pedagógico e FSRS                 | F03 e F04                  | Motor funcional, generalização pendente                                   |
 | F06  | Interface comum, Hoje e Acervo          | F02, F04 e contrato de F05 | Protótipos aprovados                                                      |
@@ -367,11 +367,13 @@ As fases são entregas verificáveis. Uma fase pode exigir mais de um commit. Ev
 
 **F02 · Contrato e catálogo.** O commit `2e4ccce` introduziu o formato 2 e preservou o ID da amostra e os três IDs de aprendizagem. A02 bloqueou um build com remissão inválida. A03 descobriu dois temas com um dispositivo compartilhado sem editar JavaScript. A04 encontrou a unidade por “1813”, “1.813” e “art. 1.813 CC” e distinguiu artigos de diplomas diferentes. Os testes verificam datas de vigência e conferência, sessão legada no IndexedDB e exclusão física de conteúdo demonstrativo da distribuição de estudo. Em uma cópia descartável, o Chromium também percorreu dois temas sintéticos, alternou e retomou sessões e revisou perguntas dos dois temas. A única unidade do repositório permanece demonstrativa.
 
-**F03 · Preparação editorial.** O commit `d5e8100` acrescentou a [unidade piloto](../acervo/civil/sucessoes/aceitacao-renuncia.json) com cinco seções, 15 perguntas e quatro casos com nove quesitos. Os 14 dispositivos foram comparados com o texto atualizado e a publicação original da Câmara em 4 de dezembro de 2026. Cada arquivo registra data de publicação, início de vigência, consulta e URL oficial. A situação da unidade é `pendente` e `conferencia` permanece nula. Os três cartões originais continuam na amostra com os mesmos IDs.
+**F03 · Preparação editorial.** O commit `d5e8100` acrescentou a [unidade piloto](../acervo/civil/sucessoes/aceitacao-renuncia.json) com cinco seções, 15 perguntas e quatro casos com nove quesitos. Os 14 dispositivos foram comparados com o texto atualizado e a publicação original da Câmara em 4 de dezembro de 2026. Cada arquivo registra data de publicação, início de vigência, consulta e URL oficial. Na preparação, a unidade ficou pendente até a revisão humana. Os três cartões originais continuam na amostra com os mesmos IDs.
 
-**Evidência técnica da F03.** Em Linux com Node 24 e Chromium, `npm run verify` aprovou 19 testes e quatro percursos de navegador. Em uma cópia descartável marcada como amostra, o navegador percorreu as cinco seções, abriu o contexto integral dos dois recortes, revelou as 15 respostas e concluiu os quatro casos. A inspeção dos arquivos compilados de estudo e demonstração confirmou a exclusão do piloto pendente e de suas fontes exclusivas.
+**Evidência técnica da F03.** Em Linux com Node 24 e Chromium, `npm run verify` aprovou 19 testes e quatro percursos de navegador. Em uma cópia descartável marcada como amostra, o navegador percorreu as cinco seções, abriu o contexto integral dos dois recortes, revelou as 15 respostas e concluiu os quatro casos. Antes da aprovação, a inspeção dos arquivos compilados de estudo e demonstração confirmou a exclusão do piloto pendente e de suas fontes exclusivas.
 
-**Continuidade.** A pessoa responsável pela revisão jurídica deve conferir a literalidade, a vigência aplicável, a pertinência das correlações e os gabaritos da unidade. Depois da leitura pedagógica, registrar a decisão, o nome do responsável e a data real. O aceite encerra a F03 e permite incluir a unidade no acervo de estudo.
+**Aceite da F03.** Em 4 de dezembro de 2026, junior-aguiar-eng informou ter concluído a revisão e aprovou expressamente a F03. A revisão editorial 2 registra esse aceite e habilita a unidade no catálogo de estudo. Os textos revisados, as fontes e os IDs de aprendizagem foram preservados.
+
+**Continuidade.** A F04 trata da migração do progresso local, da recuperação da sessão e da proteção de gravações concorrentes.
 
 ### F00 · Instaurar e reproduzir o projeto
 
@@ -419,9 +421,9 @@ As fases são entregas verificáveis. Uma fase pode exigir mais de um commit. Ev
 - [x] Obter a redação oficial aplicável, registrar contexto, datas e origem. Conferir caput, parágrafos e incisos. Não aproveitar texto de imagens como fonte.
 - [x] Elaborar recuperação de regra, forma, exceção, prazo, efeito e correlação. Usar como referência de volume as cinco seções, doze perguntas e quatro casos dos protótipos, ajustando à cobertura real. Não preencher cotas com repetição.
 - [x] Incluir pelo menos um caso em que a mudança de um fato altere a resposta e outro que exija distinguir legitimidade processual de autorização material. Definir os elementos indispensáveis por quesito.
-- [ ] Realizar conferência jurídica e leitura pedagógica. Registrar pendências por dispositivo. Enquanto faltar conferência, manter a unidade fora da distribuição de estudo e continuar o desenvolvimento com amostras.
+- [x] Realizar conferência jurídica e leitura pedagógica. Registrar pendências por dispositivo. Enquanto faltar conferência, manter a unidade fora da distribuição de estudo e continuar o desenvolvimento com amostras.
 
-| Dispositivos                   | Pontos para a conferência humana                                                                                                                         |
+| Dispositivos                   | Escopo da revisão humana aprovada                                                                                                                        |
 | ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | CC, arts. 1.784 e 1.804        | Transmissão imediata, consolidação com a aceitação e efeito da renúncia.                                                                                 |
 | CC, arts. 1.805, 1.806 e 1.807 | Declaração escrita, atos que não exprimem aceitação, forma da renúncia e pressupostos do silêncio no prazo judicial.                                     |
