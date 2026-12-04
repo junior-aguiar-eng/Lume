@@ -1,14 +1,38 @@
 import { defineConfig } from "@playwright/test";
+
+const estudo = "http://127.0.0.1:4173";
+const demo = "http://127.0.0.1:4174";
+const gracefulShutdown = { signal: "SIGINT", timeout: 5000 };
+
 export default defineConfig({
   testDir: "test/browser",
   forbidOnly: true,
   use: {
-    baseURL: "http://127.0.0.1:4173",
     launchOptions: { executablePath: process.env.LUME_CHROMIUM || undefined },
   },
-  webServer: {
-    gracefulShutdown: { signal: "SIGINT", timeout: 5000 },
-    command: "npm run preview -- --host 127.0.0.1 --port 4173 --strictPort",
-    url: "http://127.0.0.1:4173",
-  },
+  projects: [
+    {
+      name: "estudo",
+      testMatch: "distribuicao.spec.js",
+      use: { baseURL: estudo },
+    },
+    {
+      name: "demonstração",
+      testMatch: "estudo.spec.js",
+      use: { baseURL: demo },
+    },
+  ],
+  webServer: [
+    {
+      gracefulShutdown,
+      command: "npm run preview -- --host 127.0.0.1 --port 4173 --strictPort",
+      url: estudo,
+    },
+    {
+      gracefulShutdown,
+      command:
+        "npm run build:demo && npm run preview -- --mode demonstracao --outDir dist-demonstracao --host 127.0.0.1 --port 4174 --strictPort",
+      url: demo,
+    },
+  ],
 });

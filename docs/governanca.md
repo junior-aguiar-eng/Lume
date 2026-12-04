@@ -21,9 +21,9 @@ A mudança atende ao pedido, tem escopo identificável, passa nas verificações
 ## Conteúdo e histórico
 
 - Organize por disciplina, instituto e tema. A pasta indica onde encontrar o tema. Uma unidade pode citar vários diplomas.
-- Use a amostra em acervo/civil/sucessoes como referência. O texto é simples, sem HTML. O teste percorre todos os JSON, inclusive unidades ainda desconectadas da interface. A amostra visível é selecionada em src/dados/unidade.js.
+- Use a amostra em `acervo/civil/sucessoes/credores.json` como exemplo do formato 2. Para incluir um tema, adicione seu JSON em `acervo/<ramo>/<instituto>/<tema>.json`. Cadastre cada dispositivo por versão em `acervo/dispositivos/` e reuse o ID nas seções, perguntas e quesitos. O catálogo descobre os arquivos e valida as referências antes da compilação.
 - Mantenha identificadores únicos e estáveis. Corrigir grafia preserva o ID. Se uma alteração muda o conhecimento exigido, avalie criar outro ID e preserve o histórico anterior. Nunca recicle um ID para uma pergunta diferente.
-- Antes de classificar como conferido, compare a redação integral, vigência, exceções e correlações com fontes oficiais. Diferencie transcrição e síntese. Registre a data em conferidoEm no formato AAAA-MM-DD e a justificativa da mudança no commit. Na dúvida, mantenha amostra.
+- Antes de classificar como conferido, compare a redação integral, vigência, exceções e correlações com fontes oficiais. Diferencie transcrição e síntese. Na unidade conferida, registre `conferencia.data` no formato AAAA-MM-DD e `conferencia.responsavel`. Registre a justificativa editorial no commit. Na dúvida, mantenha amostra.
 - Os testes detectam campos ausentes, remissões internas inválidas e erros básicos de formato. Não verificam o destino remoto, a autenticidade, a vigência ou o mérito jurídico.
 - Antes de mudar a chave ou estrutura do IndexedDB, teste a leitura de um registro anterior e a migração. Antes de retirar itens, verifique sessões abertas e cartões associados. Mudanças no FSRS exigem conferir notas, vencimento e histórico.
 
@@ -35,6 +35,6 @@ Não versionar credenciais, histórico pessoal, dumps, builds, relatórios de te
 
 ## GitHub, se utilizado
 
-O arquivo .github/workflows/qualidade.yml executa a verificação em pull requests e em pushes na main. Não publica o site. Para impedir integração com falhas, configure uma regra da main exigindo pull request e o check Verificar Lume após sua primeira execução. Bloqueie exclusão e force push da main. Em projeto individual, não exija aprovação de um segundo colaborador inexistente. A configuração da proteção é remota e não acompanha o ZIP.
+O arquivo .github/workflows/qualidade.yml executa a verificação em pull requests e em pushes na main. Não publica o site. A regra ativa da main exige pull request atualizado e o check Verificar Lume do GitHub Actions, sem exigir segundo aprovador. Bloqueia exclusão e force push. Consulte a regra efetiva na seção 13 do plano.
 
 Ao extrair em uma pasta nova, use git init -b main se necessário. Em repositório existente, aplique as mudanças numa branch e remova as antigas cópias substituídas após comparar os arquivos. Não copie a pasta .git de outro projeto.

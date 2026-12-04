@@ -3,6 +3,7 @@ export default [
   {
     ignores: [
       "dist/**",
+      "dist-demonstracao/**",
       "coverage/**",
       "test-results/**",
       "playwright-report/**",

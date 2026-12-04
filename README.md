@@ -11,7 +11,13 @@ npm ci
 npm run dev
 ```
 
-Abra o endereço indicado pelo Vite. Use uma aba e mantenha o mesmo navegador, endereço e porta para retomar o estudo. O histórico fica no IndexedDB e pode ser perdido ao limpar os dados do site. A amostra carrega uma unidade por vez.
+Abra o endereço indicado pelo Vite. Use uma aba e mantenha o mesmo navegador, endereço e porta para retomar o estudo. O histórico fica no IndexedDB e pode ser perdido ao limpar os dados do site. O comando abre o modo de demonstração, identificado na tela. No Acervo, busque o tema pelo título, diploma ou dispositivo, por exemplo `art. 1.813 CC`.
+
+## Compilar para estudo
+
+`npm run build` gera a distribuição de estudo em `dist/`. Use `npm run preview` para abri-la. O catálogo inclui as unidades conferidas e as referências necessárias que estiverem vigentes na data da compilação. Ao abrir o site, o catálogo confere novamente a vigência dessas unidades e fontes pela data de Brasília. Enquanto o acervo contiver apenas a amostra, a tela de estudo informa que ainda não há unidades disponíveis.
+
+Para conferir a amostra compilada, use `npm run build:demo`. O resultado fica em `dist-demonstracao/`. Execute `npm run preview -- --mode demonstracao --outDir dist-demonstracao --port 4174 --strictPort` para abrir essa distribuição.
 
 ## Verificar
 
@@ -21,7 +27,7 @@ npx playwright install chromium
 npm run verify
 ```
 
-O primeiro comando confere estilo, regras de código, testes e compilação. Instale o Chromium uma vez por versão do Playwright. O último comando repete as verificações e percorre a sessão no navegador. Use `npm run format` para aplicar a formatação e revise o diff.
+O primeiro comando confere estilo, regras de código, testes e compilação. Instale o Chromium uma vez por versão do Playwright. O último comando repete as verificações e testa no Chromium as distribuições de estudo e de demonstração. Use `npm run format` para aplicar a formatação e revise o diff.
 
 ## Onde trabalhar
 

@@ -1,2 +1,7 @@
-import unidade from "../../acervo/civil/sucessoes/credores.json" with { type: "json" };
-export default unidade;
+import { acervo, demonstracao } from "virtual:lume-acervo";
+import { criarCatalogo, recortarAcervo } from "./catalogo.js";
+
+export { demonstracao };
+export const catalogo = criarCatalogo(
+  recortarAcervo(acervo.unidades, acervo.dispositivos, { demonstracao }),
+);

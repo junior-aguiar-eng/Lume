@@ -1,60 +1,194 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { globSync, readFileSync } from "node:fs";
-function validar(unidades) {
-  const ids = new Set();
-  function id(v) {
-    assert.match(v, /^[a-z0-9.-]+$/);
-    assert.ok(!ids.has(v), "ID repetido: " + v);
-    ids.add(v);
+import { validarAcervo } from "../src/dados/contrato.js";
+import { criarCatalogo, recortarAcervo } from "../src/dados/catalogo.js";
+import {
+  arquivoDispositivo,
+  arquivoUnidade,
+  dispositivo,
+  unidade,
+} from "./fixtures/catalogo.mjs";
+
+test("integridade de todos os arquivos do acervo recebido", () => {
+  const dispositivos = [];
+  const unidades = [];
+  for (const arquivo of globSync("acervo/**/*.json")) {
+    const caminho = arquivo.replaceAll("\\", "/");
+    const grupo = caminho.startsWith("acervo/dispositivos/")
+      ? dispositivos
+      : unidades;
+    grupo.push({ caminho, dado: JSON.parse(readFileSync(arquivo, "utf8")) });
   }
-  function texto(v) {
-    assert.ok(
-      typeof v === "string" && v.trim() && !v.includes("<"),
-      "Campo vazio ou marcação indevida",
+  validarAcervo(unidades, dispositivos);
+});
+
+test("contrato localiza ID duplicado e violações editoriais pelo caminho e campo", async (t) => {
+  const casos = [
+    [
+      "ID global duplicado",
+      (u, outro) => {
+        u.perguntas[0].id = outro.perguntas[0].id;
+      },
+      "perguntas[0].id",
+    ],
+    [
+      "remissão inexistente",
+      (u) => {
+        u.casos[0].quesitos[0].fontes[0] = "inexistente";
+      },
+      "fontes[0]",
+    ],
+    [
+      "unidade sem seções",
+      (u) => {
+        u.secoes = [];
+      },
+      "secoes",
+    ],
+    [
+      "data inexistente",
+      (u) => {
+        u.conferencia.data = "2025-02-29";
+      },
+      "conferencia.data",
+    ],
+    [
+      "vigência invertida",
+      (u) => {
+        u.vigenteDesde = "2025-02-01";
+        u.vigenteAte = "2025-01-01";
+      },
+      "vigenteAte",
+    ],
+    [
+      "recorte sem contexto",
+      (u, outro, fonte) => {
+        fonte.tipo = "recorte";
+      },
+      "contexto",
+      true,
+    ],
+    [
+      "fonte insegura",
+      (u, outro, fonte) => {
+        fonte.url = "http://www.planalto.gov.br/";
+      },
+      "url",
+      true,
+    ],
+  ];
+  for (const [nome, alterar, campo, erroNaFonte] of casos) {
+    await t.test(nome, () => {
+      const fonte = dispositivo();
+      const outro = unidade("tema.um", "Primeiro tema", fonte);
+      const u = unidade("tema.dois", "Segundo tema", fonte);
+      alterar(u, outro, fonte);
+      const registro = erroNaFonte
+        ? arquivoDispositivo(fonte)
+        : arquivoUnidade(u);
+      assert.throws(
+        () =>
+          validarAcervo(
+            [arquivoUnidade(outro), arquivoUnidade(u)],
+            [arquivoDispositivo(fonte)],
+          ),
+        (erro) => {
+          assert.ok(erro.message.includes(registro.caminho), erro.message);
+          assert.ok(erro.message.includes(campo), erro.message);
+          return true;
+        },
+      );
+    });
+  }
+});
+
+test("pesquisa por título, diploma, sigla, artigo e subdivisão distingue temas e diplomas", () => {
+  const cc = dispositivo();
+  const cpc = dispositivo("CPC");
+  const a = unidade("tema.a", "Renúncia", cc);
+  const b = unidade("tema.b", "Proteção", cc);
+  b.ordem = 1;
+  const c = unidade("tema.c", "Inventário", cpc);
+  const outroArtigo = {
+    ...cc,
+    id: "cc.616.v1",
+    artigo: "616",
+    ref: "CC, art. 616",
+  };
+  c.secoes[0].referencias.push({
+    id: outroArtigo.id,
+    papel: "Segunda remissão do tema.",
+  });
+  const catalogo = criarCatalogo(
+    recortarAcervo([a, c, b], [cc, cpc, outroArtigo]),
+  );
+  const buscarIds = (q) => catalogo.buscar(q).map((u) => u.id);
+  const todas = [b.id, c.id, a.id];
+  for (const q of ["", "instituto sintetico", "1813", "1.813"]) {
+    assert.deepEqual(buscarIds(q), todas, q);
+  }
+  for (const q of ["art. 1.813 CC", "CC, art. 1.813, § 1º"]) {
+    assert.deepEqual(buscarIds(q), [b.id, a.id], q);
+  }
+  assert.deepEqual(buscarIds("art 1813 CPC"), [c.id]);
+  assert.deepEqual(buscarIds("codigo de processo civil"), [c.id]);
+  assert.deepEqual(buscarIds("renuncia"), [a.id]);
+  assert.deepEqual(buscarIds("renun"), [a.id]);
+  assert.deepEqual(buscarIds("CPC 616"), []);
+  assert.deepEqual(buscarIds("181"), []);
+  assert.deepEqual(buscarIds("tema inexistente"), []);
+  assert.equal(catalogo.dispositivos.size, 3);
+});
+
+test("recorte editorial observa a situação e as vigências inclusive nos limites", () => {
+  const cc = dispositivo();
+  const cpc = dispositivo("CPC");
+  cpc.vigenteDesde = "2025-03-03";
+  const atual = unidade("tema.atual", "Disponível", cc);
+  atual.vigenteDesde = "2025-03-01";
+  atual.vigenteAte = "2025-03-02";
+  const futura = unidade("tema.futuro", "Referência futura", cpc);
+  const confiraDepois = unidade("tema.posterior", "Conferência posterior", cc);
+  confiraDepois.conferencia.data = "2025-03-04";
+  const categorias = ["retirado", "pendente", "amostra"].map((situacao) => ({
+    ...unidade("tema." + situacao, situacao, cc),
+    situacao,
+    conferencia: null,
+  }));
+  const recorte = (data, demonstracao = false) =>
+    recortarAcervo([atual, futura, confiraDepois, ...categorias], [cc, cpc], {
+      data,
+      demonstracao,
+    });
+  for (const data of ["2025-03-01", "2025-03-02"]) {
+    const { unidades, dispositivos } = recorte(data);
+    assert.deepEqual(
+      unidades.map((u) => u.id),
+      [atual.id],
+    );
+    assert.deepEqual(
+      dispositivos.map((d) => d.id),
+      [cc.id],
+    );
+    assert.deepEqual(
+      recorte(data, true)
+        .unidades.map((u) => u.situacao)
+        .sort(),
+      ["amostra", "conferido"],
     );
   }
-  assert.ok(unidades.length);
-  for (const u of unidades) {
-    id(u.id);
-    texto(u.titulo);
-    assert.ok(["amostra", "conferido"].includes(u.situacao));
-    if (u.situacao === "conferido") {
-      assert.match(u.conferidoEm, /^\d{4}-\d{2}-\d{2}$/);
-      assert.equal(
-        new Date(u.conferidoEm).toISOString().slice(0, 10),
-        u.conferidoEm,
-      );
-    }
-    for (const n of Object.values(u.normas)) {
-      texto(n.ref);
-      texto(n.texto);
-      texto(n.url);
-      const url = new URL(n.url);
-      assert.ok(
-        url.protocol === "https:" && !/["\s]/.test(n.url),
-        "URL inválida",
-      );
-    }
-    assert.ok(Array.isArray(u.perguntas) && u.perguntas.length);
-    for (const p of u.perguntas) id(p.id);
-    for (const item of [...u.perguntas, u.caso]) {
-      texto(item.texto);
-      texto(item.resposta);
-      assert.ok(Array.isArray(item.fontes) && item.fontes.length);
-      for (const ref of item.fontes)
-        assert.ok(Object.hasOwn(u.normas, ref), "Referência ausente: " + ref);
-    }
-  }
-}
-const unidades = globSync("acervo/**/*.json").map((f) =>
-  JSON.parse(readFileSync(f, "utf8")),
-);
-test("integridade de todo o acervo", () => validar(unidades));
-test("recusa identificadores duplicados", () =>
-  assert.throws(() => validar([...unidades, unidades[0]]), /ID repetido/));
-test("recusa remissão inexistente", () => {
-  const u = structuredClone(unidades[0]);
-  u.caso.fontes = ["ausente"];
-  assert.throws(() => validar([u]), /Referência ausente/);
+  assert.deepEqual(recorte("2025-02-28").unidades, []);
+  assert.deepEqual(
+    recorte("2025-03-03").unidades.map((u) => u.id),
+    [futura.id],
+  );
+  assert.deepEqual(
+    recorte("2025-03-04").unidades.map((u) => u.id),
+    [confiraDepois.id, futura.id],
+  );
+  assert.deepEqual(recortarAcervo([], [cc]), {
+    unidades: [],
+    dispositivos: [],
+  });
 });

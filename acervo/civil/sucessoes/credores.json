@@ -1,43 +1,81 @@
 {
   "id": "civil.sucessoes.credores",
+  "versaoFormato": 2,
+  "revisaoEditorial": 1,
   "situacao": "amostra",
-  "conferidoEm": null,
-  "caso": {
-    "texto": "A renúncia de Bruno prejudicou Daniel, seu credor. Daniel soube disso há dez dias. Ele pode requerer o inventário? Isso basta para aceitar a herança em nome de Bruno?",
-    "resposta": "Daniel pode requerer o inventário. Para aceitar em nome de Bruno, precisa de autorização judicial. Ainda está no prazo de habilitação.",
-    "fontes": ["cc", "cpc"]
-  },
-  "normas": {
-    "cc": {
-      "ref": "CC, art. 1.813, caput e § 1º",
-      "url": "https://www.planalto.gov.br/ccivil_03/leis/2002/l10406compilada.htm#art1813",
-      "texto": "Se a renúncia prejudicar os credores, estes podem aceitar a herança em nome do renunciante com autorização judicial. A habilitação deve ocorrer nos 30 dias seguintes ao conhecimento do fato."
-    },
-    "cpc": {
-      "ref": "CPC, art. 616, VI",
-      "url": "https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2015/lei/l13105.htm#art616",
-      "texto": "O credor do herdeiro tem legitimidade concorrente para requerer o inventário."
+  "conferencia": null,
+  "ramo": "Direito Civil",
+  "instituto": "Sucessões",
+  "titulo": "Proteção dos credores na renúncia à herança",
+  "objetivo": "Distinguir a legitimidade para requerer o inventário da autorização para aceitar a herança em nome do renunciante.",
+  "secoes": [
+    {
+      "id": "civil.sucessoes.credores.poderes",
+      "titulo": "O que o credor pode pedir?",
+      "orientacao": "Compare os poderes do credor nos dois diplomas.",
+      "conexao": "Requerer a abertura do inventário e aceitar a herança em nome do renunciante são pretensões distintas.",
+      "referencias": [
+        {
+          "id": "cc.1813.caput-par1.amostra-v1",
+          "papel": "Condições e prazo para a atuação do credor prejudicado pela renúncia."
+        },
+        {
+          "id": "cpc.616.vi.amostra-v1",
+          "papel": "Legitimidade do credor do herdeiro para requerer o inventário."
+        }
+      ]
     }
-  },
+  ],
   "perguntas": [
     {
       "id": "renuncia.autorizacao",
       "texto": "Se a renúncia o prejudica, de que depende o credor para aceitar a herança em nome do renunciante?",
       "resposta": "De autorização judicial.",
-      "fontes": ["cc"]
+      "fontes": ["cc.1813.caput-par1.amostra-v1"],
+      "secaoId": "civil.sucessoes.credores.poderes",
+      "essenciais": ["Autorização judicial."]
     },
     {
       "id": "renuncia.habilitacao",
       "texto": "Qual é o prazo de habilitação dos credores prejudicados e quando começa?",
       "resposta": "São 30 dias a partir do conhecimento do fato. Prazo e termo inicial são essenciais.",
-      "fontes": ["cc"]
+      "fontes": ["cc.1813.caput-par1.amostra-v1"],
+      "secaoId": "civil.sucessoes.credores.poderes",
+      "essenciais": [
+        "Trinta dias.",
+        "Contagem a partir do conhecimento da renúncia prejudicial."
+      ]
     },
     {
       "id": "inventario.legitimidade",
       "texto": "O credor particular de um herdeiro pode requerer a abertura do inventário?",
       "resposta": "Sim. Tem legitimidade concorrente.",
-      "fontes": ["cpc"]
+      "fontes": ["cpc.616.vi.amostra-v1"],
+      "secaoId": "civil.sucessoes.credores.poderes",
+      "essenciais": ["Legitimidade concorrente para requerer o inventário."]
     }
   ],
-  "titulo": "Proteção dos credores na renúncia à herança"
+  "casos": [
+    {
+      "id": "civil.sucessoes.credores.daniel",
+      "fatos": "A renúncia de Bruno prejudicou Daniel, seu credor. Daniel soube disso há dez dias.",
+      "quesitos": [
+        {
+          "texto": "Daniel pode requerer o inventário?",
+          "resposta": "Daniel pode requerer o inventário.",
+          "essenciais": ["O credor do herdeiro tem legitimidade concorrente."],
+          "fontes": ["cpc.616.vi.amostra-v1"]
+        },
+        {
+          "texto": "Isso basta para aceitar a herança em nome de Bruno?",
+          "resposta": "Para aceitar em nome de Bruno, precisa de autorização judicial. Ainda está no prazo de habilitação.",
+          "essenciais": [
+            "Necessidade de autorização judicial.",
+            "O prazo de trinta dias desde o conhecimento do fato ainda está em curso."
+          ],
+          "fontes": ["cc.1813.caput-par1.amostra-v1"]
+        }
+      ]
+    }
+  ]
 }

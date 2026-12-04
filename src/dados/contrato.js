@@ -1,0 +1,204 @@
+const situacoes = ["amostra", "pendente", "conferido", "retirado"];
+const tipos = ["literal", "recorte", "sintese"];
+
+function falhar(campo, motivo) {
+  throw new Error(campo + ": " + motivo);
+}
+
+function objeto(valor, campo) {
+  if (!valor || typeof valor !== "object" || Array.isArray(valor))
+    falhar(campo, "objeto obrigatório");
+}
+
+function texto(valor, campo) {
+  if (typeof valor !== "string" || !valor.trim() || valor.includes("<"))
+    falhar(campo, "texto vazio ou marcação indevida");
+}
+
+function textos(item, campos, local) {
+  for (const campo of campos) texto(item[campo], local + "." + campo);
+}
+
+function lista(valor, campo) {
+  if (!Array.isArray(valor) || !valor.length)
+    falhar(campo, "lista não vazia obrigatória");
+  return valor;
+}
+
+function localDoArquivo({ caminho, dado }) {
+  const local = caminho + " [" + (dado?.id ?? "sem ID") + "]";
+  objeto(dado, local);
+  return local;
+}
+
+function registrar(item, local, ids) {
+  objeto(item, local);
+  const { id } = item;
+  if (typeof id !== "string" || !/^[a-z0-9]+(?:[.-][a-z0-9]+)*$/.test(id))
+    falhar(local + ".id", "identificador inválido");
+  if (Object.hasOwn(Object.prototype, id))
+    falhar(local + ".id", "identificador reservado: " + id);
+  if (ids.has(id))
+    falhar(
+      local + ".id",
+      "ID repetido: " + id + " (primeira ocorrência em " + ids.get(id) + ")",
+    );
+  ids.set(id, local);
+}
+
+function data(valor, campo) {
+  if (typeof valor !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(valor))
+    falhar(campo, "esperado AAAA-MM-DD");
+  const dia = new Date(valor);
+  if (Number.isNaN(dia.getTime()) || dia.toISOString().slice(0, 10) !== valor)
+    falhar(campo, "data inexistente");
+}
+
+function vigencia(item, local) {
+  for (const campo of ["vigenteDesde", "vigenteAte"]) {
+    if (item[campo] !== undefined) data(item[campo], local + "." + campo);
+  }
+  if (
+    item.vigenteDesde &&
+    item.vigenteAte &&
+    item.vigenteDesde > item.vigenteAte
+  )
+    falhar(local + ".vigenteAte", "fim anterior ao início da vigência");
+}
+
+function validarDispositivo(item, local) {
+  textos(
+    item,
+    ["diploma", "sigla", "artigo", "ref", "texto", "versaoNormativa", "url"],
+    local,
+  );
+  if (!tipos.includes(item.tipo))
+    falhar(local + ".tipo", "tipo de conteúdo inválido");
+  if (item.tipo === "recorte" || item.contexto !== undefined)
+    texto(item.contexto, local + ".contexto");
+  // A validação estrutural da URL não substitui a conferência da fonte oficial.
+  const url = globalThis.URL.parse(item.url);
+  if (
+    !url ||
+    !/^https:\/\/[^/]/i.test(item.url) ||
+    url.protocol !== "https:" ||
+    url.username ||
+    url.password ||
+    /[\s"'<>\\]/.test(item.url)
+  )
+    falhar(local + ".url", "esperado endereço HTTPS absoluto sem credenciais");
+  vigencia(item, local);
+}
+
+function validarMetadados(unidade, local) {
+  textos(unidade, ["ramo", "instituto", "titulo", "objetivo"], local);
+  if (unidade.versaoFormato !== 2)
+    falhar(local + ".versaoFormato", "versão de formato incompatível");
+  if (
+    !Number.isSafeInteger(unidade.revisaoEditorial) ||
+    unidade.revisaoEditorial < 1
+  )
+    falhar(local + ".revisaoEditorial", "esperado inteiro positivo");
+  if (unidade.ordem !== undefined && !Number.isSafeInteger(unidade.ordem))
+    falhar(local + ".ordem", "esperado inteiro");
+  if (!situacoes.includes(unidade.situacao))
+    falhar(local + ".situacao", "situação editorial inválida");
+  if (unidade.situacao === "conferido" || unidade.conferencia !== null) {
+    const campo = local + ".conferencia";
+    objeto(unidade.conferencia, campo);
+    texto(unidade.conferencia.responsavel, campo + ".responsavel");
+    data(unidade.conferencia.data, campo + ".data");
+    if (unidade.conferencia.observacao !== undefined)
+      texto(unidade.conferencia.observacao, campo + ".observacao");
+  }
+  vigencia(unidade, local);
+}
+
+function validarFontes(fontes, local, permitidas) {
+  for (const [i, id] of lista(fontes, local).entries()) {
+    if (!permitidas.has(id))
+      falhar(local + "[" + i + "]", "Referência ausente no contexto: " + id);
+  }
+}
+
+function validarResposta(item, local, permitidas) {
+  textos(item, ["texto", "resposta"], local);
+  for (const [i, valor] of lista(
+    item.essenciais,
+    local + ".essenciais",
+  ).entries())
+    texto(valor, local + ".essenciais[" + i + "]");
+  validarFontes(item.fontes, local + ".fontes", permitidas);
+}
+
+function validarUnidade(unidade, local, ids, dispositivos) {
+  validarMetadados(unidade, local);
+  const fontesPorSecao = new Map();
+  const fontesDaUnidade = new Set();
+  for (const [i, secao] of lista(unidade.secoes, local + ".secoes").entries()) {
+    const campo = local + ".secoes[" + i + "]";
+    registrar(secao, campo, ids);
+    textos(secao, ["titulo", "orientacao", "conexao"], campo);
+    const fontes = new Set();
+    for (const [j, ref] of lista(
+      secao.referencias,
+      campo + ".referencias",
+    ).entries()) {
+      const origem = campo + ".referencias[" + j + "]";
+      objeto(ref, origem);
+      texto(ref.papel, origem + ".papel");
+      const dispositivo = dispositivos.get(ref.id);
+      if (!dispositivo) falhar(origem + ".id", "Referência ausente: " + ref.id);
+      if (unidade.situacao === "conferido" && dispositivo.tipo === "sintese")
+        falhar(
+          origem + ".id",
+          "síntese usada como texto normativo de unidade conferida: " + ref.id,
+        );
+      if (fontes.has(ref.id))
+        falhar(origem + ".id", "referência duplicada na seção: " + ref.id);
+      fontes.add(ref.id);
+      fontesDaUnidade.add(ref.id);
+    }
+    fontesPorSecao.set(secao.id, fontes);
+  }
+  for (const [i, pergunta] of lista(
+    unidade.perguntas,
+    local + ".perguntas",
+  ).entries()) {
+    const campo = local + ".perguntas[" + i + "]";
+    registrar(pergunta, campo, ids);
+    const fontes = fontesPorSecao.get(pergunta.secaoId);
+    if (!fontes)
+      falhar(campo + ".secaoId", "seção ausente: " + pergunta.secaoId);
+    validarResposta(pergunta, campo, fontes);
+  }
+  for (const [i, caso] of lista(unidade.casos, local + ".casos").entries()) {
+    const campo = local + ".casos[" + i + "]";
+    registrar(caso, campo, ids);
+    texto(caso.fatos, campo + ".fatos");
+    for (const [j, quesito] of lista(
+      caso.quesitos,
+      campo + ".quesitos",
+    ).entries()) {
+      const origem = campo + ".quesitos[" + j + "]";
+      objeto(quesito, origem);
+      validarResposta(quesito, origem, fontesDaUnidade);
+    }
+  }
+}
+
+export function validarAcervo(unidades, dispositivos) {
+  const ids = new Map();
+  const normas = new Map();
+  for (const arquivo of dispositivos) {
+    const local = localDoArquivo(arquivo);
+    registrar(arquivo.dado, local, ids);
+    validarDispositivo(arquivo.dado, local);
+    normas.set(arquivo.dado.id, arquivo.dado);
+  }
+  for (const arquivo of unidades) {
+    const local = localDoArquivo(arquivo);
+    registrar(arquivo.dado, local, ids);
+    validarUnidade(arquivo.dado, local, ids, normas);
+  }
+}
