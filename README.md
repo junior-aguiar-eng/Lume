@@ -1,6 +1,6 @@
 # Lume
 
-Base experimental para estudo temático da legislação. Uma unidade demonstrativa integra CC e CPC, três perguntas, um caso e revisões FSRS. O conteúdo usa sínteses. A interface é provisória.
+Lume é um ambiente de estudo temático da legislação. A unidade piloto integra Código Civil e Código de Processo Civil em um percurso de leitura, recuperação de memória, aplicação e revisão por pergunta.
 
 ## Começar
 
@@ -11,9 +11,11 @@ npm ci
 npm run dev
 ```
 
-Abra o endereço indicado pelo Vite. Use uma aba e mantenha o mesmo navegador, endereço e porta para retomar o estudo. O histórico fica no IndexedDB e pode ser perdido ao limpar os dados do site. O comando abre o modo de demonstração, identificado na tela. Na recuperação ou no caso, “Escrever resposta” permite salvar um rascunho. Ao sair pelos controles da aplicação, o Lume conclui as gravações pendentes. Em caso de conflito com outra aba, carregue a versão salva e confira o texto local antes de fechar a cópia. No Acervo, busque o tema pelo título, diploma ou dispositivo, por exemplo `art. 1.813 CC`.
+Abra o endereço indicado pelo Vite. Use uma aba e mantenha o mesmo navegador, endereço e porta para retomar o estudo. O histórico fica no IndexedDB e pode ser perdido ao limpar os dados do site. O comando abre o modo de demonstração, identificado na tela. Na recuperação ou no caso, “Escrever resposta” permite salvar um rascunho. Ao sair pelos controles da aplicação, o Lume conclui as gravações pendentes. Em caso de conflito com outra aba, carregue a versão salva e confira o texto local antes de fechar a cópia. No Acervo, busque pelo título, diploma ou dispositivo, por exemplo `art. 1.813 CC`, ou escolha uma disciplina e um instituto. A prévia mostra as seções, perguntas, casos e fontes. Os comandos Voltar e Avançar do navegador recuperam a seleção. Recarregar a página da sessão reabre o último item salvo.
 
-Ao revelar uma resposta pela primeira vez, escolha uma das quatro notas para criar o cartão da pergunta. Você pode reler a unidade e conferir as respostas já estudadas sem alterar os vencimentos. Em Hoje, “Revisar agora” reúne as perguntas que já venceram. Se outra vencer durante a rodada, ela fica disponível na seguinte. A autoavaliação de um caso fica registrada separadamente das notas das perguntas.
+A página Hoje destaca a revisão ou o estudo a retomar. O tema visual acompanha o sistema até você escolher o modo claro ou escuro no cabeçalho.
+
+Ao revelar uma resposta pela primeira vez, escolha uma das quatro notas para criar o cartão da pergunta. Você pode reler a unidade e conferir as respostas já estudadas sem alterar os vencimentos. Em Hoje, “Iniciar revisões” reúne as perguntas que já venceram. Se outra vencer durante a rodada, ela fica disponível na seguinte. A autoavaliação de um caso fica registrada separadamente das notas das perguntas.
 
 ## Compilar para estudo
 

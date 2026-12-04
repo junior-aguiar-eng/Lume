@@ -29,7 +29,6 @@ test("estudo, retomada e revisão sem revelar a solução", async ({ page }) => 
   await click("Acertei com dificuldade");
   await expect(titulo).toContainText("2 de 3");
   await page.reload();
-  await click("Retomar recuperação");
   await expect(titulo).toContainText("2 de 3");
   for (let i = 0; i < 2; i++) {
     await click("Revelar resposta");
@@ -72,7 +71,7 @@ test("estudo, retomada e revisão sem revelar a solução", async ({ page }) => 
   await page.clock.install();
   await page.clock.fastForward(30 * 86400000);
   await click("Hoje");
-  await click("Revisar agora");
+  await click("Iniciar revisões");
   await expect(titulo).toContainText("1 de 3");
   await expect(
     page.getByRole("button", { name: "Revelar resposta" }),
@@ -128,7 +127,7 @@ test("retoma uma sessão da base anterior no ID de pergunta salvo", async ({
     },
   });
   await page.goto("/");
-  await page.getByRole("button", { name: "Retomar recuperação" }).click();
+  await page.getByRole("button", { name: "Continuar de onde parei" }).click();
   await expect(
     page.getByRole("heading", { name: "Pergunta 2 de 3" }),
   ).toBeVisible();

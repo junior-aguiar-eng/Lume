@@ -1,6 +1,6 @@
 # Lume · Plano de instauração, implementação e manutenção
 
-**Versão 1.6 · 4 de dezembro de 2026 · Documento mestre de implementação**
+**Versão 1.7 · 4 de dezembro de 2026 · Documento mestre de implementação**
 
 | Campo                       | Delimitação                                                                                                                                                     |
 | --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -347,7 +347,7 @@ As fases são entregas verificáveis. Uma fase pode exigir mais de um commit. Ev
 | F03  | Unidade piloto conferida                | F02 para integração        | Concluída. Unidade aprovada por junior-aguiar-eng em 04/12/2026           |
 | F04  | Persistência versionada e sessões       | F02                        | Concluída. Migração, retomada e concorrência verificadas em A07 a A09     |
 | F05  | Fluxo pedagógico e FSRS                 | F03 e F04                  | Concluída. Transições, agenda e casos verificados em A10 a A14            |
-| F06  | Interface comum, Hoje e Acervo          | F02, F04 e contrato de F05 | Protótipos aprovados                                                      |
+| F06  | Interface comum, Hoje e Acervo          | F02, F04 e contrato de F05 | Implementada. A04 e A15 verificados. Comparação com imagens pendente      |
 | F07  | Ambiente completo de estudo             | F05 e F06                  | Interface de ensaio                                                       |
 | F08  | Revisões diárias, conclusão e Progresso | F07                        | Parcial                                                                   |
 | F09  | Segunda unidade e validação de escala   | F08                        | Pendente                                                                  |
@@ -381,7 +381,11 @@ As fases são entregas verificáveis. Uma fase pode exigir mais de um commit. Ev
 
 **Evidências A10–A14.** Em Linux com Node 24 e Chromium, `npm run verify` passou em 32 testes e 20 cenários de navegador. Antes da revelação, o gabarito e as fontes ficaram ausentes da árvore de acessibilidade. Revelar a resposta preservou o histórico. As quatro notas reproduziram os vencimentos do motor. O relógio de teste atravessou a meia-noite em Fortaleza, conferiu a fila um milissegundo antes e no instante do vencimento e permitiu uma nova tentativa no mesmo dia. Na distribuição de estudo, o percurso pelas cinco seções, 15 perguntas e quatro casos do piloto terminou com o último caso marcado para rever. Os 15 cartões permaneceram disponíveis e a primeira revisão vencida reutilizou o cartão original.
 
-**Continuidade.** A F06 começa pela estrutura visual comum e pelos estados de Hoje e Acervo. A comparação com as sete referências visuais permanece pendente de acesso aos arquivos.
+**F06 · Hoje e Acervo.** O commit `ad6d8a3` entrega o cabeçalho comum, os temas claro e escuro e as fontes locais Inter e Source Serif 4 com suas licenças. Hoje orienta o primeiro acesso e, nos retornos, prioriza a revisão interrompida, as perguntas vencidas ou o estudo salvo. O Acervo permite escolher disciplina, instituto e unidade, consultar os diplomas e abrir as fontes antes da leitura. Voltar e Avançar recuperam a busca, a seleção e a sessão correspondente. Os endereços da sessão não incluem o rascunho nem a resposta.
+
+**Evidências A04 e A15.** Em Linux com Node 24 e Chromium, `npm run verify` passou em 32 testes e 30 cenários de navegador. Foram exercitados o primeiro acesso por teclado, a busca pelo art. 1.813, o tema após recarga, o retorno entre dois estudos, a recuperação de rota inválida e a falha de gravação durante o comando Voltar. A falha no carregamento do módulo também ofereceu uma nova tentativa. A inspeção de Hoje e Acervo cobriu 320, 390, 768, 1.366 e 1.920 px. A árvore de disciplinas e a navegação inferior permaneceram acionáveis. As combinações verificadas de texto, ação e destaque tiveram contraste mínimo de 5,53:1.
+
+**Continuidade.** A próxima entrega é a F07, dedicada ao ambiente de leitura, recuperação e aplicação. A inspeção da F06 usou os critérios escritos da seção 6. A comparação direta com as sete composições aprovadas permanece pendente de acesso às imagens.
 
 ### F00 · Instaurar e reproduzir o projeto
 
@@ -475,12 +479,12 @@ Fontes oficiais usadas para comparar redações: [CC atualizado](https://www2.ca
 
 **Finalidade.** Dar ao estudante uma entrada clara e um caminho curto até o estudo.
 
-- [ ] Centralizar cores, tipografia, espaçamento, largura e foco em variáveis de CSS. Aplicar tema claro e escuro. Verificar licença e alternativas tipográficas.
-- [ ] Construir cabeçalho, navegação, botões, indicação de etapa, orientação breve e estados de carregamento e erro. Reutilizar os mesmos elementos nas telas seguintes.
-- [ ] Implementar os estados de Hoje pela prioridade da seção 6. Manter a introdução breve somente no primeiro uso. Nunca preencher o ambiente real com o desempenho de Boni usado nos protótipos.
-- [ ] Implementar seleção de disciplina, instituto e unidade. Mostrar extensão e fontes antes de começar. Busca parcial deve levar ao tema correto pelo título ou pela referência normativa.
-- [ ] Preservar a navegação de retorno, inclusive pelo navegador. Uma URL inválida deve permitir voltar ao acervo. Não incluir respostas pessoais na URL.
-- [ ] Comparar desktop e celular com os critérios visuais. Corrigir desalinhamento, espaço perdido, textos longos, contraste e ações concorrentes.
+- [x] Centralizar cores, tipografia, espaçamento, largura e foco em variáveis de CSS. Aplicar tema claro e escuro. Verificar licença e alternativas tipográficas.
+- [x] Construir cabeçalho, navegação, botões, indicação de etapa, orientação breve e estados de carregamento e erro. Reutilizar os mesmos elementos nas telas seguintes.
+- [x] Implementar os estados de Hoje pela prioridade da seção 6. Manter a introdução breve somente no primeiro uso. Nunca preencher o ambiente real com o desempenho de Boni usado nos protótipos.
+- [x] Implementar seleção de disciplina, instituto e unidade. Mostrar extensão e fontes antes de começar. Busca parcial deve levar ao tema correto pelo título ou pela referência normativa.
+- [x] Preservar a navegação de retorno, inclusive pelo navegador. Uma URL inválida deve permitir voltar ao acervo. Não incluir respostas pessoais na URL.
+- [x] Comparar desktop e celular com os critérios visuais. Corrigir desalinhamento, espaço perdido, textos longos, contraste e ações concorrentes.
 
 **Saída.** Um visitante novo entende a proposta e inicia uma unidade sem tutorial. Quem retorna chega à pendência ou à sessão salva diretamente pela página inicial.
 

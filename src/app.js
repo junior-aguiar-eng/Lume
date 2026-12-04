@@ -3,6 +3,7 @@ import { catalogo, demonstracao } from "./dados/unidade.js";
 import { proximoVencimento } from "./dominio/revisao.js";
 import { agir, unidadeDaSessao } from "./dominio/sessao.js";
 import { tela, resultadosAcervo } from "./interface/telas.js";
+import { endereco, lerEndereco } from "./interface/navegacao.js";
 
 const main = document.querySelector("main");
 const aviso = document.createElement("aside");
@@ -14,8 +15,12 @@ const { perguntas } = catalogo;
 let db,
   revisao,
   view = "Hoje",
-  consulta = "",
-  selecao;
+  acervo = { consulta: "", ramo: "", instituto: "", selecao: undefined },
+  primeiroAcesso = false,
+  entrouEmHoje = false,
+  retornoPendente = false,
+  ultimoRender,
+  proximaAtualizacao;
 let pendente,
   timer,
   timerAgenda,
@@ -24,26 +29,67 @@ let pendente,
   falha,
   acaoParaRepetir;
 
-function render() {
-  const now = new Date();
-  main.innerHTML = tela(db, view, {
+function conteudo(now) {
+  return tela(db, view, {
     catalogo,
     demonstracao,
-    selecao,
-    consulta,
+    ...acervo,
+    primeiroAcesso:
+      primeiroAcesso &&
+      !db.sessao &&
+      !db.pausa &&
+      !db.sessoesGuardadas.length &&
+      !db.historico.length &&
+      !db.casos.length &&
+      !Object.keys(db.cards).length,
     perguntas,
     now,
     unidade: unidadeDaSessao(db.sessao, catalogo.unidades),
   });
-  globalThis.clearTimeout(timerAgenda);
-  if (exibeAgenda()) {
-    const proxima = proximoVencimento(db.cards, perguntas, now);
-    if (proxima)
-      timerAgenda = globalThis.setTimeout(
-        atualizarAgenda,
-        Math.min(2 ** 31 - 1, Math.max(0, proxima - Date.now())),
-      );
+}
+
+function render() {
+  const now = new Date();
+  main.innerHTML = conteudo(now);
+  main.dataset.view = view;
+  const etapa = document.querySelector("[data-etapa]");
+  etapa.hidden = view !== "sessão";
+  etapa.textContent = etapa.hidden
+    ? ""
+    : db.sessao.revisao
+      ? "Revisão"
+      : db.sessao.etapa;
+  main.setAttribute("aria-busy", "false");
+  document.body.dataset.sessao = String(view === "sessão");
+  document.title =
+    (view === "sessão"
+      ? db.sessao.etapa
+      : view === "indisponível"
+        ? "Página indisponível"
+        : view) + " · Lume";
+  for (const item of document.querySelectorAll("header nav [data-a]")) {
+    if (item.dataset.a === view) item.setAttribute("aria-current", "page");
+    else item.removeAttribute("aria-current");
   }
+  atualizarVencimento(now);
+}
+
+function atualizarVencimento(now) {
+  ultimoRender = now;
+  proximaAtualizacao = exibeAgenda()
+    ? proximoVencimento(db.cards, perguntas, now)
+    : undefined;
+  programarAgenda();
+}
+
+function programarAgenda() {
+  globalThis.clearTimeout(timerAgenda);
+  // O navegador limita o atraso a um inteiro de 32 bits.
+  if (proximaAtualizacao)
+    timerAgenda = globalThis.setTimeout(
+      atualizarAgenda,
+      Math.min(2 ** 31 - 1, Math.max(0, proximaAtualizacao - Date.now())),
+    );
 }
 
 function exibeAgenda() {
@@ -55,15 +101,143 @@ function exibeAgenda() {
 }
 
 function atualizarAgenda() {
-  if (db && !document.hidden && exibeAgenda()) render();
+  if (!db || document.hidden || !exibeAgenda()) return;
+  const agora = Date.now();
+  if (
+    agora >= ultimoRender &&
+    (!proximaAtualizacao || agora < proximaAtualizacao)
+  ) {
+    programarAgenda();
+    return;
+  }
+  const ativo = document.activeElement;
+  const principal = main.querySelector(".hoje-principal");
+  if (view === "Hoje" && principal) {
+    // Atualize a agenda sem interromper a busca, a seleção de texto ou o teclado.
+    const agora = new Date();
+    const modelo = document.createElement("template");
+    modelo.innerHTML = conteudo(agora);
+    principal.replaceWith(modelo.content.querySelector(".hoje-principal"));
+    atualizarVencimento(agora);
+  } else {
+    render();
+  }
+  if (!ativo.isConnected) {
+    const correspondente = [...main.querySelectorAll("button[data-a]")].find(
+      (b) =>
+        b.dataset.a === ativo.dataset.a &&
+        b.closest("[data-unidade]")?.dataset.unidade ===
+          ativo.closest("[data-unidade]")?.dataset.unidade,
+    );
+    (correspondente ?? main).focus({ preventScroll: true });
+  }
 }
 
 function atualizarBusca() {
   main.querySelector("#resultados").innerHTML = resultadosAcervo(
     db,
     catalogo,
-    consulta,
-    selecao,
+    acervo.consulta,
+    acervo.selecao,
+    acervo.ramo,
+    acervo.instituto,
+  );
+}
+
+function entrarEmHoje() {
+  if (entrouEmHoje) {
+    primeiroAcesso = false;
+    return;
+  }
+  entrouEmHoje = true;
+  try {
+    primeiroAcesso = !globalThis.localStorage.getItem("lume.visitou");
+    globalThis.localStorage.setItem("lume.visitou", "1");
+  } catch {
+    primeiroAcesso = true;
+  }
+}
+
+function mostrarPagina(destino, focar = true) {
+  if (destino === "Hoje") entrarEmHoje();
+  view = destino;
+  render();
+  if (focar) {
+    main.focus({ preventScroll: true });
+    globalThis.scrollTo(0, 0);
+  }
+}
+
+function navegar(destino, filtros = acervo) {
+  // Durante uma gravação, Voltar/Avançar do navegador tem prioridade ao terminar.
+  if (retornoPendente) return;
+  const url = endereco(destino, filtros.selecao);
+  if (
+    destino !== view ||
+    Object.keys(filtros).some((chave) => filtros[chave] !== acervo[chave]) ||
+    globalThis.location.pathname + globalThis.location.hash !== url
+  )
+    globalThis.history.pushState(
+      destino === "sessão"
+        ? {
+            acervo: filtros,
+            sessaoId: db.sessao.id,
+            unidadeId: db.sessao.unidadeId,
+          }
+        : { acervo: filtros },
+      "",
+      url,
+    );
+  acervo = filtros;
+  mostrarPagina(destino);
+}
+
+async function restaurarPagina(focar = true) {
+  const rota = lerEndereco(globalThis.location, catalogo.unidades);
+  const salvo = globalThis.history.state?.acervo;
+  const selecaoSalva = catalogo.unidades.find(
+    (u) => u.id === salvo?.selecao,
+  )?.id;
+  acervo = {
+    consulta: salvo?.consulta ?? "",
+    ramo: salvo?.ramo ?? "",
+    instituto: salvo?.instituto ?? "",
+    selecao: rota.id ?? selecaoSalva,
+  };
+  const historica = globalThis.history.state;
+  if (
+    rota.view === "sessão" &&
+    historica?.sessaoId &&
+    historica.sessaoId !== db.sessao?.id
+  ) {
+    const guardada = db.sessoesGuardadas.find(
+      (s) => s.id === historica.sessaoId,
+    );
+    const unidade = catalogo.unidades.find((u) => u.id === historica.unidadeId);
+    if (guardada && unidade && !db.sessao?.revisao) {
+      const proximo = globalThis.structuredClone(db);
+      await agir(proximo, "ler", unidade, perguntas);
+      await confirmar(proximo);
+    } else {
+      // A rodada pode ter terminado ou a leitura estar pausada por uma revisão.
+      rota.view = unidade ? "Acervo" : "Hoje";
+      if (unidade)
+        acervo = { consulta: "", ramo: "", instituto: "", selecao: unidade.id };
+      globalThis.history.replaceState(
+        { acervo },
+        "",
+        endereco(rota.view, acervo.selecao),
+      );
+    }
+  }
+  if (rota.view === "sessão" && db.sessao && !historica?.sessaoId)
+    globalThis.history.replaceState(
+      { acervo, sessaoId: db.sessao.id, unidadeId: db.sessao.unidadeId },
+      "",
+    );
+  mostrarPagina(
+    rota.view === "sessão" && !db.sessao ? "indisponível" : rota.view,
+    focar,
   );
 }
 
@@ -168,18 +342,17 @@ async function abrir(preservarTexto = false) {
   db = estado;
   revisao = atual;
   pendente = undefined;
-  selecao = db.sessao?.unidadeId;
-  if (view === "sessão" && !db.sessao) view = "Hoje";
+  retornoPendente = false;
   limparFalha();
-  render();
+  await restaurarPagina(preservarTexto);
 }
 
 async function executar(acao) {
   const { nome, unidadeId } = acao;
   if (["Hoje", "Acervo", "Progresso"].includes(nome)) {
-    view = nome;
+    navegar(nome);
   } else if (nome === "voltar") {
-    view = "sessão";
+    navegar("sessão");
   } else {
     const proximo = globalThis.structuredClone(db);
     const unidade =
@@ -196,16 +369,34 @@ async function executar(acao) {
     );
     if (destino === false) return render();
     await confirmar(proximo);
-    if (nome === "ler") selecao = unidadeId;
-    view = destino ?? "sessão";
+    const novaView = destino ?? "sessão";
+    if (novaView !== view) {
+      navegar(
+        novaView,
+        nome === "ler" ? { ...acervo, selecao: unidadeId } : acervo,
+      );
+    } else if (!retornoPendente) {
+      render();
+      main.focus({ preventScroll: true });
+      globalThis.scrollTo(0, 0);
+    }
   }
-  render();
 }
 
-main.addEventListener("submit", (e) => e.preventDefault());
+main.addEventListener("submit", (e) => {
+  e.preventDefault();
+  if (e.target.matches("[data-busca-hoje]") && !interagindo && !falha)
+    navegar("Acervo", {
+      consulta: e.target.elements["busca-hoje"].value.trim(),
+      ramo: "",
+      instituto: "",
+      selecao: undefined,
+    });
+});
 main.addEventListener("input", (e) => {
   if (e.target.name === "busca") {
-    consulta = e.target.value;
+    acervo = { ...acervo, consulta: e.target.value, selecao: undefined };
+    globalThis.history.replaceState({ acervo }, "", endereco("Acervo"));
     atualizarBusca();
     return;
   }
@@ -233,7 +424,8 @@ document.addEventListener("click", async (e) => {
   if (!nome || interagindo || e.detail > 1) return;
   if (falha && nome !== "tentar" && nome !== "carregar-versao") return;
   if (nome === "limpar-busca") {
-    consulta = "";
+    acervo = { ...acervo, consulta: "", selecao: undefined };
+    globalThis.history.replaceState({ acervo }, "", endereco("Acervo"));
     const campo = main.querySelector('[name="busca"]');
     campo.value = "";
     atualizarBusca();
@@ -241,8 +433,28 @@ document.addEventListener("click", async (e) => {
     return;
   }
   if (nome.startsWith("selecionar/")) {
-    selecao = nome.slice("selecionar/".length);
-    atualizarBusca();
+    navegar("Acervo", { ...acervo, selecao: nome.slice("selecionar/".length) });
+    const previa = main.querySelector("[data-unidade] h2");
+    if (previa) {
+      previa.tabIndex = -1;
+      previa.focus();
+    }
+    return;
+  }
+  if (nome === "disciplina" || nome === "instituto") {
+    navegar("Acervo", {
+      consulta: view === "Hoje" ? "" : acervo.consulta,
+      ramo: alvo.dataset.ramo ?? "",
+      instituto: alvo.dataset.instituto ?? "",
+      selecao: undefined,
+    });
+    const mesmoFiltro = [...main.querySelectorAll("[data-ramo]")].find(
+      (b) =>
+        b.dataset.a === nome &&
+        b.dataset.ramo === alvo.dataset.ramo &&
+        b.dataset.instituto === alvo.dataset.instituto,
+    );
+    mesmoFiltro?.focus();
     return;
   }
 
@@ -270,7 +482,33 @@ document.addEventListener("click", async (e) => {
   } finally {
     interagindo = false;
     if (campo) campo.readOnly = false;
+    if (retornoPendente && !falha) await aplicarRetorno();
   }
+});
+
+async function aplicarRetorno() {
+  if (interagindo || falha || !db) return;
+  interagindo = true;
+  const campo = main.querySelector('[name="rascunho"]');
+  if (campo) campo.readOnly = true;
+  try {
+    await confirmarRascunho();
+    retornoPendente = false;
+    await restaurarPagina();
+  } catch (erro) {
+    retornoPendente = true;
+    mostrarFalha(erro);
+  } finally {
+    if (campo) campo.readOnly = false;
+    interagindo = false;
+    if (retornoPendente && !falha) await aplicarRetorno();
+  }
+}
+
+// popstate também cobre navegação entre fragmentos na mesma página.
+globalThis.addEventListener("popstate", () => {
+  retornoPendente = true;
+  void aplicarRetorno();
 });
 
 globalThis.addEventListener("beforeunload", (e) => {
@@ -283,9 +521,12 @@ try {
   await abrir();
 } catch (erro) {
   main.replaceChildren();
+  main.setAttribute("aria-busy", "false");
+  if (db) retornoPendente = true;
   mostrarFalha(erro);
 } finally {
   interagindo = false;
+  if (retornoPendente && !falha) await aplicarRetorno();
 }
 document.addEventListener("visibilitychange", atualizarAgenda);
 globalThis.addEventListener("focus", atualizarAgenda);

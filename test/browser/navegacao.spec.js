@@ -1,0 +1,270 @@
+import { expect, test } from "@playwright/test";
+import { avaliar } from "../../src/dominio/revisao.js";
+import { lerBanco, semearLegado } from "./banco.js";
+
+const piloto = "civil.sucessoes.aceitacao-renuncia";
+const amostra = "civil.sucessoes.credores";
+const botao = (page, name) => page.getByRole("button", { name, exact: true });
+const busca = (page) =>
+  page.getByRole("searchbox", { name: "Buscar por tema ou artigo" });
+const previa = (page, id) =>
+  page.locator(".acervo-previa[data-unidade='" + id + "']");
+
+test("primeiro acesso apresenta o método e chega ao acervo só pelo teclado", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await expect(
+    page.getByRole("heading", { name: "Estude a lei por temas" }),
+  ).toBeVisible();
+  const iniciar = botao(page, "Escolher meu primeiro tema");
+  await expect(iniciar).toBeVisible();
+  const estado = (await lerBanco(page)).estado;
+  expect(estado.historico).toEqual([]);
+  expect(estado.cards).toEqual({});
+  const metodo = page
+    .locator("section")
+    .filter({ has: page.getByRole("heading", { name: "Como estudar" }) });
+  await expect(metodo.getByRole("listitem")).toHaveCount(4);
+  await page.keyboard.press("Tab");
+  await expect(
+    page.getByRole("link", { name: "Pular para o conteúdo" }),
+  ).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("main")).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(iniciar).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/#\/acervo$/);
+  await expect(
+    page.getByRole("heading", { name: "Acervo", exact: true }),
+  ).toBeVisible();
+  await page.goBack();
+  await expect(
+    page.getByRole("heading", { name: "Hoje", exact: true }),
+  ).toBeVisible();
+  await expect(iniciar).toHaveCount(0);
+});
+
+test("busca de Hoje encontra os diplomas e preserva consulta e seleção no histórico", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await busca(page).fill("1813");
+  await botao(page, "Buscar no acervo").click();
+  await expect(busca(page)).toHaveValue("1813");
+  await page.locator('[data-a="selecionar/' + piloto + '"]').click();
+  await expect(page).toHaveURL(
+    /#\/acervo\/civil\.sucessoes\.aceitacao-renuncia$/,
+  );
+  for (const texto of ["5 seções", "15 perguntas", "4 casos"]) {
+    await expect(previa(page, piloto)).toContainText(texto);
+  }
+  await previa(page, piloto)
+    .getByText("Dispositivos e fontes", { exact: true })
+    .click();
+  await expect(previa(page, piloto).getByRole("link").first()).toHaveAttribute(
+    "href",
+    /^https:\/\//,
+  );
+  await page.locator('[data-a="selecionar/' + amostra + '"]').click();
+  await expect(previa(page, amostra)).toBeVisible();
+  await botao(page, "Progresso").click();
+  await page.goBack();
+  await expect(previa(page, amostra)).toBeVisible();
+  await expect(busca(page)).toHaveValue("1813");
+  await page.reload();
+  await expect(previa(page, amostra)).toBeVisible();
+  await expect(busca(page)).toHaveValue("1813");
+  await page.goBack();
+  await expect(previa(page, piloto)).toBeVisible();
+  await page.goForward();
+  await expect(previa(page, amostra)).toBeVisible();
+  await botao(page, "Iniciar leitura").click();
+  await expect(page).toHaveURL(/#\/sessao$/);
+  await page.reload();
+  await expect(
+    page.getByRole("heading", { name: "O que o credor pode pedir?" }),
+  ).toBeVisible();
+  await page.goBack();
+  await expect(previa(page, amostra)).toBeVisible();
+});
+
+test("filtros de disciplina e instituto e URL inválida permitem voltar ao acervo", async ({
+  page,
+}) => {
+  await page.goto("/#/acervo");
+  const disciplina = botao(page, "Direito Civil");
+  await disciplina.click();
+  const instituto = botao(page, "Sucessões");
+  await instituto.click();
+  await page.locator('[data-a="selecionar/' + amostra + '"]').click();
+  await expect(previa(page, amostra)).toBeVisible();
+  await page.goBack();
+  await expect(instituto).toHaveAttribute("aria-pressed", "true");
+  await expect(disciplina).toHaveAttribute("aria-pressed", "true");
+  await page.goForward();
+  await expect(previa(page, amostra)).toBeVisible();
+  await page.goto("/#/rota-desconhecida");
+  await page
+    .locator("main")
+    .getByRole("button", { name: /acervo/i })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "Acervo", exact: true }),
+  ).toBeVisible();
+});
+
+test("tema acompanha o sistema e a escolha manual persiste após recarga", async ({
+  page,
+}) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.goto("/");
+  const claro = botao(page, "Ativar tema claro");
+  await expect(claro).toBeVisible();
+  const fundo = () =>
+    page
+      .locator("html")
+      .evaluate((el) => globalThis.getComputedStyle(el).backgroundColor);
+  const fundoEscuro = await fundo();
+  await page.emulateMedia({ colorScheme: "light" });
+  const escuro = botao(page, "Ativar tema escuro");
+  await expect(escuro).toBeVisible();
+  expect(await fundo()).not.toBe(fundoEscuro);
+  await escuro.click();
+  await expect(claro).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("data-tema", "escuro");
+  await page.reload();
+  await expect(claro).toBeVisible();
+  await botao(page, "Acervo").click();
+  await expect(claro).toBeVisible();
+  await claro.click();
+  await expect(page.locator("html")).toHaveAttribute("data-tema", "claro");
+});
+
+test("Hoje prioriza a rodada interrompida e informa posição e temas reais", async ({
+  page,
+}) => {
+  const ids = ["renuncia.autorizacao", piloto + ".transmissao"];
+  const anterior = new Date("2027-03-01T12:00:00Z"),
+    cards = {},
+    historico = [];
+  for (const id of ids) {
+    const { card, revlog } = await avaliar(null, 1, anterior);
+    cards[id] = card;
+    historico.push({ id, revisao: false, registro: revlog });
+  }
+  await semearLegado(page, { cards, historico, casos: [] });
+  await page.clock.setFixedTime(
+    new Date(Math.max(...Object.values(cards).map((c) => +c.dueAt))),
+  );
+  await page.goto("/");
+  await expect(
+    page.getByRole("heading", { name: "2 perguntas para revisar agora" }),
+  ).toBeVisible();
+  await expect(page.locator("main")).toContainText("2 temas");
+  await botao(page, "Iniciar revisões").click();
+  await botao(page, "Revelar resposta").click();
+  await botao(page, "Acertei").click();
+  await expect(
+    page.getByRole("heading", { name: "Pergunta 2 de 2" }),
+  ).toBeVisible();
+  await botao(page, "Hoje").click();
+  await expect(botao(page, "Retomar revisão")).toBeVisible();
+  await expect(page.locator("main")).toContainText(/2 de 2/);
+  await expect(botao(page, "Iniciar revisões")).toHaveCount(0);
+  await botao(page, "Retomar revisão").click();
+  await botao(page, "Revelar resposta").click();
+  await botao(page, "Acertei").click();
+  await botao(page, "Voltar para Hoje").click();
+  await expect(botao(page, "Escolher novo tema")).toBeVisible();
+  await expect(page.locator("main time").first()).toBeVisible();
+});
+
+test("Hoje e Acervo cabem de 320 a 1920 px com controles alcançáveis", async ({
+  page,
+}) => {
+  for (const width of [320, 390, 768, 1366, 1920]) {
+    await page.setViewportSize({ width, height: 820 });
+    for (const caminho of ["/#/hoje", "/#/acervo/" + piloto]) {
+      await page.goto(caminho);
+      await expect(
+        page.getByRole("heading", {
+          name: caminho.includes("acervo") ? "Acervo" : "Hoje",
+          exact: true,
+        }),
+      ).toBeVisible();
+      await page.evaluate(() =>
+        globalThis.document.fonts.ready.then(() => true),
+      );
+      const dim = await page.evaluate(() => ({
+        visivel: globalThis.document.documentElement.clientWidth,
+        conteudo: globalThis.document.documentElement.scrollWidth,
+      }));
+      expect(dim.conteudo, caminho + " em " + width + "px").toBeLessThanOrEqual(
+        dim.visivel + 1,
+      );
+      for (const controle of [
+        botao(page, "Hoje"),
+        botao(page, "Acervo"),
+        botao(page, "Progresso"),
+        busca(page),
+      ]) {
+        await expect(controle).toBeVisible();
+        const caixa = await controle.boundingBox();
+        expect(caixa.x, caminho + " em " + width + "px").toBeGreaterThanOrEqual(
+          -1,
+        );
+        expect(
+          caixa.x + caixa.width,
+          caminho + " em " + width + "px",
+        ).toBeLessThanOrEqual(width + 1);
+      }
+      if (caminho.includes("acervo")) {
+        await botao(page, "Sucessões").click();
+        await botao(page, "Progresso").click();
+        await expect(
+          page.getByRole("heading", { name: "Progresso", exact: true }),
+        ).toBeVisible();
+      }
+    }
+  }
+});
+
+test("Voltar distingue duas sessões com a mesma rota e conserva as posições", async ({
+  page,
+}) => {
+  await page.goto("/#/acervo");
+  const selecionar = (id) =>
+    page.locator('[data-a="selecionar/' + id + '"]').click();
+  await selecionar(piloto);
+  await expect(page).toHaveURL(
+    /#\/acervo\/civil\.sucessoes\.aceitacao-renuncia$/,
+  );
+  const tamanho = await page.evaluate(() => globalThis.history.length);
+  await selecionar(piloto);
+  expect(await page.evaluate(() => globalThis.history.length)).toBe(tamanho);
+  await botao(page, "Iniciar leitura").click();
+  await botao(page, "Próxima seção").click();
+  await expect(
+    page.getByRole("heading", { name: "Como o herdeiro manifesta a escolha" }),
+  ).toBeVisible();
+  await botao(page, "Acervo").click();
+  await selecionar(amostra);
+  await botao(page, "Iniciar leitura").click();
+  await expect(
+    page.getByRole("heading", { name: "O que o credor pode pedir?" }),
+  ).toBeVisible();
+  await page.goBack();
+  await expect(previa(page, amostra)).toBeVisible();
+  await page.goBack();
+  await expect(previa(page, piloto)).toBeVisible();
+  await page.goBack();
+  await expect(page).toHaveURL(/#\/sessao$/);
+  await expect(
+    page.getByRole("heading", { name: "Como o herdeiro manifesta a escolha" }),
+  ).toBeVisible();
+  const { estado } = await lerBanco(page);
+  expect(estado.sessao.unidadeId).toBe(piloto);
+  expect(estado.sessoesGuardadas.map((s) => s.unidadeId)).toContain(amostra);
+});
