@@ -1,9 +1,13 @@
 {
   "id": "civil.sucessoes.aceitacao-renuncia",
   "versaoFormato": 2,
-  "revisaoEditorial": 1,
-  "situacao": "pendente",
-  "conferencia": null,
+  "revisaoEditorial": 2,
+  "situacao": "conferido",
+  "conferencia": {
+    "data": "2026-12-04",
+    "responsavel": "junior-aguiar-eng",
+    "observacao": "Revisão da unidade piloto concluída e aprovação expressa da F03 pelo responsável pelo produto."
+  },
   "ramo": "Direito Civil",
   "instituto": "Sucessões",
   "titulo": "Aceitação e renúncia da herança",

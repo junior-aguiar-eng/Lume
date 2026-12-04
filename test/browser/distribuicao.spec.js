@@ -13,6 +13,16 @@ test("distribuição de estudo carrega e mantém a navegação sem a amostra", a
   await expect(
     page.getByRole("heading", { name: "Acervo", exact: true }),
   ).toBeVisible();
+  await page.getByRole("searchbox").fill("Aceitação e renúncia da herança");
+  await expect(
+    page.getByRole("heading", {
+      name: "Aceitação e renúncia da herança",
+      exact: true,
+    }),
+  ).toBeVisible();
+  await page
+    .getByRole("searchbox")
+    .fill("Proteção dos credores na renúncia à herança");
   await expect(
     page.getByText("Proteção dos credores na renúncia à herança"),
   ).toHaveCount(0);
