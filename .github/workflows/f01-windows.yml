@@ -1,7 +1,6 @@
 name: Homologação F01 no Windows
 on:
-  push:
-    branches: [verificacao/f01-windows]
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
