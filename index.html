@@ -1,17 +1,127 @@
 <!doctype html>
 <html lang="pt-BR">
-  <meta charset="utf-8" /><meta
-    name="viewport"
-    content="width=device-width, initial-scale=1"
-  /><title>Lume · Base de estudo</title
-  ><link rel="stylesheet" href="/src/interface/base.css" />
-  <header>
-    <strong>Lume</strong>
-    <nav>
-      <button data-a="Hoje">Hoje</button><button data-a="Acervo">Acervo</button
-      ><button data-a="Progresso">Progresso</button>
-    </nav>
-  </header>
-  <main aria-live="polite">Abrindo o estudo…</main>
-  <script type="module" src="/src/app.js"></script>
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta name="color-scheme" content="light dark" />
+    <title>Lume · Estudo da legislação</title>
+    <link rel="icon" href="/src/interface/lume.svg" type="image/svg+xml" />
+    <link
+      rel="license"
+      href="/src/interface/fontes/inter-OFL.txt"
+      title="Licença da Inter"
+    />
+    <link
+      rel="license"
+      href="/src/interface/fontes/source-serif-4-OFL.txt"
+      title="Licença da Source Serif 4"
+    />
+    <script>
+      try {
+        const tema = localStorage.getItem("lume.tema");
+        if (tema === "claro" || tema === "escuro")
+          document.documentElement.dataset.tema = tema;
+      } catch {
+        // Sem acesso a preferências locais, o CSS usa o tema do sistema.
+      }
+    </script>
+    <link rel="stylesheet" href="/src/interface/base.css" />
+    <script>
+      // O aviso também funciona se o próprio módulo de entrada não chegar.
+      function falhaDeCarga() {
+        const aviso = document.querySelector("#erro-carga");
+        if (!aviso) {
+          if (document.readyState === "loading")
+            document.addEventListener("DOMContentLoaded", falhaDeCarga, {
+              once: true,
+            });
+          return;
+        }
+        document.querySelector("#carregando").hidden = true;
+        aviso.hidden = false;
+        aviso.querySelector("button").onclick = () => location.reload();
+      }
+      window.addEventListener(
+        "error",
+        (evento) => {
+          if (
+            evento.target instanceof HTMLScriptElement &&
+            evento.target.type === "module"
+          )
+            falhaDeCarga();
+        },
+        true,
+      );
+      window.addEventListener("vite:preloadError", falhaDeCarga);
+    </script>
+  </head>
+  <body>
+    <a class="pular-conteudo" href="#conteudo">Pular para o conteúdo</a>
+    <header class="cabecalho">
+      <div class="cabecalho-conteudo">
+        <div class="identidade">
+          <button
+            type="button"
+            class="marca"
+            data-a="Hoje"
+            aria-label="Lume, página inicial"
+          >
+            <span class="simbolo" aria-hidden="true"></span>Lume</button
+          ><span class="etapa-atual" data-etapa hidden></span>
+        </div>
+        <nav aria-label="Navegação principal">
+          <button type="button" data-a="Hoje">
+            <svg aria-hidden="true" viewBox="0 0 24 24">
+              <path d="M4 11.5 12 5l8 6.5V20h-6v-5h-4v5H4z" /></svg
+            >Hoje
+          </button>
+          <button type="button" data-a="Acervo">
+            <svg aria-hidden="true" viewBox="0 0 24 24">
+              <path d="M4 5h4v15H4zm5 0h4v15H9zm5 1 4-1 3 14-4 1z" /></svg
+            >Acervo
+          </button>
+          <button type="button" data-a="Progresso">
+            <svg aria-hidden="true" viewBox="0 0 24 24">
+              <path d="M4 4v16h17M8 15v-3m5 3V8m5 7v-5" /></svg
+            >Progresso
+          </button>
+        </nav>
+        <div class="acoes-globais">
+          <button type="button" data-a="Hoje" class="shell-saida">
+            Salvar e sair
+          </button>
+          <button
+            type="button"
+            id="alternar-tema"
+            hidden
+            aria-label="Alternar tema"
+          >
+            <svg class="icone-lua" aria-hidden="true" viewBox="0 0 24 24">
+              <path d="M20.5 14a8.7 8.7 0 0 1-10.6-11A9.2 9.2 0 1 0 20.5 14Z" />
+            </svg>
+            <svg class="icone-sol" aria-hidden="true" viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="4" />
+              <path
+                d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.6 1.6m10.8 10.8L19 19M19 5l-1.6 1.6M6.6 17.4 5 19"
+              />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </header>
+    <p id="aviso-tema" role="status"></p>
+    <main id="conteudo" tabindex="-1">
+      <p id="carregando" role="status">Abrindo o estudo…</p>
+      <div id="erro-carga" hidden role="alert">
+        <p>Não foi possível carregar o Lume. Tente abrir a página novamente.</p>
+        <button type="button">Tentar novamente</button>
+      </div>
+      <noscript>Ative o JavaScript do navegador para abrir o estudo.</noscript>
+    </main>
+    <script type="module" src="/src/interface/shell.js"></script>
+    <script type="module" src="/src/app.js"></script>
+  </body>
 </html>

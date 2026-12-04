@@ -5,7 +5,8 @@ import { lerBanco, semearLegado } from "./banco.js";
 test.use({ timezoneId: "America/Fortaleza" });
 const botao = (page, nome) =>
   page.getByRole("button", { name: nome, exact: true });
-const revisoes = (page) => page.getByRole("button", { name: /Revisar agora/ });
+const revisoes = (page) =>
+  page.getByRole("button", { name: "Iniciar revisões", exact: true });
 const primeira = "renuncia.autorizacao";
 const segunda = "renuncia.habilitacao";
 const inicio = new Date("2026-12-15T02:59:30.000Z");
@@ -103,8 +104,20 @@ test("Hoje atualiza no instante do vencimento e a rodada conserva sua lista", as
   await expect(page.locator("main time")).toHaveText(dataLocal);
   await page.clock.runFor(+vencePrimeira - +antesDaVirada - 1);
   await expect(revisoes(page)).toHaveCount(0);
+  const busca = page.getByRole("searchbox");
+  await busca.fill("renúncia");
+  await busca.evaluate((campo) => campo.setSelectionRange(1, 5, "backward"));
   await page.clock.runFor(1);
-  await expect(revisoes(page)).toHaveAccessibleName(/\(1\)/);
+  await expect(busca).toBeFocused();
+  await expect(busca).toHaveValue("renúncia");
+  expect(
+    await busca.evaluate((campo) => [
+      campo.selectionStart,
+      campo.selectionEnd,
+      campo.selectionDirection,
+    ]),
+  ).toEqual([1, 5, "backward"]);
+  await expect(revisoes(page)).toBeVisible();
   await revisoes(page).click();
   await expect(
     page.getByRole("heading", { name: "Pergunta 1 de 1" }),
@@ -121,7 +134,7 @@ test("Hoje atualiza no instante do vencimento e a rodada conserva sua lista", as
   ).toBeVisible();
   const novoVencimento = (await lerBanco(page)).estado.cards[primeira].dueAt;
   await botao(page, "Voltar para Hoje").click();
-  await expect(revisoes(page)).toHaveAccessibleName(/\(1\)/);
+  await expect(revisoes(page)).toBeVisible();
   await revisoes(page).click();
   await expect(
     page.getByRole("heading", { name: "Pergunta 1 de 1" }),
@@ -139,7 +152,7 @@ test("Hoje atualiza no instante do vencimento e a rodada conserva sua lista", as
   await page.evaluate(() =>
     globalThis.document.dispatchEvent(new globalThis.Event("visibilitychange")),
   );
-  await expect(revisoes(page)).toHaveAccessibleName(/\(1\)/);
+  await expect(revisoes(page)).toBeVisible();
   await revisoes(page).click();
   await expect(
     page.getByRole("heading", { name: "Pergunta 1 de 1" }),

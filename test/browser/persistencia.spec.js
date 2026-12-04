@@ -20,11 +20,6 @@ async function escrever(page, valor) {
   await rascunho(page).fill(valor);
 }
 
-async function retomar(page, etapa) {
-  await page.reload();
-  await botao(page, "Retomar " + etapa).click();
-}
-
 // O abort cancela um put já enfileirado. A quota simula a recusa de um novo put.
 function interceptarEscrita(chave) {
   const proto = globalThis.IDBObjectStore.prototype;
@@ -53,7 +48,7 @@ test("reabre leitura, pergunta, caso e conclusão com posição e rascunhos conf
   page,
 }) => {
   await abrirLeitura(page);
-  await retomar(page, "leitura");
+  await page.reload();
   await botao(page, "Iniciar recuperação ativa").click();
 
   const tentativa = "O texto <em>permanece literal</em> & legível.";
@@ -63,12 +58,13 @@ test("reabre leitura, pergunta, caso e conclusão com posição e rascunhos conf
   await expect(
     page.getByRole("heading", { name: "Hoje", exact: true }),
   ).toBeVisible();
-  await retomar(page, "recuperação");
+  await page.reload();
+  await botao(page, "Continuar de onde parei").click();
   await expect(rascunho(page)).toHaveValue(tentativa);
   await expect(botao(page, "Revelar resposta")).toBeVisible();
   await botao(page, "Revelar resposta").click();
   await expect(botao(page, "Acertei")).toBeVisible();
-  await retomar(page, "recuperação");
+  await page.reload();
   await expect(
     page.getByText("De autorização judicial.", { exact: true }),
   ).toBeVisible();
@@ -85,16 +81,16 @@ test("reabre leitura, pergunta, caso e conclusão com posição e rascunhos conf
   await expect(
     page.getByText("Rascunho salvo.", { exact: true }),
   ).toBeVisible();
-  await retomar(page, "aplicação");
+  await page.reload();
   await expect(rascunho(page)).toHaveValue("Minha tentativa para o caso.");
   await botao(page, "Conferir solução").click();
   await expect(botao(page, "Preciso rever · concluir")).toBeVisible();
-  await retomar(page, "aplicação");
+  await page.reload();
   await botao(page, "Preciso rever · concluir").click();
   await expect(
     page.getByRole("heading", { name: "Rodada concluída" }),
   ).toBeVisible();
-  await retomar(page, "conclusão");
+  await page.reload();
   await expect(
     page.getByRole("heading", { name: "Rodada concluída" }),
   ).toBeVisible();
@@ -112,7 +108,7 @@ test("duas abas e clique duplicado registram apenas uma avaliação", async ({
   await botao(page, "Revelar resposta").click();
   const outra = await context.newPage();
   await outra.goto("/");
-  await botao(outra, "Retomar recuperação").click();
+  await botao(outra, "Continuar de onde parei").click();
 
   await botao(outra, "Acertei").evaluate((botao) => {
     botao.click();
@@ -162,7 +158,7 @@ test("falha de quota mantém o texto local e o último estado confirmado até no
   await expect(
     page.getByText("Rascunho salvo.", { exact: true }),
   ).toBeVisible();
-  await retomar(page, "recuperação");
+  await page.reload();
   await expect(rascunho(page)).toHaveValue("Texto ainda sem confirmação.");
 });
 
@@ -266,7 +262,7 @@ test("uma pergunta retirada não é substituída por posição ao retomar", asyn
     },
   });
   await page.goto("/");
-  await botao(page, "Retomar recuperação").click();
+  await botao(page, "Continuar de onde parei").click();
   await expect(
     page.getByRole("heading", { name: "Conteúdo indisponível" }),
   ).toBeVisible();
@@ -290,11 +286,41 @@ test("uma unidade retirada permite voltar ao acervo com a sessão preservada", a
     },
   });
   await page.goto("/");
-  await botao(page, "Retomar leitura").click();
+  await botao(page, "Continuar de onde parei").click();
   await expect(
     page.getByRole("heading", { name: "Conteúdo indisponível" }),
   ).toBeVisible();
   await botao(page, "Voltar ao acervo").click();
   await expect(page.getByRole("searchbox")).toBeVisible();
   expect((await lerBanco(page)).estado.sessao.unidadeId).toBe("tema.retirado");
+});
+
+test("Voltar do navegador aguarda o rascunho e recupera o destino após falha de quota", async ({
+  page,
+}) => {
+  await page.addInitScript(interceptarEscrita, chaveAtual);
+  await abrirLeitura(page);
+  await botao(page, "Iniciar recuperação ativa").click();
+  await expect(botao(page, "Revelar resposta")).toBeVisible();
+  const ultimo = await lerBanco(page);
+  const texto = "rascunho-pessoal-de-teste";
+  await definirFalha(page, "quota");
+  await escrever(page, texto);
+  await page.goBack();
+  await expect(page.getByRole("alert")).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Pergunta 1 de 3" }),
+  ).toBeVisible();
+  await expect(rascunho(page)).toHaveValue(texto);
+  expect(page.url()).not.toContain(texto);
+  expect(await lerBanco(page)).toEqual(ultimo);
+  await definirFalha(page, null);
+  await botao(page, "Tentar novamente").click();
+  await expect(
+    page.getByRole("heading", { name: "Acervo", exact: true }),
+  ).toBeVisible();
+  expect(page.url()).not.toContain(texto);
+  const gravado = (await lerBanco(page)).estado.sessao;
+  expect(gravado.rascunhos[gravado.perguntaId]).toBe(texto);
+  expect(gravado.aberta).toBe(false);
 });

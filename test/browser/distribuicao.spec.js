@@ -54,3 +54,52 @@ test("voltar à seção anterior do piloto preserva a agenda", async ({
   expect(depois.cards).toEqual(antes.cards);
   expect(depois.sessao.secoesConcluidas).toEqual(antes.sessao.secoesConcluidas);
 });
+
+test("acervo vazio antes da conferência mantém o acesso ao progresso", async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(new Date("2000-01-01T12:00:00Z"));
+  await page.goto("/");
+  await expect(
+    page.getByRole("heading", { name: "Hoje", exact: true }),
+  ).toBeVisible();
+  await expect(page.locator("main")).toContainText(
+    /nenhum|não há|indisponível/i,
+  );
+  await expect(
+    page.getByRole("button", {
+      name: /Iniciar leitura|Escolher meu primeiro tema|Iniciar revisões/,
+    }),
+  ).toHaveCount(0);
+  await page
+    .locator("header")
+    .getByRole("button", { name: "Progresso", exact: true })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "Progresso", exact: true }),
+  ).toBeVisible();
+  await page
+    .locator("header")
+    .getByRole("button", { name: "Acervo", exact: true })
+    .click();
+  await expect(page.locator("main")).toContainText(
+    /nenhum|não há|indisponível/i,
+  );
+  await expect(
+    page.getByRole("button", { name: /Iniciar leitura/ }),
+  ).toHaveCount(0);
+});
+
+test("permite tentar novamente se o módulo da aplicação falhar ao carregar", async ({
+  page,
+}) => {
+  await page.route("**/assets/*.js", (rota) => rota.abort(), { times: 1 });
+  await page.goto("/");
+  await expect(page.getByRole("alert")).toContainText(
+    "Não foi possível carregar o Lume",
+  );
+  await page.getByRole("button", { name: "Tentar novamente" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Hoje", exact: true }),
+  ).toBeVisible();
+});

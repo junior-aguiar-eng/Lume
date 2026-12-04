@@ -6,74 +6,9 @@ import {
   secaoAnteriorPendente,
 } from "../dominio/sessao.js";
 
-const caracteres = {
-  "&": "&amp;",
-  "<": "&lt;",
-  ">": "&gt;",
-  '"': "&quot;",
-  "'": "&#39;",
-};
-const html = (valor) => String(valor).replace(/[&<>"']/g, (c) => caracteres[c]);
-function btn(acao, rotulo, principal = true, item, descricao) {
-  const alvo = item === undefined ? "" : ` data-item="${html(item)}"`;
-  const ajuda = descricao ? ` aria-describedby="${html(descricao)}"` : "";
-  return `<button data-a="${html(acao)}"${alvo}${ajuda} class="${principal ? "main" : ""}">${html(rotulo)}</button>`;
-}
-const data = (d) =>
-  d.toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
-const fonte = (dispositivo) =>
-  `<a href="${html(dispositivo.url)}" target="_blank" rel="noopener">${html(dispositivo.ref)}</a>`;
-
-function diplomasDaUnidade(unidade, dispositivos) {
-  return [
-    ...new Set(
-      unidade.secoes.flatMap((secao) =>
-        secao.referencias.map((ref) => dispositivos.get(ref.id).sigla),
-      ),
-    ),
-  ].join(", ");
-}
-
-function previa(db, unidade, dispositivos) {
-  const sessao = [db.sessao, db.pausa, ...(db.sessoesGuardadas ?? [])].find(
-    (s) => s?.unidadeId === unidade.id && !s.revisao,
-  );
-  const estudada = unidade.perguntas.every((p) =>
-    Object.hasOwn(db.cards, p.id),
-  );
-  const iniciar = estudada ? "Reler unidade" : "Iniciar leitura";
-  const acao = db.sessao?.revisao
-    ? btn("voltar", "Retomar revisão")
-    : btn("ler", sessao ? "Retomar " + sessao.etapa : iniciar);
-  return `<small>${html(unidade.ramo)} / ${html(unidade.instituto)}</small>
-    <h2>${html(unidade.titulo)}</h2><p>${html(unidade.objetivo)}</p><p>Diplomas: ${html(diplomasDaUnidade(unidade, dispositivos))}</p>
-    ${estudada && !sessao && !db.sessao?.revisao ? "<p>Na releitura, você pode consultar as perguntas e manter as datas de revisão.</p>" : ""}${acao}`;
-}
-
-export function resultadosAcervo(db, catalogo, consulta, selecao) {
-  const resultados = catalogo.buscar(consulta);
-  if (!resultados.length)
-    return consulta
-      ? "<p>Nenhum tema encontrado.</p>" +
-          btn("limpar-busca", "Limpar busca", false)
-      : "";
-  const selecionada = resultados.find((u) => u.id === selecao) ?? resultados[0];
-  const lista =
-    resultados.length > 1
-      ? '<ul aria-label="Temas encontrados">' +
-        resultados
-          .map(
-            (u) =>
-              `<li>${btn("selecionar/" + u.id, u.titulo, false)} <small>${html(diplomasDaUnidade(u, catalogo.dispositivos))}</small></li>`,
-          )
-          .join("") +
-        "</ul>"
-      : "";
-  return (
-    lista +
-    `<section data-unidade="${html(selecionada.id)}">${previa(db, selecionada, catalogo.dispositivos)}</section>`
-  );
-}
+import { html, btn, data, fonte } from "./elementos.js";
+import { entrada } from "./entrada.js";
+export { resultadosAcervo } from "./entrada.js";
 
 function leitura(s, indice, unidade, dispositivos) {
   const secao = unidade.secoes[indice];
@@ -234,23 +169,29 @@ export function tela(
     consulta,
     unidade,
     perguntas,
+    ramo = "",
+    instituto = "",
+    primeiroAcesso = false,
     now = new Date(),
   },
 ) {
   const s = db.sessao;
   const aviso = demonstracao ? "<p><small>Demonstração</small></p>" : "";
   const vencidas = fila(db, perguntas, now);
-  const retomar = s
-    ? btn(
-        "voltar",
-        "Retomar " + (s.revisao ? "revisão" : s.etapa),
-        s.revisao || !vencidas.length,
-      )
-    : "";
-  const agenda = agendaDeRevisoes(
-    vencidas,
-    proximoVencimento(db.cards, perguntas, now),
-  );
+  const proxima = proximoVencimento(db.cards, perguntas, now);
+  if (view === "Hoje" || view === "Acervo" || view === "indisponível")
+    return entrada(db, view, {
+      catalogo,
+      demonstracao,
+      selecao,
+      consulta,
+      ramo,
+      instituto,
+      primeiroAcesso,
+      vencidas,
+      proxima,
+    });
+  const agenda = agendaDeRevisoes(vencidas, proxima);
   if (view === "Progresso") {
     const avaliadas = perguntas.filter((p) =>
       Object.hasOwn(db.cards, p.id),
@@ -281,41 +222,6 @@ export function tela(
             "</small></p>",
         )
         .join("")
-    );
-  }
-  if (view === "Hoje" || view === "Acervo") {
-    const titulo = aviso + "<h1>" + view + "</h1>";
-    if (!catalogo.unidades.length)
-      return (
-        titulo +
-        "<p>Ainda não há unidades conferidas para estudo.</p>" +
-        (s
-          ? "<p>A sessão salva será preservada enquanto a unidade estiver indisponível.</p>"
-          : "")
-      );
-    if (view === "Acervo")
-      return (
-        titulo +
-        `<form role="search"><label>Buscar por tema ou artigo <input type="search" name="busca" value="${html(consulta)}"></label></form>
-        <div id="resultados">${resultadosAcervo(db, catalogo, consulta, selecao)}</div>`
-      );
-    const chamada =
-      !s?.revisao && vencidas.length
-        ? "<section>" +
-          agenda +
-          btn("revisar", "Revisar agora (" + vencidas.length + ")") +
-          "</section>"
-        : agenda;
-    return (
-      titulo +
-      chamada +
-      retomar +
-      (catalogo.unidades.length === 1
-        ? "<h2>" +
-          html(catalogo.unidades[0].titulo) +
-          "</h2>" +
-          btn("Acervo", "Conhecer a unidade", !s && !vencidas.length)
-        : btn("Acervo", "Escolher uma unidade", !s && !vencidas.length))
     );
   }
   if (s.etapa === "conclusão")
@@ -405,7 +311,7 @@ export function tela(
       editor(s, pergunta.id) +
       btn("abrir", "Revelar resposta", true, pergunta.id)
     );
-  const proxima =
+  const destino =
     s.i + 1 < s.ids.length
       ? "a próxima pergunta"
       : s.revisao
@@ -417,9 +323,9 @@ export function tela(
     solucao(pergunta, catalogo.dispositivos);
   return consultando
     ? revelada +
-        `<p>Continue para ${proxima}.</p>` +
+        `<p>Continue para ${destino}.</p>` +
         btn("continuar-consulta", "Continuar consulta", true, pergunta.id)
     : revelada +
-        `<p>Escolha a avaliação para agendar a revisão e seguir para ${proxima}.</p>` +
+        `<p>Escolha a avaliação para agendar a revisão e seguir para ${destino}.</p>` +
         avaliacoes(pergunta.id);
 }
