@@ -1,4 +1,4 @@
-import { DefaultScheduler, Rating } from "ts-fsrs";
+import { DefaultScheduler, FSRSVersion, Rating } from "ts-fsrs";
 const motor = await DefaultScheduler();
 export const esquemasFsrs = motor.schema;
 export const notas = new Map([
@@ -9,10 +9,36 @@ export const notas = new Map([
 ]);
 export async function avaliar(anterior, grade, now = new Date()) {
   if (!notas.has(grade)) throw Error("Avaliação inválida");
-  return motor.review({ card: anterior ?? motor.newCard({ now }), grade, now });
+  const resultado = motor.review({
+    card: anterior ?? motor.newCard({ now }),
+    grade,
+    now,
+  });
+  return {
+    ...resultado,
+    motor: {
+      biblioteca: "ts-fsrs",
+      versao: FSRSVersion,
+      modelo: motor.definition.model.name,
+      parametros: globalThis.structuredClone(motor.config),
+    },
+  };
 }
 export function vencidas(cards, now = new Date()) {
   return Object.keys(cards)
     .filter((id) => cards[id].dueAt <= now)
-    .sort((a, b) => cards[a].dueAt - cards[b].dueAt);
+    .sort(
+      (a, b) => cards[a].dueAt - cards[b].dueAt || (a < b ? -1 : a > b ? 1 : 0),
+    );
+}
+
+export function proximoVencimento(cards, perguntasAtivas, now = new Date()) {
+  let proximo;
+  for (const { id } of perguntasAtivas) {
+    if (!Object.hasOwn(cards, id)) continue;
+    const vencimento = cards[id].dueAt;
+    if (vencimento > now && (!proximo || vencimento < proximo))
+      proximo = vencimento;
+  }
+  return proximo;
 }

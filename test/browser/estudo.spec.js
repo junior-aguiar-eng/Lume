@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { semearLegado } from "./banco.js";
+import { lerBanco, semearLegado } from "./banco.js";
 test("estudo, retomada e revisão sem revelar a solução", async ({ page }) => {
   const erros = [];
   page.on("pageerror", (e) => erros.push(e.message));
@@ -16,8 +16,16 @@ test("estudo, retomada e revisão sem revelar a solução", async ({ page }) => 
   await click("Iniciar leitura");
   await click("Iniciar recuperação");
   await expect(page.getByText("De autorização judicial.")).toHaveCount(0);
+  await expect(page.locator("main a")).toHaveCount(0);
+  const antesDeRevelar = await page.locator("main").ariaSnapshot();
+  expect(antesDeRevelar).not.toMatch(
+    /autorização judicial|CC, art\.|O que o credor pode pedir/i,
+  );
   await click("Revelar resposta");
   await expect(page.getByText("De autorização judicial.")).toBeVisible();
+  const revelado = (await lerBanco(page)).estado;
+  expect(revelado.cards).toEqual({});
+  expect(revelado.historico).toEqual([]);
   await click("Acertei com dificuldade");
   await expect(titulo).toContainText("2 de 3");
   await page.reload();
@@ -27,8 +35,35 @@ test("estudo, retomada e revisão sem revelar a solução", async ({ page }) => 
     await click("Revelar resposta");
     await click("Acertei com dificuldade");
   }
+  await expect(
+    page.getByRole("heading", { name: "Aplicação prática" }),
+  ).toBeVisible();
+  const antesDoCaso = (await lerBanco(page)).estado;
   await click("Conferir solução");
   await click("Preciso rever");
+  await expect(
+    page.getByRole("heading", { name: "Rodada concluída" }),
+  ).toBeVisible();
+  const aposCaso = (await lerBanco(page)).estado;
+  expect(aposCaso.cards).toEqual(antesDoCaso.cards);
+  expect(aposCaso.historico).toEqual(antesDoCaso.historico);
+  expect(aposCaso.historico.every((evento) => evento.revisao === false)).toBe(
+    true,
+  );
+  expect(aposCaso.casos).toHaveLength(1);
+  expect(aposCaso.casos[0]).toMatchObject({
+    acerto: false,
+    fundamentacaoEsperada: [
+      {
+        texto: "Daniel pode requerer o inventário?",
+        fontes: ["cpc.616.vi.amostra-v1"],
+      },
+      {
+        texto: "Isso basta para aceitar a herança em nome de Bruno?",
+        fontes: ["cc.1813.caput-par1.amostra-v1"],
+      },
+    ],
+  });
   await click("Voltar para Hoje");
   await click("Progresso");
   await expect(

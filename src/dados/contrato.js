@@ -131,7 +131,14 @@ function validarResposta(item, local, permitidas) {
   validarFontes(item.fontes, local + ".fontes", permitidas);
 }
 
-function validarUnidade(unidade, local, ids, dispositivos) {
+function validarUnidade(
+  unidade,
+  local,
+  ids,
+  dispositivos,
+  definicoes,
+  remissoes,
+) {
   validarMetadados(unidade, local);
   const fontesPorSecao = new Map();
   const fontesDaUnidade = new Set();
@@ -161,16 +168,34 @@ function validarUnidade(unidade, local, ids, dispositivos) {
     }
     fontesPorSecao.set(secao.id, fontes);
   }
+  const perguntasLocais = new Set();
   for (const [i, pergunta] of lista(
     unidade.perguntas,
     local + ".perguntas",
   ).entries()) {
     const campo = local + ".perguntas[" + i + "]";
-    registrar(pergunta, campo, ids);
+    objeto(pergunta, campo);
     const fontes = fontesPorSecao.get(pergunta.secaoId);
     if (!fontes)
       falhar(campo + ".secaoId", "seção ausente: " + pergunta.secaoId);
-    validarResposta(pergunta, campo, fontes);
+    if (Object.hasOwn(pergunta, "perguntaId")) {
+      if (
+        Object.keys(pergunta).some((k) => k !== "perguntaId" && k !== "secaoId")
+      )
+        falhar(
+          campo,
+          "a referência compartilhada aceita apenas perguntaId e secaoId",
+        );
+      remissoes.push({ id: pergunta.perguntaId, campo, fontes });
+    } else {
+      registrar(pergunta, campo, ids);
+      validarResposta(pergunta, campo, fontes);
+      definicoes.set(pergunta.id, pergunta);
+    }
+    const id = pergunta.perguntaId ?? pergunta.id;
+    if (perguntasLocais.has(id))
+      falhar(campo, "pergunta repetida na mesma unidade: " + id);
+    perguntasLocais.add(id);
   }
   for (const [i, caso] of lista(unidade.casos, local + ".casos").entries()) {
     const campo = local + ".casos[" + i + "]";
@@ -196,9 +221,20 @@ export function validarAcervo(unidades, dispositivos) {
     validarDispositivo(arquivo.dado, local);
     normas.set(arquivo.dado.id, arquivo.dado);
   }
+  const definicoes = new Map();
+  const remissoes = [];
   for (const arquivo of unidades) {
     const local = localDoArquivo(arquivo);
     registrar(arquivo.dado, local, ids);
-    validarUnidade(arquivo.dado, local, ids, normas);
+    validarUnidade(arquivo.dado, local, ids, normas, definicoes, remissoes);
+  }
+  for (const { id, campo, fontes } of remissoes) {
+    const pergunta = definicoes.get(id);
+    if (!pergunta) falhar(campo + ".perguntaId", "pergunta ausente: " + id);
+    validarFontes(
+      pergunta.fontes,
+      campo + ".perguntaId(" + id + ").fontes",
+      fontes,
+    );
   }
 }

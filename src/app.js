@@ -1,5 +1,6 @@
 import { carregar, salvar, ConflitoDeGravacao } from "./dados/progresso.js";
 import { catalogo, demonstracao } from "./dados/unidade.js";
+import { proximoVencimento } from "./dominio/revisao.js";
 import { agir, unidadeDaSessao } from "./dominio/sessao.js";
 import { tela, resultadosAcervo } from "./interface/telas.js";
 
@@ -8,7 +9,7 @@ const aviso = document.createElement("aside");
 aviso.setAttribute("role", "alert");
 aviso.hidden = true;
 main.before(aviso);
-const perguntas = catalogo.unidades.flatMap((u) => u.perguntas);
+const { perguntas } = catalogo;
 
 let db,
   revisao,
@@ -17,20 +18,44 @@ let db,
   selecao;
 let pendente,
   timer,
+  timerAgenda,
   gravacao,
   interagindo = false,
   falha,
   acaoParaRepetir;
 
 function render() {
+  const now = new Date();
   main.innerHTML = tela(db, view, {
     catalogo,
     demonstracao,
     selecao,
     consulta,
     perguntas,
+    now,
     unidade: unidadeDaSessao(db.sessao, catalogo.unidades),
   });
+  globalThis.clearTimeout(timerAgenda);
+  if (exibeAgenda()) {
+    const proxima = proximoVencimento(db.cards, perguntas, now);
+    if (proxima)
+      timerAgenda = globalThis.setTimeout(
+        atualizarAgenda,
+        Math.min(2 ** 31 - 1, Math.max(0, proxima - Date.now())),
+      );
+  }
+}
+
+function exibeAgenda() {
+  return (
+    view === "Hoje" ||
+    view === "Progresso" ||
+    (view === "sessão" && db.sessao?.etapa === "conclusão")
+  );
+}
+
+function atualizarAgenda() {
+  if (db && !document.hidden && exibeAgenda()) render();
 }
 
 function atualizarBusca() {
@@ -161,7 +186,15 @@ async function executar(acao) {
       nome === "ler"
         ? catalogo.unidades.find((u) => u.id === unidadeId)
         : unidadeDaSessao(proximo.sessao, catalogo.unidades);
-    const destino = await agir(proximo, nome, unidade, perguntas);
+    const destino = await agir(
+      proximo,
+      nome,
+      unidade,
+      perguntas,
+      new Date(),
+      acao.itemId,
+    );
+    if (destino === false) return render();
     await confirmar(proximo);
     if (nome === "ler") selecao = unidadeId;
     view = destino ?? "sessão";
@@ -216,7 +249,11 @@ document.addEventListener("click", async (e) => {
   const acao =
     nome === "tentar"
       ? acaoParaRepetir
-      : { nome, unidadeId: alvo.closest("[data-unidade]")?.dataset.unidade };
+      : {
+          nome,
+          unidadeId: alvo.closest("[data-unidade]")?.dataset.unidade,
+          itemId: alvo.dataset.item,
+        };
   interagindo = true;
   const campo = main.querySelector('[name="rascunho"]');
   if (campo) campo.readOnly = true;
@@ -250,6 +287,5 @@ try {
 } finally {
   interagindo = false;
 }
-setInterval(() => {
-  if (db && !interagindo && !falha && view === "Hoje") render();
-}, 60000);
+document.addEventListener("visibilitychange", atualizarAgenda);
+globalThis.addEventListener("focus", atualizarAgenda);

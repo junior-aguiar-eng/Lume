@@ -22,6 +22,7 @@ A mudança atende ao pedido, tem escopo identificável, passa nas verificações
 
 - Organize por disciplina, instituto e tema. A pasta indica onde encontrar o tema. Uma unidade pode citar vários diplomas.
 - Use a amostra em `acervo/civil/sucessoes/credores.json` como exemplo do formato 2. Para incluir um tema, adicione seu JSON em `acervo/<ramo>/<instituto>/<tema>.json`. Cadastre cada dispositivo por versão em `acervo/dispositivos/` e reuse o ID nas seções, perguntas e quesitos. O catálogo descobre os arquivos e valida as referências antes da compilação.
+- Para reutilizar uma pergunta, mantenha uma definição completa e inclua `{ "perguntaId": "id-da-definicao", "secaoId": "id-da-secao-local" }` na outra unidade. A seção local deve citar todas as fontes da pergunta. Os dois temas compartilham o mesmo cartão. Se a origem sair do acervo disponível, a unidade dependente também fica indisponível até a correção editorial.
 - Mantenha identificadores únicos e estáveis. Corrigir grafia preserva o ID. Se uma alteração muda o conhecimento exigido, avalie criar outro ID e preserve o histórico anterior. Nunca recicle um ID para uma pergunta diferente.
 - Antes de classificar como conferido, compare a redação integral, vigência, exceções e correlações com fontes oficiais. Diferencie transcrição e síntese. Na unidade conferida, registre `conferencia.data` no formato AAAA-MM-DD e `conferencia.responsavel`. Registre a justificativa editorial no commit. Na dúvida, mantenha amostra.
 - Os testes detectam campos ausentes, remissões internas inválidas e erros básicos de formato. Não verificam o destino remoto, a autenticidade, a vigência ou o mérito jurídico.
@@ -44,7 +45,7 @@ Ao extrair em uma pasta nova, use git init -b main se necessário. Em repositór
 Ao atualizar da F03, feche as abas que ainda executam o aplicativo anterior. A F03 original grava somente no formato antigo. O esquema 2 mantém o estado na chave `lume.progresso.2` do IndexedDB. A chave `lume.amostra.1` conserva os dados anteriores à migração. Para voltar à apresentação da F03 com as avaliações posteriores à migração, prepare uma cópia de trabalho a partir da versão F04 em uso. O patch adapta o carregamento e o salvamento da interface antiga ao controle de revisão atual.
 
 ```sh
-git worktree add --detach ../lume-reversao-f03 HEAD
+git worktree add --detach ../lume-reversao-f03 15944d5
 cd ../lume-reversao-f03
 git restore --source=ac3634a -- src/app.js src/interface
 git apply --unidiff-zero docs/compatibilidade-f03.patch

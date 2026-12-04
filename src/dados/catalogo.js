@@ -20,13 +20,19 @@ function vigente(item, data) {
 }
 
 function fontesDaUnidade(unidade) {
-  return new Set([
-    ...unidade.secoes.flatMap((secao) =>
-      secao.referencias.map((ref) => ref.id),
-    ),
-    ...unidade.perguntas.flatMap((pergunta) => pergunta.fontes),
-    ...unidade.casos.flatMap((caso) => caso.quesitos.flatMap((q) => q.fontes)),
-  ]);
+  // O contrato exige que as fontes de cada pergunta e caso estejam nas seções.
+  return new Set(
+    unidade.secoes.flatMap((s) => s.referencias.map((ref) => ref.id)),
+  );
+}
+
+function definicoesDePerguntas(unidades) {
+  const definicoes = new Map();
+  for (const unidade of unidades)
+    for (const pergunta of unidade.perguntas)
+      if (!Object.hasOwn(pergunta, "perguntaId"))
+        definicoes.set(pergunta.id, pergunta);
+  return definicoes;
 }
 
 // O mesmo recorte protege a distribuição no build e a abertura de uma cópia antiga.
@@ -38,8 +44,7 @@ export function recortarAcervo(
   const vigentes = new Map(
     dispositivos.filter((d) => vigente(d, data)).map((d) => [d.id, d]),
   );
-  const disponiveis = [];
-  const fontes = new Set();
+  let disponiveis = [];
   for (const unidade of unidades) {
     const liberada =
       (unidade.situacao === "conferido" && unidade.conferencia.data <= data) ||
@@ -48,8 +53,18 @@ export function recortarAcervo(
     const referencias = fontesDaUnidade(unidade);
     if (![...referencias].every((id) => vigentes.has(id))) continue;
     disponiveis.push(unidade);
-    for (const id of referencias) fontes.add(id);
   }
+  // Remissões conservam seu ID no bundle. Uma origem vencida na reabertura
+  // retira também as unidades dependentes, inclusive dependências indiretas.
+  while (true) {
+    const definicoes = definicoesDePerguntas(disponiveis);
+    const completas = disponiveis.filter((u) =>
+      u.perguntas.every((p) => !p.perguntaId || definicoes.has(p.perguntaId)),
+    );
+    if (completas.length === disponiveis.length) break;
+    disponiveis = completas;
+  }
+  const fontes = new Set(disponiveis.flatMap((u) => [...fontesDaUnidade(u)]));
   disponiveis.sort(
     (a, b) =>
       (a.ordem ?? Infinity) - (b.ordem ?? Infinity) ||
@@ -77,7 +92,16 @@ function termos(texto) {
   );
 }
 
-export function criarCatalogo({ unidades, dispositivos }) {
+export function criarCatalogo({ unidades: recebidas, dispositivos }) {
+  const definicoes = definicoesDePerguntas(recebidas);
+  const unidades = recebidas.map((u) => ({
+    ...u,
+    perguntas: u.perguntas.map((p) =>
+      p.perguntaId
+        ? { ...definicoes.get(p.perguntaId), secaoId: p.secaoId }
+        : p,
+    ),
+  }));
   const normas = new Map(dispositivos.map((d) => [d.id, d]));
   const siglas = new Set(dispositivos.flatMap((d) => termos(d.sigla)));
   // Sigla, número e subdivisão devem pertencer ao mesmo dispositivo.
@@ -109,6 +133,7 @@ export function criarCatalogo({ unidades, dispositivos }) {
   return {
     unidades,
     dispositivos: normas,
+    perguntas: [...definicoes.values()],
     buscar(consulta) {
       if (!consulta.trim()) return unidades;
       let busca = " " + termos(consulta).join(" ") + " ";
