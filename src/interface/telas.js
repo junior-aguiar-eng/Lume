@@ -1,5 +1,5 @@
 import { notas } from "../dominio/revisao.js";
-import { fila, posicaoSalva } from "../dominio/sessao.js";
+import { fila, posicaoSalva, perguntaAtual } from "../dominio/sessao.js";
 
 const caracteres = {
   "&": "&amp;",
@@ -69,9 +69,13 @@ function leitura(indice, unidade, dispositivos) {
     recorte: "Recorte do texto legal",
     sintese: "Síntese editorial",
   };
+  const conferida = unidade.conferencia
+    ? " · Unidade conferida em " +
+      html(unidade.conferencia.data.split("-").reverse().join("/"))
+    : "";
   const referencias = secao.referencias.map(({ id, papel }) => {
     const d = dispositivos.get(id);
-    return `<section>${fonte(d)}<p><small>${tipos[d.tipo]}</small></p>
+    return `<section>${fonte(d)}<p><small>${tipos[d.tipo]}${conferida}</small></p>
       <article>${html(d.texto)}</article>
       ${d.contexto ? "<details><summary>Ver contexto integral</summary><p>" + html(d.contexto) + "</p></details>" : ""}
       <p>${html(papel)}</p></section>`;
@@ -90,15 +94,25 @@ function solucao(item, dispositivos) {
     <p>${item.fontes.map((id) => fonte(dispositivos.get(id))).join("")}</p></section>`;
 }
 
+function editor(s, id) {
+  const texto = s.rascunhos?.[id] ?? "";
+  return `<details${texto ? " open" : ""}><summary>Escrever resposta</summary>
+    <label>Seu rascunho<textarea name="rascunho" data-item="${html(id)}" rows="4">
+${html(texto)}</textarea></label>
+    <small role="status" data-status-rascunho></small></details>`;
+}
+
 function pratica(s, posicao, unidade, dispositivos) {
   const caso = unidade.casos[posicao];
   const enunciado = `<h1>Aplicação prática</h1><p>Caso ${posicao + 1} de ${unidade.casos.length}</p>
     <article>${html(caso.fatos)}</article><ol>${caso.quesitos.map((item) => "<li>" + html(item.texto) + "</li>").join("")}</ol>`;
-  if (!s.aberta) return enunciado + btn("abrir", "Conferir solução");
+  if (!s.aberta)
+    return enunciado + editor(s, caso.id) + btn("abrir", "Conferir solução");
   const destino =
     posicao + 1 === unidade.casos.length ? "concluir" : "próximo caso";
   return (
     enunciado +
+    editor(s, caso.id) +
     caso.quesitos.map((item) => solucao(item, dispositivos)).join("") +
     "<p>Como resolveu o caso?</p>" +
     btn("acerto", "Acertei · " + destino) +
@@ -199,7 +213,7 @@ export function tela(
 
   const indiceSecao = unidade ? posicaoSalva(unidade.secoes, s.secaoId) : -1;
   const indiceCaso = unidade ? posicaoSalva(unidade.casos, s.casoId) : -1;
-  const pergunta = unidade?.perguntas.find((p) => p.id === s.ids?.[s.i]);
+  const pergunta = unidade?.perguntas.find((p) => p.id === perguntaAtual(s));
   if (
     !unidade ||
     (s.etapa === "recuperação" && !pergunta) ||
@@ -208,8 +222,8 @@ export function tela(
   )
     return (
       "<h1>Conteúdo indisponível</h1><p>O item salvo está fora do acervo disponível. Seu histórico foi preservado.</p>" +
-      (s.revisao
-        ? btn("pular-indisponivel", "Continuar revisão")
+      (s.revisao || unidade
+        ? btn("pular-indisponivel", "Continuar com o item disponível")
         : btn("Acervo", "Voltar ao acervo"))
     );
   if (s.etapa === "leitura")
@@ -237,10 +251,12 @@ export function tela(
     "</article>";
   return s.aberta
     ? enunciado +
+        editor(s, pergunta.id) +
         solucao(pergunta, catalogo.dispositivos) +
         "<p>Compare sua resposta. A escolha agenda a revisão e avança.</p>" +
         [...notas].map(([n, t]) => btn(n, t, false)).join("")
     : enunciado +
         "<p>Responda mentalmente antes de conferir.</p>" +
+        editor(s, pergunta.id) +
         btn("abrir", "Revelar resposta");
 }

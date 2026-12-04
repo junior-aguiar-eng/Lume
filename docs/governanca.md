@@ -38,3 +38,18 @@ Não versionar credenciais, histórico pessoal, dumps, builds, relatórios de te
 O arquivo .github/workflows/qualidade.yml executa a verificação em pull requests e em pushes na main. Não publica o site. A regra ativa da main exige pull request atualizado e o check Verificar Lume do GitHub Actions, sem exigir segundo aprovador. Bloqueia exclusão e force push. Consulte a regra efetiva na seção 13 do plano.
 
 Ao extrair em uma pasta nova, use git init -b main se necessário. Em repositório existente, aplique as mudanças numa branch e remova as antigas cópias substituídas após comparar os arquivos. Não copie a pasta .git de outro projeto.
+
+### Reversão de apresentação com progresso da F04
+
+Ao atualizar da F03, feche as abas que ainda executam o aplicativo anterior. A F03 original grava somente no formato antigo. O esquema 2 mantém o estado na chave `lume.progresso.2` do IndexedDB. A chave `lume.amostra.1` conserva os dados anteriores à migração. Para voltar à apresentação da F03 com as avaliações posteriores à migração, prepare uma cópia de trabalho a partir da versão F04 em uso. O patch adapta o carregamento e o salvamento da interface antiga ao controle de revisão atual.
+
+```sh
+git worktree add --detach ../lume-reversao-f03 HEAD
+cd ../lume-reversao-f03
+git restore --source=ac3634a -- src/app.js src/interface
+git apply --unidiff-zero docs/compatibilidade-f03.patch
+npm ci
+npm run build
+```
+
+Valide primeiro a compilação em um perfil descartável com uma cópia de teste do progresso. Confira a retomada, avalie uma pergunta e reabra a F04 para conferir o novo evento. Ao substituir uma versão em uso, feche as abas antigas e sirva a versão compatível no mesmo protocolo, domínio e porta. O domínio, a migração e o adaptador de gravação permanecem na versão F04 durante a reversão. Os rascunhos salvos ficam no registro v2 e voltam a ser exibidos ao reabrir a F04. Uma compilação original da F03 lê a chave legada, que termina na data da migração.

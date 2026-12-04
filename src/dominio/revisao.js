@@ -1,5 +1,6 @@
 import { DefaultScheduler, Rating } from "ts-fsrs";
-const motor = DefaultScheduler();
+const motor = await DefaultScheduler();
+export const esquemasFsrs = motor.schema;
 export const notas = new Map([
   [Rating.Again, "Errei ou faltou algo essencial"],
   [Rating.Hard, "Acertei com dificuldade"],
@@ -8,8 +9,7 @@ export const notas = new Map([
 ]);
 export async function avaliar(anterior, grade, now = new Date()) {
   if (!notas.has(grade)) throw Error("Avaliação inválida");
-  const s = await motor;
-  return s.review({ card: anterior ?? s.newCard({ now }), grade, now });
+  return motor.review({ card: anterior ?? motor.newCard({ now }), grade, now });
 }
 export function vencidas(cards, now = new Date()) {
   return Object.keys(cards)

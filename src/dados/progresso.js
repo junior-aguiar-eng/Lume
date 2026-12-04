@@ -1,9 +1,96 @@
-import { get, set } from "idb-keyval";
-// Preservar esta chave até existir migração testada.
-const chave = "lume.amostra.1";
-export async function carregar() {
-  return (await get(chave)) ?? { cards: {}, historico: [], casos: [] };
+import { createStore, update } from "idb-keyval";
+import { migrarLegado, validarEstado } from "./migracao.js";
+
+const usarStore = createStore("keyval-store", "keyval");
+const chaveAnterior = "lume.amostra.1";
+const chaveAtual = "lume.progresso.2";
+
+export class ConflitoDeGravacao extends Error {
+  constructor() {
+    super(
+      "O progresso mudou desde a última leitura. Recarregue para continuar.",
+    );
+    this.name = "ConflitoDeGravacao";
+  }
 }
-export function salvar(estado) {
-  return set(chave, estado);
+
+function validarRegistro(registro, opcoes) {
+  if (registro?.versao !== 2)
+    throw new Error("Versão de armazenamento desconhecida.");
+  if (!Number.isSafeInteger(registro.revisao) || registro.revisao < 0)
+    throw new Error("Revisão de armazenamento inválida.");
+  validarEstado(registro.estado, opcoes);
+}
+
+// Ler o legado, validar e criar a nova chave na mesma transação também
+// serializa a primeira abertura simultânea por duas abas.
+export function carregar() {
+  return usarStore(
+    "readwrite",
+    (store) =>
+      new Promise((resolve, reject) => {
+        const tx = store.transaction;
+        let registro;
+        let causa;
+        tx.onabort = () =>
+          reject(
+            causa ??
+              tx.error ??
+              new Error("Transação de leitura interrompida."),
+          );
+        tx.oncomplete = () =>
+          resolve({ estado: registro.estado, revisao: registro.revisao });
+
+        function ler(chave, receber) {
+          const consulta = store.openCursor(chave);
+          consulta.onsuccess = () => {
+            try {
+              receber(consulta.result);
+            } catch (erro) {
+              causa = erro;
+              tx.abort();
+            }
+          };
+        }
+
+        ler(chaveAtual, (cursor) => {
+          if (cursor) {
+            registro = cursor.value;
+            validarRegistro(registro, { conferirFsrs: true });
+            return;
+          }
+          ler(chaveAnterior, (anterior) => {
+            if (anterior && anterior.value === undefined)
+              throw new Error("Registro legado sem conteúdo.");
+            const estado = migrarLegado(anterior?.value);
+            registro = { versao: 2, revisao: 0, estado };
+            validarRegistro(registro);
+            store.put(registro, chaveAtual);
+          });
+        });
+      }),
+  );
+}
+
+export async function salvar(estado, revisaoEsperada) {
+  if (
+    !Number.isSafeInteger(revisaoEsperada) ||
+    revisaoEsperada < 0 ||
+    !Number.isSafeInteger(revisaoEsperada + 1)
+  )
+    throw new Error("Revisão esperada inválida.");
+  const copia = globalThis.structuredClone(estado);
+  validarEstado(copia);
+  const revisao = revisaoEsperada + 1;
+  await update(
+    chaveAtual,
+    (atual) => {
+      if (atual === undefined) throw new ConflitoDeGravacao();
+      validarRegistro(atual);
+      if (atual.revisao !== revisaoEsperada) throw new ConflitoDeGravacao();
+      return { versao: 2, revisao, estado: copia };
+    },
+    usarStore,
+  );
+  return revisao;
 }

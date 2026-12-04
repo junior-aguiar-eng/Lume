@@ -18,7 +18,7 @@ export default defineConfig({
     },
     {
       name: "demonstração",
-      testMatch: "estudo.spec.js",
+      testMatch: ["estudo.spec.js", "persistencia.spec.js"],
       use: { baseURL: demo },
     },
   ],
