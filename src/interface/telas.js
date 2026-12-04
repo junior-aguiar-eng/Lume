@@ -1,128 +1,243 @@
-import unidade from "../dados/unidade.js";
 import { notas } from "../dominio/revisao.js";
-import { fila } from "../dominio/sessao.js";
-const { titulo, normas, perguntas, caso } = unidade;
-const btn = (a, t, primary = true) =>
-  `<button data-a="${a}" class="${primary ? "main" : ""}">${t}</button>`;
-const fonte = (id) =>
-  `<a href="${normas[id].url}" target="_blank" rel="noopener">${normas[id].ref}</a>`;
+import { fila, posicaoSalva } from "../dominio/sessao.js";
+
+const caracteres = {
+  "&": "&amp;",
+  "<": "&lt;",
+  ">": "&gt;",
+  '"': "&quot;",
+  "'": "&#39;",
+};
+const html = (valor) => String(valor).replace(/[&<>"']/g, (c) => caracteres[c]);
+const btn = (acao, rotulo, principal = true) =>
+  `<button data-a="${html(acao)}" class="${principal ? "main" : ""}">${html(rotulo)}</button>`;
 const data = (d) =>
   d.toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
-export function tela(db, view) {
-  const s = db.sessao,
-    q = fila(db, perguntas),
-    datas = Object.values(db.cards)
-      .map((c) => c.dueAt)
-      .sort((a, b) => a - b);
+const fonte = (dispositivo) =>
+  `<a href="${html(dispositivo.url)}" target="_blank" rel="noopener">${html(dispositivo.ref)}</a>`;
+
+function previa(db, unidade, dispositivos) {
+  const sessao = [db.sessao, db.pausa, ...(db.sessoesGuardadas ?? [])].find(
+    (s) => s?.unidadeId === unidade.id && !s.revisao,
+  );
+  const siglas = [
+    ...new Set(
+      unidade.secoes.flatMap((secao) =>
+        secao.referencias.map((ref) => dispositivos.get(ref.id).sigla),
+      ),
+    ),
+  ].join(", ");
+  const acao = db.sessao?.revisao
+    ? btn("voltar", "Retomar revisão")
+    : btn("ler", sessao ? "Retomar " + sessao.etapa : "Iniciar leitura");
+  return `<small>${html(unidade.ramo)} / ${html(unidade.instituto)}</small>
+    <h2>${html(unidade.titulo)}</h2><p>${html(unidade.objetivo)}</p><p>Diplomas: ${html(siglas)}</p>${acao}`;
+}
+
+export function resultadosAcervo(db, catalogo, consulta, selecao) {
+  const resultados = catalogo.buscar(consulta);
+  if (!resultados.length)
+    return consulta
+      ? "<p>Nenhum tema encontrado.</p>" +
+          btn("limpar-busca", "Limpar busca", false)
+      : "";
+  const selecionada = resultados.find((u) => u.id === selecao) ?? resultados[0];
+  const lista =
+    resultados.length > 1
+      ? '<ul aria-label="Temas encontrados">' +
+        resultados
+          .map(
+            (u) =>
+              "<li>" + btn("selecionar/" + u.id, u.titulo, false) + "</li>",
+          )
+          .join("") +
+        "</ul>"
+      : "";
+  return (
+    lista +
+    `<section data-unidade="${html(selecionada.id)}">${previa(db, selecionada, catalogo.dispositivos)}</section>`
+  );
+}
+
+function leitura(indice, unidade, dispositivos) {
+  const secao = unidade.secoes[indice];
+  const tipos = {
+    literal: "Texto legal",
+    recorte: "Recorte do texto legal",
+    sintese: "Síntese editorial",
+  };
+  const referencias = secao.referencias.map(({ id, papel }) => {
+    const d = dispositivos.get(id);
+    return `<section>${fonte(d)}<p><small>${tipos[d.tipo]}</small></p>
+      <article>${html(d.texto)}</article>
+      ${d.contexto ? "<details><summary>Ver contexto integral</summary><p>" + html(d.contexto) + "</p></details>" : ""}
+      <p>${html(papel)}</p></section>`;
+  });
+  return (
+    `<h1>${html(secao.titulo)}</h1><p>${html(secao.orientacao)}</p>
+    ${referencias.join("")}<p>${html(secao.conexao)}</p>` +
+    (indice + 1 < unidade.secoes.length
+      ? btn("proxima-secao", "Próxima seção")
+      : btn("perguntas", "Iniciar recuperação ativa"))
+  );
+}
+
+function solucao(item, dispositivos) {
+  return `<section><p>${html(item.resposta)}</p><ul>${item.essenciais.map((criterio) => "<li>" + html(criterio) + "</li>").join("")}</ul>
+    <p>${item.fontes.map((id) => fonte(dispositivos.get(id))).join("")}</p></section>`;
+}
+
+function pratica(s, posicao, unidade, dispositivos) {
+  const caso = unidade.casos[posicao];
+  const enunciado = `<h1>Aplicação prática</h1><p>Caso ${posicao + 1} de ${unidade.casos.length}</p>
+    <article>${html(caso.fatos)}</article><ol>${caso.quesitos.map((item) => "<li>" + html(item.texto) + "</li>").join("")}</ol>`;
+  if (!s.aberta) return enunciado + btn("abrir", "Conferir solução");
+  const destino =
+    posicao + 1 === unidade.casos.length ? "concluir" : "próximo caso";
+  return (
+    enunciado +
+    caso.quesitos.map((item) => solucao(item, dispositivos)).join("") +
+    "<p>Como resolveu o caso?</p>" +
+    btn("acerto", "Acertei · " + destino) +
+    btn("erro", "Preciso rever · " + destino, false)
+  );
+}
+
+export function tela(
+  db,
+  view,
+  { catalogo, demonstracao, selecao, consulta, unidade, perguntas },
+) {
+  const s = db.sessao;
+  const aviso = demonstracao ? "<p><small>Demonstração</small></p>" : "";
+  const retomar = s
+    ? btn("voltar", "Retomar " + (s.revisao ? "revisão" : s.etapa))
+    : "";
+  const datas = perguntas
+    .filter((p) => Object.hasOwn(db.cards, p.id))
+    .map((p) => db.cards[p.id].dueAt)
+    .sort((a, b) => a - b);
   const agenda = datas.length
     ? "Próxima data calculada pelo FSRS · " + data(datas[0])
     : "Avalie uma resposta para iniciar as revisões.";
-  const retomar = s ? btn("voltar", "Retomar " + s.etapa, !q.length) : "";
-  if (view === "Hoje")
+  if (view === "Progresso") {
+    const inativas = Object.keys(db.cards).length - datas.length;
     return (
-      "<h1>Hoje</h1>" +
-      (q.length
-        ? "<section>Responda de memória e confira a lei.<br>" +
-          btn("revisar", "Revisar agora (" + q.length + ")") +
-          "</section>"
-        : "<p>" + agenda + "</p>") +
-      retomar +
-      "<h2>" +
-      titulo +
-      "</h2>" +
-      btn("Acervo", "Conhecer a unidade", !s && !q.length)
-    );
-  if (view === "Acervo")
-    return (
-      "<small>Direito Civil / Sucessões</small><h1>" +
-      titulo +
-      "</h1><p>Compare o CC e o CPC. Depois, responda às perguntas e resolva um caso.</p>" +
-      (retomar || btn("ler", "Iniciar leitura"))
-    );
-  if (view === "Progresso")
-    return (
-      "<h1>Progresso</h1><p>Perguntas já avaliadas nesta unidade · " +
+      aviso +
+      "<h1>Progresso</h1><p>Perguntas já avaliadas no acervo disponível · " +
       datas.length +
       " de " +
       perguntas.length +
-      "</p><p>" +
-      agenda +
       "</p>" +
+      (inativas
+        ? "<p>Perguntas com histórico preservado fora do acervo disponível · " +
+          inativas +
+          "</p>"
+        : "") +
+      (perguntas.length ? "<p>" + agenda + "</p>" : "") +
       perguntas
         .map(
           (p) =>
             "<p>" +
-            p.texto +
+            html(p.texto) +
             "<br><small>" +
-            (db.cards[p.id]
+            (Object.hasOwn(db.cards, p.id)
               ? data(db.cards[p.id].dueAt)
               : "Ainda sem avaliação") +
             "</small></p>",
         )
         .join("")
     );
-  const topo =
-    "<small>Sucessões / " +
-    titulo +
-    " · " +
-    (s.revisao ? "Revisão" : s.etapa) +
-    "</small>";
-  if (s.etapa === "leitura")
+  }
+  if (view === "Hoje" || view === "Acervo") {
+    const titulo = aviso + "<h1>" + view + "</h1>";
+    if (!catalogo.unidades.length)
+      return (
+        titulo +
+        "<p>Ainda não há unidades conferidas para estudo.</p>" +
+        (s
+          ? "<p>A sessão salva será preservada enquanto a unidade estiver indisponível.</p>"
+          : "")
+      );
+    if (view === "Acervo")
+      return (
+        titulo +
+        `<form role="search"><label>Buscar por tema ou artigo <input type="search" name="busca" value="${html(consulta)}"></label></form>
+        <div id="resultados">${resultadosAcervo(db, catalogo, consulta, selecao)}</div>`
+      );
+    const vencidas = fila(db, perguntas);
+    const chamada =
+      !s?.revisao && vencidas.length
+        ? "<section>Responda de memória e confira a lei.<br>" +
+          btn("revisar", "Revisar agora (" + vencidas.length + ")") +
+          "</section>"
+        : "<p>" + agenda + "</p>";
     return (
-      topo +
-      "<h1>O que o credor pode pedir?</h1><p>Compare os poderes do credor. Os trechos são sínteses. Abra os links para ler a lei.</p>" +
-      Object.keys(normas)
-        .map(
-          (id) =>
-            "<section>" +
-            fonte(id) +
-            "<article>" +
-            normas[id].texto +
-            "</article></section>",
-        )
-        .join("") +
-      btn("perguntas", "Iniciar recuperação ativa")
+      titulo +
+      chamada +
+      retomar +
+      (catalogo.unidades.length === 1
+        ? "<h2>" +
+          html(catalogo.unidades[0].titulo) +
+          "</h2>" +
+          btn("Acervo", "Conhecer a unidade", !s && !vencidas.length)
+        : btn("Acervo", "Escolher uma unidade", !s && !vencidas.length))
     );
+  }
   if (s.etapa === "conclusão")
     return (
-      topo +
+      aviso +
       "<h1>Rodada concluída</h1><p>" +
       agenda +
       "</p>" +
-      (s.resultado || "") +
+      (s.resultado ? "<p>" + html(s.resultado) + "</p>" : "") +
       btn("fim", "Voltar para Hoje")
     );
-  const pratica = s.etapa === "aplicação",
-    item = pratica ? caso : perguntas.find((p) => p.id === s.ids[s.i]);
-  const pergunta =
-    topo +
-    "<h1>" +
-    (pratica
-      ? "Aplicação prática"
-      : "Pergunta " + (s.i + 1) + " de " + s.ids.length) +
-    "</h1><article>" +
-    item.texto +
-    "</article>";
-  if (!s.aberta)
+
+  const indiceSecao = unidade ? posicaoSalva(unidade.secoes, s.secaoId) : -1;
+  const indiceCaso = unidade ? posicaoSalva(unidade.casos, s.casoId) : -1;
+  const pergunta = unidade?.perguntas.find((p) => p.id === s.ids?.[s.i]);
+  if (
+    !unidade ||
+    (s.etapa === "recuperação" && !pergunta) ||
+    (s.etapa === "leitura" && indiceSecao < 0) ||
+    (s.etapa === "aplicação" && indiceCaso < 0)
+  )
     return (
-      pergunta +
-      "<p>Responda mentalmente antes de conferir.</p>" +
-      btn("abrir", pratica ? "Conferir solução" : "Revelar resposta")
+      "<h1>Conteúdo indisponível</h1><p>O item salvo está fora do acervo disponível. Seu histórico foi preservado.</p>" +
+      (s.revisao
+        ? btn("pular-indisponivel", "Continuar revisão")
+        : btn("Acervo", "Voltar ao acervo"))
     );
-  const resposta =
-    "<section>" +
-    item.resposta +
-    "<p>" +
-    item.fontes.map(fonte).join("") +
-    "</p></section>";
-  return (
-    pergunta +
-    resposta +
-    (pratica
-      ? "<p>Como resolveu o caso?</p>" +
-        btn("acerto", "Acertei · concluir") +
-        btn("erro", "Preciso rever · concluir", false)
-      : "<p>Compare sua resposta. A escolha agenda a revisão e avança.</p>" +
-        [...notas].map(([n, t]) => btn(n, t, false)).join(""))
-  );
+  if (s.etapa === "leitura")
+    return (
+      aviso +
+      "<small>" +
+      html(unidade.instituto) +
+      " / " +
+      html(unidade.titulo) +
+      "</small>" +
+      leitura(indiceSecao, unidade, catalogo.dispositivos)
+    );
+  if (s.etapa === "aplicação")
+    return aviso + pratica(s, indiceCaso, unidade, catalogo.dispositivos);
+
+  const enunciado =
+    aviso +
+    (s.revisao ? "<small>Revisão</small>" : "") +
+    "<h1>Pergunta " +
+    (s.i + 1) +
+    " de " +
+    s.ids.length +
+    "</h1><article>" +
+    html(pergunta.texto) +
+    "</article>";
+  return s.aberta
+    ? enunciado +
+        solucao(pergunta, catalogo.dispositivos) +
+        "<p>Compare sua resposta. A escolha agenda a revisão e avança.</p>" +
+        [...notas].map(([n, t]) => btn(n, t, false)).join("")
+    : enunciado +
+        "<p>Responda mentalmente antes de conferir.</p>" +
+        btn("abrir", "Revelar resposta");
 }

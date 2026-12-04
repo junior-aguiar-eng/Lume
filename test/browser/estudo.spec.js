@@ -35,3 +35,88 @@ test("estudo, retomada e revisão sem revelar a solução", async ({ page }) => 
   ).toBeVisible();
   expect(erros).toEqual([]);
 });
+
+test("busca localiza a amostra pelo artigo e permite limpar uma busca vazia", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Acervo", exact: true }).click();
+  const busca = page.getByRole("searchbox", {
+    name: "Buscar por tema ou artigo",
+  });
+  for (const termo of ["1813", "1.813", "art. 1.813 CC"]) {
+    await busca.fill(termo);
+    await expect(
+      page
+        .getByText("Proteção dos credores na renúncia à herança", {
+          exact: true,
+        })
+        .first(),
+    ).toBeVisible();
+  }
+  await busca.fill("tema inexistente");
+  await expect(page.getByText("Nenhum tema encontrado.")).toBeVisible();
+  await page.getByRole("button", { name: "Limpar busca" }).click();
+  await expect(busca).toHaveValue("");
+  await expect(
+    page
+      .getByText("Proteção dos credores na renúncia à herança", { exact: true })
+      .first(),
+  ).toBeVisible();
+});
+
+test("retoma uma sessão da base anterior no ID de pergunta salvo", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await expect(
+    page.getByRole("heading", { name: "Hoje", exact: true }),
+  ).toBeVisible();
+  await page.evaluate(
+    () =>
+      new Promise((resolve, reject) => {
+        const abrir = globalThis.indexedDB.open("keyval-store");
+        abrir.onerror = () => reject(abrir.error);
+        abrir.onsuccess = () => {
+          const banco = abrir.result;
+          const transacao = banco.transaction("keyval", "readwrite");
+          transacao.oncomplete = () => {
+            banco.close();
+            resolve();
+          };
+          transacao.onerror = () => reject(transacao.error);
+          transacao.objectStore("keyval").put(
+            {
+              cards: {},
+              casos: [],
+              historico: [],
+              sessao: {
+                etapa: "recuperação",
+                ids: [
+                  "renuncia.autorizacao",
+                  "renuncia.habilitacao",
+                  "inventario.legitimidade",
+                ],
+                i: 1,
+                aberta: false,
+              },
+            },
+            "lume.amostra.1",
+          );
+        };
+      }),
+  );
+  await page.reload();
+  await page.getByRole("button", { name: "Retomar recuperação" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Pergunta 2 de 3" }),
+  ).toBeVisible();
+  await expect(
+    page.getByText(
+      "Qual é o prazo de habilitação dos credores prejudicados e quando começa?",
+    ),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Revelar resposta" }),
+  ).toBeVisible();
+});

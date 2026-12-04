@@ -3,14 +3,15 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite",
+    "dev": "vite --mode demonstracao",
     "test": "node --test test/*.test.mjs",
     "build": "vite build",
     "preview": "vite preview",
     "lint": "eslint . --max-warnings 0",
     "format": "prettier --write .",
     "check": "prettier --check . && npm run lint && npm test && npm run build",
-    "verify": "npm run check && playwright test"
+    "verify": "npm run check && playwright test",
+    "build:demo": "vite build --mode demonstracao --outDir dist-demonstracao"
   },
   "engines": {
     "node": ">=24"
