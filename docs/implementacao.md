@@ -1,6 +1,6 @@
 # Lume · Plano de instauração, implementação e manutenção
 
-**Versão 1.4 · 4 de dezembro de 2026 · Documento mestre de implementação**
+**Versão 1.5 · 4 de dezembro de 2026 · Documento mestre de implementação**
 
 | Campo                       | Delimitação                                                                                                                                                     |
 | --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -10,7 +10,7 @@
 | Ponto de partida            | [Lume-organizado.zip](https://chatgpt.com/library?file_id=libfile_fde3_f-a1a914727f38819184099e62fc5d2834_f86d0efcf8b08191acd581a7d6a9c141&account_id=personal) |
 | Destino sugerido no projeto | `docs/implementacao.md`, em uma única cópia mantida no Git                                                                                                      |
 | Resultado esperado          | Site individual utilizável diariamente, com estudo guiado, revisão por pergunta e acervo juridicamente rastreável                                               |
-| Situação                    | F00 a F03 concluídas. Unidade piloto aprovada para estudo.                                                                                                      |
+| Situação                    | F00 a F04 concluídas. Unidade piloto aprovada e progresso local com migração versionada.                                                                        |
 
 ## Como usar este documento
 
@@ -345,7 +345,7 @@ As fases são entregas verificáveis. Uma fase pode exigir mais de um commit. Ev
 | F01  | Normas do repositório e diagnóstico     | F00                        | Concluída. A02, CI, Windows nativo e proteção efetiva da main verificados |
 | F02  | Contrato do acervo e catálogo           | F01                        | Concluída. Contrato v2 e catálogo validados em A02, A03 e A04             |
 | F03  | Unidade piloto conferida                | F02 para integração        | Concluída. Unidade aprovada por junior-aguiar-eng em 04/12/2026           |
-| F04  | Persistência versionada e sessões       | F02                        | Estado legado funcional                                                   |
+| F04  | Persistência versionada e sessões       | F02                        | Concluída. Migração, retomada e concorrência verificadas em A07 a A09     |
 | F05  | Fluxo pedagógico e FSRS                 | F03 e F04                  | Motor funcional, generalização pendente                                   |
 | F06  | Interface comum, Hoje e Acervo          | F02, F04 e contrato de F05 | Protótipos aprovados                                                      |
 | F07  | Ambiente completo de estudo             | F05 e F06                  | Interface de ensaio                                                       |
@@ -373,7 +373,11 @@ As fases são entregas verificáveis. Uma fase pode exigir mais de um commit. Ev
 
 **Aceite da F03.** Em 4 de dezembro de 2026, junior-aguiar-eng informou ter concluído a revisão e aprovou expressamente a F03. A revisão editorial 2 registra esse aceite e habilita a unidade no catálogo de estudo. Os textos revisados, as fontes e os IDs de aprendizagem foram preservados.
 
-**Continuidade.** A F04 trata da migração do progresso local, da recuperação da sessão e da proteção de gravações concorrentes.
+**F04 · Proteção do progresso.** O commit `8943c7a` preserva `lume.amostra.1` e ativa `lume.progresso.2` após validar a migração dentro de uma transação IndexedDB. A gravação exige a revisão lida pela aba e confirma o cartão, o evento e a posição juntos. O rascunho pertence ao item e à sessão e é confirmado antes de avançar ou sair pelos controles da aplicação.
+
+**Evidências A07–A09.** O primeiro teste da migração usou duas avaliações FSRS reais e falhou antes da implementação. A suíte em Linux com Node 24 e Chromium passou em 26 testes e 12 cenários de navegador. Foram exercitados recarga em cada etapa, preservação de datas e revelação, migração repetida e abortada, conteúdo retirado, indisponibilidade do banco, falta de espaço, duplo clique e escrita desatualizada em duas abas. Na [reversão compatível](governanca.md#reversão-de-apresentação-com-progresso-da-f04), um perfil descartável fez F04 → apresentação F03 → F04 na mesma origem. As duas avaliações, o rascunho e a posição foram preservados e a chave anterior ficou intacta.
+
+**Continuidade.** A F05 consolida as transições pedagógicas e a fila FSRS por pergunta. Começar pelos eventos permitidos em cada etapa e pelos efeitos de tentativas repetidas ou antecipadas.
 
 ### F00 · Instaurar e reproduzir o projeto
 
@@ -441,12 +445,12 @@ Fontes oficiais usadas para comparar redações: [CC atualizado](https://www2.ca
 
 **Finalidade.** Evitar perda de histórico ao evoluir a aplicação e ao alternar temas.
 
-- [ ] Escrever primeiro um teste com dados equivalentes à chave legada. Incluir cartão já revisado, sessão aberta, pausa, caso antigo e datas reais serializáveis.
-- [ ] Implementar o contrato de persistência e a migração da seção 11.1. Separar identificação da unidade, posição e identidade da pergunta. Preservar as datas nativas utilizadas pelo FSRS.
+- [x] Escrever primeiro um teste com dados equivalentes à chave legada. Incluir cartão já revisado, sessão aberta, pausa, caso antigo e datas reais serializáveis.
+- [x] Implementar o contrato de persistência e a migração da seção 11.1. Separar identificação da unidade, posição e identidade da pergunta. Preservar as datas nativas utilizadas pelo FSRS.
 - [x] Manter uma sessão de estudo retomável por unidade e uma rodada de revisão retomável. Alternar entre temas sem apagar a sessão anterior. Ao concluir uma revisão, devolver acesso à atividade interrompida.
-- [ ] Salvar após transição e avaliação. Para escrita opcional, salvar com pequena espera e garantir gravação ao sair pelo aplicativo. Mostrar falha e preservar texto visível se a escrita não for possível. Não depender exclusivamente do fechamento da aba.
-- [ ] Impedir cliques concorrentes, repetição de eventos e gravações incompatíveis em abas distintas. Gravar a última posição confirmada. Ao falhar, impedir avanço fictício.
-- [ ] Testar migração repetida, transação abortada, alteração de ID, retirada de tema, navegador sem persistência e reabertura em todas as etapas.
+- [x] Salvar após transição e avaliação. Para escrita opcional, salvar com pequena espera e garantir gravação ao sair pelo aplicativo. Mostrar falha e preservar texto visível se a escrita não for possível. Não depender exclusivamente do fechamento da aba.
+- [x] Impedir cliques concorrentes, repetição de eventos e gravações incompatíveis em abas distintas. Gravar a última posição confirmada. Ao falhar, impedir avanço fictício.
+- [x] Testar migração repetida, transação abortada, alteração de ID, retirada de tema, navegador sem persistência e reabertura em todas as etapas.
 
 **Saída.** Uma interrupção não duplica nota nem perde sessão confirmada. O estado anterior pode ser lido sem exclusão. O usuário é informado quando não for possível garantir persistência.
 
