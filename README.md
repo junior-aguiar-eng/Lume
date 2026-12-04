@@ -15,7 +15,7 @@ Abra o endereço indicado pelo Vite. Use uma aba e mantenha o mesmo navegador, e
 
 ## Compilar para estudo
 
-`npm run build` gera a distribuição de estudo em `dist/`. Use `npm run preview` para abri-la. O catálogo inclui as unidades conferidas e as referências necessárias que estiverem vigentes na data da compilação. Ao abrir o site, o catálogo confere novamente a vigência dessas unidades e fontes pela data de Brasília. Enquanto o acervo contiver apenas a amostra, a tela de estudo informa que ainda não há unidades disponíveis.
+`npm run build` gera a distribuição de estudo em `dist/`. Use `npm run preview` para abri-la. O catálogo inclui as unidades conferidas e as referências necessárias que estiverem vigentes na data da compilação. Ao abrir o site, o catálogo confere novamente a vigência dessas unidades e fontes pela data de Brasília. A unidade piloto de aceitação e renúncia da herança aguarda conferência jurídica e pedagógica. Enquanto essa revisão estiver pendente e não houver outra unidade conferida, a tela de estudo informa a indisponibilidade.
 
 Para conferir a amostra compilada, use `npm run build:demo`. O resultado fica em `dist-demonstracao/`. Execute `npm run preview -- --mode demonstracao --outDir dist-demonstracao --port 4174 --strictPort` para abrir essa distribuição.
 
