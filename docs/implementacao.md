@@ -1,6 +1,6 @@
 # Lume · Plano de instauração, implementação e manutenção
 
-**Versão 1.0 · 4 de dezembro de 2026 · Documento mestre de implementação**
+**Versão 1.1 · 4 de dezembro de 2026 · Documento mestre de implementação**
 
 | Campo                       | Delimitação                                                                                                                                                     |
 | --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -339,10 +339,10 @@ O histórico permanece local. Mudança de navegador, protocolo, domínio ou port
 
 As fases são entregas verificáveis. Uma fase pode exigir mais de um commit. Evitar uma branch longa para todo o projeto. A ordem abaixo é a recomendada. A conferência jurídica da unidade piloto pode começar junto com a definição do formato. A revisão visual acompanha cada tela. Não adiar todos os testes para a homologação.
 
-| Fase | Entrega                                 | Depende de                 | Situação inicial                                                          |
+| Fase | Entrega                                 | Depende de                 | Andamento                                                                 |
 | ---- | --------------------------------------- | -------------------------- | ------------------------------------------------------------------------- |
 | F00  | Instauração e reprodução da base        | Pacote organizado          | Concluída. Base importada e A01 reproduzido                               |
-| F01  | Normas do repositório e diagnóstico     | F00                        | A02, CI e execução nativa no Windows aprovados. Proteção da main pendente |
+| F01  | Normas do repositório e diagnóstico     | F00                        | Concluída. A02, CI, Windows nativo e proteção efetiva da main verificados |
 | F02  | Contrato do acervo e catálogo           | F01                        | Amostra única                                                             |
 | F03  | Unidade piloto conferida                | F02 para integração        | Recorte demonstrativo                                                     |
 | F04  | Persistência versionada e sessões       | F02                        | Estado legado funcional                                                   |
@@ -363,7 +363,7 @@ As fases são entregas verificáveis. Uma fase pode exigir mais de um commit. Ev
 
 **Repetição da suíte.** Uma segunda execução local do Playwright falhava porque o Vite encontrava o bloqueio do processo de preview já encerrado. O encerramento do servidor de teste por SIGINT permitiu duas execuções consecutivas de `npm run verify` com o Chromium instalado pelo Playwright.
 
-**Controles no GitHub.** O check Verificar Lume passou no [PR de instauração](https://github.com/junior-aguiar-eng/Lume/pull/1). A consulta da branch indicou proteção inativa. A integração recebeu HTTP 403 ao tentar configurar a proteção clássica e ao criar um conjunto de regras para a main. A consulta de regras efetivas retornou uma lista vazia. Permanece pendente exigir pull request e o check Verificar Lume, além de bloquear force push e exclusão da branch.
+**Controles no GitHub.** A API de regras efetivas confirmou a [proteção da main](https://github.com/junior-aguiar-eng/Lume/settings/rules/28790327). O GitHub exige pull request atualizado e o check Verificar Lume do GitHub Actions, bloqueia exclusão e force push e aplica a regra sem exceções. A verificação encerra a F01.
 
 **Continuidade.** A primeira tarefa da F02 é mapear o JSON de credores para o contrato da seção 11, preservando IDs e histórico antes de generalizar o catálogo.
 
