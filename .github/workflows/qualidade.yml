@@ -1,0 +1,34 @@
+name: Qualidade
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  verificar:
+    name: Verificar Lume
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Detectar arquivos ignorados já versionados
+        run: |
+          arquivos="$(git ls-files -ci --exclude-standard)"
+          if [ -n "$arquivos" ]; then
+            printf '%s\n' "$arquivos"
+            exit 1
+          fi
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run verify
+      - name: Confirmar que a verificação deixou a árvore limpa
+        run: |
+          git status --short
+          test -z "$(git status --porcelain)"
