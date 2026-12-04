@@ -47,14 +47,21 @@ test("o build descobre novos arquivos, compartilha a fonte e separa a demonstra√
       },
     });
   }
-  const lerBuild = (outDir) =>
-    import(pathToFileURL(join(root, outDir, "catalogo.mjs")).href);
+  const lerBuild = (outDir, versao = "") =>
+    import(
+      pathToFileURL(join(root, outDir, "catalogo.mjs")).href + "?" + versao
+    );
 
   const cc = dispositivo();
   const cpc = dispositivo("CPC");
   cpc.texto = "Marcador exclusivo da fonte demonstrativa";
   const primeiro = unidade("tema.um", "Primeiro tema", cc);
   const segundo = unidade("tema.dois", "Segundo tema", cc);
+  primeiro.vigenteAte = "2099-12-31";
+  const original = primeiro.perguntas[0];
+  segundo.perguntas = [
+    { perguntaId: original.id, secaoId: segundo.secoes[0].id },
+  ];
   const amostra = {
     ...unidade("tema.demo", "Marcador exclusivo do modo demonstrativo", cpc),
     situacao: "amostra",
@@ -84,6 +91,10 @@ test("o build descobre novos arquivos, compartilha a fonte e separa a demonstra√
     [primeiro.id, segundo.id],
   );
   assert.deepEqual([...estudo.catalogo.dispositivos.keys()], [cc.id]);
+  assert.deepEqual(estudo.catalogo.perguntas, [original]);
+  assert.deepEqual(estudo.catalogo.unidades[1].perguntas, [
+    { ...original, secaoId: segundo.secoes[0].id },
+  ]);
   const saida = join(root, "estudo");
   for (const arquivo of globSync("**/*", { cwd: saida })) {
     const caminho = join(saida, arquivo);
@@ -102,6 +113,29 @@ test("o build descobre novos arquivos, compartilha a fonte e separa a demonstra√
     [amostra.id],
   );
   assert.ok(!demo.catalogo.unidades.some((u) => u.id === foraDoAcervo.id));
+
+  // Reabre o mesmo bundle em data posterior √† vig√™ncia da unidade de origem.
+  t.mock.timers.enable({
+    apis: ["Date"],
+    now: new Date("2100-01-01T12:00:00Z"),
+  });
+  try {
+    const reaberto = await lerBuild("estudo", "outra-data");
+    assert.deepEqual(reaberto.catalogo.unidades, []);
+    assert.deepEqual(reaberto.catalogo.perguntas, []);
+  } finally {
+    t.mock.timers.reset();
+  }
+
+  for (const situacao of ["pendente", "retirado"]) {
+    gravar(arquivoUnidade({ ...primeiro, situacao, conferencia: null }));
+    await compilar(situacao);
+    assert.deepEqual((await lerBuild(situacao)).catalogo.unidades, []);
+    const bytes = readFileSync(join(root, situacao, "catalogo.mjs"));
+    for (const exclusivo of [original.id, original.resposta, segundo.titulo])
+      assert.ok(!bytes.includes(exclusivo));
+  }
+  gravar(arquivoUnidade(primeiro));
 
   // A unidade inv√°lida √© exclu√≠da do modo estudo, mas seu erro ainda deve impedir o build.
   amostra.secoes[0].referencias[0].id = "ausente";

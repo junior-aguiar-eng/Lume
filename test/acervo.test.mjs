@@ -103,6 +103,30 @@ test("contrato localiza ID duplicado e violações editoriais pelo caminho e cam
   }
 });
 
+test("remissão a pergunta exige definição existente, seção com suas fontes e uso único no tema", () => {
+  const cc = dispositivo();
+  const cpc = dispositivo("CPC");
+  const origem = unidade("tema.origem", "Origem", cc);
+  const destino = unidade("tema.destino", "Destino", cpc);
+  const ref = { perguntaId: "nao-existe", secaoId: destino.secoes[0].id };
+  destino.perguntas = [ref];
+  const validar = () =>
+    validarAcervo(
+      [arquivoUnidade(destino), arquivoUnidade(origem)],
+      [arquivoDispositivo(cc), arquivoDispositivo(cpc)],
+    );
+  assert.throws(validar, /perguntaId.*pergunta ausente/);
+  ref.perguntaId = origem.perguntas[0].id;
+  assert.throws(validar, /perguntaId.*fontes.*Referência ausente/);
+  destino.secoes[0].referencias.push({
+    id: cc.id,
+    papel: "Fonte compartilhada",
+  });
+  validar();
+  destino.perguntas.push({ ...ref });
+  assert.throws(validar, /pergunta repetida/);
+});
+
 test("pesquisa por título, diploma, sigla, artigo e subdivisão distingue temas e diplomas", () => {
   const cc = dispositivo();
   const cpc = dispositivo("CPC");

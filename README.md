@@ -13,6 +13,8 @@ npm run dev
 
 Abra o endereço indicado pelo Vite. Use uma aba e mantenha o mesmo navegador, endereço e porta para retomar o estudo. O histórico fica no IndexedDB e pode ser perdido ao limpar os dados do site. O comando abre o modo de demonstração, identificado na tela. Na recuperação ou no caso, “Escrever resposta” permite salvar um rascunho. Ao sair pelos controles da aplicação, o Lume conclui as gravações pendentes. Em caso de conflito com outra aba, carregue a versão salva e confira o texto local antes de fechar a cópia. No Acervo, busque o tema pelo título, diploma ou dispositivo, por exemplo `art. 1.813 CC`.
 
+Ao revelar uma resposta pela primeira vez, escolha uma das quatro notas para criar o cartão da pergunta. Você pode reler a unidade e conferir as respostas já estudadas sem alterar os vencimentos. Em Hoje, “Revisar agora” reúne as perguntas que já venceram. Se outra vencer durante a rodada, ela fica disponível na seguinte. A autoavaliação de um caso fica registrada separadamente das notas das perguntas.
+
 ## Compilar para estudo
 
 `npm run build` gera a distribuição de estudo em `dist/`. Use `npm run preview` para abri-la. O catálogo inclui as unidades conferidas e as referências necessárias que estiverem vigentes na data da compilação. Ao abrir o site, o catálogo confere novamente a vigência dessas unidades e fontes pela data de Brasília. A unidade piloto aprovada, **Aceitação e renúncia da herança**, está disponível para estudo com cinco seções, 15 perguntas e quatro casos.

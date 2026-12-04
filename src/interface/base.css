@@ -98,3 +98,15 @@ aside {
   margin: 1rem auto;
   padding: 0 5%;
 }
+
+.avaliacoes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+  gap: 12px;
+}
+.avaliacoes button {
+  margin: 0 0 4px;
+}
+.avaliacoes small {
+  display: block;
+}

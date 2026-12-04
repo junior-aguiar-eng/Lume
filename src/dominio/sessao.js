@@ -32,8 +32,7 @@ function novaSessao(now) {
 
 function avancarPergunta(s, unidade) {
   s.aberta = false;
-  const indice = s.ids.indexOf(perguntaAtual(s));
-  s.i = (indice < 0 ? s.i : indice) + 1;
+  s.i += 1;
   s.perguntaId = s.ids[s.i];
   if (s.perguntaId !== undefined) return;
   delete s.perguntaId;
@@ -60,9 +59,148 @@ function tentativa(s, unidade, itemId, now) {
   };
 }
 
-export async function agir(db, a, unidade, perguntasAtivas, now = new Date()) {
+function itemDaEtapa(s) {
+  if (s.etapa === "recuperação") return perguntaAtual(s);
+  if (s.etapa === "leitura") return s.secaoId;
+  if (s.etapa === "aplicação") return s.casoId;
+}
+
+export function secaoAnteriorPendente(s, unidade) {
+  const indice = posicaoSalva(unidade.secoes, s.secaoId);
+  return unidade.secoes.find(
+    (secao, i) => i < indice && !s.secoesConcluidas?.includes(secao.id),
+  );
+}
+
+function leitura(s, a, unidade) {
+  const indice = posicaoSalva(unidade.secoes, s.secaoId);
+  if (indice < 0) {
+    if (a !== "pular-indisponivel") return false;
+    s.secaoId = (
+      unidade.secoes.find((secao) => !s.secoesConcluidas?.includes(secao.id)) ??
+      unidade.secoes[0]
+    ).id;
+    return true;
+  }
+  if (a === "secao-anterior" && indice > 0) {
+    s.secaoId = unidade.secoes[indice - 1].id;
+    return true;
+  }
+  const proxima = unidade.secoes[indice + 1];
+  if (a === "proxima-secao" && proxima) {
+    registrarLeitura(s);
+    s.secaoId = proxima.id;
+    return true;
+  }
+  if (a !== "perguntas" || proxima || secaoAnteriorPendente(s, unidade))
+    return false;
+  registrarLeitura(s);
+  const ids = unidade.perguntas.map((p) => p.id);
+  Object.assign(s, {
+    etapa: "recuperação",
+    ids,
+    i: 0,
+    perguntaId: ids[0],
+    aberta: false,
+  });
+  return true;
+}
+
+function revelar(s) {
+  if (s.aberta) return false;
+  s.aberta = true;
+  return true;
+}
+
+async function recuperacao(db, s, a, unidade, perguntasAtivas, itemId, now) {
+  if (s.ids?.[s.i] !== itemId || perguntaAtual(s) !== itemId) return false;
+  const ativo = perguntasAtivas.some((p) => p.id === itemId);
+  if (!ativo || !unidade?.perguntas.some((p) => p.id === itemId)) {
+    if (
+      a !== "pular-indisponivel" ||
+      (!s.revisao && !unidade) ||
+      (s.revisao && !s.unidadeId && ativo)
+    )
+      return false;
+    avancarPergunta(s, unidade);
+    return true;
+  }
+  if (a === "abrir") return revelar(s);
+  if (!s.aberta) return false;
+  const anterior = Object.hasOwn(db.cards, itemId) ? db.cards[itemId] : null;
+  if (!s.revisao && anterior) {
+    if (a !== "continuar-consulta") return false;
+    avancarPergunta(s, unidade);
+    return true;
+  }
+  if (!["1", "2", "3", "4"].includes(a)) return false;
+  if (s.revisao && (!anterior || anterior.dueAt > now)) return false;
+  const resultado = await avaliar(anterior, Number(a), now);
+  if (
+    db.sessao !== s ||
+    !s.aberta ||
+    perguntaAtual(s) !== itemId ||
+    (db.cards[itemId] ?? null) !== anterior
+  )
+    return false;
+  const evento = {
+    ...tentativa(s, unidade, itemId, now),
+    id: itemId,
+    perguntaId: itemId,
+    registro: resultado.revlog,
+    motor: resultado.motor,
+  };
+  db.cards[itemId] = resultado.card;
+  db.historico.push(evento);
+  avancarPergunta(s, unidade);
+  return true;
+}
+
+function aplicacao(db, s, a, unidade, now) {
+  const indice = posicaoSalva(unidade.casos, s.casoId);
+  if (indice < 0) {
+    if (a !== "pular-indisponivel") return false;
+    const respondidos = new Set(
+      db.casos.filter((c) => c.sessaoId === s.id).map((c) => c.casoId),
+    );
+    const proximo = unidade.casos.find((c) => !respondidos.has(c.id));
+    s.aberta = false;
+    if (proximo) s.casoId = proximo.id;
+    else s.etapa = "conclusão";
+    return true;
+  }
+  if (a === "abrir") return revelar(s);
+  if (!s.aberta || (a !== "acerto" && a !== "erro")) return false;
+  const caso = unidade.casos[indice];
+  db.casos.push({
+    ...tentativa(s, unidade, caso.id, now),
+    casoId: caso.id,
+    acerto: a === "acerto",
+    fundamentacaoEsperada: globalThis.structuredClone(caso.quesitos),
+  });
+  s.aberta = false;
+  const proximo = unidade.casos[indice + 1];
+  if (proximo) s.casoId = proximo.id;
+  else {
+    s.resultado =
+      a === "acerto"
+        ? "Último caso resolvido corretamente."
+        : "Último caso a rever.";
+    s.etapa = "conclusão";
+  }
+  return true;
+}
+
+export async function agir(
+  db,
+  a,
+  unidade,
+  perguntasAtivas,
+  now = new Date(),
+  itemId,
+) {
   if (["Hoje", "Acervo", "Progresso"].includes(a)) return a;
-  if (a === "voltar") return;
+  if (a === "voltar") return db.sessao ? undefined : "Hoje";
 
   if (a === "ler") {
     if (!unidade || db.sessao?.revisao) return "Acervo";
@@ -98,90 +236,43 @@ export async function agir(db, a, unidade, perguntasAtivas, now = new Date()) {
   }
 
   const s = db.sessao;
-  if (!s) return "Hoje";
+  if (!s) return false;
   if (a === "fim" && s.etapa === "conclusão") {
     db.sessao = s.revisao ? db.pausa : null;
     db.pausa = null;
     return "Hoje";
   }
 
-  s.atualizadaEm = now;
-  if (a === "pular-indisponivel") {
-    if (s.etapa === "recuperação" && (s.revisao || unidade)) {
-      avancarPergunta(s, unidade);
-    } else if (unidade && s.etapa === "leitura") {
-      s.secaoId =
-        unidade.secoes.find((secao) => !s.secoesConcluidas?.includes(secao.id))
-          ?.id ?? unidade.secoes[0].id;
-    } else if (unidade && s.etapa === "aplicação") {
-      const respondidos = new Set(
-        db.casos.filter((c) => c.sessaoId === s.id).map((c) => c.casoId),
-      );
-      const proximo = unidade.casos.find((c) => !respondidos.has(c.id));
-      s.aberta = false;
-      if (proximo) s.casoId = proximo.id;
-      else s.etapa = "conclusão";
-    }
-    return;
-  }
+  // A ação carrega o ID da tela que a originou. Um clique atrasado não
+  // deve responder ao novo item, mesmo que as duas telas usem o mesmo botão.
+  const esperado = itemDaEtapa(s);
+  if (
+    !itemId ||
+    itemId !== (esperado ?? (a === "pular-indisponivel" ? s.id : undefined))
+  )
+    return false;
+  if (unidade && s.unidadeId && unidade.id !== s.unidadeId) return false;
 
-  if (!unidade) return "Hoje";
-  if (a === "proxima-secao" && s.etapa === "leitura") {
-    const posicao = posicaoSalva(unidade.secoes, s.secaoId);
-    if (posicao >= 0 && unidade.secoes[posicao + 1]) {
-      registrarLeitura(s);
-      s.secaoId = unidade.secoes[posicao + 1].id;
-    }
-    return;
+  let mudou;
+  switch (s.etapa) {
+    case "leitura":
+      mudou = unidade && leitura(s, a, unidade);
+      break;
+    case "recuperação":
+      mudou = await recuperacao(
+        db,
+        s,
+        a,
+        unidade,
+        perguntasAtivas,
+        itemId,
+        now,
+      );
+      break;
+    case "aplicação":
+      mudou = unidade && aplicacao(db, s, a, unidade, now);
+      break;
   }
-  if (a === "perguntas" && s.etapa === "leitura") {
-    registrarLeitura(s);
-    Object.assign(s, {
-      etapa: "recuperação",
-      ids: unidade.perguntas.map((p) => p.id),
-      i: 0,
-      perguntaId: unidade.perguntas[0].id,
-      aberta: false,
-    });
-    return;
-  }
-  if (a === "abrir" && ["recuperação", "aplicação"].includes(s.etapa)) {
-    s.aberta = true;
-    return;
-  }
-  if (!s.aberta) return;
-  if ((a === "acerto" || a === "erro") && s.etapa === "aplicação") {
-    const posicao = posicaoSalva(unidade.casos, s.casoId);
-    if (posicao < 0) return;
-    const casoId = unidade.casos[posicao].id;
-    db.casos.push({
-      ...tentativa(s, unidade, casoId, now),
-      casoId,
-      acerto: a === "acerto",
-    });
-    s.aberta = false;
-    const proximo = unidade.casos[posicao + 1];
-    if (proximo) s.casoId = proximo.id;
-    else {
-      s.resultado =
-        a === "acerto"
-          ? "Último caso resolvido corretamente."
-          : "Último caso a rever.";
-      s.etapa = "conclusão";
-    }
-    return;
-  }
-  if (s.etapa !== "recuperação") return;
-  const id = perguntaAtual(s);
-  if (!unidade.perguntas.some((p) => p.id === id)) return;
-  const anterior = Object.hasOwn(db.cards, id) ? db.cards[id] : null;
-  const r = await avaliar(anterior, Number(a), now);
-  db.cards[id] = r.card;
-  db.historico.push({
-    ...tentativa(s, unidade, id, now),
-    id,
-    perguntaId: id,
-    registro: r.revlog,
-  });
-  avancarPergunta(s, unidade);
+  if (!mudou) return false;
+  s.atualizadaEm = now;
 }
