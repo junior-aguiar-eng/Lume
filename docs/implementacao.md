@@ -339,21 +339,21 @@ O histórico permanece local. Mudança de navegador, protocolo, domínio ou port
 
 As fases são entregas verificáveis. Uma fase pode exigir mais de um commit. Evitar uma branch longa para todo o projeto. A ordem abaixo é a recomendada. A conferência jurídica da unidade piloto pode começar junto com a definição do formato. A revisão visual acompanha cada tela. Não adiar todos os testes para a homologação.
 
-| Fase | Entrega                                 | Depende de                 | Situação inicial                                                                      |
-| ---- | --------------------------------------- | -------------------------- | ------------------------------------------------------------------------------------- |
-| F00  | Instauração e reprodução da base        | Pacote organizado          | Concluída. Base importada e A01 reproduzido                                           |
-| F01  | Normas do repositório e diagnóstico     | F00                        | Verificações locais aprovadas. Acompanhar o check Verificar Lume e a proteção da main |
-| F02  | Contrato do acervo e catálogo           | F01                        | Amostra única                                                                         |
-| F03  | Unidade piloto conferida                | F02 para integração        | Recorte demonstrativo                                                                 |
-| F04  | Persistência versionada e sessões       | F02                        | Estado legado funcional                                                               |
-| F05  | Fluxo pedagógico e FSRS                 | F03 e F04                  | Motor funcional, generalização pendente                                               |
-| F06  | Interface comum, Hoje e Acervo          | F02, F04 e contrato de F05 | Protótipos aprovados                                                                  |
-| F07  | Ambiente completo de estudo             | F05 e F06                  | Interface de ensaio                                                                   |
-| F08  | Revisões diárias, conclusão e Progresso | F07                        | Parcial                                                                               |
-| F09  | Segunda unidade e validação de escala   | F08                        | Pendente                                                                              |
-| F10  | Homologação e estabilização             | F09                        | Pendente                                                                              |
-| F11  | Entrega da versão 1                     | F10                        | Pendente                                                                              |
-| F12  | Manutenção e expansão editorial         | F11                        | Sob demanda                                                                           |
+| Fase | Entrega                                 | Depende de                 | Situação inicial                                                            |
+| ---- | --------------------------------------- | -------------------------- | --------------------------------------------------------------------------- |
+| F00  | Instauração e reprodução da base        | Pacote organizado          | Concluída. Base importada e A01 reproduzido                                 |
+| F01  | Normas do repositório e diagnóstico     | F00                        | A02 e CI aprovados. Proteção da main e execução nativa no Windows pendentes |
+| F02  | Contrato do acervo e catálogo           | F01                        | Amostra única                                                               |
+| F03  | Unidade piloto conferida                | F02 para integração        | Recorte demonstrativo                                                       |
+| F04  | Persistência versionada e sessões       | F02                        | Estado legado funcional                                                     |
+| F05  | Fluxo pedagógico e FSRS                 | F03 e F04                  | Motor funcional, generalização pendente                                     |
+| F06  | Interface comum, Hoje e Acervo          | F02, F04 e contrato de F05 | Protótipos aprovados                                                        |
+| F07  | Ambiente completo de estudo             | F05 e F06                  | Interface de ensaio                                                         |
+| F08  | Revisões diárias, conclusão e Progresso | F07                        | Parcial                                                                     |
+| F09  | Segunda unidade e validação de escala   | F08                        | Pendente                                                                    |
+| F10  | Homologação e estabilização             | F09                        | Pendente                                                                    |
+| F11  | Entrega da versão 1                     | F10                        | Pendente                                                                    |
+| F12  | Manutenção e expansão editorial         | F11                        | Sob demanda                                                                 |
 
 **Marcos.** F01 encerra a instauração. F05 comprova o núcleo independentemente do acabamento. F08 encerra o piloto utilizável. F09 comprova que o site aceita crescimento do conteúdo. F11 encerra a versão 1. O tempo de curadoria é variável. Medir a primeira unidade antes de estimar as demais. Não impor prazos artificiais.
 
@@ -361,7 +361,11 @@ As fases são entregas verificáveis. Uma fase pode exigir mais de um commit. Ev
 
 **F00 e F01.** Em Linux, com Node 24.22.3 e npm 11.19.1, a instalação limpa usou o lockfile original. Formatação, lint, sete testes e build passaram. O Playwright percorreu a distribuição, respondeu às três perguntas, retomou a segunda após recarga, concluiu o caso e abriu a primeira revisão. O audit informou zero vulnerabilidades conhecidas. Em cópia descartável, o teste do acervo falhou ao receber uma remissão inexistente e um ID repetido, e passou após restaurar o JSON. Os nomes dos arquivos foram verificados pelas regras de caminhos do Windows e no sistema sensível a caixa do Linux. A execução nativa no Windows permanece sem teste. A seção 8 descreve as lacunas confirmadas na importação.
 
-**Continuidade.** Acompanhar a integração pelo check Verificar Lume. A primeira tarefa da F02 é mapear o JSON de credores para o contrato da seção 11, preservando IDs e histórico antes de generalizar o catálogo.
+**Repetição da suíte.** Uma segunda execução local do Playwright falhava porque o Vite encontrava o bloqueio do processo de preview já encerrado. O encerramento do servidor de teste por SIGINT permitiu duas execuções consecutivas de `npm run verify` com o Chromium instalado pelo Playwright.
+
+**Controles no GitHub.** O check Verificar Lume passou no [PR de instauração](https://github.com/junior-aguiar-eng/Lume/pull/1). A consulta da branch indicou proteção inativa. O GitHub retornou HTTP 403 à tentativa de exigir o check e proteger a main contra exclusão e force push.
+
+**Continuidade.** A primeira tarefa da F02 é mapear o JSON de credores para o contrato da seção 11, preservando IDs e histórico antes de generalizar o catálogo.
 
 ### F00 · Instaurar e reproduzir o projeto
 
@@ -383,7 +387,7 @@ As fases são entregas verificáveis. Uma fase pode exigir mais de um commit. Ev
 - [x] Confrontar arquitetura, arquivos reais e guias. Preservar as ferramentas já configuradas. Remover apenas duplicações comprovadas e sem referências.
 - [ ] Validar caminhos em Windows e em ambiente sensível a caixa, finais de linha, formatação, lint, lockfile e exclusões. Conferir se as instruções dos agentes citam caminhos e comandos existentes.
 - [x] Fazer controle negativo em cópia descartável. Introduzir uma referência inválida e um ID repetido, observar falha identificável e confirmar sucesso após restauração. Nunca incorporar dados quebrados.
-- [ ] Validar escopo dos workflows. Se houver GitHub autorizado, verificar a execução real e distinguir proteção ativa de proteção apenas recomendada.
+- [x] Validar escopo dos workflows. Se houver GitHub autorizado, verificar a execução real e distinguir proteção ativa de proteção apenas recomendada.
 - [x] Consolidar o inventário de lacunas da seção 8. Abrir somente a próxima mudança necessária.
 
 **Saída.** Base limpa, leitura inicial inequívoca para agentes e falhas deliberadas detectadas. O site continua funcionando como antes.
