@@ -1,6 +1,6 @@
 # Lume · Plano de instauração, implementação e manutenção
 
-**Versão 1.1 · 4 de dezembro de 2026 · Documento mestre de implementação**
+**Versão 1.2 · 4 de dezembro de 2026 · Documento mestre de implementação**
 
 | Campo                       | Delimitação                                                                                                                                                     |
 | --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -10,7 +10,7 @@
 | Ponto de partida            | [Lume-organizado.zip](https://chatgpt.com/library?file_id=libfile_fde3_f-a1a914727f38819184099e62fc5d2834_f86d0efcf8b08191acd581a7d6a9c141&account_id=personal) |
 | Destino sugerido no projeto | `docs/implementacao.md`, em uma única cópia mantida no Git                                                                                                      |
 | Resultado esperado          | Site individual utilizável diariamente, com estudo guiado, revisão por pergunta e acervo juridicamente rastreável                                               |
-| Situação                    | Planejamento. As fases abaixo descrevem trabalho a executar. O protótipo existente é a base de partida.                                                         |
+| Situação                    | F00, F01 e F02 concluídas. A próxima entrega é a unidade piloto conferida da F03.                                                                               |
 
 ## Como usar este documento
 
@@ -246,7 +246,7 @@ A referência local inspecionada corresponde ao instantâneo Git `811e957`. O ZI
 | Sete testes de núcleo e um percurso Playwright aprovados na conferência da base | Ampliar cobertura por risco, testar migração, acessibilidade e dispositivos reais       |
 | Instruções, lint, formatação, lockfile e fluxo de qualidade                     | Ativar controles remotos apenas se houver repositório autorizado e verificar execução   |
 
-A aplicação importa diretamente a unidade em `src/dados/unidade.js`. A tela ainda contém texto específico de Sucessões. A chave local é `lume.amostra.1`. A lógica atual contém uma sessão e uma pausa. A lista de casos e as várias sessões mostradas nas imagens ainda precisam de suporte real. Não tomar dados de demonstração como funcionalidades concluídas.
+No instantâneo inicial, a aplicação importava diretamente a unidade em `src/dados/unidade.js`. A tela continha texto específico de Sucessões. A chave local era `lume.amostra.1`. A lógica continha uma sessão e uma pausa. A seção 13 registra a evolução posterior. Não tomar dados de demonstração como funcionalidades concluídas.
 
 ### 9. Decisões técnicas
 
@@ -343,7 +343,7 @@ As fases são entregas verificáveis. Uma fase pode exigir mais de um commit. Ev
 | ---- | --------------------------------------- | -------------------------- | ------------------------------------------------------------------------- |
 | F00  | Instauração e reprodução da base        | Pacote organizado          | Concluída. Base importada e A01 reproduzido                               |
 | F01  | Normas do repositório e diagnóstico     | F00                        | Concluída. A02, CI, Windows nativo e proteção efetiva da main verificados |
-| F02  | Contrato do acervo e catálogo           | F01                        | Amostra única                                                             |
+| F02  | Contrato do acervo e catálogo           | F01                        | Concluída. Contrato v2 e catálogo validados em A02, A03 e A04             |
 | F03  | Unidade piloto conferida                | F02 para integração        | Recorte demonstrativo                                                     |
 | F04  | Persistência versionada e sessões       | F02                        | Estado legado funcional                                                   |
 | F05  | Fluxo pedagógico e FSRS                 | F03 e F04                  | Motor funcional, generalização pendente                                   |
@@ -365,7 +365,9 @@ As fases são entregas verificáveis. Uma fase pode exigir mais de um commit. Ev
 
 **Controles no GitHub.** A API de regras efetivas confirmou a [proteção da main](https://github.com/junior-aguiar-eng/Lume/settings/rules/28790327). O GitHub exige pull request atualizado e o check Verificar Lume do GitHub Actions, bloqueia exclusão e force push e aplica a regra sem exceções. A verificação encerra a F01.
 
-**Continuidade.** A primeira tarefa da F02 é mapear o JSON de credores para o contrato da seção 11, preservando IDs e histórico antes de generalizar o catálogo.
+**F02 · Contrato e catálogo.** O commit `2e4ccce` introduziu o formato 2 e preservou o ID da amostra e os três IDs de aprendizagem. A02 bloqueou um build com remissão inválida. A03 descobriu dois temas com um dispositivo compartilhado sem editar JavaScript. A04 encontrou a unidade por “1813”, “1.813” e “art. 1.813 CC” e distinguiu artigos de diplomas diferentes. Os testes verificam datas de vigência e conferência, sessão legada no IndexedDB e exclusão física de conteúdo demonstrativo da distribuição de estudo. Em uma cópia descartável, o Chromium também percorreu dois temas sintéticos, alternou e retomou sessões e revisou perguntas dos dois temas. A única unidade do repositório permanece demonstrativa.
+
+**Continuidade.** Na F03, conferir em fonte oficial a pauta de aceitação e renúncia da herança da seção 5.2 e registrar o vínculo de cada dispositivo com o problema. A inclusão no acervo de estudo depende da revisão jurídica identificada.
 
 ### F00 · Instaurar e reproduzir o projeto
 
@@ -396,12 +398,12 @@ As fases são entregas verificáveis. Uma fase pode exigir mais de um commit. Ev
 
 **Finalidade.** Permitir inclusão de temas por dados, sem programar uma tela para cada instituto.
 
-- [ ] Mapear o formato existente para o contrato da seção 11. Estabelecer versão do formato e compatibilidade temporária com a amostra. Substituir `caso` único por coleção ordenada.
-- [ ] Definir IDs permanentes, relação entre seções, perguntas e diplomas, campos obrigatórios e opcionais, datas e situação editorial. Separar transcrição, recorte e explicação.
-- [ ] Generalizar `src/dados/unidade.js` para descobrir unidades e resolver referências. Substituir conteúdos e títulos jurídicos fixos da interface por metadados.
-- [ ] Implementar validação de unicidade global, referências, listas não vazias quando exigidas, fontes, datas coerentes e tipo de conteúdo. Informar caminho, ID e campo exato em cada erro.
-- [ ] Construir índice normalizado de busca. Distinguir dados para demonstração, teste e estudo real.
-- [ ] Testar dois temas sintéticos e um artigo compartilhado. Testar unidade inválida, vazia, retirada e data futura. Manter os exemplos sintéticos fora da distribuição.
+- [x] Mapear o formato existente para o contrato da seção 11. Estabelecer versão do formato e compatibilidade temporária com a amostra. Substituir `caso` único por coleção ordenada.
+- [x] Definir IDs permanentes, relação entre seções, perguntas e diplomas, campos obrigatórios e opcionais, datas e situação editorial. Separar transcrição, recorte e explicação.
+- [x] Generalizar `src/dados/unidade.js` para descobrir unidades e resolver referências. Substituir conteúdos e títulos jurídicos fixos da interface por metadados.
+- [x] Implementar validação de unicidade global, referências, listas não vazias quando exigidas, fontes, datas coerentes e tipo de conteúdo. Informar caminho, ID e campo exato em cada erro.
+- [x] Construir índice normalizado de busca. Distinguir dados para demonstração, teste e estudo real.
+- [x] Testar dois temas sintéticos e um artigo compartilhado. Testar unidade inválida, vazia, retirada e data futura. Manter os exemplos sintéticos fora da distribuição.
 
 **Saída.** O catálogo encontra um segundo arquivo válido sem mudança no aplicativo. Referências ausentes falham antes da liberação. A amostra continua acessível no ambiente adequado.
 
@@ -423,7 +425,7 @@ As fases são entregas verificáveis. Uma fase pode exigir mais de um commit. Ev
 
 - [ ] Escrever primeiro um teste com dados equivalentes à chave legada. Incluir cartão já revisado, sessão aberta, pausa, caso antigo e datas reais serializáveis.
 - [ ] Implementar o contrato de persistência e a migração da seção 11.1. Separar identificação da unidade, posição e identidade da pergunta. Preservar as datas nativas utilizadas pelo FSRS.
-- [ ] Manter uma sessão de estudo retomável por unidade e uma rodada de revisão retomável. Alternar entre temas sem apagar a sessão anterior. Ao concluir uma revisão, devolver acesso à atividade interrompida.
+- [x] Manter uma sessão de estudo retomável por unidade e uma rodada de revisão retomável. Alternar entre temas sem apagar a sessão anterior. Ao concluir uma revisão, devolver acesso à atividade interrompida.
 - [ ] Salvar após transição e avaliação. Para escrita opcional, salvar com pequena espera e garantir gravação ao sair pelo aplicativo. Mostrar falha e preservar texto visível se a escrita não for possível. Não depender exclusivamente do fechamento da aba.
 - [ ] Impedir cliques concorrentes, repetição de eventos e gravações incompatíveis em abas distintas. Gravar a última posição confirmada. Ao falhar, impedir avanço fictício.
 - [ ] Testar migração repetida, transação abortada, alteração de ID, retirada de tema, navegador sem persistência e reabertura em todas as etapas.
@@ -464,7 +466,7 @@ As fases são entregas verificáveis. Uma fase pode exigir mais de um commit. Ev
 - [ ] Implementar grifo discreto, remoção e persistência por versão. Conferir seleção em tela sensível ao toque. Não colorir automaticamente longos blocos.
 - [ ] Na recuperação, garantir que gabarito e dispositivos reveladores estejam ausentes da tela e da árvore de acessibilidade antes da revelação. Oferecer escrita opcional recolhida.
 - [ ] Após revelar, expor resposta essencial e avaliação com instrução sobre o efeito na agenda. Proteger contra atalhos disparados enquanto o estudante escreve.
-- [ ] Na aplicação, apresentar fatos e quesitos. Mostrar solução por quesito e fundamentos somente após a tentativa. Sinalizar o último caso e a ida ao resumo.
+- [x] Na aplicação, apresentar fatos e quesitos. Mostrar solução por quesito e fundamentos somente após a tentativa. Sinalizar o último caso e a ida ao resumo.
 - [ ] Testar índice recolhível, teclado, retorno, foco após avanço, rodapé e reabertura em celular. Na leitura final, indicar a passagem para recuperação.
 
 **Saída.** Uma sessão inteira pode ser concluída mentalmente, sem digitação obrigatória. O usuário sabe onde está e qual é o próximo passo. Nenhuma resposta é revelada por navegação lateral ou atalho acidental.
@@ -616,7 +618,7 @@ Se o problema for editorial e isolável, retirar a unidade afetada e confirmar a
 
 ### 17. Definição de pronto e controle de andamento
 
-Uma fase pode ficar **pendente**, **em execução**, **bloqueada**, **pronta para conferir** ou **concluída**. Use “bloqueada” somente para a parcela que de fato não pode avançar. Registrar o que segue em paralelo. Marcar conclusão apenas com evidência.
+Uma fase pode ficar **pendente**, **em execução**, **bloqueada**, **pronta para conferir** ou **concluída**. Use “bloqueada” somente para a parcela que de fato não pode avançar. Registrar o que segue em paralelo. Marcar conclusão apenas com evidência. As caixas abaixo formam o modelo reutilizável para conferir cada nova fase. As caixas das entregas efetivas ficam na seção 13.
 
 - [ ] Objetivo da fase demonstrado e escopo preservado.
 - [ ] Critérios aplicáveis da matriz reproduzidos. Limitações explícitas.
