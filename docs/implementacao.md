@@ -1,6 +1,6 @@
 # Lume · Plano de instauração, implementação e manutenção
 
-**Versão 1.5 · 4 de dezembro de 2026 · Documento mestre de implementação**
+**Versão 1.6 · 4 de dezembro de 2026 · Documento mestre de implementação**
 
 | Campo                       | Delimitação                                                                                                                                                     |
 | --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -346,7 +346,7 @@ As fases são entregas verificáveis. Uma fase pode exigir mais de um commit. Ev
 | F02  | Contrato do acervo e catálogo           | F01                        | Concluída. Contrato v2 e catálogo validados em A02, A03 e A04             |
 | F03  | Unidade piloto conferida                | F02 para integração        | Concluída. Unidade aprovada por junior-aguiar-eng em 04/12/2026           |
 | F04  | Persistência versionada e sessões       | F02                        | Concluída. Migração, retomada e concorrência verificadas em A07 a A09     |
-| F05  | Fluxo pedagógico e FSRS                 | F03 e F04                  | Motor funcional, generalização pendente                                   |
+| F05  | Fluxo pedagógico e FSRS                 | F03 e F04                  | Concluída. Transições, agenda e casos verificados em A10 a A14            |
 | F06  | Interface comum, Hoje e Acervo          | F02, F04 e contrato de F05 | Protótipos aprovados                                                      |
 | F07  | Ambiente completo de estudo             | F05 e F06                  | Interface de ensaio                                                       |
 | F08  | Revisões diárias, conclusão e Progresso | F07                        | Parcial                                                                   |
@@ -377,7 +377,11 @@ As fases são entregas verificáveis. Uma fase pode exigir mais de um commit. Ev
 
 **Evidências A07–A09.** O primeiro teste da migração usou duas avaliações FSRS reais e falhou antes da implementação. A suíte em Linux com Node 24 e Chromium passou em 26 testes e 12 cenários de navegador. Foram exercitados recarga em cada etapa, preservação de datas e revelação, migração repetida e abortada, conteúdo retirado, indisponibilidade do banco, falta de espaço, duplo clique e escrita desatualizada em duas abas. Na [reversão compatível](governanca.md#reversão-de-apresentação-com-progresso-da-f04), um perfil descartável fez F04 → apresentação F03 → F04 na mesma origem. As duas avaliações, o rascunho e a posição foram preservados e a chave anterior ficou intacta.
 
-**Continuidade.** A F05 consolida as transições pedagógicas e a fila FSRS por pergunta. Começar pelos eventos permitidos em cada etapa e pelos efeitos de tentativas repetidas ou antecipadas.
+**F05 · Aprendizagem e revisão por pergunta.** O commit `6add55a` vincula a avaliação à etapa e ao item revelado. A primeira nota cria o cartão. Uma releitura permite conferir a resposta e conserva a agenda. Quando duas unidades usam a mesma pergunta, o catálogo resolve a referência pelo ID e a fila mantém um único cartão. Cada avaliação registra a versão, o modelo e os parâmetros usados pelo FSRS. A rodada conserva a lista de perguntas com que começou. A conclusão informa os casos autoavaliados, as perguntas disponíveis agora e o próximo vencimento, quando houver.
+
+**Evidências A10–A14.** Em Linux com Node 24 e Chromium, `npm run verify` passou em 32 testes e 20 cenários de navegador. Antes da revelação, o gabarito e as fontes ficaram ausentes da árvore de acessibilidade. Revelar a resposta preservou o histórico. As quatro notas reproduziram os vencimentos do motor. O relógio de teste atravessou a meia-noite em Fortaleza, conferiu a fila um milissegundo antes e no instante do vencimento e permitiu uma nova tentativa no mesmo dia. Na distribuição de estudo, o percurso pelas cinco seções, 15 perguntas e quatro casos do piloto terminou com o último caso marcado para rever. Os 15 cartões permaneceram disponíveis e a primeira revisão vencida reutilizou o cartão original.
+
+**Continuidade.** A F06 começa pela estrutura visual comum e pelos estados de Hoje e Acervo. A comparação com as sete referências visuais permanece pendente de acesso aos arquivos.
 
 ### F00 · Instaurar e reproduzir o projeto
 
@@ -458,12 +462,12 @@ Fontes oficiais usadas para comparar redações: [CC atualizado](https://www2.ca
 
 **Finalidade.** Garantir que cada ação da tela corresponda a uma transição pedagógica válida.
 
-- [ ] Definir eventos permitidos por etapa. Rejeitar avaliação antes da revelação, aplicação sem tentativa de conferência, conclusão indevida e IDs fora da rodada. Consultar seção anterior não altera nota.
-- [ ] Separar enunciado, resposta escondida, resposta revelada e avaliação confirmada. Ao avançar, zerar a revelação e restaurar somente o rascunho do item correto.
-- [ ] Implementar fila por vencimento, notas, deduplicação e conclusão da rodada conforme a seção 4. Separar primeira exposição de revisão. Não contabilizar consulta voluntária como nova avaliação espaçada.
-- [ ] Definir repetição voluntária da leitura como consulta. Se o usuário já estudou uma pergunta, uma releitura não deve reiniciar o cartão nem antecipar silenciosamente a agenda.
-- [ ] Fazer o caso aceitar autoavaliação independente. Ao concluir, identificar se há perguntas vencidas, futuras ou ausência de dados.
-- [ ] Cobrir transições por testes com relógio fixo e estado sintético. Testar instante exato, virada de dia, revisão antecipada indevida, mesma pergunta em dois contextos e nova tentativa no mesmo dia.
+- [x] Definir eventos permitidos por etapa. Rejeitar avaliação antes da revelação, aplicação sem tentativa de conferência, conclusão indevida e IDs fora da rodada. Consultar seção anterior não altera nota.
+- [x] Separar enunciado, resposta escondida, resposta revelada e avaliação confirmada. Ao avançar, zerar a revelação e restaurar somente o rascunho do item correto.
+- [x] Implementar fila por vencimento, notas, deduplicação e conclusão da rodada conforme a seção 4. Separar primeira exposição de revisão. Não contabilizar consulta voluntária como nova avaliação espaçada.
+- [x] Definir repetição voluntária da leitura como consulta. Se o usuário já estudou uma pergunta, uma releitura não deve reiniciar o cartão nem antecipar silenciosamente a agenda.
+- [x] Fazer o caso aceitar autoavaliação independente. Ao concluir, identificar se há perguntas vencidas, futuras ou ausência de dados.
+- [x] Cobrir transições por testes com relógio fixo e estado sintético. Testar instante exato, virada de dia, revisão antecipada indevida, mesma pergunta em dois contextos e nova tentativa no mesmo dia.
 
 **Saída.** Percurso completo e revisão podem ser exercitados por testes independentemente da interface. Resultado e agenda coincidem com o retorno do adaptador FSRS. Não fixar intervalos arbitrários nos testes.
 
