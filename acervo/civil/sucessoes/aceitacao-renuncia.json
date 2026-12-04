@@ -1,0 +1,381 @@
+{
+  "id": "civil.sucessoes.aceitacao-renuncia",
+  "versaoFormato": 2,
+  "revisaoEditorial": 1,
+  "situacao": "pendente",
+  "conferencia": null,
+  "ramo": "Direito Civil",
+  "instituto": "Sucessões",
+  "titulo": "Aceitação e renúncia da herança",
+  "objetivo": "Determinar quem recebe a herança, reconhecer uma manifestação válida do herdeiro e distinguir as medidas disponíveis aos credores do herdeiro e do espólio.",
+  "secoes": [
+    {
+      "id": "civil.sucessoes.aceitacao-renuncia.aquisicao",
+      "titulo": "Transmissão e abertura da sucessão",
+      "orientacao": "Localize no tempo a transmissão da herança e os efeitos da escolha do herdeiro.",
+      "conexao": "A lei transmite a herança na abertura da sucessão. A manifestação posterior do herdeiro determina se a transmissão se consolida em seu favor desde aquele instante.",
+      "referencias": [
+        {
+          "id": "cc.1784.v1",
+          "papel": "Identifica o momento da transmissão e seus destinatários legais ou testamentários."
+        },
+        {
+          "id": "cc.1804.v1",
+          "papel": "Fixa o efeito da aceitação e da renúncia sobre a transmissão que se opera na abertura da sucessão."
+        }
+      ]
+    },
+    {
+      "id": "civil.sucessoes.aceitacao-renuncia.manifestacao",
+      "titulo": "Como o herdeiro manifesta a escolha",
+      "orientacao": "Identifique a forma exigida para cada ato e as circunstâncias em que o silêncio produz efeito.",
+      "conexao": "Para avaliar a conduta do chamado, examine o escrito, a natureza dos atos praticados e a eventual fixação de prazo judicial. A renúncia tem forma própria.",
+      "referencias": [
+        {
+          "id": "cc.1805.v1",
+          "papel": "Define a aceitação expressa e a tácita e exclui atos de cuidado com o acervo e a cessão gratuita, pura e simples, aos demais coerdeiros."
+        },
+        {
+          "id": "cc.1806.v1",
+          "papel": "Exige que a renúncia seja expressa e delimita os instrumentos admitidos."
+        },
+        {
+          "id": "cc.1807.v1",
+          "papel": "Distingue o tempo que o interessado deve aguardar para requerer a manifestação do prazo que o juiz concede ao herdeiro."
+        }
+      ]
+    },
+    {
+      "id": "civil.sucessoes.aceitacao-renuncia.limites",
+      "titulo": "Unidade da escolha e transmissão da faculdade de aceitar",
+      "orientacao": "Reconheça o título de cada atribuição e identifique quem pode decidir se o chamado vier a falecer.",
+      "conexao": "A indivisibilidade atua sobre o quinhão recebido sob um mesmo título. Quando o chamado falece antes de decidir, a lei distingue a herança inicial da sucessão do próprio chamado.",
+      "referencias": [
+        {
+          "id": "cc.1808.v1",
+          "papel": "Define a indivisibilidade, as vedações à condição e ao termo e as escolhas independentes em relação a legado e a quinhões vindos de títulos distintos."
+        },
+        {
+          "id": "cc.1809.v1",
+          "papel": "Determina a quem passa a faculdade de aceitar e ressalva a vocação sujeita a condição suspensiva ainda não verificada."
+        }
+      ]
+    },
+    {
+      "id": "civil.sucessoes.aceitacao-renuncia.efeitos",
+      "titulo": "Destino do quinhão e estabilidade da escolha",
+      "orientacao": "Na sucessão legítima, verifique se restaram herdeiros na mesma classe antes de identificar quem será chamado.",
+      "conexao": "Para determinar o destino da parte renunciada, examine o acréscimo dentro da classe e o eventual chamamento dos filhos por direito próprio. Considere ainda se o herdeiro pode voltar atrás por simples mudança de vontade.",
+      "referencias": [
+        {
+          "id": "cc.1810.v1",
+          "papel": "Indica o destino do quinhão renunciado na sucessão legítima segundo a existência de outros herdeiros da classe."
+        },
+        {
+          "id": "cc.1811.v1",
+          "papel": "Afasta a representação do renunciante e indica em que condições seus filhos podem suceder por direito próprio e por cabeça."
+        },
+        {
+          "id": "cc.1812.v1",
+          "papel": "Fixa a irrevogabilidade da aceitação e da renúncia."
+        }
+      ]
+    },
+    {
+      "id": "civil.sucessoes.aceitacao-renuncia.credores",
+      "titulo": "Credor do herdeiro e credor do espólio",
+      "orientacao": "Identifique quem deve a dívida e o que o credor pretende obter no inventário.",
+      "conexao": "A abertura do inventário, a aceitação em nome do renunciante e o pagamento de dívida do espólio têm requisitos e efeitos distintos. A legitimidade para requerer a abertura não transfere ao espólio uma dívida pessoal do herdeiro.",
+      "referencias": [
+        {
+          "id": "cc.1813.v1",
+          "papel": "Protege o credor pessoal prejudicado pela renúncia, disciplina a habilitação após o conhecimento do fato e limita a satisfação ao valor das dívidas do renunciante."
+        },
+        {
+          "id": "cpc.615.v1",
+          "papel": "Identifica quem tem a incumbência de requerer o inventário e a partilha e exige a certidão de óbito para instruir o pedido."
+        },
+        {
+          "id": "cpc.616.v1",
+          "papel": "Inclui, no inciso VI, os credores do herdeiro, do legatário e do autor da herança entre os legitimados concorrentes para requerer o inventário."
+        },
+        {
+          "id": "cpc.642.v1",
+          "papel": "Reserva aos credores do espólio o pedido de pagamento, antes da partilha, de dívida vencida e exigível e disciplina a prova e o processamento do pedido."
+        }
+      ]
+    }
+  ],
+  "perguntas": [
+    {
+      "id": "civil.sucessoes.aceitacao-renuncia.transmissao",
+      "secaoId": "civil.sucessoes.aceitacao-renuncia.aquisicao",
+      "texto": "Que efeito tem a aceitação sobre a transmissão da herança aos herdeiros legítimos ou testamentários?",
+      "resposta": "A transmissão ocorre assim que se abre a sucessão. A aceitação a torna definitiva para o herdeiro desde a abertura. Se ele renuncia, a transmissão a ele é tida por não verificada.",
+      "essenciais": [
+        "Transmissão imediata na abertura da sucessão.",
+        "A aceitação consolida a transmissão desde aquele momento."
+      ],
+      "fontes": ["cc.1784.v1", "cc.1804.v1"]
+    },
+    {
+      "id": "civil.sucessoes.aceitacao-renuncia.aceitacao-expressa",
+      "secaoId": "civil.sucessoes.aceitacao-renuncia.manifestacao",
+      "texto": "Como se formaliza a aceitação expressa da herança?",
+      "resposta": "Por declaração escrita do herdeiro.",
+      "essenciais": ["Declaração escrita."],
+      "fontes": ["cc.1805.v1"]
+    },
+    {
+      "id": "civil.sucessoes.aceitacao-renuncia.atos-aceitacao",
+      "secaoId": "civil.sucessoes.aceitacao-renuncia.manifestacao",
+      "texto": "Que conduta caracteriza a aceitação tácita da herança? Providenciar o funeral, por si só, tem esse efeito?",
+      "resposta": "Ela decorre de atos próprios da qualidade de herdeiro. Providenciar o funeral, conservar os bens ou administrá-los e guardá-los provisoriamente, por si só, não exprime aceitação.",
+      "essenciais": [
+        "Ato próprio da qualidade de herdeiro.",
+        "Providenciar o funeral, por si só, não exprime aceitação."
+      ],
+      "fontes": ["cc.1805.v1"]
+    },
+    {
+      "id": "civil.sucessoes.aceitacao-renuncia.cessao-aos-coerdeiros",
+      "secaoId": "civil.sucessoes.aceitacao-renuncia.manifestacao",
+      "texto": "Em que condições a cessão da herança aos demais coerdeiros deixa de importar aceitação, segundo o Código Civil?",
+      "resposta": "Quando a cessão aos demais coerdeiros é gratuita, pura e simples.",
+      "essenciais": [
+        "Destinação aos demais coerdeiros.",
+        "Gratuidade e caráter puro e simples da cessão."
+      ],
+      "fontes": ["cc.1805.v1"]
+    },
+    {
+      "id": "civil.sucessoes.aceitacao-renuncia.forma-renuncia",
+      "secaoId": "civil.sucessoes.aceitacao-renuncia.manifestacao",
+      "texto": "Qual forma o Código Civil exige para a renúncia da herança?",
+      "resposta": "A renúncia deve ser expressa e constar de instrumento público ou de termo judicial. Uma declaração particular, ainda que escrita, é insuficiente.",
+      "essenciais": [
+        "Manifestação expressa.",
+        "Instrumento público ou termo judicial."
+      ],
+      "fontes": ["cc.1806.v1"]
+    },
+    {
+      "id": "civil.sucessoes.aceitacao-renuncia.silencio-judicial",
+      "secaoId": "civil.sucessoes.aceitacao-renuncia.manifestacao",
+      "texto": "Em que circunstâncias o silêncio do herdeiro faz com que a herança seja havida por aceita?",
+      "resposta": "Vinte dias após a abertura da sucessão, o interessado pode requerer ao juiz que fixe prazo razoável, de no máximo trinta dias, para o herdeiro se pronunciar. Se o herdeiro permanece em silêncio até o fim desse prazo judicial, a herança é havida por aceita.",
+      "essenciais": [
+        "Requerimento do interessado ao juiz, vinte dias após a abertura da sucessão.",
+        "Prazo judicial razoável de até trinta dias para o herdeiro se pronunciar.",
+        "Silêncio até o fim do prazo judicial produz aceitação."
+      ],
+      "fontes": ["cc.1807.v1"]
+    },
+    {
+      "id": "civil.sucessoes.aceitacao-renuncia.escolha-mesmo-titulo",
+      "secaoId": "civil.sucessoes.aceitacao-renuncia.limites",
+      "texto": "Que limites incidem sobre a escolha do herdeiro quanto a um único quinhão hereditário?",
+      "resposta": "Ele deve aceitar ou renunciar ao quinhão por inteiro. Tanto a aceitação quanto a renúncia devem ser feitas sem condição nem termo.",
+      "essenciais": [
+        "Vedação da escolha parcial.",
+        "Vedação de condição e de termo."
+      ],
+      "fontes": ["cc.1808.v1"]
+    },
+    {
+      "id": "civil.sucessoes.aceitacao-renuncia.titulos-distintos",
+      "secaoId": "civil.sucessoes.aceitacao-renuncia.limites",
+      "texto": "Como pode deliberar quem recebe, na mesma sucessão, dois quinhões hereditários sob títulos sucessórios diversos?",
+      "resposta": "Pode decidir separadamente quanto a cada quinhão, inclusive aceitar um e renunciar ao outro. A distinção depende da diversidade dos títulos, e não da quantidade de bens.",
+      "essenciais": [
+        "Autonomia da escolha entre quinhões atribuídos sob títulos sucessórios diversos."
+      ],
+      "fontes": ["cc.1808.v1"]
+    },
+    {
+      "id": "civil.sucessoes.aceitacao-renuncia.escolha-legado",
+      "secaoId": "civil.sucessoes.aceitacao-renuncia.limites",
+      "texto": "A que escolhas tem direito o herdeiro a quem também foi deixado um legado?",
+      "resposta": "Pode aceitar o legado e renunciar à herança ou aceitar a herança e repudiar o legado.",
+      "essenciais": [
+        "As deliberações sobre herança e legado são independentes."
+      ],
+      "fontes": ["cc.1808.v1"]
+    },
+    {
+      "id": "civil.sucessoes.aceitacao-renuncia.poder-transmitido",
+      "secaoId": "civil.sucessoes.aceitacao-renuncia.limites",
+      "texto": "Se o chamado falece antes de decidir se aceita a herança, em que condições seus próprios herdeiros podem fazer essa escolha?",
+      "resposta": "O poder de aceitar passa aos herdeiros do falecido, salvo se sua vocação dependia de condição suspensiva ainda não verificada. Os chamados à segunda herança, desde que concordem em recebê-la, podem aceitar ou renunciar à primeira.",
+      "essenciais": [
+        "Transmissão da faculdade de aceitar aos herdeiros do chamado falecido.",
+        "Exceção da vocação sujeita a condição suspensiva ainda pendente.",
+        "Recebimento da segunda herança como condição para deliberar sobre a primeira."
+      ],
+      "fontes": ["cc.1809.v1"]
+    },
+    {
+      "id": "civil.sucessoes.aceitacao-renuncia.destino-quinhao",
+      "secaoId": "civil.sucessoes.aceitacao-renuncia.efeitos",
+      "texto": "Na sucessão legítima, a quem se destina a parte do renunciante conforme haja ou não outros herdeiros da mesma classe?",
+      "resposta": "A parte acresce à dos demais herdeiros da mesma classe. Sendo o renunciante o único dessa classe, devolve-se a parte aos herdeiros da classe subsequente.",
+      "essenciais": [
+        "Acréscimo aos demais herdeiros da mesma classe.",
+        "Devolução aos da classe subsequente se o renunciante era o único da sua."
+      ],
+      "fontes": ["cc.1810.v1"]
+    },
+    {
+      "id": "civil.sucessoes.aceitacao-renuncia.filhos-renunciante",
+      "secaoId": "civil.sucessoes.aceitacao-renuncia.efeitos",
+      "texto": "Em que hipóteses e a que título os filhos do herdeiro renunciante podem ser chamados à sucessão?",
+      "resposta": "Não se representa o herdeiro renunciante. Se ele era o único herdeiro legítimo da classe ou se todos os demais da mesma classe também renunciaram, os filhos podem suceder por direito próprio e por cabeça.",
+      "essenciais": [
+        "Ausência de representação do renunciante.",
+        "Único legítimo da classe ou renúncia de todos os demais da mesma classe.",
+        "Chamamento por direito próprio e por cabeça."
+      ],
+      "fontes": ["cc.1811.v1"]
+    },
+    {
+      "id": "civil.sucessoes.aceitacao-renuncia.irrevogabilidade",
+      "secaoId": "civil.sucessoes.aceitacao-renuncia.efeitos",
+      "texto": "Que efeito tem o simples arrependimento posterior de quem aceitou ou renunciou validamente à herança?",
+      "resposta": "A escolha permanece eficaz porque tanto a aceitação quanto a renúncia são irrevogáveis.",
+      "essenciais": ["Irrevogabilidade de ambos os atos."],
+      "fontes": ["cc.1812.v1"]
+    },
+    {
+      "id": "civil.sucessoes.aceitacao-renuncia.saldo-credores",
+      "secaoId": "civil.sucessoes.aceitacao-renuncia.credores",
+      "texto": "Os credores foram autorizados a aceitar a herança em nome do renunciante. Pagas as dívidas deste, a quem cabe o saldo do quinhão e por quê?",
+      "resposta": "Quanto ao remanescente, prevalece a renúncia. O saldo é devolvido aos demais herdeiros.",
+      "essenciais": [
+        "A renúncia subsiste para o remanescente.",
+        "O saldo cabe aos demais herdeiros."
+      ],
+      "fontes": ["cc.1813.v1"]
+    },
+    {
+      "id": "civil.sucessoes.aceitacao-renuncia.divida-do-espolio",
+      "secaoId": "civil.sucessoes.aceitacao-renuncia.credores",
+      "texto": "Quais são os requisitos para o credor pedir o pagamento de uma dívida do espólio ao juízo do inventário?",
+      "resposta": "A dívida deve ser do espólio, vencida e exigível. O credor requer o pagamento antes da partilha e acompanha a petição de prova literal da dívida. O pedido é distribuído por dependência e autuado em apenso ao inventário.",
+      "essenciais": [
+        "Crédito contra o espólio, vencido e exigível.",
+        "Pedido ao juízo do inventário antes da partilha.",
+        "Prova literal da dívida acompanhando a petição."
+      ],
+      "fontes": ["cpc.642.v1"]
+    }
+  ],
+  "casos": [
+    {
+      "id": "sucessoes.caso.guarda-e-silencio",
+      "fatos": "Após a morte de Leonor, sua filha Elisa providenciou o funeral e guardou provisoriamente as chaves da casa para evitar furtos. Enviou à irmã uma carta particular dizendo que abria mão da herança. Não houve instrumento público, termo judicial ou outro ato de Elisa sobre a herança. Vinte e cinco dias após a abertura da sucessão, a irmã, interessada na definição do quinhão, pediu ao juiz que fixasse prazo. Elisa foi intimada para se pronunciar em quinze dias e deixou o prazo terminar em silêncio.",
+      "quesitos": [
+        {
+          "texto": "Antes da intimação, o que se podia concluir dos atos de Elisa e da carta?",
+          "resposta": "O funeral é ato oficioso e a guarda foi provisória. Esses atos não exprimem aceitação. Embora a carta declare sua vontade, o escrito particular não atende à forma exigida para renunciar: instrumento público ou termo judicial.",
+          "essenciais": [
+            "Funeral e guarda provisória não exprimem aceitação.",
+            "A carta particular não satisfaz a forma da renúncia."
+          ],
+          "fontes": ["cc.1805.v1", "cc.1806.v1"]
+        },
+        {
+          "texto": "Qual é o efeito do silêncio após a intimação? Seria o mesmo se apenas tivessem passado quinze dias, sem pedido ao juiz?",
+          "resposta": "No caso, a herança se tem por aceita. A interessada requereu a providência depois de transcorridos vinte dias da abertura da sucessão e Elisa deixou passar o prazo judicial, que respeitou o limite de trinta dias. A simples passagem de quinze dias, sem esse procedimento, não produz por si só a aceitação prevista no art. 1.807.",
+          "essenciais": [
+            "O silêncio no prazo judicial leva a ter a herança por aceita.",
+            "O mero decurso de tempo sem a providência judicial não produz esse efeito pelo art. 1.807."
+          ],
+          "fontes": ["cc.1807.v1"]
+        }
+      ]
+    },
+    {
+      "id": "sucessoes.caso.duas-sucessoes",
+      "fatos": "Raul morreu e deixou à filha Clara, sua herdeira legítima, um legado em testamento além do quinhão hereditário. A vocação de Clara à herança era incondicionada. Dias depois, Clara morreu sem ter aceitado ou renunciado à herança de Raul. Sua única herdeira, Eva, aceitou a herança de Clara.",
+      "quesitos": [
+        {
+          "texto": "Enquanto viva, Clara poderia aceitar o legado e renunciar à herança? E aceitar apenas metade do quinhão que lhe coube por um único título?",
+          "resposta": "Clara podia aceitar o legado e renunciar à herança, pois a lei permite deliberar separadamente sobre eles. Dentro de um único quinhão hereditário, porém, não podia aceitar metade e renunciar ao restante.",
+          "essenciais": [
+            "O legado admite deliberação separada da herança.",
+            "Não cabe aceitação parcial de um único quinhão sob um só título."
+          ],
+          "fontes": ["cc.1808.v1"]
+        },
+        {
+          "texto": "Depois da morte de Clara, quem pode deliberar sobre a primeira herança? Em outra sucessão, se Clara fosse chamada exclusivamente como herdeira testamentária sob condição suspensiva ainda não verificada, esse poder também passaria a Eva?",
+          "resposta": "Eva, que aceitou a segunda herança, recebe o poder de deliberar e pode aceitar ou renunciar à primeira. Se a vocação de Clara estivesse sujeita a condição suspensiva ainda não verificada, o poder de aceitar não se transmitiria a Eva.",
+          "essenciais": [
+            "A aceitação da segunda herança permite a Eva deliberar sobre a primeira.",
+            "Na hipótese de condição suspensiva ainda não verificada, o poder de aceitar não se transmite."
+          ],
+          "fontes": ["cc.1809.v1"]
+        }
+      ]
+    },
+    {
+      "id": "sucessoes.caso.duas-filhas",
+      "fatos": "Rosa morreu sem testamento, cônjuge ou companheiro. Suas duas filhas, Marta e Lúcia, eram as únicas chamadas em primeiro grau. Marta tem dois filhos; Lúcia, uma filha. Esses três netos são vivos e capazes. Marta renunciou validamente por termo judicial e Lúcia aceitou. Para a hipótese alternativa, considere que ambas as filhas renunciaram validamente antes de qualquer aceitação.",
+      "quesitos": [
+        {
+          "texto": "No primeiro cenário, qual é o destino da parte de Marta? Ela pode desfazer a renúncia só porque mudou de ideia?",
+          "resposta": "A parte de Marta acresce à de Lúcia, a outra herdeira da mesma classe. Os filhos de Marta não a representam. A transmissão a Marta tem-se por não verificada e a simples mudança de ideia não desfaz sua renúncia válida, que é irrevogável.",
+          "essenciais": [
+            "A parte acresce à de Lúcia, sem representação de Marta pelos filhos.",
+            "A renúncia válida é irrevogável."
+          ],
+          "fontes": ["cc.1804.v1", "cc.1810.v1", "cc.1811.v1", "cc.1812.v1"]
+        },
+        {
+          "texto": "Se ambas as filhas tivessem renunciado, a que título os três netos poderiam suceder e como seria dividido o acervo entre eles?",
+          "resposta": "Com a renúncia de ambas as filhas, os netos podem vir à sucessão por direito próprio e por cabeça. Cada um recebe um terço. A divisão não reserva metade a cada ramo familiar.",
+          "essenciais": [
+            "Os netos sucedem por direito próprio.",
+            "A divisão é por cabeça, um terço para cada neto."
+          ],
+          "fontes": ["cc.1811.v1"]
+        }
+      ]
+    },
+    {
+      "id": "sucessoes.caso.duas-dividas",
+      "fatos": "Nair morreu deixando os filhos Rute e Caio. Caio está na posse e na administração do espólio. Antes de Rute deliberar sobre a herança, a Cooperativa, credora de empréstimo pessoal de Rute, requereu a abertura do inventário. Depois, Rute renunciou validamente, prejudicando a Cooperativa. A credora soube da renúncia há doze dias. Separadamente, a Oficina tem documento que prova dívida vencida e exigível contraída pela própria Nair; o inventário já tramita e a partilha ainda não ocorreu.",
+      "quesitos": [
+        {
+          "texto": "A quem incumbia requerer o inventário? A Cooperativa podia fazê-lo quando Rute ainda era chamada à herança?",
+          "resposta": "O requerimento incumbia a Caio por estar na posse e na administração do espólio. A Cooperativa também podia requerer o inventário, por sua legitimidade concorrente como credora da herdeira.",
+          "essenciais": [
+            "Incumbência de Caio pela posse e administração do espólio.",
+            "Legitimidade concorrente da Cooperativa como credora da herdeira."
+          ],
+          "fontes": ["cpc.615.v1", "cpc.616.v1"]
+        },
+        {
+          "texto": "O requerimento de inventário basta para a Cooperativa aceitar em nome de Rute? Que prazo interessa à credora e o que acontece com eventual saldo?",
+          "resposta": "Não basta. Como a renúncia prejudicou a credora, a Cooperativa pode obter autorização judicial para aceitar em nome de Rute. Sua habilitação deve ocorrer nos trinta dias seguintes ao conhecimento da renúncia, prazo ainda em curso. Pagas as dívidas de Rute, a renúncia prevalece quanto ao remanescente, devolvido aos demais herdeiros.",
+          "essenciais": [
+            "A legitimidade para abrir o inventário não supre a autorização judicial para aceitar em nome de Rute.",
+            "Habilitação em trinta dias do conhecimento da renúncia.",
+            "A renúncia prevalece quanto ao remanescente."
+          ],
+          "fontes": ["cc.1813.v1", "cpc.616.v1"]
+        },
+        {
+          "texto": "Que pedido a Oficina pode fazer no inventário, e por que essa mesma via não serve à Cooperativa para cobrar o empréstimo pessoal de Rute?",
+          "resposta": "Antes da partilha, a Oficina pode requerer ao juízo do inventário o pagamento da dívida vencida e exigível do espólio. A petição deve vir com prova literal da dívida, ser distribuída por dependência e autuada em apenso. O empréstimo da Cooperativa é dívida pessoal de Rute, e não do espólio. A condição de credora da herdeira não a habilita a cobrar esse empréstimo como dívida do espólio pelo art. 642.",
+          "essenciais": [
+            "A Oficina é credora do espólio e pode pedir o pagamento antes da partilha.",
+            "Dívida vencida e exigível, documentada por prova literal.",
+            "A dívida pessoal de Rute não é passivo do espólio."
+          ],
+          "fontes": ["cpc.642.v1"]
+        }
+      ]
+    }
+  ]
+}
