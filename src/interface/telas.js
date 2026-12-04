@@ -16,22 +16,25 @@ const data = (d) =>
 const fonte = (dispositivo) =>
   `<a href="${html(dispositivo.url)}" target="_blank" rel="noopener">${html(dispositivo.ref)}</a>`;
 
-function previa(db, unidade, dispositivos) {
-  const sessao = [db.sessao, db.pausa, ...(db.sessoesGuardadas ?? [])].find(
-    (s) => s?.unidadeId === unidade.id && !s.revisao,
-  );
-  const siglas = [
+function diplomasDaUnidade(unidade, dispositivos) {
+  return [
     ...new Set(
       unidade.secoes.flatMap((secao) =>
         secao.referencias.map((ref) => dispositivos.get(ref.id).sigla),
       ),
     ),
   ].join(", ");
+}
+
+function previa(db, unidade, dispositivos) {
+  const sessao = [db.sessao, db.pausa, ...(db.sessoesGuardadas ?? [])].find(
+    (s) => s?.unidadeId === unidade.id && !s.revisao,
+  );
   const acao = db.sessao?.revisao
     ? btn("voltar", "Retomar revisão")
     : btn("ler", sessao ? "Retomar " + sessao.etapa : "Iniciar leitura");
   return `<small>${html(unidade.ramo)} / ${html(unidade.instituto)}</small>
-    <h2>${html(unidade.titulo)}</h2><p>${html(unidade.objetivo)}</p><p>Diplomas: ${html(siglas)}</p>${acao}`;
+    <h2>${html(unidade.titulo)}</h2><p>${html(unidade.objetivo)}</p><p>Diplomas: ${html(diplomasDaUnidade(unidade, dispositivos))}</p>${acao}`;
 }
 
 export function resultadosAcervo(db, catalogo, consulta, selecao) {
@@ -48,7 +51,7 @@ export function resultadosAcervo(db, catalogo, consulta, selecao) {
         resultados
           .map(
             (u) =>
-              "<li>" + btn("selecionar/" + u.id, u.titulo, false) + "</li>",
+              `<li>${btn("selecionar/" + u.id, u.titulo, false)} <small>${html(diplomasDaUnidade(u, catalogo.dispositivos))}</small></li>`,
           )
           .join("") +
         "</ul>"

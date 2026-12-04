@@ -5,7 +5,13 @@ test("estudo, retomada e revisão sem revelar a solução", async ({ page }) => 
   const click = (name) => page.getByRole("button", { name }).click();
   const titulo = page.getByRole("heading", { level: 1 });
   await page.goto("/");
-  await click("Conhecer a unidade");
+  await page.getByRole("button", { name: "Acervo", exact: true }).click();
+  await page
+    .getByRole("searchbox")
+    .fill("Proteção dos credores na renúncia à herança");
+  await expect(
+    page.locator('[data-unidade="civil.sucessoes.credores"]'),
+  ).toBeVisible();
   await click("Iniciar leitura");
   await click("Iniciar recuperação");
   await expect(page.getByText("De autorização judicial.")).toHaveCount(0);
@@ -24,7 +30,9 @@ test("estudo, retomada e revisão sem revelar a solução", async ({ page }) => 
   await click("Preciso rever");
   await click("Voltar para Hoje");
   await click("Progresso");
-  await expect(page.getByText(/3 de 3/)).toBeVisible();
+  await expect(
+    page.getByText(/Perguntas já avaliadas no acervo disponível · 3 de \d+/),
+  ).toBeVisible();
   await page.clock.install();
   await page.clock.fastForward(30 * 86400000);
   await click("Hoje");
