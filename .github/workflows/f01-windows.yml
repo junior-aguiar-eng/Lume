@@ -1,0 +1,33 @@
+name: Homologação F01 no Windows
+on:
+  push:
+    branches: [verificacao/f01-windows]
+permissions:
+  contents: read
+jobs:
+  windows:
+    name: Verificar Lume no Windows
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Identificar ambiente nativo
+        run: |
+          Get-CimInstance Win32_OperatingSystem | Select-Object Caption, Version
+          node -p "process.platform + ' ' + process.version"
+          npm.cmd --version
+      - run: npm.cmd ci
+      - run: npx.cmd playwright install chromium
+      - run: npm.cmd run verify
+      - name: Conferir exclusões e árvore limpa
+        run: |
+          $ignored = git ls-files -ci --exclude-standard
+          if ($LASTEXITCODE -ne 0 -or $ignored) { throw "Arquivos ignorados rastreados ou erro na consulta. $ignored" }
+          $changes = git status --porcelain
+          if ($LASTEXITCODE -ne 0 -or $changes) { throw "Árvore alterada ou erro na consulta. $changes" }
