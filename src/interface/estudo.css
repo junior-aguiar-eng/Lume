@@ -328,6 +328,15 @@ main[data-view="sessão"] > :is(.estudo-central, .estudo-grade) {
   text-decoration-color: light-dark(#a78421, #d7c472);
   text-underline-offset: 0.16em;
 }
+/* As ferramentas de seleção podem abrir ou fechar ao trocar o foco.
+   A avaliação mantém a posição logo abaixo da lei durante o clique. */
+[data-grifos]:has(> .avaliacao-artigo) {
+  display: flex;
+  flex-direction: column;
+}
+[data-grifos] > .grifo-controles {
+  order: 1;
+}
 .avaliacao-artigo {
   margin-top: 0.9rem;
 }

@@ -309,14 +309,14 @@ function hoje(db, { catalogo, vencidas, proxima, primeiroAcesso, now }) {
       btn("Acervo", "Escolher novo tema"),
     );
   }
+  const agenda = agendaArtigos(db, artigos, now);
+  const temas = temasDeHoje(unidades, catalogo.dispositivos);
   return (
     '<div class="hoje-grade"><div class="hoje-coluna"><div id="agenda-hoje" class="hoje-principal" data-agenda>' +
     destaque +
     retomadas(sessoes, db, unidades, retomando) +
     "</div>" +
-    (artigos.length ? agendaArtigos(db, artigos, now) : "") +
-    temasDeHoje(unidades, catalogo.dispositivos) +
-    (artigos.length ? "" : agendaArtigos(db, artigos, now)) +
+    (artigos.length ? agenda + temas : temas + agenda) +
     "</div>" +
     lateral(unidades, primeiroAcesso) +
     "</div>"
