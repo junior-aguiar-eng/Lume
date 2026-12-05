@@ -407,9 +407,9 @@ As fases são entregas verificáveis. Uma fase pode exigir mais de um commit. Ev
 | F03  | Unidade piloto conferida                | F02 para integração        | Concluída. Unidade aprovada por junior-aguiar-eng em 04/12/2026           |
 | F04  | Persistência versionada e sessões       | F02                        | Concluída. Migração, retomada e concorrência verificadas em A07 a A09     |
 | F05  | Fluxo pedagógico e FSRS                 | F03 e F04                  | Concluída. Transições, agenda e casos verificados em A10 a A14            |
-| F06  | Interface comum, Hoje e Acervo          | F02, F04 e contrato de F05 | Implementada. A04 e A15 verificados. Comparação com imagens pendente      |
-| F07  | Ambiente completo de estudo             | F05 e F06                  | Implementação concluída e testada pelo usuário. Conferência física em F10 |
-| F08  | Revisões diárias, conclusão e Progresso | F07                        | Implementada. Retorno pessoal em outra data pendente                      |
+| F06  | Interface comum, Hoje e Acervo          | F02, F04 e contrato de F05 | Implementada e verificada (A04, A15). Interface substituída em F12 e F16  |
+| F07  | Ambiente completo de estudo             | F05 e F06                  | Concluída e testada pelo usuário. Interface refeita em F13; iPhone na F18 |
+| F08  | Revisões diárias, conclusão e Progresso | F07                        | Implementada. Telas refeitas em F14 e F16. Retorno real na F18            |
 | F09  | Segunda unidade e validação de escala   | F08                        | Concluída. Edição 2 aprovada para estudo                                  |
 | F10  | Homologação técnica e estabilização     | F09                        | Concluída na parte técnica. Itens de campo transferidos para a F18        |
 | F11  | Proteção do histórico                   | F10                        | Concluída. A27 e A28 verificados. Instalação no iPhone físico na F18      |
@@ -422,6 +422,8 @@ As fases são entregas verificáveis. Uma fase pode exigir mais de um commit. Ev
 | F18  | Homologação em campo                    | F16                        | Pendente                                                                  |
 | F19  | Entrega da versão 1                     | F18                        | Pendente                                                                  |
 | F20  | Manutenção e expansão editorial         | F19                        | Sob demanda                                                               |
+
+**O que a versão 2.0 aproveita.** As marcas de F00 a F09 registram entregas verificadas e continuam válidas. Domínio, dados, acervo e testes permanecem como base das fases seguintes. A apresentação entregue em F06, F07 e F08 será substituída nas fases F12 a F16, sem alterar regras, IDs ou histórico. Itens não realizados ficam desmarcados, com o destino indicado.
 
 **Marcos.** F01 encerra a instauração. F05 comprova o núcleo independentemente do acabamento. F08 encerra o piloto utilizável. F09 comprova que o site aceita crescimento do conteúdo. F11 permite o uso pessoal diário sem risco de perder o histórico. F16 entrega o redesenho. F19 encerra a versão 1. O tempo de curadoria é variável. Medir a primeira unidade antes de estimar as demais. Não impor prazos artificiais.
 
@@ -622,7 +624,7 @@ Fontes oficiais usadas para comparar redações: [CC atualizado](https://www2.ca
 - [x] Implementar Progresso com as definições da seção 7. Distinguir cobertura, desempenho imediato e recordação posterior. Mostrar numeradores e denominadores.
 - [x] Testar histórico vazio, apenas primeiras avaliações, acertos e erros mistos, sessão incompleta, caso incorreto com pergunta correta e ausência de revisões futuras.
 - [x] Simular a passagem do tempo nos testes.
-- [ ] No piloto pessoal, conferir pelo menos um retorno real em data posterior.
+- [ ] No piloto pessoal, conferir pelo menos um retorno real em data posterior. Transferido para a F18 na revisão 2.0.
 
 **Saída.** O estudante conclui, retorna e revisa o item devido sem procurar artigos manualmente. O resumo e os indicadores podem ser reconstruídos a partir dos registros.
 
@@ -646,9 +648,9 @@ Fontes oficiais usadas para comparar redações: [CC atualizado](https://www2.ca
 
 - [x] Executar instalação limpa, verificação completa, auditoria de dependências e inspeção dos arquivos distribuídos. Conferir ausência de amostras, credenciais e dados pessoais.
 - [x] Executar a parte automatizável da matriz em Chromium e WebKit, com teclado e variações móveis.
-- [x] Conferir alças de seleção, toque e teclado virtual no Safari de um iPhone físico. Transferido para a F18 na revisão 2.0.
-- [x] Conferir os sete protótipos, as variações móveis e Progresso. Substituído pela comparação com o protótipo da versão 2.0, nas fases F12 a F16.
-- [x] Realizar o roteiro de uso sem instruções externas. Transferido para a F18 na revisão 2.0.
+- [ ] Conferir alças de seleção, toque e teclado virtual no Safari de um iPhone físico. Não realizado. Transferido para a F18 na revisão 2.0.
+- [ ] Conferir os sete protótipos, as variações móveis e Progresso. Não realizado. Substituído pela comparação com o protótipo da versão 2.0, nas fases F12 a F16 e F18.
+- [ ] Realizar o roteiro de uso sem instruções externas. Não realizado. Transferido para a F18 na revisão 2.0.
 - [x] Classificar os achados técnicos desta rodada, corrigir e reexecutar o fluxo afetado e testar a reversão em cópia isolada.
 
 **Saída.** Evidência por requisito crítico, conteúdo conferido e riscos residuais identificados. Se faltar teste essencial, registrar entrega condicionada em vez de declarar homologação integral.
