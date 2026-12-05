@@ -17,6 +17,7 @@ import { avaliacaoArtigo } from "./avaliacao-artigo.js";
 import { btn, data, html } from "./elementos.js";
 import { linhasDaNorma, rotulosDeGrifo } from "./grifos.js";
 import { cabecalhoDaPagina } from "./esqueleto.js";
+import { trilhaDoMetodo } from "../dominio/painel.js";
 import { dataCurta, localizacao, proveniencia, zonasDoTexto } from "./lei.js";
 import {
   conexoesDoPainel,
@@ -495,8 +496,15 @@ export function telaLei(db, catalogo, estado, cartaoDoTema, now, demonstracao) {
     (comInstituto && estado.lente === "instituto")
       ? estado.lente
       : "texto";
+  // O hero da Lei traz a trilha do método com "Ler" em destaque, como as
+  // outras áreas; sem artigo escolhido, o cabeçalho fica no título.
   const cabecalho = (resumo) =>
-    cabecalhoDaPagina("Lei", { ...resumo, demonstracao });
+    cabecalhoDaPagina("Lei", {
+      ...resumo,
+      demonstracao,
+      trilha: trilhaDoMetodo(db, catalogo, now, estado.aRevisar ?? 0),
+      ativo: "ler",
+    });
   if (busca && !temas.length && !achados.length)
     return `${cabecalho({})}<div class="estado-vazio"><h2>Nada encontrado na lei.</h2><p>Confira a grafia ou busque pelo número do artigo.</p>${btn("limpar-busca", "Limpar busca")}</div>`;
   return `${cabecalho(resumoDoCabecalho(db, catalogo, d, now))}<div class="lei">${estrutura(db, catalogo, d, temas, tema, modo, now, estado.perfil)}

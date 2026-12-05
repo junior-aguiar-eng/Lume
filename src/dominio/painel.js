@@ -62,6 +62,40 @@ export function trilhaDoMetodo(db, catalogo, now, aRevisar = 0) {
   ];
 }
 
+// Ritmo de estudo para o "Seu dia" de Hoje: avaliações e casos feitos hoje, os
+// últimos `dias` dias com estudo e a sequência de dias seguidos. A sequência
+// só quebra quando passa um dia inteiro sem estudo: se hoje ainda não teve,
+// ela conta a partir de ontem.
+export function ritmoDeEstudo(db, now, dias = 7) {
+  const feitos = new Map();
+  const marcar = (quando) => {
+    const data = new Date(quando);
+    if (Number.isNaN(data.getTime())) return;
+    const dia = diaLocal(data);
+    feitos.set(dia, (feitos.get(dia) ?? 0) + 1);
+  };
+  for (const e of db.historico) marcar(e.data ?? e.registro.reviewTime);
+  for (const r of Object.values(db.revisoesArtigos ?? {}))
+    for (const h of r.historico ?? []) marcar(h.registro.reviewTime);
+  // Todo caso, da sessão ou integrado, deixa um registro em `db.casos`; o
+  // histórico de `revisoesCasos` repete o mesmo evento e não entra de novo.
+  for (const c of db.casos) if (c.data) marcar(c.data);
+  const dia = (atras) =>
+    new Date(now.getFullYear(), now.getMonth(), now.getDate() - atras);
+  const hoje = feitos.get(diaLocal(now)) ?? 0;
+  let sequencia = 0;
+  for (let atras = hoje ? 0 : 1; feitos.has(diaLocal(dia(atras))); atras++)
+    sequencia++;
+  return {
+    hoje,
+    sequencia,
+    dias: Array.from({ length: dias }, (_, i) => {
+      const data = dia(dias - 1 - i);
+      return { data, feito: feitos.has(diaLocal(data)), hoje: i === dias - 1 };
+    }),
+  };
+}
+
 // Vencimentos dos próximos `dias` dias locais, somando perguntas, artigos e
 // casos integrados. O que já venceu fica à parte, em `atrasados`.
 export function cargaUnificada(db, catalogo, now, dias) {

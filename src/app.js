@@ -204,6 +204,13 @@ function atualizarBusca() {
       perfil,
       demonstracao,
       catalogo,
+      filaDoDia: filaDeRevisao(
+        db,
+        perguntas,
+        dispositivos,
+        new Date(),
+        casosIntegrados(catalogo),
+      ),
       now: new Date(),
     }),
   );
