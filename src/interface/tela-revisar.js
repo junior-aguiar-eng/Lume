@@ -208,7 +208,7 @@ export function revisarVisao(db, catalogo, filaDoDia, proximo, now) {
     return `<div class="revisar revisar-vazia"><section class="revisar-item" id="agenda-revisar" data-agenda aria-labelledby="titulo-vazio">
       <h2 id="titulo-vazio" tabindex="-1">Nada para revisar agora</h2>
       ${proximo ? `<p>Próxima revisão: <time datetime="${proximo.toISOString()}">${data(proximo)}</time>.</p>` : "<p>Perguntas e artigos entram aqui depois da primeira leitura.</p>"}
-      <div class="revisar-acoes">${btn("Lei", "Abrir a Lei", false)}</div></section></div>`;
+      <div class="revisar-acoes">${btn("Lei", "Abrir a Lei")}</div></section></div>`;
   const itens = filaDoDia.map((id) => descreverItem(id, db, catalogo));
   const artigos = itens.filter((item) => ehArtigo(item.id)).length;
   const perguntas = itens.length - artigos;

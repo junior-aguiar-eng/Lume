@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import test from "node:test";
 
-// Lê os tokens do sistema visual v2.1 (seção 6.3 do plano) direto do CSS, para
+// Lê os tokens do sistema visual (seção 6.3 do plano) direto do CSS, para
 // que uma troca de cor que derrube o contraste falhe antes da integração.
 const baseCss = readFileSync(
   new URL("../src/interface/base.css", import.meta.url),
@@ -152,7 +152,7 @@ for (const tema of ["claro", "escuro"])
     }
   });
 
-test("a base clara e escura seguem os valores v2.1 da seção 6.3", () => {
+test("a base clara e escura seguem os valores da seção 6.3 (protótipo v2.0)", () => {
   const claro = (nome) => cor(nome, "claro").toLowerCase();
   const escuro = (nome) => cor(nome, "escuro").toLowerCase();
   assert.deepEqual(
@@ -171,24 +171,24 @@ test("a base clara e escura seguem os valores v2.1 da seção 6.3", () => {
       "acento-lume-fundo",
     ].map(claro),
     [
-      "#f7f6f2",
       "#ffffff",
-      "#efede7",
-      "#141923",
-      "#4f5866",
-      "#ddd9cf",
-      "#7d8592",
-      "#1e3a6e",
-      "#152b54",
       "#ffffff",
-      "#9a540c",
-      "#fef3e2",
+      "#f6f7f9",
+      "#1b1f24",
+      "#59606c",
+      "#e3e6eb",
+      "#868d99",
+      "#1b1f24",
+      "#000000",
+      "#ffffff",
+      "#3d4f8f",
+      "#eef1f8",
     ],
   );
   assert.deepEqual(["cc", "cpc", "cf", "cp", "cdc"].map(claro), [
-    "#23468c",
-    "#a64b2a",
-    "#1f6f50",
+    "#3d4f8f",
+    "#a3532f",
+    "#2f6e4d",
     "#8c2d52",
     "#7a5e14",
   ]);
@@ -208,24 +208,24 @@ test("a base clara e escura seguem os valores v2.1 da seção 6.3", () => {
       "acento-lume-fundo",
     ].map(escuro),
     [
-      "#11141a",
-      "#181d26",
-      "#222834",
-      "#edf0f5",
-      "#9ca6b8",
-      "#2e3646",
-      "#6f7b91",
-      "#8cb4ff",
-      "#b2cdff",
-      "#0f172a",
-      "#f5b856",
-      "#332613",
+      "#111317",
+      "#181b20",
+      "#20242b",
+      "#eceef1",
+      "#a2a9b4",
+      "#2c313a",
+      "#6e7684",
+      "#eceef1",
+      "#ffffff",
+      "#111317",
+      "#a9b8ec",
+      "#1e2435",
     ],
   );
   assert.deepEqual(["cc", "cpc", "cf", "cp", "cdc"].map(escuro), [
-    "#93b4ff",
-    "#f2a07b",
-    "#7ad3ad",
+    "#a9b8ec",
+    "#f0a27c",
+    "#7ccfa6",
     "#f099b8",
     "#e2c670",
   ]);

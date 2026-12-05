@@ -2,7 +2,7 @@
   font-family: Inter;
   src: url("./fontes/inter.woff2") format("woff2");
   font-style: normal;
-  font-weight: 400 700;
+  font-weight: 100 900;
   font-display: swap;
 }
 @font-face {
@@ -15,58 +15,60 @@
 
 :root {
   color-scheme: light;
-  /* Sistema visual v2.1 (seção 6.3 do plano): Tinta Jurídica & Âmbar Lume. */
-  --fundo: #f7f6f2;
+  /* Sistema visual da seção 6.3 do plano: base branca e grafite do protótipo v2.0. */
+  --fundo: #ffffff;
   --superficie: #ffffff;
-  --suave: #efede7;
-  --texto: #141923;
-  --secundario: #4f5866;
-  --borda: #ddd9cf;
-  --borda-controle: #7d8592;
-  --principal: #1e3a6e;
-  --principal-forte: #152b54;
+  --suave: #f6f7f9;
+  --texto: #1b1f24;
+  --secundario: #59606c;
+  --borda: #e3e6eb;
+  --borda-controle: #868d99;
+  --principal: #1b1f24;
+  --principal-forte: #000000;
   --sobre-principal: #ffffff;
-  --acento-lume: #9a540c;
-  --acento-lume-fundo: #fef3e2;
+  --acento-lume: #3d4f8f;
+  --acento-lume-fundo: #eef1f8;
   --destaque: var(--superficie);
   --tinta-destaque: var(--texto);
-  --foco: #1e3a6e;
+  --foco: #3d4f8f;
   --disco-topo: #2b4b96;
   --disco-base: #152954;
-  --sombra-cartao: 0 1px 2px rgb(20 25 35 / 0.05);
+  --sombra-cartao: none;
   /* Estado: sempre acompanhado de texto ou símbolo. */
-  --erro: #b42318;
-  --erro-fundo: #fef3f2;
-  --atencao: #92510a;
-  --atencao-fundo: #fef6e7;
-  --acerto: #1a6840;
-  --acerto-fundo: #ecfdf3;
+  --erro: #b5432f;
+  --erro-fundo: #fbecea;
+  --atencao: #8a5a12;
+  --atencao-fundo: #fdf4e3;
+  --acerto: #2f6e4d;
+  --acerto-fundo: #eaf5ee;
   /* Diplomas: só em marcadores pequenos. */
-  --cc: #23468c;
-  --cpc: #a64b2a;
-  --cf: #1f6f50;
+  --cc: #3d4f8f;
+  --cpc: #a3532f;
+  --cf: #2f6e4d;
   --cp: #8c2d52;
   --cdc: #7a5e14;
   /* Marca-texto por função. */
-  --grifo-regra: #fef08a;
-  --grifo-excecao: #fbcfe8;
-  --grifo-prazo: #bbf7d0;
-  --grifo-quem: #bfdbfe;
+  --grifo-regra: #fbefa0;
+  --grifo-excecao: #f6d3e3;
+  --grifo-prazo: #cfeedb;
+  --grifo-quem: #d6e4fa;
   --interface: Inter, system-ui, sans-serif;
   --editorial: "Source Serif 4", Georgia, serif;
-  --margem: clamp(1rem, 4.8vw, 5rem);
-  --largura: 78rem;
+  --margem: clamp(1rem, 2.8vw, 2.5rem);
+  --largura: 90rem;
   --leitura: 74ch;
   --espaco-1: 0.5rem;
   --espaco-2: 1rem;
   --espaco-3: 1.5rem;
   --espaco-4: 2rem;
-  --raio: 0.75rem;
-  --raio-grande: 1rem;
-  --raio-controle: 0.5rem;
+  --raio: 1rem;
+  --raio-grande: 1.125rem;
+  --raio-controle: 0.625rem;
   --alvo: 44px;
   --anel: 3px solid var(--foco);
   font: 100%/1.55 var(--interface);
+  font-feature-settings: "cv11", "ss01";
+  -webkit-font-smoothing: antialiased;
   background: var(--fundo);
   color: var(--texto);
 }
@@ -76,31 +78,31 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-tema="claro"]) {
     color-scheme: dark;
-    --fundo: #11141a;
-    --superficie: #181d26;
-    --suave: #222834;
-    --texto: #edf0f5;
-    --secundario: #9ca6b8;
-    --borda: #2e3646;
-    --borda-controle: #6f7b91;
-    --principal: #8cb4ff;
-    --principal-forte: #b2cdff;
-    --sobre-principal: #0f172a;
-    --acento-lume: #f5b856;
-    --acento-lume-fundo: #332613;
-    --foco: #8cb4ff;
+    --fundo: #111317;
+    --superficie: #181b20;
+    --suave: #20242b;
+    --texto: #eceef1;
+    --secundario: #a2a9b4;
+    --borda: #2c313a;
+    --borda-controle: #6e7684;
+    --principal: #eceef1;
+    --principal-forte: #ffffff;
+    --sobre-principal: #111317;
+    --acento-lume: #a9b8ec;
+    --acento-lume-fundo: #1e2435;
+    --foco: #a9b8ec;
     --disco-topo: #4e7ce6;
     --disco-base: #1d3875;
-    --sombra-cartao: 0 1px 2px rgb(0 0 0 / 0.24);
-    --erro: #fda29b;
-    --erro-fundo: #3a1d1c;
-    --atencao: #f6c16b;
-    --atencao-fundo: #332613;
-    --acerto: #7ad3ad;
-    --acerto-fundo: #152e23;
-    --cc: #93b4ff;
-    --cpc: #f2a07b;
-    --cf: #7ad3ad;
+    --sombra-cartao: none;
+    --erro: #f4a196;
+    --erro-fundo: #3a1d1a;
+    --atencao: #f2c46e;
+    --atencao-fundo: #33270f;
+    --acerto: #7ccfa6;
+    --acerto-fundo: #15301f;
+    --cc: #a9b8ec;
+    --cpc: #f0a27c;
+    --cf: #7ccfa6;
     --cp: #f099b8;
     --cdc: #e2c670;
     --grifo-regra: #544714;
@@ -111,31 +113,31 @@
 }
 :root[data-tema="escuro"] {
   color-scheme: dark;
-  --fundo: #11141a;
-  --superficie: #181d26;
-  --suave: #222834;
-  --texto: #edf0f5;
-  --secundario: #9ca6b8;
-  --borda: #2e3646;
-  --borda-controle: #6f7b91;
-  --principal: #8cb4ff;
-  --principal-forte: #b2cdff;
-  --sobre-principal: #0f172a;
-  --acento-lume: #f5b856;
-  --acento-lume-fundo: #332613;
-  --foco: #8cb4ff;
+  --fundo: #111317;
+  --superficie: #181b20;
+  --suave: #20242b;
+  --texto: #eceef1;
+  --secundario: #a2a9b4;
+  --borda: #2c313a;
+  --borda-controle: #6e7684;
+  --principal: #eceef1;
+  --principal-forte: #ffffff;
+  --sobre-principal: #111317;
+  --acento-lume: #a9b8ec;
+  --acento-lume-fundo: #1e2435;
+  --foco: #a9b8ec;
   --disco-topo: #4e7ce6;
   --disco-base: #1d3875;
-  --sombra-cartao: 0 1px 2px rgb(0 0 0 / 0.24);
-  --erro: #fda29b;
-  --erro-fundo: #3a1d1c;
-  --atencao: #f6c16b;
-  --atencao-fundo: #332613;
-  --acerto: #7ad3ad;
-  --acerto-fundo: #152e23;
-  --cc: #93b4ff;
-  --cpc: #f2a07b;
-  --cf: #7ad3ad;
+  --sombra-cartao: none;
+  --erro: #f4a196;
+  --erro-fundo: #3a1d1a;
+  --atencao: #f2c46e;
+  --atencao-fundo: #33270f;
+  --acerto: #7ccfa6;
+  --acerto-fundo: #15301f;
+  --cc: #a9b8ec;
+  --cpc: #f0a27c;
+  --cf: #7ccfa6;
   --cp: #f099b8;
   --cdc: #e2c670;
   --grifo-regra: #544714;
@@ -187,9 +189,9 @@ summary {
 }
 button {
   min-height: var(--alvo);
-  padding: 0.56rem 1rem;
-  font-size: 0.925rem;
-  font-weight: 550;
+  padding: 0.6rem 1.05rem;
+  font-size: 0.95rem;
+  font-weight: 600;
   line-height: 1.35;
 }
 button:hover {
@@ -298,8 +300,8 @@ body > aside,
   padding: 0;
   gap: 0.55rem;
   background: transparent;
-  color: var(--principal-forte);
-  font: 700 1.35rem/1 var(--interface);
+  color: var(--texto);
+  font: 800 1.35rem/1 var(--interface);
   letter-spacing: -0.025em;
 }
 .marca:hover {
@@ -372,8 +374,8 @@ body > aside,
   color: var(--texto);
 }
 .cabecalho nav button[aria-current="page"] {
-  border-bottom-color: var(--acento-lume);
-  color: var(--principal);
+  border-bottom-color: var(--texto);
+  color: var(--texto);
   font-weight: 700;
 }
 .contagem {
@@ -402,7 +404,7 @@ body > aside,
 }
 .busca-lei input[type="search"] {
   width: 100%;
-  border-color: var(--borda-controle);
+  border-color: transparent;
   border-radius: 0.625rem;
   background-color: var(--suave);
   padding-inline: 2.35rem 2.2rem;
@@ -437,14 +439,14 @@ body > aside,
 }
 .revisar-agora {
   white-space: nowrap;
-  background: var(--acento-lume-fundo);
-  color: var(--acento-lume);
-  border-color: var(--acento-lume);
+  background: var(--principal);
+  color: var(--sobre-principal);
+  border-color: var(--principal);
   font-weight: 700;
 }
 .revisar-agora:hover {
-  background: var(--acento-lume);
-  border-color: var(--acento-lume);
+  background: var(--principal-forte);
+  border-color: var(--principal-forte);
   color: var(--sobre-principal);
 }
 .shell-saida {
@@ -456,8 +458,9 @@ body > aside,
   width: var(--alvo);
   height: var(--alvo);
   padding: 0;
-  border-radius: 50%;
-  border-color: var(--borda-controle);
+  border-radius: var(--raio-controle);
+  border-color: transparent;
+  background: var(--suave);
   color: var(--texto);
 }
 :root[data-tema="claro"] .icone-sol,
@@ -474,13 +477,18 @@ body > aside,
   overflow-wrap: anywhere;
 }
 main {
-  margin-block: clamp(1.75rem, 4vw, 3.7rem) clamp(3rem, 6vw, 6rem);
+  margin-block: clamp(1.25rem, 2.6vw, 2.25rem) clamp(3rem, 6vw, 5rem);
   min-width: 0;
 }
-main:focus:not(:focus-visible) {
+/* O foco levado por script ao conteúdo ou a um título só orienta o leitor de
+   tela; o anel fica para os controles. */
+main:focus,
+[tabindex="-1"]:focus {
   outline: none;
 }
-main:not([data-view="Hoje"]):not([data-view="Lei"]):not([data-view="Revisar"]) {
+main:not([data-view="Hoje"]):not([data-view="Lei"]):not(
+    [data-view="Revisar"]
+  ):not([data-view="sessão"]):not([data-view="Progresso"]) {
   max-width: min(100% - 2 * var(--margem), var(--leitura));
 }
 h1,
@@ -498,22 +506,24 @@ h3 {
   text-wrap: balance;
 }
 h1 {
-  font-family: var(--editorial);
-  font-weight: 700;
-  line-height: 1.12;
-  letter-spacing: -0.02em;
-  font-size: clamp(1.9rem, 3.2vw, 2.5rem);
+  font-family: var(--interface);
+  font-weight: 800;
+  line-height: 1.08;
+  letter-spacing: -0.025em;
+  font-size: clamp(1.75rem, 2.6vw, 2.5rem);
 }
 h2 {
   font-family: var(--interface);
-  font-weight: 700;
+  font-weight: 800;
   line-height: 1.15;
   letter-spacing: -0.02em;
-  font-size: clamp(1.25rem, 1.9vw, 1.45rem);
+  font-size: clamp(1.15rem, 1.6vw, 1.375rem);
 }
 h3 {
   font-size: 1rem;
+  font-weight: 750;
   line-height: 1.45;
+  letter-spacing: -0.01em;
 }
 small {
   color: var(--secundario);
@@ -645,9 +655,7 @@ main > button + button {
   box-shadow: var(--sombra-cartao);
 }
 .destaque h2 {
-  font-family: var(--editorial);
-  font-weight: 700;
-  font-size: clamp(1.6rem, 2.6vw, 2.1rem);
+  font-size: clamp(1.4rem, 2vw, 1.75rem);
   line-height: 1.12;
 }
 .destaque p {
@@ -658,10 +666,8 @@ main > button + button {
 .destaque button {
   margin-top: 1.2rem;
 }
-.destaque-inicial {
-  padding-inline-end: 35%;
-}
 .destaque-inicial::after {
+  display: none;
   content: "";
   position: absolute;
   z-index: -1;
@@ -748,7 +754,7 @@ main > button + button {
   background: var(--suave);
 }
 .acervo-previa h2 {
-  font-size: clamp(1.6rem, 2.6vw, 2.1rem);
+  font-size: clamp(1.4rem, 2vw, 1.75rem);
 }
 .acervo-previa > * + * {
   margin-top: var(--espaco-2);
@@ -817,9 +823,6 @@ main > button + button {
   .hoje-lateral {
     gap: var(--espaco-3);
   }
-  .destaque-inicial {
-    padding-inline-end: 35%;
-  }
 }
 @media (max-width: 40rem) {
   :root {
@@ -866,7 +869,7 @@ main > button + button {
     padding: 0.3rem;
   }
   .cabecalho nav button[aria-current="page"] {
-    border-top-color: var(--acento-lume);
+    border-top-color: var(--texto);
     border-bottom-color: transparent;
   }
   .cabecalho nav .contagem {

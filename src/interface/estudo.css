@@ -85,10 +85,14 @@ main[data-view="sessão"] > :is(.estudo-central, .estudo-grade) {
 .estudo-indice {
   align-self: start;
   padding: 0 1.15rem 1rem;
-  background: var(--superficie);
-  border: 1px solid var(--borda);
+  background: var(--suave);
   border-radius: var(--raio);
-  box-shadow: var(--sombra-cartao);
+}
+@media (min-width: 64rem) {
+  .estudo-indice {
+    position: sticky;
+    top: var(--espaco-2);
+  }
 }
 .estudo-indice summary {
   min-height: 3.35rem;
@@ -115,10 +119,14 @@ main[data-view="sessão"] > :is(.estudo-central, .estudo-grade) {
   font-weight: 500;
   line-height: 1.4;
   border: 0;
-  border-radius: 0.3rem;
+  border-radius: 0.5rem;
+  background: transparent;
+}
+.estudo-indice li > button:hover {
+  background: var(--superficie);
 }
 .estudo-indice li[aria-current] > span {
-  background: var(--suave);
+  background: var(--superficie);
   color: var(--principal-forte);
   font-weight: 650;
 }
@@ -171,8 +179,8 @@ main[data-view="sessão"] > :is(.estudo-central, .estudo-grade) {
   margin-top: 0.65rem;
 }
 .estudo-titulo h1 {
-  font-size: clamp(2rem, 3.3vw, 3.15rem);
-  max-width: 30ch;
+  font-size: clamp(1.9rem, 2.8vw, 2.6rem);
+  max-width: 32ch;
 }
 .meta-estudo {
   font: 500 0.875rem/1.55 var(--interface);
@@ -332,18 +340,25 @@ main section a.remissao,
 .lei-diplomas {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.35rem;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border-radius: var(--raio-controle);
+  background: var(--suave);
 }
 .lei-diplomas button {
+  flex: 1;
   min-width: 3.25rem;
+  min-height: 2.5rem;
   padding: 0.35rem 0.6rem;
-  border-color: var(--borda-controle);
+  border: 0;
+  border-radius: 0.45rem;
   background: transparent;
-  font-weight: 700;
+  font-weight: 800;
+  font-size: 0.85rem;
 }
 .lei-diplomas [aria-pressed="true"] {
-  border-color: currentColor;
-  background: var(--suave);
+  background: var(--superficie);
+  box-shadow: inset 0 -2px 0 currentColor;
 }
 .lei-capitulos,
 .lei-temas,
@@ -426,9 +441,7 @@ main section a.remissao,
 }
 .lei-capitulo h2 {
   margin-block: 0.25rem var(--espaco-2);
-  font-family: var(--editorial);
-  font-weight: 700;
-  font-size: clamp(1.5rem, 2.2vw, 1.9rem);
+  font-size: clamp(1.6rem, 2.4vw, 2.25rem);
 }
 .lei-artigo {
   display: grid;
@@ -494,15 +507,22 @@ main section a.remissao,
   font: 400 0.95rem/1.5 var(--editorial);
 }
 .lei-painel {
-  padding: var(--espaco-3);
-  border: 1px solid var(--borda);
+  padding: 0 0 var(--espaco-3) clamp(1.25rem, 2vw, 1.75rem);
+  border-inline-start: 1px solid var(--borda);
+}
+.lei-estrutura {
+  padding-inline-end: clamp(1rem, 1.6vw, 1.5rem);
+  border-inline-end: 1px solid var(--borda);
+}
+.lei-teste {
+  padding: var(--espaco-2) !important;
+  border: 0 !important;
   border-radius: var(--raio);
-  background: var(--superficie);
-  box-shadow: var(--sombra-cartao);
+  background: var(--suave);
 }
 .lei-painel > h2 {
   margin-top: 0.35rem;
-  font-size: 1.5rem;
+  font-size: 1.6rem;
 }
 .lei-situacao {
   margin-top: 0.25rem;
@@ -524,7 +544,8 @@ main section a.remissao,
 }
 .teste-enunciado,
 .lei-caso {
-  font: 400 1.05rem/1.55 var(--editorial);
+  font: 600 1.0625rem/1.5 var(--interface);
+  letter-spacing: -0.005em;
 }
 .teste-resposta summary {
   font-weight: 650;
@@ -572,12 +593,13 @@ main section a.remissao,
   font-size: 0.9375rem;
 }
 .correlacao {
-  padding: 1.2rem 1.45rem;
-  border-inline-start: 3px solid var(--principal);
-  border-radius: 0.25rem;
+  padding: clamp(1.15rem, 2.35vw, 1.75rem);
+  border-radius: var(--raio);
   background: var(--suave);
 }
-.correlacao h2,
+.correlacao h2 {
+  font-size: 1.15rem;
+}
 .quesitos h2,
 .estudo-agenda h2,
 .estudo-avaliacao h2,
@@ -587,13 +609,13 @@ main section a.remissao,
 .correlacao p {
   margin-top: 0.45rem;
 }
+/* A barra fixa esmaece o texto que passa por baixo, sem cortá-lo. */
 .estudo-rodape {
   position: sticky;
   z-index: 1;
   bottom: 0;
-  border-top: 1px solid var(--borda);
-  padding: 0.8rem 0 max(0.8rem, env(safe-area-inset-bottom));
-  background: var(--fundo);
+  padding: 2rem 0 max(1rem, env(safe-area-inset-bottom));
+  background: linear-gradient(to bottom, transparent, var(--fundo) 1.75rem);
 }
 .estudo-rodape p {
   margin-bottom: 0.55rem;
@@ -761,7 +783,17 @@ a:has(.grifo):hover {
   align-items: start;
 }
 .revisar-vazia {
-  grid-template-columns: minmax(0, 47.5rem);
+  grid-template-columns: minmax(0, 40rem);
+  justify-content: start;
+}
+.revisar-vazia .revisar-item {
+  padding: clamp(1.5rem, 3vw, 2.25rem);
+  border-radius: var(--raio-grande);
+  background: var(--suave);
+}
+.revisar-vazia h2 {
+  color: var(--texto);
+  font-size: clamp(1.3rem, 2vw, 1.6rem);
 }
 .revisar-fila,
 .revisar-motivo {

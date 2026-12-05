@@ -26,7 +26,9 @@ main[data-view="Progresso"]:not([hidden]) {
   min-width: 0;
 }
 .progresso-bloco h2 {
-  font-size: clamp(1.4rem, 2vw, 1.8rem);
+  font-size: clamp(1.1rem, 1.5vw, 1.3rem);
+  overflow-wrap: normal;
+  hyphens: auto;
 }
 .progresso-bloco > * + * {
   margin-top: 0.7rem;
@@ -36,7 +38,7 @@ main[data-view="Progresso"]:not([hidden]) {
   border-color: var(--borda);
 }
 .progresso-principal > section:first-child h2 {
-  color: var(--principal-forte);
+  color: var(--texto);
 }
 .medida {
   display: flex;
@@ -47,7 +49,7 @@ main[data-view="Progresso"]:not([hidden]) {
 }
 .medida strong {
   color: var(--texto);
-  font: 700 clamp(1.9rem, 3vw, 2.7rem)/1.15 var(--interface);
+  font: 800 clamp(2rem, 3vw, 2.75rem)/1.1 var(--interface);
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.03em;
 }
