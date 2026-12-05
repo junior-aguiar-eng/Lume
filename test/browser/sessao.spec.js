@@ -1,7 +1,8 @@
 import { expect, test } from "@playwright/test";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { chaveAtual, lerBanco, semearBanco } from "./banco.js";
+import { avaliar } from "../../src/dominio/revisao.js";
+import { chaveAtual, lerBanco, semearBanco, semearLegado } from "./banco.js";
 
 const unidade = JSON.parse(
   readFileSync(
@@ -14,6 +15,39 @@ const unidade = JSON.parse(
 );
 const botao = (page, name) => page.getByRole("button", { name, exact: true });
 const titulo = (page) => page.getByRole("heading", { level: 1 });
+
+const idRecorte = "cpc.642.v1";
+function artigo(id) {
+  return JSON.parse(
+    readFileSync(
+      new globalThis.URL(
+        "../../acervo/dispositivos/" + id + ".json",
+        import.meta.url,
+      ),
+      "utf8",
+    ),
+  );
+}
+
+async function conferirFundamentos(solucao, fontes) {
+  const detalhes = solucao
+    .locator("details")
+    .filter({ hasText: "Ver fundamento" });
+  await expect(detalhes).toHaveJSProperty("open", false);
+  await detalhes.locator("summary").click();
+  const artigos = fontes.map(artigo);
+  for (const a of artigos) {
+    const inteiro = a.contexto ?? a.texto;
+    for (const paragrafo of inteiro.split(/\n\s*\n/))
+      await expect(
+        detalhes.getByText(paragrafo, { exact: true }),
+      ).toBeVisible();
+  }
+  const links = await detalhes
+    .getByRole("link")
+    .evaluateAll((lista) => lista.map((link) => link.href));
+  expect([...new Set(links)].sort()).toEqual(artigos.map((a) => a.url).sort());
+}
 
 async function iniciar(page) {
   await page.goto("/#/acervo/" + unidade.id);
@@ -142,7 +176,15 @@ test("percurso mental do piloto revela cada solução e encerra somente depois d
   for (const p of unidade.perguntas) {
     await expect(page.getByText(p.texto, { exact: true })).toBeVisible();
     await expect(page.getByText(p.resposta, { exact: true })).toHaveCount(0);
+    if (p.fontes.includes(idRecorte)) {
+      await expect(page.locator("main .solucao")).toHaveCount(0);
+      await expect(
+        page.getByText("Ver fundamento", { exact: true }),
+      ).toHaveCount(0);
+    }
     await botao(page, "Revelar resposta").click();
+    if (p.fontes.includes(idRecorte))
+      await conferirFundamentos(page.locator(".solucao"), p.fontes);
     await botao(page, "Acertei").click();
   }
   await expect(titulo(page)).toHaveText("Aplicação prática");
@@ -165,6 +207,17 @@ test("percurso mental do piloto revela cada solução e encerra somente depois d
     await botao(page, "Conferir solução").click();
     for (const q of caso.quesitos)
       await expect(page.getByText(q.resposta, { exact: true })).toBeVisible();
+    if (caso.quesitos.some((q) => q.fontes.includes(idRecorte))) {
+      for (const [indice, q] of caso.quesitos.entries()) {
+        const solucao = page.locator(".solucao").filter({
+          has: page.getByRole("heading", {
+            name: "Resposta ao quesito " + (indice + 1),
+            exact: true,
+          }),
+        });
+        await conferirFundamentos(solucao, q.fontes);
+      }
+    }
     if (ultimo)
       await expect(page.locator("main")).toContainText(/último caso|resumo/i);
     await botao(
@@ -184,6 +237,34 @@ test("percurso mental do piloto revela cada solução e encerra somente depois d
       .concat(estado.casos)
       .some((x) => Object.hasOwn(x, "rascunho")),
   ).toBe(false);
+});
+
+test("a revisão revela o artigo completo do CPC dentro da solução somente após a tentativa", async ({
+  page,
+}) => {
+  const p = unidade.perguntas.find((p) => p.fontes.includes(idRecorte));
+  const primeira = new Date("2027-01-02T12:00:00Z");
+  const { card, revlog } = await avaliar(null, 1, primeira);
+  await semearLegado(page, {
+    cards: { [p.id]: card },
+    historico: [{ id: p.id, revisao: false, registro: revlog }],
+    casos: [],
+  });
+  await page.clock.setFixedTime(card.dueAt);
+  await page.goto("/");
+  await botao(page, "Iniciar revisões").click();
+  await expect(page.getByText(p.texto, { exact: true })).toBeVisible();
+  await expect(page.locator("main .solucao, main a")).toHaveCount(0);
+  const a = artigo(idRecorte);
+  const arvore = await page.locator("main").ariaSnapshot();
+  expect(arvore).not.toContain(p.resposta);
+  expect(arvore).not.toContain(a.contexto.split("\n\n").at(-1));
+  await botao(page, "Revelar resposta").click();
+  await conferirFundamentos(page.locator("main .solucao"), p.fontes);
+  await expect(page).toHaveURL(/#\/sessao$/);
+  const estado = (await lerBanco(page)).estado;
+  expect(estado.historico).toHaveLength(1);
+  expect(estado.sessao.perguntaId).toBe(p.id);
 });
 
 test("uma redação alterada no mesmo artigo impede reaplicar o grifo guardado", async ({

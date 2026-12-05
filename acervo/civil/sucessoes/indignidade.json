@@ -1,13 +1,13 @@
 {
   "id": "civil.sucessoes.indignidade",
   "versaoFormato": 2,
-  "revisaoEditorial": 1,
+  "revisaoEditorial": 2,
   "situacao": "pendente",
   "conferencia": null,
   "ramo": "Direito Civil",
   "instituto": "Sucessões",
   "titulo": "Indignidade sucessória",
-  "objetivo": "Identificar as causas legais de indignidade, o modo de exclusão e os efeitos para o herdeiro, seus descendentes e o beneficiário reabilitado. O recorte considera sucessões abertas e fatos ocorridos sob a redação vigente desde agosto de 2023.",
+  "objetivo": "Distinguir as causas e as formas de exclusão por indignidade, determinar quem sucede e resolver os efeitos sobre os bens, os terceiros e os herdeiros prejudicados. O capítulo abrange a reabilitação e considera fatos e sucessões posteriores à entrada em vigor da Lei nº 14.661/2023.",
   "secoes": [
     {
       "id": "civil.sucessoes.indignidade.causas",
@@ -58,6 +58,18 @@
         {
           "id": "cc.1818.v1",
           "papel": "Prevê a reabilitação expressa e a eficácia limitada da disposição testamentária feita com conhecimento da causa de indignidade."
+        }
+      ]
+    },
+    {
+      "id": "civil.sucessoes.indignidade.atos-patrimoniais",
+      "titulo": "Atos patrimoniais anteriores à exclusão",
+      "orientacao": "Localize a data da sentença. Identifique quem recebeu o bem, em que condições o recebeu e quais valores ficaram com o excluído.",
+      "conexao": "Antes da sentença de exclusão, a lei preserva certas alienações e atos de administração. Mesmo quando o negócio permanece válido, os herdeiros prejudicados podem pedir reparação ao excluído. A restituição dos frutos e rendimentos e a indenização das despesas de conservação têm fundamentos próprios.",
+      "referencias": [
+        {
+          "id": "cc.1817.v1",
+          "papel": "Define os atos que permanecem válidos antes da sentença e as pretensões patrimoniais dos herdeiros prejudicados e do excluído."
         }
       ]
     }
@@ -174,6 +186,40 @@
         "Benefício limitado à disposição testamentária."
       ],
       "fontes": ["cc.1818.v1"]
+    },
+    {
+      "id": "civil.sucessoes.indignidade.atos-validos",
+      "secaoId": "civil.sucessoes.indignidade.atos-patrimoniais",
+      "texto": "Quais atos do herdeiro praticados antes da sentença de exclusão conservam a validade segundo o art. 1.817?",
+      "resposta": "As alienações onerosas de bens hereditários a terceiros de boa-fé e os atos de administração legalmente praticados pelo herdeiro.",
+      "essenciais": [
+        "Alienações onerosas de bens hereditários a terceiros de boa-fé.",
+        "Atos de administração legalmente praticados.",
+        "Atos anteriores à sentença de exclusão."
+      ],
+      "fontes": ["cc.1817.v1"]
+    },
+    {
+      "id": "civil.sucessoes.indignidade.perdas-e-danos",
+      "secaoId": "civil.sucessoes.indignidade.atos-patrimoniais",
+      "texto": "Se uma alienação onerosa permanece válida em favor do terceiro de boa-fé, de quem os herdeiros podem exigir reparação e sob qual condição?",
+      "resposta": "Os herdeiros que sofreram prejuízo podem demandar perdas e danos ao herdeiro excluído.",
+      "essenciais": [
+        "Prejuízo sofrido pelos herdeiros.",
+        "Perdas e danos demandados ao excluído."
+      ],
+      "fontes": ["cc.1817.v1"]
+    },
+    {
+      "id": "civil.sucessoes.indignidade.frutos-e-despesas",
+      "secaoId": "civil.sucessoes.indignidade.atos-patrimoniais",
+      "texto": "Que valores o excluído deve restituir quanto aos bens da herança, e quais despesas lhe dão direito a indenização?",
+      "resposta": "Deve restituir os frutos e rendimentos que tiver percebido dos bens da herança e tem direito à indenização das despesas que fez com a conservação desses bens.",
+      "essenciais": [
+        "Frutos e rendimentos efetivamente percebidos.",
+        "Direito à indenização das despesas de conservação dos bens."
+      ],
+      "fontes": ["cc.1817.v1"]
     }
   ],
   "casos": [
@@ -250,6 +296,55 @@
             "Ausência de reabilitação expressa que permita a pretensão mais ampla."
           ],
           "fontes": ["cc.1818.v1"]
+        }
+      ]
+    },
+    {
+      "id": "civil.sucessoes.indignidade.caso-elisa",
+      "fatos": "Antes da sentença que a excluiu por indignidade em 2025, Elisa vendeu um bem da herança a um terceiro de boa-fé. A venda foi onerosa e observou os demais requisitos de validade. Os herdeiros provaram que a operação lhes causou prejuízo.",
+      "quesitos": [
+        {
+          "texto": "Que efeito a sentença posterior produz sobre a venda?",
+          "resposta": "A venda permanece válida. Elisa alienou o bem hereditário antes da sentença, a título oneroso, a terceiro de boa-fé.",
+          "essenciais": [
+            "Alienação anterior à sentença.",
+            "Onerosidade e boa-fé do terceiro.",
+            "Validade da venda."
+          ],
+          "fontes": ["cc.1817.v1"]
+        },
+        {
+          "texto": "A conservação da venda impede que os herdeiros sejam reparados pelo prejuízo?",
+          "resposta": "Os herdeiros podem demandar perdas e danos a Elisa. O prejuízo comprovado permite essa pretensão mesmo com a venda preservada.",
+          "essenciais": [
+            "Prejuízo comprovado pelos herdeiros.",
+            "Perdas e danos contra Elisa, a excluída."
+          ],
+          "fontes": ["cc.1817.v1"]
+        }
+      ]
+    },
+    {
+      "id": "civil.sucessoes.indignidade.caso-otavio",
+      "fatos": "Na sucessão aberta em 2025, Otávio administrava legalmente um imóvel hereditário. Antes da sentença que o excluiu por indignidade, contratou um reparo indispensável no telhado, dentro de seus poderes de administração, e pagou a despesa com recursos próprios. Também recebeu e conservou os aluguéis do imóvel.",
+      "quesitos": [
+        {
+          "texto": "A exclusão posterior afeta a validade da contratação do reparo?",
+          "resposta": "O contrato permanece válido. Otávio praticou legalmente um ato de administração antes da sentença de exclusão.",
+          "essenciais": [
+            "Ato de administração legalmente praticado.",
+            "Contratação anterior à sentença de exclusão."
+          ],
+          "fontes": ["cc.1817.v1"]
+        },
+        {
+          "texto": "Qual é o destino dos aluguéis e da despesa comprovada com o telhado?",
+          "resposta": "Otávio deve restituir os aluguéis que percebeu do bem hereditário. Tem direito a ser indenizado pela despesa de conservação que pagou para reparar o telhado.",
+          "essenciais": [
+            "Restituição dos aluguéis recebidos.",
+            "Indenização da despesa comprovada de conservação."
+          ],
+          "fontes": ["cc.1817.v1"]
         }
       ]
     }

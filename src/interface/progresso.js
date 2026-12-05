@@ -1,6 +1,8 @@
 import { indicadores } from "../dominio/indicadores.js";
 import { notas } from "../dominio/revisao.js";
-import { html, btn, data, fonte } from "./elementos.js";
+import { html, btn, data } from "./elementos.js";
+
+import { fundamentos } from "./fundamentos.js";
 
 const diaLocal = new Intl.DateTimeFormat("pt-BR", {
   day: "numeric",
@@ -18,18 +20,6 @@ function secao(id, titulo, conteudo, agenda = false) {
 
 function medida(acertos, total) {
   return `<p class="medida"><strong>${acertos} de ${total}</strong><span>${porcentagem.format(acertos / total)}</span></p>`;
-}
-
-function fontesDoItem(ids, dispositivos) {
-  const lista = (Array.isArray(ids) ? ids : [])
-    .filter((id) => typeof id === "string")
-    .map((id) => {
-      const d = dispositivos.get(id);
-      return d ? fonte(d) : `<span>${html(id)} (fonte fora do acervo)</span>`;
-    });
-  return lista.length
-    ? `<p class="fundamentos-item">Fundamento · ${lista.join(" · ")}</p>`
-    : "";
 }
 
 function abrirTema(unidade) {
@@ -51,7 +41,7 @@ function dificuldadesRecentes(itens, catalogo) {
       .map((item) => {
         const unidade = catalogo.unidades.find((u) => u.id === item.unidadeId);
         return `<li><h3>${html(item.texto)}</h3><p>${item.falhas} ${item.falhas === 1 ? "falha" : "falhas"}</p>
-        ${fontesDoItem(item.fontes, catalogo.dispositivos)}${abrirTema(unidade)}</li>`;
+        ${fundamentos(item.fontes, catalogo.dispositivos)}${abrirTema(unidade)}</li>`;
       })
       .join("") +
     "</ul>"
@@ -163,7 +153,7 @@ function perguntasParaRetomar(eventos, catalogo) {
           : undefined;
       const nota = notas.get(evento.registro.rating);
       return `<li><h3>${html(pergunta?.texto ?? "Pergunta indisponível na edição estudada.")}</h3>
-      <p>${html(nota)}</p>${fontesDoItem(pergunta?.fontes, catalogo.dispositivos)}${abrirTema(unidade)}</li>`;
+      <p>${html(nota)}</p>${fundamentos(pergunta?.fontes, catalogo.dispositivos)}${abrirTema(unidade)}</li>`;
     })
     .join("");
   return secao(
@@ -191,7 +181,7 @@ function casosParaRever(eventos, catalogo) {
       const fundamento = quesitos
         .map(
           (q) =>
-            `<li><strong>${html(q.texto)}</strong>${q.resposta ? "<p>" + html(q.resposta) + "</p>" : ""}${fontesDoItem(q.fontes, catalogo.dispositivos)}</li>`,
+            `<li><strong>${html(q.texto)}</strong>${q.resposta ? "<p>" + html(q.resposta) + "</p>" : ""}${fundamentos(q.fontes, catalogo.dispositivos)}</li>`,
         )
         .join("");
       return `<li><h3>${posicao >= 0 ? "Caso " + (posicao + 1) : "Caso registrado"}${unidade ? " · " + html(unidade.titulo) : ""}</h3>
