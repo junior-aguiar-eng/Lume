@@ -870,19 +870,32 @@ main > button + button {
   .cabecalho nav button {
     position: relative;
     flex-direction: column;
-    gap: 0.12rem;
+    gap: 0.2rem;
     font-size: 0.75rem;
     min-height: 3.75rem;
     padding: 0.3rem;
+    border-radius: var(--raio-controle);
   }
+  .cabecalho nav button:hover,
   .cabecalho nav button[aria-current="page"] {
-    border-top-color: var(--texto);
-    border-bottom-color: transparent;
+    background: transparent;
+  }
+  /* Só o ícone ganha a pílula do item ativo; o rótulo fica embaixo. */
+  .cabecalho nav button > svg {
+    box-sizing: content-box;
+    width: 1.35rem;
+    height: 1.35rem;
+    padding: 0.25rem 1.1rem;
+    border-radius: 999px;
+    transition: background-color 0.15s ease;
+  }
+  .cabecalho nav button[aria-current="page"] > svg {
+    background: var(--acento-lume-fundo);
   }
   .cabecalho nav .contagem {
     position: absolute;
-    top: 0.3rem;
-    left: calc(50% + 0.55rem);
+    top: 0.2rem;
+    left: calc(50% + 0.9rem);
     font-size: 0.7rem;
   }
   body:not([data-sessao="true"]) {
