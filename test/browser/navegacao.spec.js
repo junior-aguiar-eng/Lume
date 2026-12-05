@@ -61,23 +61,13 @@ test("busca de Hoje encontra os diplomas e preserva consulta e seleção no hist
   for (const texto of ["5 seções", "19 perguntas", "4 casos"]) {
     await expect(previa(page, piloto)).toContainText(texto);
   }
-  // Fontes oficiais: um link por documento, com os artigos de cada um.
-  const documentos = await previa(page, piloto)
-    .locator(".fontes-unidade a")
-    .evaluateAll((links) => links.map((a) => a.href));
-  expect(documentos.length).toBeGreaterThan(0);
-  expect(new Set(documentos).size).toBe(documentos.length);
-  for (const href of documentos) expect(href).not.toContain("#");
-  await expect(previa(page, piloto).locator(".fontes-unidade")).toContainText(
-    /arts?\. /,
-  );
-  await previa(page, piloto)
-    .getByText("Dispositivos e fontes", { exact: true })
-    .click();
-  await expect(previa(page, piloto).getByRole("link").first()).toHaveAttribute(
-    "href",
-    /^https:\/\//,
-  );
+  // A Lei não traz remissões à fonte: o texto legal fica no centro.
+  await expect(previa(page, piloto).locator(".fontes-unidade")).toHaveCount(0);
+  await expect(page.locator(".lei")).not.toContainText(/fonte oficial/i);
+  await expect(page.locator(".lei")).not.toContainText(/Conferido em/);
+  await expect(
+    page.locator(".lei").getByText("Dispositivos e fontes"),
+  ).toHaveCount(0);
   await page.locator('[data-a="selecionar/' + amostra + '"]').click();
   await expect(previa(page, amostra)).toBeVisible();
   await botao(page, "Progresso").click();

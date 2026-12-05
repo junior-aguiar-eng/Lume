@@ -313,14 +313,33 @@ main section a.remissao,
   max-height: calc(100vh - 2 * var(--espaco-2));
   overflow: auto;
 }
+/* A unidade é uma faixa compacta: o texto da lei é o centro da tela. */
 .lei-texto .acervo-previa {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: var(--espaco-3);
+  align-items: center;
   padding: var(--espaco-2) var(--espaco-3);
 }
+.lei-texto .acervo-previa > * {
+  grid-column: 1;
+}
+.lei-texto .acervo-previa > button {
+  grid-column: 2;
+  grid-row: 1 / span 4;
+  margin: 0;
+}
+.lei-texto .acervo-previa > p:not(.lei-nota) {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
 .lei-texto .acervo-previa h2 {
-  font-size: 1.35rem;
+  font-size: 1.2rem;
 }
 .lei-texto .acervo-previa > * + * {
-  margin-top: 0.6rem;
+  margin-top: 0.3rem;
 }
 .lei-texto .acervo-previa h3 {
   font-size: 0.9rem;
@@ -478,6 +497,13 @@ main section a.remissao,
   color: var(--secundario);
   font: 500 0.85rem/1.5 var(--interface);
 }
+.lei-capitulo {
+  padding: clamp(1.25rem, 2.6vw, 2.25rem);
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+  background: var(--superficie);
+  box-shadow: var(--sombra-cartao);
+}
 .lei-capitulo h2 {
   margin-block: 0.25rem var(--espaco-2);
   font-size: clamp(1.6rem, 2.4vw, 2.25rem);
@@ -490,8 +516,8 @@ main section a.remissao,
   border-top: 1px solid var(--borda);
 }
 .lei-artigo .norma-integral {
-  font-size: 1.0625rem;
-  line-height: 1.65;
+  font-size: clamp(1.1875rem, 1.45vw, 1.3125rem);
+  line-height: 1.75;
 }
 .lei-artigo > .lei-proveniencia {
   grid-column: 1;
@@ -522,6 +548,33 @@ main section a.remissao,
   display: block;
   color: var(--secundario);
   font-weight: 500;
+}
+.lei-margem .lei-ligacoes {
+  color: var(--acento-lume);
+  font-weight: 700;
+}
+.lei-painel .lei-conexoes-bloco {
+  margin-top: var(--espaco-2);
+  padding: var(--espaco-2);
+  border-radius: var(--raio);
+  background: var(--acento-lume-fundo);
+}
+.lei-conexoes-bloco h3 {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.lei-contador {
+  min-width: 1.5rem;
+  padding: 0.05rem 0.45rem;
+  border-radius: 999px;
+  background: var(--acento-lume);
+  color: var(--sobre-principal);
+  font: 700 0.8rem/1.5 var(--interface);
+  text-align: center;
+}
+.lei-conexoes-bloco .remissao {
+  font-weight: 700;
 }
 .estado-vencido {
   color: var(--atencao);

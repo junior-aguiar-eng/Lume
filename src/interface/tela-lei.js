@@ -212,10 +212,11 @@ function capitulo(db, catalogo, d, now) {
       const perguntas = catalogo.perguntasDoArtigo(artigo);
       const s = situacaoDoArtigo(db, perguntas, artigo, now);
       const atual = artigo.id === d.id;
+      const ligados = ligacoes(catalogo, artigo).size;
       return `<article class="lei-artigo" data-lei-artigo="${html(artigo.id)}"${atual ? ' aria-current="true"' : ""}>
         <div class="norma-integral">${textoNoCapitulo(db, catalogo, artigo)}</div>
-        <button type="button" class="lei-margem" data-a="artigo/${html(artigo.id)}" data-lei-estado="${html(artigo.id)}" aria-pressed="${atual}"><span class="oculto">Art. ${html(artigo.artigo)}: </span><span class="estado-${s.vencido ? "vencido" : s.estudado ? "estudado" : "novo"}">${estadoNaMargem(s)}</span><small>${quantidade(perguntas.length, "pergunta", "perguntas")}</small></button>
-        ${proveniencia(artigo)}</article>`;
+        <button type="button" class="lei-margem" data-a="artigo/${html(artigo.id)}" data-lei-estado="${html(artigo.id)}" aria-pressed="${atual}"><span class="oculto">Art. ${html(artigo.artigo)}: </span><span class="estado-${s.vencido ? "vencido" : s.estudado ? "estudado" : "novo"}">${estadoNaMargem(s)}</span><small>${quantidade(perguntas.length, "pergunta", "perguntas")}</small>${ligados ? `<small class="lei-ligacoes">${quantidade(ligados, "conexão", "conexões")}</small>` : ""}</button>
+        ${proveniencia(artigo, { fonte: false })}</article>`;
     })
     .join("");
   return `<section class="lei-capitulo" aria-labelledby="titulo-capitulo">
@@ -245,7 +246,8 @@ function resultados(achados, d, busca) {
     <h2 id="titulo-resultados">Na lei · ${quantidade(achados.length, "artigo", "artigos")}</h2><ol>${itens}</ol></section>`;
 }
 
-function conexoes(catalogo, d) {
+// Artigos ligados a este nos temas do acervo, sem repetir o próprio.
+function ligacoes(catalogo, d) {
   const mesma = (a) => a.sigla === d.sigla && a.artigo === d.artigo;
   const itens = new Map();
   for (const { secao } of catalogo.referenciasDoArtigo(d))
@@ -255,6 +257,11 @@ function conexoes(catalogo, d) {
       const canon = canonico(catalogo, alvo);
       if (!itens.has(canon.id)) itens.set(canon.id, { canon, referencia });
     }
+  return itens;
+}
+
+function conexoes(catalogo, d) {
+  const itens = ligacoes(catalogo, d);
   if (!itens.size) return "";
   const lista = [...itens.values()]
     .map(
@@ -262,7 +269,7 @@ function conexoes(catalogo, d) {
         `<li><a class="remissao" href="#" data-remissao="${html(canon.id)}" aria-haspopup="dialog">${html(canon.ref)}</a><span>${html(referencia.papel)}</span></li>`,
     )
     .join("");
-  return `<section aria-labelledby="painel-conexoes"><h3 id="painel-conexoes">Conexões</h3><ul class="lei-conexoes">${lista}</ul></section>`;
+  return `<section class="lei-conexoes-bloco" aria-labelledby="painel-conexoes"><h3 id="painel-conexoes">Conexões <span class="lei-contador">${itens.size}</span></h3><ul class="lei-conexoes">${lista}</ul></section>`;
 }
 
 function testeRapido(db, d, perguntas, now) {
@@ -349,7 +356,7 @@ function painel(db, catalogo, d, modo, now) {
     ${localizacao(d)}${modo === "tema" ? `<button type="button" class="lei-ver-codigo" data-a="lei-modo/diploma">Ver na estrutura do ${html(d.sigla)}</button>` : ""}
     <h2 id="painel-titulo" tabindex="-1">${html(d.ref)}</h2>
     <p class="lei-situacao" data-lei-estado="${html(d.id)}">${s.vencido ? '<span class="estado-vencido">Para revisar</span> · ' : ""}${rotuloDominio(s.dominio)}</p>
-    ${testeRapido(db, d, perguntas, now)}${conexoes(catalogo, d)}${caso(catalogo, d)}${historico(db, d, perguntas)}${grifos(db, d)}</aside>`;
+    ${conexoes(catalogo, d)}${testeRapido(db, d, perguntas, now)}${caso(catalogo, d)}${historico(db, d, perguntas)}${grifos(db, d)}</aside>`;
 }
 
 export function telaLei(db, catalogo, estado, cartaoDoTema, now) {
