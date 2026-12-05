@@ -29,6 +29,7 @@ let db,
   revisao,
   view = "Hoje",
   acervo = { consulta: "", selecao: undefined, artigo: undefined },
+  modoLei = "tema",
   primeiroAcesso = false,
   entrouEmHoje = false,
   retornoPendente = false;
@@ -75,6 +76,7 @@ function conteudo(now) {
     catalogo,
     demonstracao,
     ...acervo,
+    modo: modoLei,
     primeiroAcesso:
       primeiroAcesso &&
       !db.sessao &&
@@ -144,6 +146,7 @@ function render(recolherIndice = false) {
 function atualizarBusca() {
   main.querySelector("#resultados").innerHTML = lei(db, {
     ...acervo,
+    modo: modoLei,
     catalogo,
     now: new Date(),
   });
@@ -482,6 +485,21 @@ campoBusca.addEventListener("input", () => {
   atualizarBusca();
 });
 main.addEventListener("change", async (e) => {
+  if (e.target.name === "lei-diploma") {
+    const d = catalogo.dispositivos.get(e.target.value);
+    if (!d || interagindo || falhas.ativa()) return;
+    navegar(
+      "Lei",
+      {
+        consulta: acervo.consulta,
+        selecao: temaDoArtigo(catalogo, d, acervo.selecao),
+        artigo: d.id,
+      },
+      false,
+    );
+    main.querySelector("#lei-diploma")?.focus({ preventScroll: true });
+    return;
+  }
   if (e.target.name !== "importar-copia") return;
   const arquivo = e.target.files?.[0];
   e.target.value = "";
@@ -524,6 +542,16 @@ document.addEventListener("click", async (e) => {
     campoBusca.value = "";
     atualizarBusca();
     campoBusca.focus();
+    return;
+  }
+  if (nome.startsWith("lei-modo/")) {
+    const modo = nome.slice("lei-modo/".length);
+    if (!["tema", "diploma"].includes(modo)) return;
+    modoLei = modo;
+    render();
+    main.querySelector(`[data-a="lei-modo/${modo}"]`)?.focus({
+      preventScroll: true,
+    });
     return;
   }
   if (nome.startsWith("selecionar/")) {

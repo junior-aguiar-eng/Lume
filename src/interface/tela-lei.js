@@ -75,12 +75,65 @@ function barra(valor, sigla) {
   return `<span class="lei-barra" aria-hidden="true"><span${classe} style="width: ${valor === undefined ? 0 : porcento(valor)}"></span></span>`;
 }
 
-function estrutura(db, catalogo, d, temas, tema, now) {
+const modosDaLei = [
+  ["tema", "Por tema"],
+  ["diploma", "Por diploma"],
+];
+
+function seletorDeModo(modo) {
+  const botoes = modosDaLei
+    .map(
+      ([id, rotulo]) =>
+        `<button type="button" data-a="lei-modo/${id}" aria-pressed="${id === modo}">${rotulo}</button>`,
+    )
+    .join("");
+  return `<div class="lei-diplomas lei-modos" role="group" aria-label="Como percorrer a lei">${botoes}</div>`;
+}
+
+// Unidades de estudo: reúnem artigos de um assunto, de qualquer diploma.
+function unidadesDeEstudo(db, catalogo, temas, tema, now) {
+  const porRamo = Map.groupBy(temas, (u) => u.ramo);
+  const grupos = [...porRamo]
+    .map(([ramo, doRamo]) => {
+      const institutos = [...Map.groupBy(doRamo, (u) => u.instituto)]
+        .map(([instituto, lista]) => {
+          const itens = lista
+            .map((u) => {
+              const artigos = u.secoes
+                .flatMap((s) =>
+                  s.referencias.map((r) => catalogo.dispositivos.get(r.id)),
+                )
+                .filter(Boolean)
+                .map((a) => canonico(catalogo, a));
+              const valor = dominio(
+                db.cards,
+                perguntasDe(catalogo, artigos),
+                now,
+              );
+              const siglasDoTema = [...new Set(artigos.map((a) => a.sigla))];
+              return `<li><button type="button" data-a="selecionar/${html(u.id)}" aria-pressed="${u.id === tema?.id}">
+                <span class="lei-cap-titulo">${html(u.titulo)}</span>
+                <small>${html(siglasDoTema.join(" · "))} · ${rotuloDominio(valor)}</small>${barra(valor)}</button></li>`;
+            })
+            .join("");
+          return `<h4>${html(instituto)}</h4><ul class="lei-temas">${itens}</ul>`;
+        })
+        .join("");
+      return `<h3>${html(ramo)}</h3>${institutos}`;
+    })
+    .join("");
+  return `<h2>Unidades de estudo</h2>
+    <p class="lei-ajuda">Cada unidade reúne os artigos de um assunto, de qualquer código.</p>
+    ${grupos || "<p>Nenhuma unidade com esses termos.</p>"}`;
+}
+
+// Estrutura de um diploma: capítulos com o domínio de cada um.
+function estruturaDoDiploma(db, catalogo, d, now) {
   const siglas = Map.groupBy(catalogo.artigos, (a) => a.sigla);
-  const diplomas = [...siglas]
+  const opcoes = [...siglas]
     .map(
       ([sigla, [primeiro]]) =>
-        `<button type="button" data-a="artigo/${html(primeiro.id)}" class="diploma-aba diploma-${html(sigla.toLowerCase())}" aria-pressed="${sigla === d.sigla}" title="${html(primeiro.diploma)}">${html(sigla)}</button>`,
+        `<option value="${html(primeiro.id)}"${sigla === d.sigla ? " selected" : ""}>${html(sigla)} · ${html(primeiro.diploma)}</option>`,
     )
     .join("");
   const atual = catalogo.capitulo(d);
@@ -95,29 +148,17 @@ function estrutura(db, catalogo, d, temas, tema, now) {
         <small>${html(intervalo(lista))} · ${rotuloDominio(valor)}</small>${barra(valor, d.sigla)}</button></li>`;
     })
     .join("");
-  const grupos = [...Map.groupBy(temas, (u) => u.ramo + " · " + u.instituto)]
-    .map(
-      ([grupo, lista]) =>
-        `<h3>${html(grupo)}</h3><ul class="lei-temas">${lista
-          .map((u) => {
-            const siglasDoTema = [
-              ...new Set(
-                u.secoes.flatMap((s) =>
-                  s.referencias.map(
-                    (r) => catalogo.dispositivos.get(r.id)?.sigla,
-                  ),
-                ),
-              ),
-            ].filter(Boolean);
-            return `<li><button type="button" data-a="selecionar/${html(u.id)}" aria-pressed="${u.id === tema?.id}">${html(u.titulo)}</button><small>${html(siglasDoTema.join(" · "))}</small></li>`;
-          })
-          .join("")}</ul>`,
-    )
-    .join("");
-  return `<nav class="lei-estrutura" aria-label="Estrutura da lei">
-    <div class="lei-diplomas" role="group" aria-label="Diplomas">${diplomas}</div>
-    <h2>${html(d.diploma)}</h2><ol class="lei-capitulos">${capitulos}</ol>
-    <h2>Temas</h2>${grupos || "<p>Nenhum tema com esses termos.</p>"}</nav>`;
+  return `<label class="lei-rotulo" for="lei-diploma">Diploma</label>
+    <select id="lei-diploma" name="lei-diploma">${opcoes}</select>
+    <h2>${html(d.diploma)}</h2><ol class="lei-capitulos">${capitulos}</ol>`;
+}
+
+function estrutura(db, catalogo, d, temas, tema, modo, now) {
+  const corpo =
+    modo === "diploma"
+      ? estruturaDoDiploma(db, catalogo, d, now)
+      : unidadesDeEstudo(db, catalogo, temas, tema, now);
+  return `<nav class="lei-estrutura" aria-label="Estrutura da lei">${seletorDeModo(modo)}${corpo}</nav>`;
 }
 
 function estadoNaMargem(s) {
@@ -301,11 +342,11 @@ function grifos(db, d) {
     ${lista.length ? '<ul class="lei-grifos">' + lista.map((g) => `<li><mark class="grifo grifo-${funcaoDoGrifo(g)}">${html(g.trecho)}</mark> <small>${rotulosDeGrifo.get(funcaoDoGrifo(g))}</small></li>`).join("") + "</ul>" + nota : "<p>Nenhum grifo neste artigo.</p>"}</section>`;
 }
 
-function painel(db, catalogo, d, now) {
+function painel(db, catalogo, d, modo, now) {
   const perguntas = catalogo.perguntasDoArtigo(d);
   const s = situacaoDoArtigo(db, perguntas, d, now);
   return `<aside class="lei-painel" id="lei-painel" aria-labelledby="painel-titulo">
-    ${localizacao(d)}
+    ${localizacao(d)}${modo === "tema" ? `<button type="button" class="lei-ver-codigo" data-a="lei-modo/diploma">Ver na estrutura do ${html(d.sigla)}</button>` : ""}
     <h2 id="painel-titulo" tabindex="-1">${html(d.ref)}</h2>
     <p class="lei-situacao" data-lei-estado="${html(d.id)}">${s.vencido ? '<span class="estado-vencido">Para revisar</span> · ' : ""}${rotuloDominio(s.dominio)}</p>
     ${testeRapido(db, d, perguntas, now)}${conexoes(catalogo, d)}${caso(catalogo, d)}${historico(db, d, perguntas)}${grifos(db, d)}</aside>`;
@@ -313,11 +354,12 @@ function painel(db, catalogo, d, now) {
 
 export function telaLei(db, catalogo, estado, cartaoDoTema, now) {
   const { busca, temas, achados, tema, d } = resolverLei(catalogo, estado);
+  const modo = estado.modo === "diploma" ? "diploma" : "tema";
   if (busca && !temas.length && !achados.length)
     return `<div class="estado-vazio"><h2>Nada encontrado na lei.</h2><p>Confira a grafia ou busque pelo número do artigo.</p>${btn("limpar-busca", "Limpar busca")}</div>`;
-  return `<div class="lei">${estrutura(db, catalogo, d, temas, tema, now)}
+  return `<div class="lei">${estrutura(db, catalogo, d, temas, tema, modo, now)}
     <div class="lei-texto">${resultados(achados, d, busca)}${tema ? cartaoDoTema(tema) : ""}${capitulo(db, catalogo, d, now)}</div>
-    ${painel(db, catalogo, d, now)}</div>`;
+    ${painel(db, catalogo, d, modo, now)}</div>`;
 }
 
 // "Próxima pergunta" troca o item sem redesenhar o painel.

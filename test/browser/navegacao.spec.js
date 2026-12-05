@@ -109,8 +109,17 @@ test("estrutura troca diploma e capítulo, e URL inválida permite voltar à Lei
   const capitulo = (name) =>
     page.getByRole("heading", { level: 2, name, exact: true });
   await expect(capitulo("Disposições Gerais")).toBeVisible();
-  await botao(page, "CPC").click();
-  await expect(botao(page, "CPC")).toHaveAttribute("aria-pressed", "true");
+  await expect(botao(page, "Por tema")).toHaveAttribute("aria-pressed", "true");
+  await botao(page, "Por diploma").click();
+  await expect(botao(page, "Por diploma")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(botao(page, "Por diploma")).toBeFocused();
+  await estrutura
+    .getByLabel("Diploma")
+    .selectOption({ label: "CPC · Código de Processo Civil" });
+  await expect(estrutura.getByLabel("Diploma")).toBeFocused();
   await expect(
     estrutura.getByRole("heading", { name: "Código de Processo Civil" }),
   ).toBeVisible();
@@ -262,7 +271,10 @@ test("Hoje e Lei cabem de 320 a 1920 px com controles alcançáveis", async ({
         expect(barra.width).toBe(width);
       }
       if (caminho.includes("lei")) {
-        await botao(page, "CPC").click();
+        await botao(page, "Por diploma").click();
+        await page
+          .getByLabel("Diploma")
+          .selectOption({ label: "CPC · Código de Processo Civil" });
         await expect(
           page.getByRole("complementary", { name: "CPC, art. 615" }),
         ).toBeVisible();
