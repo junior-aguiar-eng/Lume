@@ -18,7 +18,7 @@ export default [
   },
   { rules: { eqeqeq: "error", "no-var": "error", "prefer-const": "error" } },
   {
-    files: ["src/app.js"],
+    files: ["src/app.js", "src/app/**/*.js"],
     languageOptions: {
       globals: {
         document: "readonly",

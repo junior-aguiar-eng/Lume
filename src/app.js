@@ -1,62 +1,24 @@
-import {
-  carregar,
-  salvar,
-  ConflitoDeGravacao,
-  persistencia,
-  pedirPersistencia,
-  ultimaCopia,
-  registrarCopia,
-} from "./dados/progresso.js";
-import {
-  CopiaInvalida,
-  exportarCopia,
-  lerCopia,
-  nomeDaCopia,
-  resumirProgresso,
-} from "./dados/copia.js";
+import { carregar, salvar } from "./dados/progresso.js";
 import { catalogo, demonstracao } from "./dados/unidade.js";
-import { proximoVencimento } from "./dominio/revisao.js";
-import {
-  artigosAgendados,
-  avaliarArtigo,
-  estadoDoArtigo,
-} from "./dominio/revisao-artigos.js";
+import { avaliarArtigo, estadoDoArtigo } from "./dominio/revisao-artigos.js";
 import { avaliacaoArtigo } from "./interface/avaliacao-artigo.js";
-import {
-  agir,
-  fila,
-  migrarPercursos,
-  unidadeDaSessao,
-} from "./dominio/sessao.js";
+import { agir, migrarPercursos, unidadeDaSessao } from "./dominio/sessao.js";
 import { tela, lei } from "./interface/telas.js";
 import { areas, endereco, lerEndereco } from "./interface/navegacao.js";
-import { data } from "./interface/elementos.js";
 import { alterarGrifos } from "./dominio/grifos.js";
 import { criarControleGrifos } from "./interface/grifos.js";
 import { instalarContexto, usarAtalhoDeNota } from "./interface/estudo.js";
 import { instalarRemissoes } from "./interface/lei.js";
 import { instalarTesteRapido, temaDoArtigo } from "./interface/tela-lei.js";
+import { criarAgenda } from "./app/agenda.js";
+import { criarCopia } from "./app/copia.js";
+import { criarFalhas } from "./app/falhas.js";
 
 const main = document.querySelector("main");
 const formBusca = document.querySelector("[data-busca-lei]");
 const campoBusca = formBusca.elements["busca-lei"];
 const revisarAgora = document.querySelector(".revisar-agora");
 const contagem = document.querySelector("[data-contagem]");
-const sincronizarContexto = instalarContexto(
-  main,
-  () =>
-    view === "sessão" &&
-    db?.sessao?.etapa === "leitura" &&
-    !interagindo &&
-    !falha,
-);
-const controleGrifos = criarControleGrifos(main);
-instalarRemissoes(document, catalogo);
-instalarTesteRapido(main);
-const aviso = document.createElement("aside");
-aviso.setAttribute("role", "alert");
-aviso.hidden = true;
-main.before(aviso);
 const { perguntas } = catalogo;
 
 let db,
@@ -65,18 +27,44 @@ let db,
   acervo = { consulta: "", selecao: undefined, artigo: undefined },
   primeiroAcesso = false,
   entrouEmHoje = false,
-  retornoPendente = false,
-  ultimoRender,
-  proximaAtualizacao,
-  fusoExibido;
+  retornoPendente = false;
 let pendente,
   timer,
-  timerAgenda,
   gravacao,
-  interagindo = false,
-  falha,
-  acaoParaRepetir;
-let copia = { pendente: null, mensagem: null, persistencia: "indisponivel" };
+  interagindo = false;
+
+const falhas = criarFalhas({
+  main,
+  temBanco: () => Boolean(db),
+  temPendente: () => Boolean(pendente),
+});
+const sincronizarContexto = instalarContexto(
+  main,
+  () =>
+    view === "sessão" &&
+    db?.sessao?.etapa === "leitura" &&
+    !interagindo &&
+    !falhas.ativa(),
+);
+const controleGrifos = criarControleGrifos(main);
+const remissoes = instalarRemissoes(document, catalogo);
+instalarTesteRapido(main);
+
+const agenda = criarAgenda({
+  main,
+  revisarAgora,
+  contagem,
+  catalogo,
+  perguntas,
+  estado: () => ({ db, view }),
+  conteudo,
+});
+const copia = criarCopia({
+  main,
+  catalogo,
+  render: () => render(),
+  confirmar,
+});
 
 function conteudo(now) {
   return tela(db, view, {
@@ -94,11 +82,12 @@ function conteudo(now) {
     perguntas,
     now,
     unidade: unidadeDaSessao(db.sessao, catalogo.unidades),
-    copia: { ...copia, ultima: ultimaCopia() },
+    copia: copia.dados(),
   });
 }
 
 function render(recolherIndice = false) {
+  remissoes.fechar();
   const now = new Date();
   const indiceAnterior = main.querySelector("[data-indice]");
   const etapaAtual = view === "sessão" ? db.sessao.etapa : "";
@@ -107,7 +96,10 @@ function render(recolherIndice = false) {
   main.innerHTML = conteudo(now);
   main.dataset.etapaSessao = etapaAtual;
   if (etapaAtual === "leitura") main.dataset.secao = db.sessao.secaoId ?? "";
-  else delete main.dataset.secao;
+  else {
+    delete main.dataset.secao;
+    controleGrifos.limpar();
+  }
   const indice = main.querySelector("[data-indice]");
   if (indice) {
     const desktop = globalThis.matchMedia("(min-width: 64rem)").matches;
@@ -142,126 +134,7 @@ function render(recolherIndice = false) {
     if (item.dataset.a === view) item.setAttribute("aria-current", "page");
     else item.removeAttribute("aria-current");
   }
-  atualizarVencimento(now);
-}
-
-function artigosVencidos(now) {
-  return artigosAgendados(db, catalogo).filter(
-    (d) => estadoDoArtigo(db, d).card.dueAt <= now,
-  ).length;
-}
-
-function atualizarCabecalho(now) {
-  const perguntasVencidas = fila(db, perguntas, now).length;
-  const total = perguntasVencidas + artigosVencidos(now);
-  contagem.hidden = !total;
-  contagem.innerHTML = total
-    ? `${total}<span class="oculto"> ${total === 1 ? "vencido" : "vencidos"}</span>`
-    : "";
-  // Com perguntas vencidas, a rodada começa direto. Só com artigos, a
-  // pessoa vai a Revisar, onde eles estão.
-  revisarAgora.dataset.a =
-    perguntasVencidas && !db.sessao?.revisao ? "revisar" : "Revisar";
-  revisarAgora.hidden =
-    !total || view === "Revisar" || Boolean(db.sessao?.revisao);
-}
-
-function atualizarVencimento(now) {
-  ultimoRender = now;
-  fusoExibido = now.getTimezoneOffset();
-  atualizarCabecalho(now);
-  // A contagem do cabeçalho muda no vencimento seguinte em qualquer área.
-  const vencimento = proximoVencimento(db.cards, perguntas, now);
-  proximaAtualizacao = vencimento;
-  if (exibeAgenda()) {
-    // A janela de recordação e os grupos da agenda mudam no dia civil local.
-    const meiaNoite = new Date(now);
-    meiaNoite.setHours(24, 0, 0, 0);
-    if (!vencimento || vencimento > meiaNoite) proximaAtualizacao = meiaNoite;
-  }
-  const artigo = artigosAgendados(db, catalogo).find(
-    (d) => estadoDoArtigo(db, d).card.dueAt > now,
-  );
-  const dataArtigo = artigo && estadoDoArtigo(db, artigo).card.dueAt;
-  if (dataArtigo && !(dataArtigo >= proximaAtualizacao))
-    proximaAtualizacao = dataArtigo;
-  programarAgenda();
-}
-
-function programarAgenda() {
-  globalThis.clearTimeout(timerAgenda);
-  // O navegador limita o atraso a um inteiro de 32 bits.
-  if (proximaAtualizacao)
-    timerAgenda = globalThis.setTimeout(
-      atualizarAgenda,
-      Math.min(2 ** 31 - 1, Math.max(0, proximaAtualizacao - Date.now())),
-    );
-}
-
-function exibeAgenda() {
-  return (
-    view === "Hoje" ||
-    view === "Revisar" ||
-    view === "Progresso" ||
-    (view === "sessão" && db.sessao?.etapa === "conclusão")
-  );
-}
-
-function atualizarAgenda() {
-  if (!db || document.hidden) return;
-  const agora = new Date();
-  if (
-    agora.getTimezoneOffset() === fusoExibido &&
-    agora >= ultimoRender &&
-    (!proximaAtualizacao || agora < proximaAtualizacao)
-  ) {
-    programarAgenda();
-    return;
-  }
-  if (exibeAgenda()) atualizarRegioesDaAgenda(agora);
-  else atualizarVencimento(agora);
-}
-
-function atualizarRegioesDaAgenda(agora) {
-  const ativo = document.activeElement;
-  // Uma mudança de data não deve fechar a fundamentação que está em leitura
-  // nem interferir na busca de Hoje. Atualize só as regiões com dados de tempo.
-  const modelo = document.createElement("template");
-  modelo.innerHTML = conteudo(agora);
-  for (const anterior of main.querySelectorAll("[data-agenda]")) {
-    const nova = modelo.content.getElementById(anterior.id);
-    if (!nova) continue;
-    const detalhes = anterior.querySelector(".agenda-perguntas");
-    const novosDetalhes = nova.querySelector(".agenda-perguntas");
-    if (detalhes && novosDetalhes) novosDetalhes.open = detalhes.open;
-    for (const aberto of anterior.querySelectorAll(
-      "details[data-lei-artigo][open]",
-    )) {
-      const seletor = `details[data-lei-artigo="${globalThis.CSS.escape(aberto.dataset.leiArtigo)}"]`;
-      const consulta = nova.querySelector(seletor);
-      if (consulta) consulta.open = true;
-    }
-    if (anterior.isEqualNode(nova)) continue;
-    anterior.replaceWith(nova);
-    if (!anterior.contains(ativo)) continue;
-    const correspondente = [
-      ...nova.querySelectorAll("button, a, summary"),
-    ].find(
-      (el) =>
-        el.tagName === ativo.tagName &&
-        el.dataset.a === ativo.dataset.a &&
-        el.dataset.item === ativo.dataset.item &&
-        el.closest("[data-lei-artigo]")?.dataset.leiArtigo ===
-          ativo.closest("[data-lei-artigo]")?.dataset.leiArtigo &&
-        el.getAttribute("href") === ativo.getAttribute("href") &&
-        el.closest("[data-unidade]")?.dataset.unidade ===
-          ativo.closest("[data-unidade]")?.dataset.unidade,
-    );
-    (correspondente ?? nova.querySelector("h2[tabindex]") ?? main).focus({
-      preventScroll: true,
-    });
-  }
-  atualizarVencimento(agora);
+  agenda.atualizarVencimento(now);
 }
 
 function atualizarBusca() {
@@ -288,8 +161,7 @@ function entrarEmHoje() {
 
 function mostrarPagina(destino, focar = true) {
   if (destino === "Hoje") entrarEmHoje();
-  if (destino !== "Progresso")
-    copia = { ...copia, pendente: null, mensagem: null };
+  if (destino !== "Progresso") copia.limparMensagem();
   view = destino;
   render();
   if (focar) focarDestino();
@@ -308,7 +180,7 @@ function focarDestino(acao) {
 function navegar(destino, filtros = acervo, focar = true) {
   // Durante uma gravação, Voltar/Avançar do navegador tem prioridade ao terminar.
   if (retornoPendente) return;
-  const url = endereco(destino, filtros.selecao);
+  const url = endereco(destino, filtros.selecao, filtros.artigo);
   if (
     destino !== view ||
     (destino === "sessão" &&
@@ -333,14 +205,30 @@ function navegar(destino, filtros = acervo, focar = true) {
 
 async function restaurarPagina(focar = true) {
   const rota = lerEndereco(globalThis.location, catalogo.unidades);
+  if (rota.artigo && !catalogo.dispositivos.has(rota.artigo)) {
+    mostrarPagina("indisponível", focar);
+    return;
+  }
   const salvo = globalThis.history.state?.acervo;
   const selecaoSalva = catalogo.unidades.find(
     (u) => u.id === salvo?.selecao,
   )?.id;
+  const artigoDaRota = rota.artigo;
+  const artigoValido =
+    artigoDaRota ??
+    (catalogo.dispositivos.has(salvo?.artigo) ? salvo.artigo : undefined);
   acervo = {
     consulta: salvo?.consulta ?? "",
-    selecao: rota.id ?? selecaoSalva,
-    artigo: catalogo.dispositivos.has(salvo?.artigo) ? salvo.artigo : undefined,
+    selecao:
+      rota.id ??
+      (artigoDaRota
+        ? temaDoArtigo(
+            catalogo,
+            catalogo.dispositivos.get(artigoDaRota),
+            selecaoSalva,
+          )
+        : selecaoSalva),
+    artigo: artigoValido,
   };
   const historica = globalThis.history.state;
   // Endereço do Acervo: troca pelo da Lei sem criar outra entrada.
@@ -348,7 +236,7 @@ async function restaurarPagina(focar = true) {
     globalThis.history.replaceState(
       { ...historica, acervo },
       "",
-      endereco("Lei", acervo.selecao),
+      endereco("Lei", acervo.selecao, acervo.artigo),
     );
   if (
     rota.view === "sessão" &&
@@ -371,7 +259,7 @@ async function restaurarPagina(focar = true) {
       globalThis.history.replaceState(
         { acervo },
         "",
-        endereco(rota.view, acervo.selecao),
+        endereco(rota.view, acervo.selecao, acervo.artigo),
       );
     }
   }
@@ -386,63 +274,6 @@ async function restaurarPagina(focar = true) {
   );
   if (view === "sessão" && historica?.artigo)
     sincronizarContexto(historica.artigo, true);
-}
-
-function statusRascunho(texto) {
-  const status = main.querySelector("[data-status-rascunho]");
-  if (status) status.textContent = texto;
-}
-
-function botao(acao, texto) {
-  const elemento = document.createElement("button");
-  elemento.dataset.a = acao;
-  elemento.textContent = texto;
-  return elemento;
-}
-
-function mostrarFalha(erro, acao) {
-  falha = erro ?? new Error("Transação interrompida.");
-  acaoParaRepetir = acao;
-  const conflito = erro instanceof ConflitoDeGravacao;
-  const mensagem = document.createElement("p");
-  mensagem.textContent = conflito
-    ? "Outra aba alterou o progresso. Carregue a versão salva para continuar. O rascunho digitado nesta aba ficará disponível para copiar."
-    : acao?.nome === "carregar-versao"
-      ? "Não foi possível carregar a versão salva. Seu texto continua nesta aba. Tente novamente."
-      : db
-        ? "Não foi possível salvar. A última posição confirmada permanece salva. Tente novamente para concluir a gravação."
-        : "Não foi possível abrir o armazenamento do navegador. O estudo precisa de acesso aos dados locais. Tente novamente.";
-  aviso.replaceChildren(
-    mensagem,
-    conflito
-      ? botao("carregar-versao", "Carregar versão salva")
-      : botao("tentar", "Tentar novamente"),
-  );
-  aviso.hidden = false;
-  if (pendente) statusRascunho("Rascunho pendente de gravação.");
-}
-
-function limparFalha() {
-  falha = null;
-  acaoParaRepetir = undefined;
-  aviso.hidden = true;
-  aviso.replaceChildren();
-}
-
-function preservarCopia(texto) {
-  const copia = document.createElement("aside");
-  copia.dataset.copiaPendente = "";
-  const label = document.createElement("label");
-  label.textContent = "Rascunho desta aba";
-  const campo = document.createElement("textarea");
-  campo.readOnly = true;
-  campo.value = texto;
-  label.append(campo);
-  const fechar = document.createElement("button");
-  fechar.textContent = "Fechar cópia";
-  fechar.addEventListener("click", () => copia.remove());
-  copia.append(label, fechar);
-  aviso.before(copia);
 }
 
 // O estado em exibição muda somente após o commit do IndexedDB.
@@ -465,7 +296,7 @@ async function gravarTextosPendentes() {
     await confirmar(proximo);
     if (pendente === texto) pendente = undefined;
   }
-  statusRascunho("Rascunho salvo.");
+  falhas.statusRascunho("Rascunho salvo.");
 }
 
 function confirmarRascunho() {
@@ -490,121 +321,24 @@ async function abrir(preservarTexto = false) {
   if (preservarTexto) {
     const local =
       pendente?.valor ?? main.querySelector('[name="rascunho"]')?.value;
-    if (local) preservarCopia(local);
+    if (local) falhas.preservarCopia(local);
   }
   db = estado;
   revisao = atual;
   pendente = undefined;
   retornoPendente = false;
-  // Depois de recarregar, a comparação mostrada antes da importação ficou velha.
-  copia = { ...copia, pendente: null, persistencia: await persistencia() };
-  limparFalha();
+  await copia.atualizarPersistencia();
+  falhas.limpar();
   await restaurarPagina(preservarTexto);
-}
-
-function visitou() {
-  try {
-    return Boolean(globalThis.localStorage.getItem("lume.visitou"));
-  } catch {
-    return false;
-  }
-}
-
-function baixar(nome, texto) {
-  const url = globalThis.URL.createObjectURL(
-    new globalThis.Blob([texto], { type: "application/json" }),
-  );
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = nome;
-  link.hidden = true;
-  document.body.append(link);
-  link.click();
-  link.remove();
-  globalThis.setTimeout(() => globalThis.URL.revokeObjectURL(url), 1000);
-}
-
-function mostrarCopia(focar) {
-  render();
-  const alvo = main.querySelector(focar);
-  if (!alvo) return;
-  alvo.tabIndex = -1;
-  alvo.focus();
-}
-
-async function acaoDeCopia(nome) {
-  if (nome === "exportar-copia") {
-    const agora = new Date();
-    const nomeArquivo = nomeDaCopia(agora);
-    baixar(nomeArquivo, exportarCopia(db, { agora, visitou: visitou() }));
-    registrarCopia(agora);
-    copia = {
-      ...copia,
-      pendente: null,
-      mensagem: { texto: "Cópia exportada: " + nomeArquivo + "." },
-    };
-    return mostrarCopia("[data-status-copia]");
-  }
-  if (nome === "pedir-persistencia") {
-    copia.persistencia = await pedirPersistencia();
-    copia.mensagem =
-      copia.persistencia === "concedida"
-        ? { texto: "O navegador passou a manter os dados deste site." }
-        : {
-            texto:
-              "O navegador não atendeu ao pedido. Continue exportando cópias.",
-            erro: true,
-          };
-    return mostrarCopia("[data-status-copia]");
-  }
-  if (nome === "cancelar-importacao") {
-    copia = { ...copia, pendente: null, mensagem: null };
-    return mostrarCopia("[name=importar-copia]");
-  }
-  // confirmar-importacao
-  const lida = copia.pendente;
-  if (!lida) return;
-  await confirmar(globalThis.structuredClone(lida.estado));
-  if (lida.visitou)
-    try {
-      globalThis.localStorage.setItem("lume.visitou", "1");
-    } catch {
-      // A marca só evita repetir a apresentação do primeiro acesso.
-    }
-  copia = {
-    ...copia,
-    pendente: null,
-    mensagem: {
-      texto: "Progresso restaurado da cópia de " + data(lida.exportadaEm) + ".",
-    },
-  };
-  mostrarCopia("[data-status-copia]");
-}
-
-// Depois de avaliar no painel, a margem, a situação e o histórico mudam;
-// a pergunta revelada no teste rápido continua aberta.
-function atualizarSituacaoNaLei(id) {
-  const modelo = document.createElement("template");
-  modelo.innerHTML = conteudo(new Date());
-  const seletores = [
-    `[data-lei-estado="${globalThis.CSS.escape(id)}"]`,
-    '#lei-painel section[aria-labelledby="painel-historico"]',
-  ];
-  for (const seletor of seletores) {
-    const novos = modelo.content.querySelectorAll(seletor);
-    main.querySelectorAll(seletor).forEach((anterior, i) => {
-      if (novos[i]) anterior.replaceWith(novos[i].cloneNode(true));
-    });
-  }
 }
 
 async function registrarLeituraDoArtigo(acao) {
   const d = catalogo.dispositivos.get(acao.itemId);
   if (!d || d.versaoTexto !== acao.versaoTexto) return;
   const agora = new Date();
-  const agenda = view === "Hoje" || view === "Revisar";
+  const emAgenda = view === "Hoje" || view === "Revisar";
   const seletor = `[data-avaliacao-artigo="${globalThis.CSS.escape(d.id)}"]`;
-  if (agenda) {
+  if (emAgenda) {
     const registro = estadoDoArtigo(db, d);
     if (!registro || registro.card.dueAt > agora) return;
   } else if (view === "Lei") {
@@ -623,21 +357,24 @@ async function registrarLeituraDoArtigo(acao) {
   if (!(await avaliarArtigo(proximo, d, escolha, agora))) return;
   await confirmar(proximo);
   if (retornoPendente) return;
-  if (agenda) {
-    atualizarRegioesDaAgenda(new Date());
+  if (emAgenda) {
+    agenda.atualizarRegioesDaAgenda(new Date());
     return;
   }
-  if (view === "Lei") atualizarSituacaoNaLei(d.id);
+  if (view === "Lei") agenda.atualizarSituacaoNaLei(d.id, agora);
   // Troque apenas os controles deste artigo. A posição de leitura, o índice
   // e a seleção nativa do texto pertencem ao documento que já está na tela.
   const grupo = main.querySelector(seletor);
-  if (!grupo) return;
-  const recuperarFoco = grupo.contains(document.activeElement) || !aviso.hidden;
-  grupo.outerHTML = avaliacaoArtigo(db, d, agora);
-  if (recuperarFoco)
-    main
-      .querySelector(`${seletor} [data-a="${acao.nome}"]`)
-      ?.focus({ preventScroll: true });
+  if (grupo) {
+    const recuperarFoco =
+      grupo.contains(document.activeElement) || !falhas.oculto();
+    grupo.outerHTML = avaliacaoArtigo(db, d, agora);
+    if (recuperarFoco)
+      main
+        .querySelector(`${seletor} [data-a="${acao.nome}"]`)
+        ?.focus({ preventScroll: true });
+  }
+  agenda.atualizarVencimento(agora);
 }
 
 async function executar(acao) {
@@ -665,9 +402,15 @@ async function executar(acao) {
       "cancelar-importacao",
     ].includes(nome)
   ) {
-    await acaoDeCopia(nome);
+    await copia.executar(nome, db);
   } else if (areas.includes(nome)) {
-    navegar(nome);
+    if (nome === "Lei" && view !== "Lei" && campoBusca.value.trim())
+      navegar("Lei", {
+        consulta: campoBusca.value.trim(),
+        selecao: undefined,
+        artigo: undefined,
+      });
+    else navegar(nome);
   } else if (nome === "voltar") {
     navegar("sessão");
   } else {
@@ -706,7 +449,7 @@ async function executar(acao) {
 main.addEventListener("submit", (e) => e.preventDefault());
 formBusca.addEventListener("submit", (e) => {
   e.preventDefault();
-  if (view === "Lei" || interagindo || falha || !db) return;
+  if (view === "Lei" || interagindo || falhas.ativa() || !db) return;
   navegar("Lei", {
     consulta: campoBusca.value.trim(),
     selecao: undefined,
@@ -717,7 +460,7 @@ formBusca.addEventListener("submit", (e) => {
 // Na Lei, a busca filtra enquanto se digita. Nas outras áreas, Enter abre
 // a Lei com a consulta.
 campoBusca.addEventListener("input", () => {
-  if (view !== "Lei" || !db) return;
+  if (view !== "Lei" || interagindo || falhas.ativa() || !db) return;
   acervo = {
     consulta: campoBusca.value,
     selecao: undefined,
@@ -730,52 +473,29 @@ main.addEventListener("change", async (e) => {
   if (e.target.name !== "importar-copia") return;
   const arquivo = e.target.files?.[0];
   e.target.value = "";
-  if (!arquivo || interagindo || falha || !db) return;
+  if (!arquivo || interagindo || falhas.ativa() || !db) return;
   interagindo = true;
   try {
-    const lida = lerCopia(await arquivo.text());
-    copia = {
-      ...copia,
-      mensagem: null,
-      pendente: {
-        ...lida,
-        resumo: resumirProgresso(lida.estado),
-        atual: resumirProgresso(db),
-      },
-    };
-    mostrarCopia("#copia-confirmar-titulo");
-  } catch (erro) {
-    copia = {
-      ...copia,
-      pendente: null,
-      mensagem: {
-        texto:
-          erro instanceof CopiaInvalida
-            ? erro.message + " Nada foi alterado."
-            : "Não foi possível ler o arquivo. Nada foi alterado.",
-        erro: true,
-      },
-    };
-    mostrarCopia("[data-status-copia]");
+    await copia.selecionarArquivo(arquivo, db);
   } finally {
     interagindo = false;
   }
 });
 main.addEventListener("input", (e) => {
-  if (e.target.name !== "rascunho" || interagindo) return;
+  if (e.target.name !== "rascunho" || interagindo || !db?.sessao) return;
   pendente = {
     sessaoId: db.sessao.id,
     itemId: e.target.dataset.item,
     valor: e.target.value,
   };
   globalThis.clearTimeout(timer);
-  if (falha) {
-    statusRascunho("Rascunho pendente de gravação.");
+  if (falhas.ativa()) {
+    falhas.statusRascunho("Rascunho pendente de gravação.");
     return;
   }
-  statusRascunho("Salvando rascunho…");
+  falhas.statusRascunho("Salvando rascunho…");
   timer = globalThis.setTimeout(
-    () => confirmarRascunho()?.catch((erro) => mostrarFalha(erro)),
+    () => confirmarRascunho()?.catch((erro) => falhas.mostrar(erro)),
     300,
   );
 });
@@ -785,7 +505,7 @@ document.addEventListener("click", async (e) => {
   const nome = alvo?.dataset.a;
   if (!nome || interagindo) return;
   if (e.detail > 1 && !nome.startsWith("artigo-")) return;
-  if (falha && nome !== "tentar" && nome !== "carregar-versao") return;
+  if (falhas.ativa() && nome !== "tentar" && nome !== "carregar-versao") return;
   if (nome === "limpar-busca") {
     acervo = { consulta: "", selecao: undefined, artigo: undefined };
     globalThis.history.replaceState({ acervo }, "", endereco("Lei"));
@@ -836,7 +556,7 @@ document.addEventListener("click", async (e) => {
 
   const acao =
     nome === "tentar"
-      ? acaoParaRepetir
+      ? falhas.acao()
       : nome === "grifar" || nome === "remover-grifo"
         ? controleGrifos.acao(alvo, db.sessao)
         : {
@@ -855,18 +575,18 @@ document.addEventListener("click", async (e) => {
     }
     await confirmarRascunho();
     if (acao) await executar(acao);
-    limparFalha();
+    falhas.limpar();
   } catch (erro) {
-    mostrarFalha(erro, acao);
+    falhas.mostrar(erro, acao);
   } finally {
     interagindo = false;
     if (campo) campo.readOnly = false;
-    if (retornoPendente && !falha) await aplicarRetorno();
+    if (retornoPendente && !falhas.ativa()) await aplicarRetorno();
   }
 });
 
 async function aplicarRetorno() {
-  if (interagindo || falha || !db) return;
+  if (interagindo || falhas.ativa() || !db) return;
   interagindo = true;
   const campo = main.querySelector('[name="rascunho"]');
   if (campo) campo.readOnly = true;
@@ -876,16 +596,17 @@ async function aplicarRetorno() {
     await restaurarPagina();
   } catch (erro) {
     retornoPendente = true;
-    mostrarFalha(erro);
+    falhas.mostrar(erro);
   } finally {
     if (campo) campo.readOnly = false;
     interagindo = false;
-    if (retornoPendente && !falha) await aplicarRetorno();
+    if (retornoPendente && !falhas.ativa()) await aplicarRetorno();
   }
 }
 
 // popstate também cobre navegação entre fragmentos na mesma página.
 globalThis.addEventListener("popstate", () => {
+  remissoes.fechar();
   const historico = globalThis.history.state;
   const mesmaSessao =
     view === "sessão" &&
@@ -897,6 +618,8 @@ globalThis.addEventListener("popstate", () => {
 });
 
 document.addEventListener("keydown", (e) => {
+  const buscaVisivel =
+    campoBusca.checkVisibility?.() ?? campoBusca.getClientRects().length > 0;
   // "/" leva à busca, fora de campos de escrita e sem modificadores.
   if (
     e.key === "/" &&
@@ -905,7 +628,7 @@ document.addEventListener("keydown", (e) => {
     !e.altKey &&
     !e.target.closest?.("input, textarea, select, [contenteditable]") &&
     !document.querySelector("dialog[open]") &&
-    campoBusca.checkVisibility()
+    buscaVisivel
   ) {
     e.preventDefault();
     campoBusca.focus();
@@ -917,7 +640,7 @@ document.addEventListener("keydown", (e) => {
     db?.sessao?.etapa === "recuperação" &&
     db.sessao.aberta &&
     !interagindo &&
-    !falha
+    !falhas.ativa()
   )
     usarAtalhoDeNota(e, main);
 });
@@ -934,10 +657,10 @@ try {
   main.replaceChildren();
   main.setAttribute("aria-busy", "false");
   if (db) retornoPendente = true;
-  mostrarFalha(erro);
+  falhas.mostrar(erro);
 } finally {
   interagindo = false;
-  if (retornoPendente && !falha) await aplicarRetorno();
+  if (retornoPendente && !falhas.ativa()) await aplicarRetorno();
 }
-document.addEventListener("visibilitychange", atualizarAgenda);
-globalThis.addEventListener("focus", atualizarAgenda);
+document.addEventListener("visibilitychange", agenda.atualizarAgenda);
+globalThis.addEventListener("focus", agenda.atualizarAgenda);

@@ -97,13 +97,23 @@ export function alterarGrifos(db, acao, catalogo) {
     )
   )
     return false;
-  // Marcas da mesma função se unem; as de outra função cedem o trecho.
+  // Marcas da mesma função que se tocam ou sobrepõem se unem; as de outra função cedem o trecho.
+  const toca = (g, inicio, fim) => g.inicio <= fim && g.fim >= inicio;
   let { inicio, fim } = acao;
-  for (const g of atuais)
-    if (funcaoDoGrifo(g) === funcao && sobrepoe(g, inicio, fim)) {
-      inicio = Math.min(inicio, g.inicio);
-      fim = Math.max(fim, g.fim);
+  let mudou = true;
+  while (mudou) {
+    mudou = false;
+    for (const g of atuais) {
+      if (funcaoDoGrifo(g) !== funcao || !toca(g, inicio, fim)) continue;
+      const novoInicio = Math.min(inicio, g.inicio);
+      const novoFim = Math.max(fim, g.fim);
+      if (novoInicio !== inicio || novoFim !== fim) {
+        inicio = novoInicio;
+        fim = novoFim;
+        mudou = true;
+      }
     }
+  }
   const restantes = [];
   for (const g of atuais) {
     if (!sobrepoe(g, inicio, fim)) continue;

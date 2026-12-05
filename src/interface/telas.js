@@ -32,13 +32,22 @@ const rotulosEtapas = {
 };
 
 function etapas(s) {
+  const porSecao = !s.revisao && s.percurso === "secao";
   const percurso = s.revisao
     ? [
         ["recuperação", "Revisão"],
         ["conclusão", "Conclusão"],
       ]
-    : Object.entries(rotulosEtapas);
-  const atual = percurso.findIndex(([etapa]) => etapa === s.etapa);
+    : porSecao
+      ? [
+          ["leitura", "Seções"],
+          ["aplicação", "Aplicação"],
+          ["conclusão", "Conclusão"],
+        ]
+      : Object.entries(rotulosEtapas);
+  const etapaAtiva =
+    porSecao && s.etapa === "recuperação" ? "leitura" : s.etapa;
+  const atual = percurso.findIndex(([etapa]) => etapa === etapaAtiva);
   return `<ol class="etapas-estudo" aria-label="Etapas da sessão">${percurso
     .map(
       ([, nome], i) =>
@@ -81,7 +90,7 @@ function dispositivo(d, papel, conferencia, db, now, catalogo) {
     <div class="contexto-conteudo"><h2 tabindex="-1" id="${dialogoId}-titulo">${html(d.sigla)}, art. ${html(d.artigo)}</h2>
     <p class="meta-estudo">Artigo completo · ${html(d.diploma)}</p>
     <div class="norma-integral">${artigoIntegral(d.contexto)}</div>
-    <a href="${html(d.url)}" target="_blank" rel="noopener">Abrir fonte oficial</a></div>
+    <a href="${html(d.url)}" target="_blank" rel="noopener noreferrer">Abrir fonte oficial</a></div>
     <footer><button type="button" data-contexto-fechar>Voltar à leitura</button></footer></dialog>`
     : "";
   const zonas = zonasDoTexto(textoDoLeitor(d.texto), d, catalogo);
@@ -302,7 +311,7 @@ export function tela(
       <header class="estudo-titulo"><h1 tabindex="-1">${s.revisao ? "Revisão concluída" : "Rodada concluída"}</h1></header>
       ${resumoDaSessao(db, s, catalogo)}
       <section id="agenda-sessao" class="estudo-agenda" data-agenda><h2>Agenda de revisões</h2>${agendaDeRevisoes(vencidas.length, proxima)}
-      ${vencidas.length ? "<p>Volte para Hoje para iniciar a próxima rodada.</p>" : "<p>Acompanhe suas próximas revisões em Hoje.</p>"}
+      ${vencidas.length ? "<p>Abra Revisar para iniciar a próxima rodada.</p>" : "<p>Acompanhe suas próximas revisões em Hoje.</p>"}
       ${retomar ? "<p>Seu estudo está salvo no ponto em que você iniciou a revisão.</p>" : ""}</section>
       ${rodape(comandos)}</div>`
     );
@@ -352,7 +361,9 @@ export function tela(
   if (s.etapa === "aplicação") {
     const casoRegistrado = db.casos.some((c) => c.sessaoId === s.id);
     const perguntaRegistrada = db.historico.some(
-      (h) => h.sessaoId === s.id && h.id === s.ids?.at(-1),
+      (h) =>
+        h.sessaoId === s.id &&
+        (!s.ids?.length || (h.perguntaId ?? h.id) === s.ids.at(-1)),
     );
     const confirmacao = casoRegistrado
       ? "Resultado do caso anterior registrado."
@@ -380,7 +391,9 @@ export function tela(
   const consultando = !s.revisao && Object.hasOwn(db.cards, pergunta.id);
   const confirmada =
     s.i > 0 &&
-    db.historico.some((h) => h.sessaoId === s.id && h.id === s.ids[s.i - 1]);
+    db.historico.some(
+      (h) => h.sessaoId === s.id && (h.perguntaId ?? h.id) === s.ids[s.i - 1],
+    );
   const restantes = s.ids.length - s.i - 1;
   const enunciado =
     cabecalho +

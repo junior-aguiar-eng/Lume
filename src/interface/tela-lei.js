@@ -70,8 +70,9 @@ function perguntasDe(catalogo, artigos) {
   ];
 }
 
-function barra(valor) {
-  return `<span class="lei-barra" aria-hidden="true"><span style="width: ${valor === undefined ? 0 : porcento(valor)}"></span></span>`;
+function barra(valor, sigla) {
+  const classe = sigla ? ` class="diploma-${html(sigla.toLowerCase())}"` : "";
+  return `<span class="lei-barra" aria-hidden="true"><span${classe} style="width: ${valor === undefined ? 0 : porcento(valor)}"></span></span>`;
 }
 
 function estrutura(db, catalogo, d, temas, tema, now) {
@@ -91,7 +92,7 @@ function estrutura(db, catalogo, d, temas, tema, now) {
       return `<li><button type="button" data-a="artigo/${html(lista[0].id)}"${lista === atual ? ' aria-current="location"' : ""}>
         <small>${html(caminho.map((n) => n.nivel + (n.numero ? " " + n.numero : "")).join(" › "))}</small>
         <span class="lei-cap-titulo">${html(caminho.at(-1)?.titulo ?? d.diploma)}</span>
-        <small>${html(intervalo(lista))} · ${rotuloDominio(valor)}</small>${barra(valor)}</button></li>`;
+        <small>${html(intervalo(lista))} · ${rotuloDominio(valor)}</small>${barra(valor, d.sigla)}</button></li>`;
     })
     .join("");
   const grupos = [...Map.groupBy(temas, (u) => u.ramo + " · " + u.instituto)]
@@ -127,11 +128,38 @@ function estadoNaMargem(s) {
     : rotuloDominio(s.dominio);
 }
 
+function projetarGrifosNoContexto(lista, artigo, contexto) {
+  if (!artigo.contexto) return lista;
+  const recorte = textoDoLeitor(artigo.texto);
+  const projetados = [];
+  const indiceUnico = (trecho) => {
+    if (!trecho) return -1;
+    const i = contexto.indexOf(trecho);
+    return i >= 0 && contexto.indexOf(trecho, i + 1) === -1 ? i : -1;
+  };
+  for (const g of lista) {
+    let inicio = indiceUnico(g.trecho);
+    if (inicio < 0) {
+      const pre = recorte.slice(Math.max(0, g.inicio - 20), g.inicio);
+      const pos = recorte.slice(g.fim, Math.min(recorte.length, g.fim + 20));
+      const k = indiceUnico(pre + g.trecho + pos);
+      if (k >= 0) inicio = k + pre.length;
+    }
+    if (inicio < 0) continue;
+    const fim = inicio + g.trecho.length;
+    if (projetados.some((x) => x.inicio < fim && x.fim > inicio)) continue;
+    projetados.push({ ...g, inicio, fim });
+  }
+  return projetados;
+}
+
 function textoNoCapitulo(db, catalogo, artigo) {
   const texto = textoDoLeitor(artigo.contexto || artigo.texto);
-  // Os grifos medem offsets na redação do dispositivo; no recorte com
-  // contexto, a marca fica na leitura do tema.
-  const grifos = artigo.contexto ? [] : grifosDoTexto(db.grifos, artigo);
+  const grifos = projetarGrifosNoContexto(
+    grifosDoTexto(db.grifos, artigo),
+    artigo,
+    texto,
+  );
   return linhasDaNorma(texto, grifos, zonasDoTexto(texto, artigo, catalogo));
 }
 
@@ -264,9 +292,13 @@ function historico(db, d, perguntas) {
 }
 
 function grifos(db, d) {
-  const lista = d.contexto ? [] : grifosDoTexto(db.grifos, d);
+  const lista = grifosDoTexto(db.grifos, d);
+  const nota =
+    lista.length && d.contexto
+      ? '<p class="lei-nota">Grifos feitos no recorte do tema.</p>'
+      : "";
   return `<section aria-labelledby="painel-grifos"><h3 id="painel-grifos">Grifos</h3>
-    ${lista.length ? '<ul class="lei-grifos">' + lista.map((g) => `<li><mark class="grifo grifo-${funcaoDoGrifo(g)}">${html(g.trecho)}</mark> <small>${rotulosDeGrifo.get(funcaoDoGrifo(g))}</small></li>`).join("") + "</ul>" : "<p>Nenhum grifo neste artigo.</p>"}</section>`;
+    ${lista.length ? '<ul class="lei-grifos">' + lista.map((g) => `<li><mark class="grifo grifo-${funcaoDoGrifo(g)}">${html(g.trecho)}</mark> <small>${rotulosDeGrifo.get(funcaoDoGrifo(g))}</small></li>`).join("") + "</ul>" + nota : "<p>Nenhum grifo neste artigo.</p>"}</section>`;
 }
 
 function painel(db, catalogo, d, now) {
