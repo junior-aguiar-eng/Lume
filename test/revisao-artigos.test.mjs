@@ -17,7 +17,7 @@ const catalogo = (...ds) => ({
 
 test("entendi e revisar usam Good e Again; corrigir antes de vencer substitui a última nota sobre a mesma base", async () => {
   const db = migrarLegado(undefined);
-  const motor = await DefaultScheduler();
+  const motor = await DefaultScheduler({ maximumInterval: 60 });
   assert.equal(await avaliarArtigo(db, cc, "entendi", t), true);
   const inicial = estadoDoArtigo(db, cc);
   assert.equal(inicial.escolha, "entendi");
@@ -26,7 +26,13 @@ test("entendi e revisar usam Good e Again; corrigir antes de vencer substitui a 
     grade: Rating.Good,
     now: t,
   });
-  assert.deepEqual(inicial.card, esperado.card);
+  // Primeira exposição: a volta proposta pelo FSRS fica limitada a um dia.
+  assert(esperado.card.dueAt - t > 86400000);
+  assert.deepEqual(inicial.card, {
+    ...esperado.card,
+    dueAt: new Date(+t + 86400000),
+    scheduledDays: 1,
+  });
   assert.deepEqual(inicial.historico[0].registro, esperado.revlog);
   // Uma correção tardia não deve nascer já vencida nem criar nova exposição.
   const depois = new Date(+t + 3600000);

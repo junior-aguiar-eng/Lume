@@ -15,7 +15,7 @@ import {
   resumirProgresso,
 } from "./dados/copia.js";
 import { catalogo, demonstracao } from "./dados/unidade.js";
-import { proximoVencimento } from "./dominio/revisao.js";
+import { ajustarAgenda, proximoVencimento } from "./dominio/revisao.js";
 import {
   artigosAgendados,
   avaliarArtigo,
@@ -481,9 +481,11 @@ function confirmarRascunho() {
 
 async function abrir(preservarTexto = false) {
   let { estado, revisao: atual } = await carregar();
-  // Sessões abertas antes da F13 passam ao percurso por seção (sessao.js).
+  // Sessões abertas antes da F13 passam ao percurso por seção (sessao.js), e
+  // cartões agendados antes dos limites de intervalo passam a respeitá-los.
   const migrado = globalThis.structuredClone(estado);
-  if (migrarPercursos(migrado, catalogo.unidades)) {
+  const percursos = migrarPercursos(migrado, catalogo.unidades);
+  if (ajustarAgenda(migrado) || percursos) {
     atual = await salvar(migrado, atual);
     estado = migrado;
   }

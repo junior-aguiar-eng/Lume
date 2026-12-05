@@ -12,7 +12,7 @@ const segunda = "renuncia.habilitacao";
 const inicio = new Date("2026-12-15T02:59:30.000Z");
 
 async function estadoComCartoes(tentativas) {
-  const motor = await DefaultScheduler();
+  const motor = await DefaultScheduler({ maximumInterval: 60 });
   const cards = {},
     historico = [];
   for (const { id, now, grade } of tentativas) {
@@ -21,7 +21,10 @@ async function estadoComCartoes(tentativas) {
       grade,
       now,
     });
-    cards[id] = card;
+    // Como no app: a primeira volta fica em até um dia.
+    const umDia = new Date(+now + 86400000);
+    cards[id] =
+      card.dueAt > umDia ? { ...card, dueAt: umDia, scheduledDays: 1 } : card;
     historico.push({ id, revisao: false, registro: revlog });
   }
   return { cards, historico, casos: [] };
@@ -42,11 +45,13 @@ for (const [indice, rotulo] of notas.entries()) {
       ]);
       const card = legado.cards[primeira];
       const now = card.dueAt;
-      const esperado = (await DefaultScheduler()).review({
-        card: globalThis.structuredClone(card),
-        grade: indice + 1,
-        now,
-      });
+      const esperado = (await DefaultScheduler({ maximumInterval: 60 })).review(
+        {
+          card: globalThis.structuredClone(card),
+          grade: indice + 1,
+          now,
+        },
+      );
       await semearLegado(page, legado);
       await page.clock.setFixedTime(now);
       await page.goto("/");
@@ -70,12 +75,45 @@ for (const [indice, rotulo] of notas.entries()) {
         registro: esperado.revlog,
         motor: {
           biblioteca: "ts-fsrs",
-          parametros: (await DefaultScheduler()).config,
+          parametros: (await DefaultScheduler({ maximumInterval: 60 })).config,
         },
       });
     },
   );
 }
+
+test("ao abrir, cartões agendados antes dos limites voltam em um dia", async ({
+  page,
+}) => {
+  // Agenda antiga: o primeiro "Acertei" podia levar a volta a quase cinco dias.
+  const motor = await DefaultScheduler();
+  const { card, revlog } = motor.review({
+    card: motor.newCard({ now: inicio }),
+    grade: 3,
+    now: inicio,
+  });
+  expect(card.dueAt - inicio).toBeGreaterThan(86400000);
+  await semearLegado(page, {
+    cards: { [primeira]: card },
+    historico: [{ id: primeira, revisao: false, registro: revlog }],
+    casos: [],
+  });
+  await page.clock.setFixedTime(new Date(+inicio + 86400000));
+  await page.goto("/#/revisar");
+  await expect(
+    page.getByRole("heading", { name: "1 pergunta para revisar agora" }),
+  ).toBeVisible();
+  const { estado } = await lerBanco(page);
+  // Estabilidade, dificuldade e histórico ficam como estavam.
+  expect(estado.cards[primeira]).toEqual({
+    ...card,
+    dueAt: new Date(+inicio + 86400000),
+    scheduledDays: 1,
+  });
+  expect(estado.historico).toEqual([
+    { id: primeira, revisao: false, registro: revlog },
+  ]);
+});
 
 test("Hoje atualiza no instante do vencimento e a rodada conserva sua lista", async ({
   page,
