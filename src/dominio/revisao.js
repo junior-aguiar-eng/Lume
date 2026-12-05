@@ -7,10 +7,14 @@ export const notas = new Map([
   [Rating.Good, "Acertei"],
   [Rating.Easy, "Acertei com facilidade"],
 ]);
+export function criarCartao(now) {
+  return motor.newCard({ now });
+}
+
 export async function avaliar(anterior, grade, now = new Date()) {
   if (!notas.has(grade)) throw Error("Avaliação inválida");
   const resultado = motor.review({
-    card: anterior ?? motor.newCard({ now }),
+    card: anterior ?? criarCartao(now),
     grade,
     now,
   });

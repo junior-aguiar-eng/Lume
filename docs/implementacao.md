@@ -94,6 +94,8 @@ Uma alteração ordinária documenta motivo, arquivos, teste e resultado. Mudan�
 
 A revisão posterior abre a pergunta vencida com a resposta escondida. O estudante pode consultar o dispositivo depois da tentativa. A sessão de revisão termina com um resumo próprio, sem exigir nova leitura integral ou repetição de todos os casos.
 
+Na leitura, cada dispositivo oferece **Entendi** e **Preciso revisar** junto ao texto. A escolha agenda a revisão da redação lida pelo FSRS. Antes do vencimento, mudar a escolha corrige a avaliação. Quando o artigo vence, ele fica disponível em Hoje para releitura e nova avaliação. Os cartões dos artigos e os das perguntas têm históricos próprios.
+
 #### 4.1 Avaliação e agendamento
 
 | Botão proposto                 | Critério apresentado ao estudante                       | FSRS  |
@@ -407,6 +409,8 @@ As fases são entregas verificáveis. Uma fase pode exigir mais de um commit. Ev
 **Nova submissão.** A edição 2 cobre integralmente os arts. 1.814 a 1.818, inclusive o art. 1.815-A, e traz o art. 1.811 na comparação com a renúncia. No caderno, cada seção contém as transcrições e cada gabarito traz seus fundamentos por extenso. No aplicativo, “Ver fundamento” abre o texto local depois da tentativa. O cotejo com a Câmara dos Deputados abrangeu os sete artigos, inclusive incisos e parágrafos. Em uma cópia isolada, o Chromium percorreu as quatro seções em 390 px e encontrou o texto integral junto às 13 respostas e aos dez quesitos dos cinco casos. Em Linux, passaram os 58 testes do projeto e os 42 cenários de navegador.
 
 **Aceite da F09.** Em 4 de dezembro de 2026, junior-aguiar-eng aprovou a edição 2 de Indignidade sucessória. A unidade passa a integrar o acervo de estudo com Aceitação e renúncia da herança. A homologação da F10 pode prosseguir sobre essas duas unidades. O retorno pessoal em outra data da F08 continua aberto.
+
+**F10 · Avaliação dos artigos na leitura.** A pedido do responsável, cada artigo da seção Leitura passou a admitir duas escolhas visíveis. A verificação cobre marcar dois artigos de modo independente, corrigir a escolha, recarregar a seção e reagendar em Hoje no vencimento, preservando a sessão e os cartões das perguntas.
 
 **F10 · Homologação técnica das duas unidades.** A distribuição de estudo preparada após o aceite da F09 inclui o percurso completo de Indignidade sucessória. Em Chromium a 390 px, o ensaio conferiu a transcrição em cada seção, os fundamentos junto às 13 respostas e aos dez quesitos. Em uma rodada com vencimentos coincidentes, cada avaliação foi atribuída à sua unidade e a retomada voltou à pergunta interrompida do piloto.
 

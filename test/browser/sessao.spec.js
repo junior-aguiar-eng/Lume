@@ -308,6 +308,113 @@ test.describe("leitura em celular", () => {
     hasTouch: true,
   });
 
+  test("as escolhas na leitura são independentes e o artigo vencido pode ser lido e reagendado em Hoje", async ({
+    page,
+  }) => {
+    const agora = new Date("2027-04-10T12:00:00Z");
+    const pergunta = unidade.perguntas[0].id;
+    const { card, revlog } = await avaliar(null, 4, agora);
+    await semearLegado(page, {
+      cards: { [pergunta]: card },
+      historico: [{ id: pergunta, revisao: false, registro: revlog }],
+      casos: [],
+    });
+    await page.clock.install({ time: new Date(+agora - 60_000) });
+    await page.clock.pauseAt(agora);
+    await iniciar(page);
+    const antes = (await lerBanco(page)).estado;
+    const fontes = unidade.secoes[0].referencias.map((r) => r.id);
+    const controles = (id) =>
+      page.locator('.dispositivo [data-avaliacao-artigo="' + id + '"]');
+    const escolha = (grupo, nome) =>
+      grupo.getByRole("button", { name: nome, exact: true });
+    for (const id of fontes) {
+      for (const nome of ["Entendi", "Preciso revisar"]) {
+        const acao = escolha(controles(id), nome);
+        await expect(acao).toBeVisible();
+        await expect(acao).toBeEnabled();
+        await expect(acao).toHaveAttribute("aria-pressed", "false");
+      }
+    }
+    await expect(page.locator(".dispositivo mark")).toHaveCount(0);
+    expect(
+      await page.evaluate(() => globalThis.getSelection().toString()),
+    ).toBe("");
+    const [a, b] = fontes;
+    const entendiA = escolha(controles(a), "Entendi");
+    const revisarA = escolha(controles(a), "Preciso revisar");
+    const entendiB = escolha(controles(b), "Entendi");
+    const chaveArtigo = async (id) =>
+      id +
+      "@" +
+      (await escolha(controles(id), "Entendi").getAttribute("data-versao"));
+    const chaveA = await chaveArtigo(a),
+      chaveB = await chaveArtigo(b);
+    await entendiA.tap();
+    await expect(entendiA).toHaveAttribute("aria-pressed", "true");
+    await expect(entendiB).toHaveAttribute("aria-pressed", "false");
+    await entendiB.tap();
+    await expect(entendiB).toHaveAttribute("aria-pressed", "true");
+    const originais = (await lerBanco(page)).estado.revisoesArtigos;
+    await revisarA.tap();
+    await expect(revisarA).toHaveAttribute("aria-pressed", "true");
+    await expect(entendiA).toHaveAttribute("aria-pressed", "false");
+    await page.reload();
+    await expect(titulo(page)).toHaveText(unidade.secoes[0].titulo);
+    await expect(revisarA).toHaveAttribute("aria-pressed", "true");
+    await expect(entendiB).toHaveAttribute("aria-pressed", "true");
+    const salvo = (await lerBanco(page)).estado;
+    expect(salvo.cards).toEqual(antes.cards);
+    expect(salvo.historico).toEqual(antes.historico);
+    expect(salvo.sessao.secaoId).toBe(antes.sessao.secaoId);
+    expect(salvo.sessao.secoesConcluidas).toEqual(
+      antes.sessao.secoesConcluidas,
+    );
+    expect(salvo.revisoesArtigos[chaveB]).toEqual(originais[chaveB]);
+    const anterior = salvo.revisoesArtigos[chaveA];
+    expect(anterior.card.cardId).toBe(originais[chaveA].card.cardId);
+    expect(anterior.historico).toHaveLength(1);
+    const vence = anterior.card.dueAt;
+    expect(+vence).toBeGreaterThan(+agora);
+    await expect(controles(a).locator("time")).toHaveAttribute(
+      "datetime",
+      vence.toISOString(),
+    );
+    await botao(page, "Salvar e sair").tap();
+    await expect(titulo(page)).toHaveText("Hoje");
+    const fila = page.getByRole("region", { name: "Artigos para revisar" });
+    const item = fila.locator('[data-artigo-agendado="' + a + '"]');
+    await page.clock.fastForward(+vence - +agora - 1);
+    await expect(item).toHaveCount(0);
+    await page.clock.runFor(1);
+    await expect(item).toBeVisible();
+    await item.getByText("Ler artigo", { exact: true }).tap();
+    const lei = artigo(a);
+    await expect(item.getByText(lei.texto, { exact: true })).toBeVisible();
+    await escolha(item, "Entendi").tap();
+    await expect(item).toHaveCount(0);
+    await expect(titulo(page)).toHaveText("Hoje");
+    const atualizado = (await lerBanco(page)).estado;
+    const novo = atualizado.revisoesArtigos[chaveA];
+    expect(novo.escolha).toBe("entendi");
+    expect(novo.card.cardId).toBe(anterior.card.cardId);
+    expect(+novo.card.dueAt).toBeGreaterThan(+vence);
+    expect(novo.historico).toHaveLength(2);
+    expect(atualizado.revisoesArtigos[chaveB]).toEqual(originais[chaveB]);
+    expect(atualizado.cards).toEqual(antes.cards);
+    expect(atualizado.historico).toEqual(antes.historico);
+    await page.reload();
+    await expect(titulo(page)).toHaveText("Hoje");
+    await expect(item).toHaveCount(0);
+    await botao(page, "Continuar de onde parei").tap();
+    await expect(titulo(page)).toHaveText(unidade.secoes[0].titulo);
+    await expect(entendiA).toHaveAttribute("aria-pressed", "true");
+    await expect(controles(a).locator("time")).toHaveAttribute(
+      "datetime",
+      novo.card.dueAt.toISOString(),
+    );
+  });
+
   test("a 320 px o rodapé permite avançar por toque e o título recebe foco no topo", async ({
     page,
   }) => {
