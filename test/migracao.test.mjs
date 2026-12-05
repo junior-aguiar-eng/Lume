@@ -193,3 +193,38 @@ test("liga histórico sem ID somente quando o ID nativo do cartão identifica a 
   assert.equal(convertido.historico[1].legadoAmbiguo, true);
   assert.equal(convertido.historico[1].registro.cardId, semCartao.cardId);
 });
+
+test("conclusões opcionais do esquema 2 validam sessão única e edição conhecida ou indeterminada", () => {
+  const base = migrarLegado(undefined);
+  const evento = {
+    sessaoId: "s1",
+    unidadeId: "u",
+    revisaoEditorial: 2,
+    data: tempo,
+  };
+  assert.doesNotThrow(() => validarEstado(base));
+  assert.doesNotThrow(() =>
+    validarEstado({
+      ...base,
+      conclusoes: [
+        evento,
+        { sessaoId: "s2", unidadeId: "u", revisaoEditorial: null },
+      ],
+    }),
+  );
+  assert.throws(
+    () => validarEstado({ ...base, conclusoes: [evento, evento] }),
+    /sessaoId/,
+  );
+  for (const campo of [
+    { revisaoEditorial: 0 },
+    { unidadeId: "" },
+    { sessaoId: "" },
+    { data: "sem-data" },
+  ]) {
+    assert.throws(
+      () => validarEstado({ ...base, conclusoes: [{ ...evento, ...campo }] }),
+      /conclusoes/,
+    );
+  }
+});

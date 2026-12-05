@@ -63,11 +63,24 @@ test("estudo, retomada e revisão sem revelar a solução", async ({ page }) => 
       },
     ],
   });
+  await expect(
+    page.getByRole("heading", { name: "Casos a rever" }),
+  ).toBeVisible();
+  await expect(page.locator("main")).toContainText(
+    "Daniel pode requerer o inventário?",
+  );
   await click("Voltar para Hoje");
   await click("Progresso");
   await expect(
     page.getByText(/Perguntas já avaliadas no acervo disponível · 3 de \d+/),
   ).toBeVisible();
+  const indicador = (name) => page.getByRole("region", { name, exact: true });
+  await expect(indicador("Cobertura do acervo")).toContainText("1 de 2");
+  await expect(indicador("Primeira recordação")).toContainText("3 de 3");
+  await expect(indicador("Aplicação em casos")).toContainText("0 de 1");
+  await expect(indicador("Recordação em revisão")).toContainText(
+    "Ainda sem revisões suficientes para calcular.",
+  );
   await page.clock.install();
   await page.clock.fastForward(30 * 86400000);
   await click("Hoje");

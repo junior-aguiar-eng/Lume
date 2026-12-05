@@ -47,8 +47,11 @@ function previa(db, u, dispositivos) {
   let acao;
   if (db.sessao?.revisao) {
     acao =
-      "<p>Conclua a revisão em andamento para iniciar ou retomar este tema.</p>" +
-      btn("voltar", "Retomar revisão");
+      db.sessao.etapa === "conclusão"
+        ? "<p>Encerre a rodada pelo resumo para iniciar ou retomar este tema.</p>" +
+          btn("voltar", "Ver resumo da revisão")
+        : "<p>Conclua a revisão em andamento para iniciar ou retomar este tema.</p>" +
+          btn("voltar", "Retomar revisão");
   } else if (sessao) {
     acao =
       "<p>" + html(posicao(sessao, u)) + "</p>" + btn("ler", "Retomar sessão");
@@ -231,12 +234,13 @@ function hoje(db, { catalogo, vencidas, proxima, primeiroAcesso }) {
       : undefined;
   let destaque;
   if (revisao) {
+    const concluida = revisao.etapa === "conclusão";
     destaque = cartao(
-      revisao.etapa === "conclusão"
-        ? "Revisão concluída"
-        : "Revisão em andamento",
-      "<p>" + html(posicao(revisao)) + "</p>",
-      btn("voltar", "Retomar revisão"),
+      concluida ? "Revisão concluída" : "Revisão em andamento",
+      concluida
+        ? "<p>Confira o resultado da rodada e a próxima revisão.</p>"
+        : "<p>" + html(posicao(revisao)) + "</p>",
+      btn("voltar", concluida ? "Ver resumo da revisão" : "Retomar revisão"),
     );
   } else if (vencidas.length) {
     const ids = new Set(vencidas);
@@ -275,7 +279,7 @@ function hoje(db, { catalogo, vencidas, proxima, primeiroAcesso }) {
     );
   }
   return (
-    '<div class="hoje-grade"><div class="hoje-principal">' +
+    '<div class="hoje-grade"><div id="agenda-hoje" class="hoje-principal" data-agenda>' +
     destaque +
     retomadas(sessoes, db, unidades, retomando) +
     "</div>" +

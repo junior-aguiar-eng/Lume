@@ -1,0 +1,125 @@
+main[data-view="Progresso"]:not([hidden]) {
+  max-width: var(--largura);
+}
+.progresso-grade {
+  display: grid;
+  gap: clamp(1.5rem, 3vw, 3rem);
+  grid-template-columns: minmax(0, 1.8fr) minmax(17.5rem, 1fr);
+  align-items: start;
+}
+.progresso-principal,
+.progresso-lateral,
+.progresso-memoria {
+  min-width: 0;
+  display: grid;
+  gap: var(--espaco-3);
+}
+.progresso-memoria {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.progresso-bloco {
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+  background: var(--superficie);
+  padding: clamp(1.15rem, 2.1vw, 1.85rem);
+  min-width: 0;
+}
+.progresso-bloco h2 {
+  font-size: clamp(1.4rem, 2vw, 1.8rem);
+}
+.progresso-bloco > * + * {
+  margin-top: 0.7rem;
+}
+.progresso-principal > section:first-child {
+  background: var(--suave);
+  border-color: var(--borda);
+}
+.progresso-principal > section:first-child h2 {
+  color: var(--principal-forte);
+}
+.medida {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  line-height: 1.2;
+}
+.medida strong {
+  color: var(--texto);
+  font: 600 clamp(1.9rem, 3vw, 2.7rem)/1.15 var(--editorial);
+  letter-spacing: -0.035em;
+}
+.medida span,
+.alcance-perguntas,
+.fundamentos-item {
+  color: var(--secundario);
+  font-size: 0.9rem;
+}
+.alcance-perguntas {
+  border-block-start: 1px solid var(--borda-controle);
+  padding-block-start: 0.65rem;
+}
+.alcance-perguntas + .alcance-perguntas {
+  border: 0;
+  padding: 0;
+  margin-top: 0.25rem;
+}
+.carga-diaria,
+.notas-sessao,
+.lista-dificuldades,
+.agenda-perguntas ul {
+  list-style: none;
+  padding: 0;
+}
+:is(.carga-diaria, .notas-sessao) li {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.85rem;
+  padding-block: 0.55rem;
+  border-top: 1px solid var(--borda);
+}
+.progresso-bloco h3:not(:first-child) {
+  margin-top: 1.25rem;
+}
+.lista-dificuldades > li + li,
+.agenda-perguntas li + li {
+  padding-top: 0.9rem;
+  margin-top: 0.9rem;
+  border-top: 1px solid var(--borda);
+}
+.lista-dificuldades li > * + * {
+  margin-top: 0.4rem;
+}
+.lista-dificuldades strong {
+  font-weight: 650;
+}
+.lista-dificuldades h3 {
+  font-size: 1.05rem;
+}
+.lista-dificuldades ol {
+  padding-inline-start: 1.3rem;
+}
+.lista-dificuldades ol li + li {
+  margin-top: 0.75rem;
+}
+.progresso-bloco .fundamentos-item a {
+  margin: 0;
+}
+.agenda-perguntas {
+  border-top: 1px solid var(--borda);
+}
+.agenda-perguntas small {
+  display: block;
+  margin-top: 0.25rem;
+}
+@media (max-width: 56rem) {
+  .progresso-grade {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 40rem) {
+  .progresso-memoria {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

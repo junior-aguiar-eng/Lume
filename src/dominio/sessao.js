@@ -1,4 +1,5 @@
 import { avaliar, vencidas } from "./revisao.js";
+import { registrarConclusao } from "./conclusao.js";
 
 export const fila = (db, perguntas, now = new Date()) => {
   const ids = new Set(perguntas.map((p) => p.id));
@@ -287,6 +288,7 @@ export async function agir(
   const s = db.sessao;
   if (!s) return false;
   if (a === "fim" && s.etapa === "conclusão") {
+    registrarConclusao(db, s, unidade);
     db.sessao = s.revisao ? db.pausa : null;
     db.pausa = null;
     return "Hoje";
@@ -324,4 +326,11 @@ export async function agir(
   }
   if (!mudou) return false;
   s.atualizadaEm = now;
+  if (
+    !s.revisao &&
+    (a === "pular-indisponivel" ||
+      s.revisaoEditorial !== unidade?.revisaoEditorial)
+  )
+    s.percursoAlterado = true;
+  if (s.etapa === "conclusão") registrarConclusao(db, s, unidade);
 }

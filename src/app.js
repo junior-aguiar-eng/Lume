@@ -32,7 +32,8 @@ let db,
   entrouEmHoje = false,
   retornoPendente = false,
   ultimoRender,
-  proximaAtualizacao;
+  proximaAtualizacao,
+  fusoExibido;
 let pendente,
   timer,
   timerAgenda,
@@ -102,9 +103,16 @@ function render(recolherIndice = false) {
 
 function atualizarVencimento(now) {
   ultimoRender = now;
-  proximaAtualizacao = exibeAgenda()
-    ? proximoVencimento(db.cards, perguntas, now)
-    : undefined;
+  proximaAtualizacao = undefined;
+  fusoExibido = now.getTimezoneOffset();
+  if (exibeAgenda()) {
+    const vencimento = proximoVencimento(db.cards, perguntas, now);
+    // A janela de recordação e os grupos da agenda mudam no dia civil local.
+    const meiaNoite = new Date(now);
+    meiaNoite.setHours(24, 0, 0, 0);
+    proximaAtualizacao =
+      vencimento && vencimento < meiaNoite ? vencimento : meiaNoite;
+  }
   programarAgenda();
 }
 
@@ -128,8 +136,9 @@ function exibeAgenda() {
 
 function atualizarAgenda() {
   if (!db || document.hidden || !exibeAgenda()) return;
-  const agora = Date.now();
+  const agora = new Date();
   if (
+    agora.getTimezoneOffset() === fusoExibido &&
     agora >= ultimoRender &&
     (!proximaAtualizacao || agora < proximaAtualizacao)
   ) {
@@ -137,26 +146,32 @@ function atualizarAgenda() {
     return;
   }
   const ativo = document.activeElement;
-  const principal = main.querySelector(".hoje-principal");
-  if (view === "Hoje" && principal) {
-    // Atualize a agenda sem interromper a busca, a seleção de texto ou o teclado.
-    const agora = new Date();
-    const modelo = document.createElement("template");
-    modelo.innerHTML = conteudo(agora);
-    principal.replaceWith(modelo.content.querySelector(".hoje-principal"));
-    atualizarVencimento(agora);
-  } else {
-    render();
-  }
-  if (!ativo.isConnected) {
-    const correspondente = [...main.querySelectorAll("button[data-a]")].find(
-      (b) =>
-        b.dataset.a === ativo.dataset.a &&
-        b.closest("[data-unidade]")?.dataset.unidade ===
+  // Uma mudança de data não deve fechar a fundamentação que está em leitura
+  // nem interferir na busca de Hoje. Atualize só as regiões com dados de tempo.
+  const modelo = document.createElement("template");
+  modelo.innerHTML = conteudo(agora);
+  for (const anterior of main.querySelectorAll("[data-agenda]")) {
+    const nova = modelo.content.getElementById(anterior.id);
+    if (!nova) continue;
+    const detalhes = anterior.querySelector(".agenda-perguntas");
+    const novosDetalhes = nova.querySelector(".agenda-perguntas");
+    if (detalhes && novosDetalhes) novosDetalhes.open = detalhes.open;
+    if (anterior.isEqualNode(nova)) continue;
+    anterior.replaceWith(nova);
+    if (!anterior.contains(ativo)) continue;
+    const correspondente = [
+      ...nova.querySelectorAll("button, a, summary"),
+    ].find(
+      (el) =>
+        el.tagName === ativo.tagName &&
+        el.dataset.a === ativo.dataset.a &&
+        el.getAttribute("href") === ativo.getAttribute("href") &&
+        el.closest("[data-unidade]")?.dataset.unidade ===
           ativo.closest("[data-unidade]")?.dataset.unidade,
     );
     (correspondente ?? main).focus({ preventScroll: true });
   }
+  atualizarVencimento(agora);
 }
 
 function atualizarBusca() {
@@ -207,6 +222,8 @@ function navegar(destino, filtros = acervo) {
   const url = endereco(destino, filtros.selecao);
   if (
     destino !== view ||
+    (destino === "sessão" &&
+      globalThis.history.state?.sessaoId !== db.sessao.id) ||
     Object.keys(filtros).some((chave) => filtros[chave] !== acervo[chave]) ||
     globalThis.location.pathname + globalThis.location.hash !== url
   )
@@ -407,9 +424,11 @@ async function executar(acao) {
       nome === "ler"
         ? catalogo.unidades.find((u) => u.id === unidadeId)
         : unidadeDaSessao(proximo.sessao, catalogo.unidades);
+    const retomar = nome === "fim-retomar";
+    if (retomar && (!proximo.sessao?.revisao || !proximo.pausa)) return;
     const destino = await agir(
       proximo,
-      nome === "fim-acervo" ? "fim" : nome,
+      nome === "fim-acervo" || retomar ? "fim" : nome,
       unidade,
       perguntas,
       new Date(),
@@ -418,7 +437,9 @@ async function executar(acao) {
     if (destino === false) return render();
     await confirmar(proximo);
     const novaView = nome === "fim-acervo" ? "Acervo" : (destino ?? "sessão");
-    if (novaView !== view) {
+    if (retomar) {
+      navegar("sessão", { ...acervo, selecao: proximo.sessao.unidadeId });
+    } else if (novaView !== view) {
       navegar(
         novaView,
         nome === "ler" ? { ...acervo, selecao: unidadeId } : acervo,
@@ -480,7 +501,12 @@ document.addEventListener("click", async (e) => {
     return;
   }
   if (nome.startsWith("selecionar/")) {
-    navegar("Acervo", { ...acervo, selecao: nome.slice("selecionar/".length) });
+    const filtros =
+      view === "Acervo" ? acervo : { consulta: "", ramo: "", instituto: "" };
+    navegar("Acervo", {
+      ...filtros,
+      selecao: nome.slice("selecionar/".length),
+    });
     const previa = main.querySelector("[data-unidade] h2");
     if (previa) {
       previa.tabIndex = -1;
