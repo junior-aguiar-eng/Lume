@@ -3,7 +3,7 @@ import {
   artigosAgendados,
   estadoDoArtigo,
 } from "../dominio/revisao-artigos.js";
-import { fila } from "../dominio/sessao.js";
+import { filaDeRevisao } from "../dominio/sessao.js";
 
 export function criarAgenda({
   main,
@@ -14,26 +14,18 @@ export function criarAgenda({
   estado,
   conteudo,
 }) {
+  const dispositivos = [...catalogo.dispositivos.values()];
   let ultimoRender, proximaAtualizacao, fusoExibido, timerAgenda;
-
-  function artigosVencidos(db, now) {
-    return artigosAgendados(db, catalogo).filter(
-      (d) => estadoDoArtigo(db, d).card.dueAt <= now,
-    ).length;
-  }
 
   function atualizarCabecalho(now) {
     const { db, view } = estado();
-    const perguntasVencidas = fila(db, perguntas, now).length;
-    const total = perguntasVencidas + artigosVencidos(db, now);
+    const total = filaDeRevisao(db, perguntas, dispositivos, now).length;
     contagem.hidden = !total;
     contagem.innerHTML = total
       ? `${total}<span class="oculto"> ${total === 1 ? "vencido" : "vencidos"}</span>`
       : "";
-    // Com perguntas vencidas, a rodada começa direto. Só com artigos, a
-    // pessoa vai a Revisar, onde eles estão.
-    revisarAgora.dataset.a =
-      perguntasVencidas && !db.sessao?.revisao ? "revisar" : "Revisar";
+    // A rodada reúne perguntas e artigos vencidos e começa direto.
+    revisarAgora.dataset.a = !db.sessao?.revisao ? "revisar" : "Revisar";
     revisarAgora.hidden =
       !total || view === "Revisar" || Boolean(db.sessao?.revisao);
   }

@@ -2,7 +2,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { DefaultScheduler, FSRSVersion, Rating } from "ts-fsrs";
 import {
+  ajustarAgenda,
   avaliar,
+  previsoes,
   vencidas,
   notas,
   proximoVencimento,
@@ -11,8 +13,9 @@ import {
 const now = new Date("2026-12-04T12:00Z");
 
 test("as quatro avaliações preservam cartão, registro e configuração do FSRS", async () => {
-  const referencia = await DefaultScheduler();
+  const referencia = await DefaultScheduler({ maximumInterval: 60 });
   const inicial = referencia.newCard({ now });
+  const umDia = new Date(+now + 86400000);
   const botoes = [
     [Rating.Again, "Errei ou faltou algo essencial"],
     [Rating.Hard, "Acertei com dificuldade"],
@@ -24,7 +27,15 @@ test("as quatro avaliações preservam cartão, registro e configuração do FSR
     const entrada = structuredClone(inicial);
     const esperado = referencia.review({ card: inicial, grade, now });
     const { card, revlog, motor } = await avaliar(entrada, grade, now);
-    assert.deepEqual({ card, revlog }, esperado);
+    // Na primeira exposição, o FSRS propõe e o Lume limita a volta a um dia.
+    const limitado =
+      esperado.card.dueAt > umDia
+        ? { ...esperado.card, dueAt: umDia, scheduledDays: 1 }
+        : esperado.card;
+    assert.deepEqual(
+      { card, revlog },
+      { card: limitado, revlog: esperado.revlog },
+    );
     assert.deepEqual(entrada, inicial);
     assert.deepEqual(motor, {
       biblioteca: "ts-fsrs",
@@ -100,4 +111,60 @@ test("revisão no vencimento nativo mantém a identidade e o histórico do cart�
   assert.equal(segundo.card.cardId, primeiro.card.cardId);
   assert.equal(segundo.card.reps, 2);
   assert.equal(segundo.revlog.reviewTime.getTime(), proxima.getTime());
+});
+
+test("a primeira volta fica em até um dia, nenhum intervalo passa de 60 dias e a agenda antiga se ajusta", async () => {
+  const dia = 86400000;
+  for (const grade of [1, 2, 3, 4]) {
+    const { card } = await avaliar(undefined, grade, now);
+    assert(card.dueAt - now <= dia);
+    assert.equal(+previsoes(undefined, now).get(grade), +card.dueAt);
+  }
+  let card,
+    instante = now,
+    maior = 0;
+  for (let i = 0; i < 8; i++) {
+    const previsto = previsoes(card, instante).get(Rating.Easy);
+    ({ card } = await avaliar(card, Rating.Easy, instante));
+    assert.equal(+previsto, +card.dueAt);
+    maior = Math.max(maior, card.dueAt - instante);
+    instante = card.dueAt;
+  }
+  assert.equal(maior, 60 * dia);
+
+  // Cartões agendados antes dos limites: só o vencimento muda.
+  const referencia = await DefaultScheduler();
+  const primeira = referencia.review({
+    card: referencia.newCard({ now }),
+    grade: Rating.Easy,
+    now,
+  }).card;
+  let longo = primeira;
+  for (let i = 0; i < 3; i++)
+    longo = referencia.review({
+      card: longo,
+      grade: Rating.Easy,
+      now: longo.dueAt,
+    }).card;
+  const curto = (await avaliar(undefined, Rating.Again, now)).card;
+  assert(
+    primeira.dueAt - now > dia && longo.dueAt - longo.lastReviewAt > 60 * dia,
+  );
+  const db = {
+    cards: { primeira, longo, curto },
+    revisoesArtigos: { "cc.1.v1@x": { card: primeira } },
+  };
+  const historico = structuredClone(db);
+  assert.equal(ajustarAgenda(db), 3);
+  assert.equal(+db.cards.primeira.dueAt, +now + dia);
+  assert.equal(+db.cards.longo.dueAt, +longo.lastReviewAt + 60 * dia);
+  assert.equal(db.cards.curto, curto);
+  assert.equal(+db.revisoesArtigos["cc.1.v1@x"].card.dueAt, +now + dia);
+  for (const nome of ["primeira", "longo"]) {
+    const { dueAt, scheduledDays, ...resto } = db.cards[nome];
+    const { dueAt: d0, scheduledDays: s0, ...antes } = historico.cards[nome];
+    assert.deepEqual(resto, antes);
+    assert(dueAt < d0 && scheduledDays < s0);
+  }
+  assert.equal(ajustarAgenda(db), 0);
 });

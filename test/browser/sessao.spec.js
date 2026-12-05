@@ -4,7 +4,8 @@ import { readFileSync } from "node:fs";
 import { avaliar } from "../../src/dominio/revisao.js";
 import { chaveAtual, lerBanco, semearBanco, semearLegado } from "./banco.js";
 
-const unidade = JSON.parse(
+// O estudo publica só itens conferidos; os pendentes ficam na demonstração.
+const publicado = JSON.parse(
   readFileSync(
     new globalThis.URL(
       "../../acervo/civil/sucessoes/aceitacao-renuncia.json",
@@ -13,6 +14,10 @@ const unidade = JSON.parse(
     "utf8",
   ),
 );
+const unidade = {
+  ...publicado,
+  perguntas: publicado.perguntas.filter((p) => p.situacao !== "pendente"),
+};
 const botao = (page, name) => page.getByRole("button", { name, exact: true });
 const titulo = (page) => page.getByRole("heading", { level: 1 });
 
@@ -301,8 +306,14 @@ test("a revisão revela o artigo completo do CPC dentro da solução somente ap�
   expect(arvore).not.toContain(p.resposta);
   expect(arvore).not.toContain(a.contexto.split("\n\n").at(-1));
   await botao(page, "Revelar resposta").click();
-  await conferirFundamentos(page.locator("main .solucao"), p.fontes);
-  await expect(page).toHaveURL(/#\/sessao$/);
+  // Em Revisar, a letra da lei fica aberta depois da tentativa.
+  const letra = page.locator("main .solucao .letra-do-item");
+  for (const paragrafo of a.contexto.split(/\n\s*\n/))
+    await expect(letra.getByText(paragrafo, { exact: true })).toBeVisible();
+  await expect(
+    letra.getByRole("link", { name: /Fonte oficial/ }),
+  ).toHaveAttribute("href", a.url);
+  await expect(page).toHaveURL(/#\/revisar$/);
   const estado = (await lerBanco(page)).estado;
   expect(estado.historico).toHaveLength(1);
   expect(estado.sessao.perguntaId).toBe(p.id);
@@ -423,27 +434,37 @@ test.describe("leitura em celular", () => {
     );
     await botao(page, "Salvar e sair").tap();
     await expect(titulo(page)).toHaveText("Hoje");
-    const fila = page.getByRole("region", { name: "Artigos para revisar" });
-    const item = fila.locator('[data-artigo-agendado="' + a + '"]');
+    const aviso = page.getByRole("heading", {
+      name: "1 artigo para revisar agora",
+    });
     await page.clock.fastForward(+vence - +agora - 1);
-    await expect(item).toHaveCount(0);
+    await expect(aviso).toHaveCount(0);
     await page.clock.runFor(1);
-    await expect(item).toBeVisible();
-    // O artigo vencido entra na contagem do cabeçalho e na área Revisar.
+    await expect(aviso).toBeVisible();
+    // O artigo vencido entra na contagem do cabeçalho e na fila de Revisar.
     const cabecalho = page.locator("header");
     await expect(
       cabecalho.getByRole("button", { name: "Revisar agora" }),
-    ).toHaveAttribute("data-a", "Revisar");
+    ).toHaveAttribute("data-a", "revisar");
     await cabecalho.getByRole("button", { name: "Revisar 1 vencido" }).tap();
     await expect(titulo(page)).toHaveText("Revisar");
-    await item.getByText("Ler artigo", { exact: true }).tap();
-    const lei = artigo(a);
-    await expect(item.getByText(lei.texto, { exact: true })).toBeVisible();
-    await escolha(item, "Entendi").tap();
-    await expect(item).toHaveCount(0);
-    await expect(titulo(page)).toHaveText("Revisar");
     await expect(
-      cabecalho.getByRole("button", { name: "Revisar", exact: true }),
+      page.locator('.revisar-fila [data-fila-item="' + chaveA + '"]'),
+    ).toContainText("Artigo");
+    await botao(page, "Iniciar revisões").tap();
+    await expect(
+      page.getByRole("heading", { name: "Item 1 de 1" }),
+    ).toBeVisible();
+    const lei = artigo(a);
+    const letra = page.locator(".letra-do-item");
+    await expect(letra).toHaveCount(0);
+    await botao(page, "Revelar artigo").tap();
+    await expect(letra.getByText(lei.texto, { exact: true })).toBeVisible();
+    await expect(page.locator(".avaliacoes-artigo .intervalo")).toHaveCount(2);
+    await botao(page, "Entendi").tap();
+    await expect(titulo(page)).toHaveText("Revisão concluída");
+    await expect(
+      page.getByText(/^Artigos relidos nesta rodada · 1 /),
     ).toBeVisible();
     const atualizado = (await lerBanco(page)).estado;
     const novo = atualizado.revisoesArtigos[chaveA];
@@ -455,10 +476,10 @@ test.describe("leitura em celular", () => {
     expect(atualizado.cards).toEqual(antes.cards);
     expect(atualizado.historico).toEqual(antes.historico);
     await page.reload();
-    await expect(titulo(page)).toHaveText("Revisar");
-    await expect(item).toHaveCount(0);
-    await botao(page, "Hoje").tap();
-    await expect(item).toHaveCount(0);
+    await expect(titulo(page)).toHaveText("Revisão concluída");
+    await botao(page, "Voltar para Hoje").tap();
+    await expect(titulo(page)).toHaveText("Hoje");
+    await expect(aviso).toHaveCount(0);
     await botao(page, "Continuar de onde parei").tap();
     await expect(titulo(page)).toHaveText(unidade.secoes[0].titulo);
     await expect(entendiA).toHaveAttribute("aria-pressed", "true");

@@ -98,7 +98,11 @@ test("retoma diretamente a leitura interrompida por revisão e reabre a sessão 
   await botao(page, "Revelar resposta").click();
   await botao(page, "Acertei").click();
   await expect(h1(page)).toHaveText("Revisão concluída");
-  await botao(page, "Salvar e sair").click();
+  // A rodada acontece em Revisar, com a navegação principal disponível.
+  await page
+    .getByRole("navigation", { name: "Navegação principal" })
+    .getByRole("button", { name: "Hoje" })
+    .click();
   await botao(page, "Ver resumo da revisão").click();
   await botao(page, "Retomar estudo").click();
   await expect(h1(page)).toHaveText(secao);
@@ -106,8 +110,12 @@ test("retoma diretamente a leitura interrompida por revisão e reabre a sessão 
   await expect(page).toHaveURL(/#\/sessao$/);
   await page.reload();
   await expect(h1(page)).toHaveText(secao);
+  // Voltar leva à área de onde o estudo foi retomado: Revisar, já sem rodada.
   await page.goBack();
-  await expect(h1(page)).toHaveText("Hoje");
+  await expect(h1(page)).toHaveText("Revisar");
+  await expect(
+    page.getByRole("heading", { name: "Nada para revisar agora" }),
+  ).toBeVisible();
   await page.goForward();
   await expect(h1(page)).toHaveText(secao);
   await expect(h1(page)).toBeFocused();
@@ -188,6 +196,8 @@ test("Hoje recupera no foco o vencimento transcorrido com a aba suspensa", async
     page.getByRole("heading", { name: "1 pergunta para revisar agora" }),
   ).toBeVisible();
   await botao(page, "Iniciar revisões").click();
-  await expect(h1(page)).toHaveText("Pergunta 1 de 1");
+  await expect(
+    page.getByRole("heading", { name: "Item 1 de 1" }),
+  ).toBeVisible();
   expect((await lerBanco(page)).estado.sessao.ids).toEqual([pergunta]);
 });

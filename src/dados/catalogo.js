@@ -72,7 +72,17 @@ export function recortarAcervo(
     if (!liberada || !vigente(unidade, data)) continue;
     const referencias = fontesDaUnidade(unidade);
     if (![...referencias].every((id) => vigentes.has(id))) continue;
-    disponiveis.push(unidade);
+    // Itens redigidos e ainda não conferidos só aparecem na demonstração.
+    disponiveis.push(
+      demonstracao
+        ? unidade
+        : {
+            ...unidade,
+            perguntas: unidade.perguntas.filter(
+              (p) => p.situacao !== "pendente",
+            ),
+          },
+    );
   }
   // Remissões conservam seu ID no bundle. Uma origem vencida na reabertura
   // retira também as unidades dependentes, inclusive dependências indiretas.

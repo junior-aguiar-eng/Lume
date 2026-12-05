@@ -162,6 +162,77 @@ function validarResposta(item, local, permitidas) {
   validarFontes(item.fontes, local + ".fontes", permitidas);
 }
 
+// Tipos de item (D11). A lacuna e o certo ou errado partem da letra da lei:
+// o trecho decisivo precisa existir no texto do dispositivo citado.
+const tiposDePergunta = ["aberta", "lacuna", "certo-errado"];
+const marcaDaLacuna = /_{3,}/g;
+
+function textoDaFonte(pergunta, campo, dispositivos) {
+  const { trecho } = pergunta;
+  objeto(trecho, campo + ".trecho");
+  texto(trecho.texto, campo + ".trecho.texto");
+  if (!pergunta.fontes.includes(trecho.fonte))
+    falhar(campo + ".trecho.fonte", "fonte fora da pergunta: " + trecho.fonte);
+  const d = dispositivos.get(trecho.fonte);
+  if (d.tipo === "sintese")
+    falhar(campo + ".trecho.fonte", "trecho literal tirado de síntese");
+  const literal = d.texto.replace(/\r\n?/g, "\n");
+  if (!literal.includes(trecho.texto))
+    falhar(campo + ".trecho.texto", "trecho ausente na redação de " + d.id);
+  return literal;
+}
+
+function validarTipo(pergunta, campo, dispositivos) {
+  const tipo = pergunta.tipo ?? "aberta";
+  if (!tiposDePergunta.includes(tipo))
+    falhar(campo + ".tipo", "esperado " + tiposDePergunta.join(", "));
+  if (pergunta.pegadinha !== undefined)
+    texto(pergunta.pegadinha, campo + ".pegadinha");
+  // Item redigido e ainda não conferido fica fora do estudo (catalogo.js).
+  if (pergunta.situacao !== undefined && pergunta.situacao !== "pendente")
+    falhar(campo + ".situacao", "esperado pendente ou campo ausente");
+  if (tipo === "aberta") {
+    if (pergunta.trecho !== undefined)
+      textoDaFonte(pergunta, campo, dispositivos);
+    for (const extra of ["gabarito", "troca"])
+      if (pergunta[extra] !== undefined)
+        falhar(campo + "." + extra, "campo exclusivo do certo ou errado");
+    return;
+  }
+  const literal = textoDaFonte(pergunta, campo, dispositivos);
+  const { trecho } = pergunta;
+  if (tipo === "lacuna") {
+    const marcas = pergunta.texto.match(marcaDaLacuna) ?? [];
+    if (marcas.length !== 1)
+      falhar(campo + ".texto", "a lacuna exige uma única marca ___");
+    const completo = pergunta.texto.replace(marcaDaLacuna, trecho.texto);
+    if (!literal.includes(completo))
+      falhar(campo + ".texto", "o texto completo não reproduz a redação");
+    for (const extra of ["gabarito", "troca"])
+      if (pergunta[extra] !== undefined)
+        falhar(campo + "." + extra, "campo exclusivo do certo ou errado");
+    return;
+  }
+  if (!["certo", "errado"].includes(pergunta.gabarito))
+    falhar(campo + ".gabarito", "esperado certo ou errado");
+  if (pergunta.gabarito === "certo") {
+    if (pergunta.troca !== undefined)
+      falhar(campo + ".troca", "item certo não tem troca");
+    if (!pergunta.texto.includes(trecho.texto))
+      falhar(campo + ".texto", "a afirmação certa deve conter o trecho");
+    return;
+  }
+  objeto(pergunta.troca, campo + ".troca");
+  textos(pergunta.troca, ["de", "para"], campo + ".troca");
+  if (pergunta.troca.de !== trecho.texto)
+    falhar(campo + ".troca.de", "deve repetir o trecho literal");
+  if (
+    !pergunta.texto.includes(pergunta.troca.para) ||
+    pergunta.texto.includes(pergunta.troca.de)
+  )
+    falhar(campo + ".texto", "a afirmação deve trazer a troca, não o trecho");
+}
+
 function validarUnidade(
   unidade,
   local,
@@ -221,6 +292,7 @@ function validarUnidade(
     } else {
       registrar(pergunta, campo, ids);
       validarResposta(pergunta, campo, fontes);
+      validarTipo(pergunta, campo, dispositivos);
       definicoes.set(pergunta.id, pergunta);
     }
     const id = pergunta.perguntaId ?? pergunta.id;

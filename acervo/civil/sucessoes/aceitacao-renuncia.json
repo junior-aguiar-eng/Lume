@@ -271,6 +271,73 @@
         "Prova literal da dívida acompanhando a petição."
       ],
       "fontes": ["cpc.642.v1"]
+    },
+    {
+      "id": "civil.sucessoes.aceitacao-renuncia.lacuna-forma-renuncia",
+      "secaoId": "civil.sucessoes.aceitacao-renuncia.manifestacao",
+      "tipo": "lacuna",
+      "situacao": "pendente",
+      "texto": "A renúncia da herança deve constar expressamente de ___.",
+      "resposta": "Instrumento público ou termo judicial.",
+      "essenciais": ["Instrumento público ou termo judicial."],
+      "fontes": ["cc.1806.v1"],
+      "trecho": {
+        "fonte": "cc.1806.v1",
+        "texto": "instrumento público ou termo judicial"
+      },
+      "pegadinha": "Aceitar a declaração escrita, que basta para a aceitação expressa (art. 1.805), mas não para a renúncia."
+    },
+    {
+      "id": "civil.sucessoes.aceitacao-renuncia.lacuna-prazo-interpelacao",
+      "secaoId": "civil.sucessoes.aceitacao-renuncia.manifestacao",
+      "tipo": "lacuna",
+      "situacao": "pendente",
+      "texto": "O interessado em que o herdeiro declare se aceita, ou não, a herança, poderá, ___ após aberta a sucessão, requerer ao juiz prazo razoável, não maior de trinta dias",
+      "resposta": "Vinte dias.",
+      "essenciais": ["Vinte dias após aberta a sucessão."],
+      "fontes": ["cc.1807.v1"],
+      "trecho": {
+        "fonte": "cc.1807.v1",
+        "texto": "vinte dias"
+      },
+      "pegadinha": "Trocar os vinte dias de espera pelo prazo de até trinta dias que o juiz fixa ao herdeiro."
+    },
+    {
+      "id": "civil.sucessoes.aceitacao-renuncia.ce-atos-oficiosos",
+      "secaoId": "civil.sucessoes.aceitacao-renuncia.manifestacao",
+      "tipo": "certo-errado",
+      "situacao": "pendente",
+      "texto": "Não exprimem aceitação de herança os atos oficiosos, como o funeral do finado, os meramente conservatórios, ou os de administração e guarda provisória.",
+      "gabarito": "certo",
+      "resposta": "Certo. É a redação do § 1º do art. 1.805.",
+      "essenciais": [
+        "Atos oficiosos, conservatórios e de administração e guarda provisória não importam aceitação."
+      ],
+      "fontes": ["cc.1805.v1"],
+      "trecho": {
+        "fonte": "cc.1805.v1",
+        "texto": "Não exprimem aceitação de herança os atos oficiosos"
+      }
+    },
+    {
+      "id": "civil.sucessoes.aceitacao-renuncia.ce-devolucao-classe",
+      "secaoId": "civil.sucessoes.aceitacao-renuncia.efeitos",
+      "tipo": "certo-errado",
+      "situacao": "pendente",
+      "texto": "Na sucessão legítima, a parte do renunciante acresce à dos outros herdeiros da mesma classe e, sendo ele o único desta, devolve-se aos seus descendentes.",
+      "gabarito": "errado",
+      "troca": {
+        "de": "aos da subseqüente",
+        "para": "aos seus descendentes"
+      },
+      "resposta": "Errado. Sendo o renunciante o único da classe, a parte devolve-se aos herdeiros da classe subsequente.",
+      "essenciais": ["A parte devolve-se aos herdeiros da classe subsequente."],
+      "fontes": ["cc.1810.v1"],
+      "trecho": {
+        "fonte": "cc.1810.v1",
+        "texto": "aos da subseqüente"
+      },
+      "pegadinha": "Supor que os filhos do renunciante o representam; o art. 1.811 veda a representação de herdeiro renunciante."
     }
   ],
   "casos": [

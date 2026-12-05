@@ -107,6 +107,15 @@ function verificarSessao(s, campo, migrar) {
       id(valor, campo + ".ids[" + i + "]"),
     );
     exigir(new Set(s.ids).size === s.ids.length, campo + ".ids");
+    // Desde a F14, a rodada de Revisar inclui artigos pela chave ID@versão.
+    s.ids.forEach((valor, i) => {
+      if (!valor.includes("@")) return;
+      const [idArtigo, versaoTexto] = valor.split("@");
+      exigir(
+        s.revisao && chaveDoArtigo({ id: idArtigo, versaoTexto }) === valor,
+        campo + ".ids[" + i + "]",
+      );
+    });
   }
   if (s.etapa === "recuperação") {
     exigir(s.ids?.length, campo + ".ids");

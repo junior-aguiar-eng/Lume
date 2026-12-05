@@ -1,6 +1,7 @@
 import { carregar, salvar } from "./dados/progresso.js";
 import { catalogo, demonstracao } from "./dados/unidade.js";
-import { avaliarArtigo, estadoDoArtigo } from "./dominio/revisao-artigos.js";
+import { ajustarAgenda } from "./dominio/revisao.js";
+import { avaliarArtigo } from "./dominio/revisao-artigos.js";
 import { avaliacaoArtigo } from "./interface/avaliacao-artigo.js";
 import { agir, migrarPercursos, unidadeDaSessao } from "./dominio/sessao.js";
 import { tela, lei } from "./interface/telas.js";
@@ -20,6 +21,9 @@ const campoBusca = formBusca.elements["busca-lei"];
 const revisarAgora = document.querySelector(".revisar-agora");
 const contagem = document.querySelector("[data-contagem]");
 const { perguntas } = catalogo;
+const dispositivos = [...catalogo.dispositivos.values()];
+// A rodada de revisão acontece na área Revisar (F14).
+const emRodada = () => view === "Revisar" && Boolean(db?.sessao?.revisao);
 
 let db,
   revisao,
@@ -170,7 +174,10 @@ function mostrarPagina(destino, focar = true) {
 function focarDestino(acao) {
   const solucao = acao === "abrir" && main.querySelector("[data-resposta]");
   const destino =
-    solucao || (view === "sessão" && main.querySelector("h1")) || main;
+    solucao ||
+    (view === "sessão" && main.querySelector("h1")) ||
+    (emRodada() && main.querySelector("[data-foco], h1")) ||
+    main;
   destino.tabIndex = -1;
   destino.focus({ preventScroll: true });
   if (solucao) solucao.scrollIntoView({ block: "nearest" });
@@ -238,6 +245,11 @@ async function restaurarPagina(focar = true) {
       "",
       endereco("Lei", acervo.selecao, acervo.artigo),
     );
+  // Endereço da sessão com uma rodada de revisão aberta: ela está em Revisar.
+  if (rota.view === "sessão" && db.sessao?.revisao) {
+    rota.view = "Revisar";
+    globalThis.history.replaceState({ acervo }, "", endereco("Revisar"));
+  }
   if (
     rota.view === "sessão" &&
     historica?.sessaoId &&
@@ -310,9 +322,11 @@ function confirmarRascunho() {
 
 async function abrir(preservarTexto = false) {
   let { estado, revisao: atual } = await carregar();
-  // Sessões abertas antes da F13 passam ao percurso por seção (sessao.js).
+  // Sessões abertas antes da F13 passam ao percurso por seção (sessao.js), e
+  // cartões agendados antes dos limites de intervalo passam a respeitá-los.
   const migrado = globalThis.structuredClone(estado);
-  if (migrarPercursos(migrado, catalogo.unidades)) {
+  const percursos = migrarPercursos(migrado, catalogo.unidades);
+  if (ajustarAgenda(migrado) || percursos) {
     atual = await salvar(migrado, atual);
     estado = migrado;
   }
@@ -336,12 +350,8 @@ async function registrarLeituraDoArtigo(acao) {
   const d = catalogo.dispositivos.get(acao.itemId);
   if (!d || d.versaoTexto !== acao.versaoTexto) return;
   const agora = new Date();
-  const emAgenda = view === "Hoje" || view === "Revisar";
   const seletor = `[data-avaliacao-artigo="${globalThis.CSS.escape(d.id)}"]`;
-  if (emAgenda) {
-    const registro = estadoDoArtigo(db, d);
-    if (!registro || registro.card.dueAt > agora) return;
-  } else if (view === "Lei") {
+  if (view === "Lei") {
     // Na Lei, só o artigo aberto no painel é avaliado.
     if (!main.querySelector("#lei-painel " + seletor)) return;
   } else {
@@ -357,10 +367,6 @@ async function registrarLeituraDoArtigo(acao) {
   if (!(await avaliarArtigo(proximo, d, escolha, agora))) return;
   await confirmar(proximo);
   if (retornoPendente) return;
-  if (emAgenda) {
-    agenda.atualizarRegioesDaAgenda(new Date());
-    return;
-  }
   if (view === "Lei") agenda.atualizarSituacaoNaLei(d.id, agora);
   // Troque apenas os controles deste artigo. A posição de leitura, o índice
   // e a seleção nativa do texto pertencem ao documento que já está na tela.
@@ -412,7 +418,7 @@ async function executar(acao) {
       });
     else navegar(nome);
   } else if (nome === "voltar") {
-    navegar("sessão");
+    navegar(db.sessao?.revisao ? "Revisar" : "sessão");
   } else {
     const proximo = globalThis.structuredClone(db);
     const unidade =
@@ -423,15 +429,21 @@ async function executar(acao) {
     if (retomar && (!proximo.sessao?.revisao || !proximo.pausa)) return;
     const destino = await agir(
       proximo,
-      nome === "fim-lei" || retomar ? "fim" : nome,
+      ["fim-lei", "fim-revisar"].includes(nome) || retomar ? "fim" : nome,
       unidade,
       perguntas,
       new Date(),
       acao.itemId,
+      dispositivos,
     );
     if (destino === false) return render();
     await confirmar(proximo);
-    const novaView = nome === "fim-lei" ? "Lei" : (destino ?? "sessão");
+    const novaView =
+      nome === "fim-lei"
+        ? "Lei"
+        : nome === "fim-revisar"
+          ? "Revisar"
+          : (destino ?? (proximo.sessao?.revisao ? "Revisar" : "sessão"));
     if (retomar) {
       navegar("sessão", { ...acervo, selecao: proximo.sessao.unidadeId });
     } else if (novaView !== view) {
@@ -636,7 +648,7 @@ document.addEventListener("keydown", (e) => {
     return;
   }
   if (
-    view === "sessão" &&
+    (view === "sessão" || emRodada()) &&
     db?.sessao?.etapa === "recuperação" &&
     db.sessao.aberta &&
     !interagindo &&

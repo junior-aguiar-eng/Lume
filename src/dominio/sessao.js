@@ -1,10 +1,42 @@
 import { avaliar, vencidas } from "./revisao.js";
 import { registrarConclusao } from "./conclusao.js";
+import {
+  avaliarArtigo,
+  chaveDoArtigo,
+  estadoDoArtigo,
+} from "./revisao-artigos.js";
 
 export const fila = (db, perguntas, now = new Date()) => {
   const ids = new Set(perguntas.map((p) => p.id));
   return vencidas(db.cards, now).filter((id) => ids.has(id));
 };
+
+// Na rodada de Revisar, um artigo entra pela chave do seu cartão
+// (ID@versão do texto); uma pergunta, pelo seu ID, que não tem "@".
+export const ehArtigo = (id) => id.includes("@");
+
+// Fila do dia: perguntas e artigos vencidos, pelo vencimento e depois pelo
+// ID. Os cartões dos artigos continuam separados dos das perguntas.
+export function filaDeRevisao(
+  db,
+  perguntas,
+  dispositivos = [],
+  now = new Date(),
+) {
+  const itens = fila(db, perguntas, now).map((id) => [id, db.cards[id].dueAt]);
+  for (const d of dispositivos) {
+    const registro = estadoDoArtigo(db, d);
+    if (registro && registro.card.dueAt <= now)
+      itens.push([chaveDoArtigo(d), registro.card.dueAt]);
+  }
+  return itens
+    .sort(([a, va], [b, vb]) => va - vb || (a < b ? -1 : a > b ? 1 : 0))
+    .map(([id]) => id);
+}
+
+export function artigoDaChave(chave, dispositivos = []) {
+  for (const d of dispositivos) if (chaveDoArtigo(d) === chave) return d;
+}
 
 export function posicaoSalva(itens, id) {
   return itens.findIndex((item) => item.id === id);
@@ -313,6 +345,30 @@ async function recuperacao(db, s, a, unidade, perguntasAtivas, itemId, now) {
   return true;
 }
 
+// Artigo na rodada: tentar lembrar, revelar a letra e escolher entre
+// "Entendi" e "Preciso revisar". Avaliado em outra tela ou fora do acervo,
+// o artigo pode ser pulado sem nova avaliação.
+async function revisaoDeArtigo(db, s, a, dispositivos, itemId, now) {
+  const chave = perguntaAtual(s);
+  if (s.ids?.[s.i] !== itemId || chave !== itemId) return false;
+  const d = artigoDaChave(chave, dispositivos);
+  const registro = d && estadoDoArtigo(db, d);
+  const vencido = registro && registro.card.dueAt <= now;
+  if (a === "pular-indisponivel") {
+    if (vencido) return false;
+    avancarPergunta(s);
+    return true;
+  }
+  if (!vencido) return false;
+  if (a === "abrir") return revelar(s);
+  const escolha = { entendi: "entendi", "preciso-revisar": "revisar" }[a];
+  if (!s.aberta || !escolha) return false;
+  if (!(await avaliarArtigo(db, d, escolha, now))) return false;
+  if (db.sessao !== s || perguntaAtual(s) !== chave) return false;
+  avancarPergunta(s);
+  return true;
+}
+
 // A migração identifica assim as sessões que só guardavam o cursor linear.
 export function percursoLinearLegado(s) {
   return s.id?.startsWith("legado.") === true;
@@ -381,6 +437,7 @@ export async function agir(
   perguntasAtivas,
   now = new Date(),
   itemId,
+  dispositivos = [],
 ) {
   if (typeof a !== "string") return false;
   if (["Hoje", "Lei", "Revisar", "Progresso"].includes(a)) return a;
@@ -405,8 +462,8 @@ export async function agir(
 
   if (a === "revisar") {
     if (db.sessao?.revisao) return;
-    const ids = fila(db, perguntasAtivas, now);
-    if (!ids.length) return "Hoje";
+    const ids = filaDeRevisao(db, perguntasAtivas, dispositivos, now);
+    if (!ids.length) return "Revisar";
     db.pausa = db.sessao;
     db.sessao = {
       ...novaSessao(now),
@@ -445,6 +502,10 @@ export async function agir(
       mudou = unidade && leitura(s, a, unidade);
       break;
     case "recuperação":
+      if (s.revisao && typeof itemId === "string" && ehArtigo(itemId)) {
+        mudou = await revisaoDeArtigo(db, s, a, dispositivos, itemId, now);
+        break;
+      }
       mudou = await recuperacao(
         db,
         s,

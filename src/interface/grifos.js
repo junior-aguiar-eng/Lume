@@ -41,8 +41,9 @@ export function linhasDaNorma(texto, grifos = [], zonas = []) {
           conteudo += zona.abrir;
         const trecho = html(texto.slice(de, ate));
         const grifo = grifos.find((g) => g.inicio <= de && ate <= g.fim);
+        // `classe` marca o trecho decisivo de um item, fora dos grifos.
         conteudo += grifo
-          ? `<mark class="grifo grifo-${funcaoDoGrifo(grifo)}">${trecho}</mark>`
+          ? `<mark class="${grifo.classe ?? "grifo grifo-" + funcaoDoGrifo(grifo)}">${trecho}</mark>`
           : trecho;
         if (zona?.fim === ate || (zona && ate === fim)) conteudo += zona.fechar;
       }
