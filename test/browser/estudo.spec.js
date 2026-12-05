@@ -18,6 +18,7 @@ test("estudo, retomada e revisão sem revelar a solução", async ({ page }) => 
   ).toBeVisible();
   await click("Iniciar leitura");
   await click("Iniciar recuperação");
+  await expect(titulo).toHaveText("Pergunta 1 de 3");
   await expect(page.getByText("De autorização judicial.")).toHaveCount(0);
   await expect(page.locator("main a")).toHaveCount(0);
   const antesDeRevelar = await page.locator("main").ariaSnapshot();
