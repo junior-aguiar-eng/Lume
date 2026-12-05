@@ -21,6 +21,7 @@ main[data-view="Progresso"]:not([hidden]) {
   border: 1px solid var(--borda);
   border-radius: var(--raio);
   background: var(--superficie);
+  box-shadow: var(--sombra-cartao);
   padding: clamp(1.15rem, 2.1vw, 1.85rem);
   min-width: 0;
 }
@@ -46,8 +47,9 @@ main[data-view="Progresso"]:not([hidden]) {
 }
 .medida strong {
   color: var(--texto);
-  font: 600 clamp(1.9rem, 3vw, 2.7rem)/1.15 var(--editorial);
-  letter-spacing: -0.035em;
+  font: 700 clamp(1.9rem, 3vw, 2.7rem)/1.15 var(--interface);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
 }
 .medida span,
 .alcance-perguntas,
@@ -131,12 +133,20 @@ main[data-view="Progresso"]:not([hidden]) {
 .importar-copia {
   display: inline-flex;
   align-items: center;
-  min-height: 2.75rem;
+  min-height: var(--alvo);
   padding-inline: 1rem;
   border: 1px solid var(--borda-controle);
-  border-radius: var(--raio);
+  border-radius: var(--raio-controle);
+  background: var(--superficie);
+  color: var(--texto);
   cursor: pointer;
   font-weight: 600;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease;
+}
+.importar-copia:hover {
+  background: var(--suave);
 }
 .importar-copia:focus-within {
   outline: 3px solid var(--foco);

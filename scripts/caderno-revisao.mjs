@@ -26,7 +26,10 @@ function catalogoEditorial() {
 }
 
 const estilo = `
-  :root { color-scheme: light dark; --fundo: light-dark(#fbfaf6, #17201f); --texto: light-dark(#202926, #edf4f0); --secundario: light-dark(#495c54, #bad0c5); --linha: light-dark(#c2d0c9, #4b5d54); --lei: light-dark(#f0f4ef, #22332c); --acao: light-dark(#145a46, #9de5c7); }
+  :root { color-scheme: light; --fundo: #f7f6f2; --texto: #141923; --secundario: #4f5866; --linha: #ddd9cf; --lei: #efede7; --acao: #1e3a6e; --acento: #9a540c; }
+  @media (prefers-color-scheme: dark) {
+    :root { color-scheme: dark; --fundo: #11141a; --texto: #edf0f5; --secundario: #9ca6b8; --linha: #2e3646; --lei: #222834; --acao: #8cb4ff; --acento: #f5b856; }
+  }
   * { box-sizing: border-box; }
   body { margin: 0 auto; max-width: 80ch; padding: clamp(1rem, 4vw, 3rem) 1rem 4rem; font: 1rem/1.6 system-ui, sans-serif; background: var(--fundo); color: var(--texto); overflow-wrap: anywhere; }
   h1, h2, h3 { font-family: Georgia, serif; line-height: 1.2; }
@@ -36,6 +39,7 @@ const estilo = `
   a, summary { color: var(--acao); }
   a:focus-visible, summary:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
   small, .meta { color: var(--secundario); }
+  header .meta:first-child { color: var(--acento); font-weight: 600; }
   article { margin-top: 1.75rem; }
   .fundamento { margin: 1.2rem 0; }
   .fundamento p { margin: .5rem 0; }
@@ -43,7 +47,7 @@ const estilo = `
   details { margin: .8rem 0; }
   summary { padding: .45rem 0; cursor: pointer; font-weight: 600; }
   li + li { margin-top: .25rem; }
-  @media print { :root { color-scheme: light; } body { margin: 0; max-width: none; } h1, h2, h3, h4, summary { break-after: avoid; } }
+  @media print { :root { color-scheme: light; --fundo: #ffffff; --texto: #141923; --secundario: #4f5866; --linha: #ddd9cf; --lei: #f7f6f2; --acao: #1e3a6e; --acento: #9a540c; } body { margin: 0; max-width: none; } h1, h2, h3, h4, summary { break-after: avoid; } }
 `;
 
 function textoLegal(d) {
