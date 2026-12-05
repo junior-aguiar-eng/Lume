@@ -1,6 +1,6 @@
 # Lume · Plano de instauração, implementação e manutenção
 
-**Versão 1.7 · 4 de dezembro de 2026 · Documento mestre de implementação**
+**Versão 1.8 · 4 de dezembro de 2026 · Documento mestre de implementação**
 
 | Campo                       | Delimitação                                                                                                                                                     |
 | --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -348,7 +348,7 @@ As fases são entregas verificáveis. Uma fase pode exigir mais de um commit. Ev
 | F04  | Persistência versionada e sessões       | F02                        | Concluída. Migração, retomada e concorrência verificadas em A07 a A09     |
 | F05  | Fluxo pedagógico e FSRS                 | F03 e F04                  | Concluída. Transições, agenda e casos verificados em A10 a A14            |
 | F06  | Interface comum, Hoje e Acervo          | F02, F04 e contrato de F05 | Implementada. A04 e A15 verificados. Comparação com imagens pendente      |
-| F07  | Ambiente completo de estudo             | F05 e F06                  | Interface de ensaio                                                       |
+| F07  | Ambiente completo de estudo             | F05 e F06                  | Implementada. Seleção em aparelho físico e comparação visual pendentes    |
 | F08  | Revisões diárias, conclusão e Progresso | F07                        | Parcial                                                                   |
 | F09  | Segunda unidade e validação de escala   | F08                        | Pendente                                                                  |
 | F10  | Homologação e estabilização             | F09                        | Pendente                                                                  |
@@ -385,7 +385,11 @@ As fases são entregas verificáveis. Uma fase pode exigir mais de um commit. Ev
 
 **Evidências A04 e A15.** Em Linux com Node 24 e Chromium, `npm run verify` passou em 32 testes e 30 cenários de navegador. Foram exercitados o primeiro acesso por teclado, a busca pelo art. 1.813, o tema após recarga, o retorno entre dois estudos, a recuperação de rota inválida e a falha de gravação durante o comando Voltar. A falha no carregamento do módulo também ofereceu uma nova tentativa. A inspeção de Hoje e Acervo cobriu 320, 390, 768, 1.366 e 1.920 px. A árvore de disciplinas e a navegação inferior permaneceram acionáveis. As combinações verificadas de texto, ação e destaque tiveram contraste mínimo de 5,53:1.
 
-**Continuidade.** A próxima entrega é a F07, dedicada ao ambiente de leitura, recuperação e aplicação. A inspeção da F06 usou os critérios escritos da seção 6. A comparação direta com as sete composições aprovadas permanece pendente de acesso às imagens.
+**F07 · Ambiente de estudo.** No commit `b2272fc`, o índice distingue visita de leitura concluída. O artigo integral abre sobre a seção e devolve o foco e a posição ao fechar. Os grifos ficam vinculados ao dispositivo, à versão normativa e à redação exata. A recuperação só exibe o gabarito e os fundamentos depois da revelação. Nos casos, a conclusão exige avaliar o último caso pendente, inclusive quando o estudante muda a ordem pelo índice. Sessões migradas que só guardavam a posição retomam a sequência original.
+
+**Evidências A05, A10 e A16–A19.** Em Linux com Node 24 e Chromium, `npm run verify` passou em 40 testes unitários e 37 cenários de navegador. Na distribuição de estudo, o percurso sem digitação completou cinco seções, 15 perguntas e quatro casos. Com o relógio de teste no instante do vencimento, a primeira revisão reutilizou o mesmo cartão. A suíte verificou o índice a 80% com quatro de cinco seções concluídas, a ausência de pistas na árvore de acessibilidade, os atalhos durante a escrita, o retorno do artigo integral e a preservação de grifos após recarga. Uma alteração na redação do dispositivo impediu a reaplicação do grifo antigo. A inspeção de leitura cobriu as cinco larguras da seção 6, de 320 a 1.920 px. O contraste entre o texto e o fundo do grifo foi de 12,36:1 no tema claro e 6,76:1 no escuro.
+
+**Continuidade.** A F08 trata das revisões diárias, da conclusão e de Progresso. O Chromium emulou a tela móvel e o toque para confirmar e remover a seleção. A conferência das alças de seleção em aparelho físico permanece aberta para a homologação. A comparação visual das fases F06 e F07 depende de acesso às sete composições aprovadas.
 
 ### F00 · Instaurar e reproduzir o projeto
 
@@ -492,12 +496,13 @@ Fontes oficiais usadas para comparar redações: [CC atualizado](https://www2.ca
 
 **Finalidade.** Tornar cada etapa inteligível com o mínimo de instrução.
 
-- [ ] Na leitura, substituir navegação geral por andamento, índice e “Salvar e sair”. Exibir texto com hierarquia legislativa, recuos, fonte e correlação. Incluir o caput indispensável a incisos. Restaurar posição após consulta.
-- [ ] Implementar grifo discreto, remoção e persistência por versão. Conferir seleção em tela sensível ao toque. Não colorir automaticamente longos blocos.
-- [ ] Na recuperação, garantir que gabarito e dispositivos reveladores estejam ausentes da tela e da árvore de acessibilidade antes da revelação. Oferecer escrita opcional recolhida.
-- [ ] Após revelar, expor resposta essencial e avaliação com instrução sobre o efeito na agenda. Proteger contra atalhos disparados enquanto o estudante escreve.
+- [x] Na leitura, substituir navegação geral por andamento, índice e “Salvar e sair”. Exibir texto com hierarquia legislativa, recuos, fonte e correlação. Incluir o caput indispensável a incisos. Restaurar posição após consulta.
+- [x] Implementar grifo discreto, remoção e persistência por versão. Não colorir automaticamente longos blocos.
+- [ ] Conferir o gesto de selecionar e ajustar o trecho pelas alças em aparelho físico. A confirmação e a remoção por toque passaram na emulação.
+- [x] Na recuperação, garantir que gabarito e dispositivos reveladores estejam ausentes da tela e da árvore de acessibilidade antes da revelação. Oferecer escrita opcional recolhida.
+- [x] Após revelar, expor resposta essencial e avaliação com instrução sobre o efeito na agenda. Proteger contra atalhos disparados enquanto o estudante escreve.
 - [x] Na aplicação, apresentar fatos e quesitos. Mostrar solução por quesito e fundamentos somente após a tentativa. Sinalizar o último caso e a ida ao resumo.
-- [ ] Testar índice recolhível, teclado, retorno, foco após avanço, rodapé e reabertura em celular. Na leitura final, indicar a passagem para recuperação.
+- [x] Testar índice recolhível, teclado, retorno, foco após avanço, rodapé e reabertura em celular. Na leitura final, indicar a passagem para recuperação.
 
 **Saída.** Uma sessão inteira pode ser concluída mentalmente, sem digitação obrigatória. O usuário sabe onde está e qual é o próximo passo. Nenhuma resposta é revelada por navegação lateral ou atalho acidental.
 
