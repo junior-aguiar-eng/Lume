@@ -1,4 +1,5 @@
 import test from "node:test";
+import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
 import { globSync, readFileSync } from "node:fs";
 import { validarAcervo } from "../src/dados/contrato.js";
@@ -21,6 +22,55 @@ test("integridade de todos os arquivos do acervo recebido", () => {
     grupo.push({ caminho, dado: JSON.parse(readFileSync(arquivo, "utf8")) });
   }
   validarAcervo(unidades, dispositivos);
+});
+
+test("a leitura de indignidade apresenta integralmente os seis dispositivos do capítulo Dos Excluídos da Sucessão", () => {
+  const tema = JSON.parse(
+    readFileSync("acervo/civil/sucessoes/indignidade.json", "utf8"),
+  );
+  // SHA-256 do texto atualizado da Lei 10.406/2002 na Câmara (artigos 1.814–1.818),
+  // com espaços normalizados. Uma nova redação exige cotejo com a publicação.
+  const capitulo = {
+    "cc.1814.v1":
+      "fccbff0cb2ee453c07c7ea7d048651bcb371c8b7ecc7e19a54654f55369aba2b",
+    "cc.1815.v1":
+      "33a78f76a2d73fc63d51731b78283d00eb45c3460283222744773beed9ccfa4f",
+    "cc.1815-a.v1":
+      "33b48429de167020f40386464809c1e7da368dbf1a23a3fd2ecb25541378892f",
+    "cc.1816.v1":
+      "3124b5c6b3f89d0a26b388d90291d59a07f61504eeec058e2a48e6ac1e8b494b",
+    "cc.1817.v1":
+      "2ef15cdbd5e3eec83a8d6bb790503e1ecc894bfa7c4fdda71f82e246e9b0a6aa",
+    "cc.1818.v1":
+      "89775731faccf1cc78ce46bcd4d6486f2d60bc4a39cdb53c08ebc5c331ed976a",
+  };
+  const leituras = new Set(
+    tema.secoes.flatMap((s) => s.referencias.map((r) => r.id)),
+  );
+  for (const [id, esperado] of Object.entries(capitulo)) {
+    assert.ok(leituras.has(id), "Ausente da leitura: " + id);
+    const fonte = JSON.parse(
+      readFileSync("acervo/dispositivos/" + id + ".json", "utf8"),
+    );
+    assert.equal(fonte.tipo, "literal", id);
+    assert.match(new URL(fonte.url).hostname, /\.(?:leg|gov)\.br$/, id);
+    const texto = fonte.texto.replace(/\s+/gu, " ").trim();
+    assert.equal(
+      createHash("sha256").update(texto).digest("hex"),
+      esperado,
+      id,
+    );
+  }
+  assert.ok(
+    tema.perguntas.some((p) => p.fontes?.includes("cc.1817.v1")),
+    "Art. 1.817 na recuperação",
+  );
+  assert.ok(
+    tema.casos.some((c) =>
+      c.quesitos.some((q) => q.fontes.includes("cc.1817.v1")),
+    ),
+    "Art. 1.817 na aplicação",
+  );
 });
 
 test("contrato localiza ID duplicado e violações editoriais pelo caminho e campo", async (t) => {

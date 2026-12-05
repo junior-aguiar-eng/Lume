@@ -226,6 +226,13 @@ main[data-view="sessão"] > :is(.estudo-central, .estudo-grade) {
   box-decoration-break: clone;
   -webkit-box-decoration-break: clone;
 }
+.fundamento {
+  margin-block: 1rem;
+  color: var(--texto);
+}
+.fundamento .norma-integral {
+  margin-block: 0.5rem;
+}
 .papel-normativo {
   border-top: 1px solid var(--borda);
   padding-top: 0.8rem;

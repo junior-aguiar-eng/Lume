@@ -1,6 +1,6 @@
 # Lume · Plano de instauração, implementação e manutenção
 
-**Versão 1.10 · 4 de dezembro de 2026 · Documento mestre de implementação**
+**Versão 1.11 · 4 de dezembro de 2026 · Documento mestre de implementação**
 
 | Campo                       | Delimitação                                                                                                                                                     |
 | --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -121,6 +121,7 @@ Os quatro botões explicitam uma adaptação técnica da antiga opção “parci
 
 - Partir do texto consolidado oficial. Consultar [Planalto](https://www.planalto.gov.br/ccivil_03/), [Câmara](https://www2.camara.leg.br/legin/) e, quando necessário, [Diário Oficial da União](https://www.in.gov.br/). Para atos de outros entes ou órgãos, usar a publicação oficial correspondente.
 - Conferir diploma, dispositivo, subdivisões, redação aplicável, vigência, alterações, revogações e regras de transição. Distinguir publicação, início da eficácia aplicável e data da conferência.
+- No caderno de revisão, apresentar o texto legal na própria seção de leitura, com caput e subdivisões. Identificar a explicação editorial à parte. Cada gabarito deve permitir consultar o dispositivo integral no próprio material.
 - Utilizar remissões oficiais e explicitar cortes. Se apenas um inciso for mostrado, incluir o caput necessário à compreensão e indicar que se trata de recorte. “Ver artigo completo” abre o contexto e permite retornar à mesma posição.
 - Uma fonte secundária pode sugerir temas. É insuficiente para certificar literalidade. Quando uma interpretação jurisprudencial for indispensável para evitar uma resposta enganosa, delimitar a pergunta à literalidade ou suspender o item até revisão. Não criar um módulo jurisprudencial.
 - Conferir licença de fontes, ícones, tipografias e materiais externos antes de distribuí-los. Redigir perguntas e casos próprios. Usar situações fictícias sem dados de processos profissionais.
@@ -350,8 +351,8 @@ As fases são entregas verificáveis. Uma fase pode exigir mais de um commit. Ev
 | F06  | Interface comum, Hoje e Acervo          | F02, F04 e contrato de F05 | Implementada. A04 e A15 verificados. Comparação com imagens pendente      |
 | F07  | Ambiente completo de estudo             | F05 e F06                  | Implementação concluída e testada pelo usuário. Conferência física em F10 |
 | F08  | Revisões diárias, conclusão e Progresso | F07                        | Implementada. Retorno pessoal em outra data pendente                      |
-| F09  | Segunda unidade e validação de escala   | F08                        | Preparada e testada. Aceite editorial da segunda unidade pendente         |
-| F10  | Homologação e estabilização             | F09                        | Pendente                                                                  |
+| F09  | Segunda unidade e validação de escala   | F08                        | Edição 1 reprovada. Edição 2 em nova revisão editorial                    |
+| F10  | Homologação e estabilização             | F09                        | Pausada até nova revisão da F09                                           |
 | F11  | Entrega da versão 1                     | F10                        | Pendente                                                                  |
 | F12  | Manutenção e expansão editorial         | F11                        | Sob demanda                                                               |
 
@@ -401,7 +402,11 @@ As fases são entregas verificáveis. Uma fase pode exigir mais de um commit. Ev
 
 **Evidências de escala e A23.** Em Linux com Node 24 e Chromium, passaram 55 testes unitários e 41 cenários de navegador. Um teste das duas unidades reuniu os 25 cartões com vencimento simultâneo e conferiu a atribuição de cada avaliação. Em uma compilação isolada, a unidade pendente foi tratada como amostra. O navegador concluiu todos os seus casos, revisou uma pergunta vencida de cada unidade na mesma rodada e retomou o piloto na pergunta interrompida após recarga. A correção editorial preservou o cartão. Uma mudança material criou outro ID e outra agenda. Ao retirar uma pergunta revelada, o sistema recusou a nota e manteve o histórico anterior. As distribuições normais de estudo e demonstração excluíram a unidade pendente e suas cinco fontes exclusivas.
 
-**Continuidade.** Indignidade sucessória aguarda revisão humana para publicação no catálogo de estudo. A distribuição continua identificada como piloto, com uma unidade conferida. O retorno pessoal em outra data da F08 e a homologação da F10 permanecem abertos.
+**Reprovação da F09.** Em 4 de dezembro de 2026, junior-aguiar-eng reprovou a edição 1. O caderno apresentava remissões nas seções de leitura e reunia as transcrições no apêndice. Na F03 aprovada, cada dispositivo aparecia no ponto de estudo. A revisão também identificou a ausência do art. 1.817 do CC no capítulo dos excluídos da sucessão.
+
+**Nova submissão.** A edição 2 cobre integralmente os arts. 1.814 a 1.818, inclusive o art. 1.815-A, e traz o art. 1.811 na comparação com a renúncia. No caderno, cada seção contém as transcrições e cada gabarito traz seus fundamentos por extenso. No aplicativo, “Ver fundamento” abre o texto local depois da tentativa. O cotejo com a Câmara dos Deputados abrangeu os sete artigos, inclusive incisos e parágrafos. Em uma cópia isolada, o Chromium percorreu as quatro seções em 390 px e encontrou o texto integral junto às 13 respostas e aos dez quesitos dos cinco casos. Em Linux, passaram os 58 testes do projeto e os 42 cenários de navegador.
+
+**Continuidade.** A edição 2 aguarda nova decisão do responsável. A unidade permanece pendente e fora das distribuições de estudo e demonstração. A F10 fica pausada e o retorno pessoal em outra data da F08 continua aberto.
 
 ### F00 · Instaurar e reproduzir o projeto
 
@@ -541,7 +546,8 @@ Fontes oficiais usadas para comparar redações: [CC atualizado](https://www2.ca
 - [x] Integrar apenas por dados. Se for necessário editar a lógica por causa do nome ou do tamanho do tema, corrigir a generalização e cobrir o defeito.
 - [x] Alternar entre as duas unidades, programar revisões coincidentes e verificar que os resultados permanecem corretamente atribuídos.
 - [x] Testar em dados descartáveis uma atualização editorial simples, uma mudança normativa material e a retirada de um item durante sessão aberta.
-- [ ] Registrar o aceite da revisão humana da unidade de indignidade antes de habilitá-la para estudo.
+- [x] Registrar a reprovação da edição 1 e reapresentar a lei integral, seção por seção e junto aos gabaritos, na edição 2.
+- [ ] Registrar o aceite da nova revisão humana da unidade de indignidade antes de habilitá-la para estudo.
 
 **Saída.** Duas unidades independentes funcionam e podem ser mantidas pelo mesmo fluxo. Duas unidades conferidas são o alvo proposto para demonstrar a versão 1. Enquanto houver somente uma, identificar a entrega como piloto.
 

@@ -15,7 +15,8 @@ import {
   resumoDaSessao,
   agendaDeRevisoes,
 } from "./progresso.js";
-import { classeDaLinha, textoGrifavel } from "./grifos.js";
+import { textoGrifavel } from "./grifos.js";
+import { artigoIntegral, fundamentos } from "./fundamentos.js";
 export { resultadosAcervo } from "./entrada.js";
 
 const rotulosEtapas = {
@@ -58,17 +59,6 @@ function itemIndice(acao, nome, numero, estado, itemAtual, atual) {
       ? `<button data-a="${html(acao)}" data-item="${html(itemAtual)}">${conteudo}</button>`
       : `<span>${conteudo}</span>`
   }</li>`;
-}
-
-function artigoIntegral(texto) {
-  return texto
-    .split(/(\r?\n)/)
-    .map((linha) =>
-      !linha || linha.endsWith("\n")
-        ? linha
-        : `<span class="${classeDaLinha(linha)}">${html(linha)}</span>`,
-    )
-    .join("");
 }
 
 function dispositivo(d, papel, conferencia, grifos) {
@@ -146,7 +136,7 @@ function leitura(db, s, indice, unidade, dispositivos) {
 
 function solucao(item, dispositivos, titulo = "Resposta essencial") {
   return `<section class="solucao"><h2 data-resposta tabindex="-1">${html(titulo)}</h2><p>${html(item.resposta)}</p><h3>Elementos para conferir</h3><ul>${item.essenciais.map((criterio) => "<li>" + html(criterio) + "</li>").join("")}</ul>
-    <details><summary>Ver fundamento</summary><ul>${item.fontes.map((id) => "<li>" + fonte(dispositivos.get(id)) + "</li>").join("")}</ul></details></section>`;
+    ${fundamentos(item.fontes, dispositivos)}</section>`;
 }
 
 function editor(s, id) {
