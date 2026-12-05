@@ -184,8 +184,10 @@ export function criarCatalogo({
         : p,
     ),
   }));
-  const normas = new Map(dispositivos.map((d) => [d.id, d]));
-  const siglas = new Set(dispositivos.flatMap((d) => termos(d.sigla)));
+  const normas = new Map();
+  const siglas = new Set();
+  const diplomas = new Map();
+  let nomes = [];
   // Sigla, número e subdivisão devem pertencer ao mesmo dispositivo.
   const termoDeReferencia = (t) =>
     siglas.has(t) ||
@@ -193,53 +195,82 @@ export function criarCatalogo({
     /^(?=[ivxlcdm]+$)m{0,3}(?:cm|cd|d?c{0,3})(?:xc|xl|l?x{0,3})(?:ix|iv|v?i{0,3})$/.test(
       t,
     );
-  const diplomas = new Map(
-    dispositivos.map((d) => [
-      termos(d.diploma).join(" "),
-      termos(d.sigla).join(" "),
-    ]),
-  );
-  const nomes = [...diplomas.keys()].sort((a, b) => b.length - a.length);
-  // Números citados no corpo do artigo ("art. 1.814") não identificam o
-  // próprio dispositivo; só as palavras do texto entram no índice.
-  const termosMeta = new Map(
-    dispositivos.map((d) => [
-      d.id,
-      [...new Set(termos([d.diploma, d.sigla, d.artigo, d.ref].join(" ")))],
-    ]),
-  );
-  const termosDaNorma = new Map(
-    dispositivos.map((d) => [
-      d.id,
-      [
+  // Os termos de cada dispositivo são calculados na primeira busca que os
+  // exige, para que o código inteiro carregue sem custo de indexação. Números
+  // citados no corpo do artigo ("art. 1.814") não identificam o próprio
+  // dispositivo; só as palavras do texto entram no índice.
+  const metas = new Map();
+  const todosTermos = new Map();
+  const termosMeta = (d) => {
+    let t = metas.get(d.id);
+    if (!t) {
+      t = [...new Set(termos([d.diploma, d.sigla, d.artigo, d.ref].join(" ")))];
+      metas.set(d.id, t);
+    }
+    return t;
+  };
+  const termosDaNorma = (d) => {
+    let t = todosTermos.get(d.id);
+    if (!t) {
+      t = [
         ...new Set([
-          ...termosMeta.get(d.id),
-          ...termos(d.contexto || d.texto).filter((t) => !termoDeReferencia(t)),
+          ...termosMeta(d),
+          ...termos(d.contexto || d.texto).filter((x) => !termoDeReferencia(x)),
         ]),
-      ],
-    ]),
-  );
+      ];
+      todosTermos.set(d.id, t);
+    }
+    return t;
+  };
+  const canonicos = new Map();
+  const artigos = [];
+  const capitulos = new Map();
+  // Cresce a cada incorporação, para que índices derivados do catálogo saibam
+  // quando ficaram para trás.
+  let versao = 0;
+  // Registra dispositivos novos e refaz a leitura por artigo e capítulo. Um
+  // dispositivo com ID já existente não substitui o anterior: o curado prevalece
+  // sobre o importado (seção 5.4).
+  function incorporar(novos) {
+    let mudou = false;
+    for (const d of novos) {
+      if (normas.has(d.id)) continue;
+      mudou = true;
+      normas.set(d.id, d);
+      for (const t of termos(d.sigla)) siglas.add(t);
+      diplomas.set(termos(d.diploma).join(" "), termos(d.sigla).join(" "));
+      const chave = d.sigla + "|" + d.artigo;
+      const atual = canonicos.get(chave);
+      if (!atual || prioridade[d.tipo] < prioridade[atual.tipo])
+        canonicos.set(chave, d);
+    }
+    if (!mudou) return;
+    versao++;
+    nomes = [...diplomas.keys()].sort((a, b) => b.length - a.length);
+    const ordens = new Map();
+    const ordem = (d) => {
+      if (!ordens.has(d)) ordens.set(d, ordemDoArtigo(d.artigo));
+      return ordens.get(d);
+    };
+    const ordenados = [...canonicos.values()].sort(
+      (a, b) => comparar(a.diploma, b.diploma) || ordem(a) - ordem(b),
+    );
+    // Os mesmos objetos de lista e mapa seguem válidos para quem já os leu.
+    artigos.length = 0;
+    for (const d of ordenados) artigos.push(d);
+    capitulos.clear();
+    for (const [chave, lista] of Map.groupBy(artigos, chaveDoCapitulo))
+      capitulos.set(chave, lista);
+  }
+  incorporar(dispositivos);
   const indice = unidades.map((u) => {
     const tema = termos(
       [u.ramo, u.instituto, u.titulo, u.objetivo].join(" "),
     ).filter((t) => !termoDeReferencia(t));
     return [...fontesDaUnidade(u)].map((id) => [
-      ...new Set([...tema, ...termosDaNorma.get(id)]),
+      ...new Set([...tema, ...termosDaNorma(normas.get(id))]),
     ]);
   });
-  const canonicos = new Map();
-  for (const d of dispositivos) {
-    const chave = d.sigla + "|" + d.artigo;
-    const atual = canonicos.get(chave);
-    if (!atual || prioridade[d.tipo] < prioridade[atual.tipo])
-      canonicos.set(chave, d);
-  }
-  const artigos = [...canonicos.values()].sort(
-    (a, b) =>
-      comparar(a.diploma, b.diploma) ||
-      ordemDoArtigo(a.artigo) - ordemDoArtigo(b.artigo),
-  );
-  const capitulos = Map.groupBy(artigos, chaveDoCapitulo);
   // Perguntas, referências e casos de cada artigo, por diploma e número:
   // a síntese de uma amostra conta para o mesmo artigo da lei.
   const doArtigo = {
@@ -303,7 +334,16 @@ export function criarCatalogo({
       mapas.find(
         (m) => m.ramo === unidade?.ramo && m.instituto === unidade?.instituto,
       ),
+    // Perfis de prova citados pelas unidades (D17). A lei seca não tem perfil.
+    perfis: [...new Set(unidades.flatMap((u) => u.perfis ?? []))].sort(),
+    // Unidade sem tag serve a todos; com tags, só aos perfis listados.
+    doPerfil: (lista, perfil) =>
+      perfil
+        ? lista.filter((u) => !u.perfis || u.perfis.includes(perfil))
+        : lista,
     dispositivos: normas,
+    incorporar,
+    versao: () => versao,
     perguntas: [...definicoes.values()],
     // Um artigo por número e diploma, na ordem do código.
     artigos,
@@ -319,9 +359,9 @@ export function criarCatalogo({
       const palavras = consultar(consulta);
       if (!palavras.length) return [];
       const pontuacao = (d) => {
-        const meta = termosMeta.get(d.id);
+        const meta = termosMeta(d);
         const numero = termos(d.artigo);
-        const todos = termosDaNorma.get(d.id);
+        const todos = termosDaNorma(d);
         let pontos = 0;
         for (const p of palavras) {
           if (numero.includes(p)) pontos += 4;
@@ -332,7 +372,7 @@ export function criarCatalogo({
         return pontos;
       };
       return artigos
-        .filter((d) => atende(palavras, termosDaNorma.get(d.id)))
+        .filter((d) => atende(palavras, termosDaNorma(d)))
         .sort((a, b) => pontuacao(b) - pontuacao(a));
     },
     artigo(sigla, numero) {

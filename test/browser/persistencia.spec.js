@@ -10,6 +10,10 @@ async function abrirLeitura(page) {
   await page.goto("/");
   await botao(page, "Lei").click();
   await page.getByRole("searchbox").fill(tituloAmostra);
+  // A busca espera uma pausa curta antes de atualizar a tela.
+  await expect(
+    page.getByRole("heading", { name: tituloAmostra, exact: true }),
+  ).toBeVisible();
   await botao(page, "Iniciar leitura").click();
   await expect(botao(page, "Perguntas da seção")).toBeVisible();
 }

@@ -58,3 +58,19 @@ export function situacaoDoArtigo(db, perguntas, d, now = new Date()) {
           : "em estudo",
   };
 }
+
+// Situação de conferência do texto do artigo (seção 5.4). O texto importado
+// ainda não passou por conferência humana; o curado só chega ao estudo por uma
+// unidade conferida, e na demonstração aparece como amostra.
+export const rotulosDeConferencia = new Map([
+  ["pendente", "Conferência pendente"],
+  ["conferido", "Conferido"],
+  ["amostra", "Amostra sem conferência"],
+]);
+
+export function conferenciaDoArtigo(d, unidadesDoArtigo = []) {
+  if (d.situacao === "importado") return "pendente";
+  return unidadesDoArtigo.some((u) => u.situacao === "conferido")
+    ? "conferido"
+    : "amostra";
+}

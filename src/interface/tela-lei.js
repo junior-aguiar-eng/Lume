@@ -4,14 +4,20 @@ import {
   textoDoLeitor,
 } from "../dominio/grifos.js";
 import { unidadesDoArtigo, conexoesDoArtigo } from "../dominio/conexoes.js";
-import { dominio, rotulosDeEstado, situacaoDoArtigo } from "../dominio/lei.js";
+import {
+  conferenciaDoArtigo,
+  dominio,
+  rotulosDeConferencia,
+  rotulosDeEstado,
+  situacaoDoArtigo,
+} from "../dominio/lei.js";
 import { notas } from "../dominio/revisao.js";
 import { estadoDoArtigo, notasDoArtigo } from "../dominio/revisao-artigos.js";
 import { avaliacaoArtigo } from "./avaliacao-artigo.js";
 import { btn, data, html } from "./elementos.js";
 import { linhasDaNorma, rotulosDeGrifo } from "./grifos.js";
 import { cabecalhoDaPagina } from "./esqueleto.js";
-import { localizacao, proveniencia, zonasDoTexto } from "./lei.js";
+import { dataCurta, localizacao, proveniencia, zonasDoTexto } from "./lei.js";
 import {
   conexoesDoPainel,
   etiquetaDeEstado,
@@ -32,6 +38,18 @@ const rotuloDominio = (valor) =>
   valor === undefined ? "Nova" : "Domínio " + porcento(valor);
 const quantidade = (n, um, varios) => n + " " + (n === 1 ? um : varios);
 
+function conferencia(catalogo, d) {
+  return conferenciaDoArtigo(
+    d,
+    catalogo.referenciasDoArtigo(d).map((r) => r.unidade),
+  );
+}
+
+function etiquetaDeConferencia(catalogo, d) {
+  const c = conferencia(catalogo, d);
+  return `<small class="lei-conferencia" data-conferencia="${c}">${rotulosDeConferencia.get(c)}</small>`;
+}
+
 function canonico(catalogo, d) {
   return catalogo.artigo(d.sigla, d.artigo) ?? d;
 }
@@ -48,9 +66,12 @@ export function temaDoArtigo(catalogo, d, atual) {
   return (temas.find((u) => u.id === atual) ?? temas[0])?.id;
 }
 
-export function resolverLei(catalogo, { consulta = "", selecao, artigo }) {
+export function resolverLei(
+  catalogo,
+  { consulta = "", selecao, artigo, perfil },
+) {
   const busca = consulta.trim();
-  const temas = catalogo.buscar(busca);
+  const temas = catalogo.doPerfil(catalogo.buscar(busca), perfil);
   const achados = busca ? catalogo.buscarArtigos(busca) : [];
   const escolhido = artigo && catalogo.dispositivos.get(artigo);
   let tema = temas.find((u) => u.id === selecao);
@@ -128,7 +149,22 @@ function seletorDeModo(modo) {
 }
 
 // Unidades de estudo: reúnem artigos de um assunto, de qualquer diploma.
-function unidadesDeEstudo(db, catalogo, temas, tema, now) {
+// Filtro opcional por perfil de prova: só aparece se o acervo tiver tags, e
+// nunca esconde artigos da lei (D07).
+function filtroDePerfil(catalogo, perfil) {
+  if (!catalogo.perfis.length) return "";
+  const opcoes = ["", ...catalogo.perfis]
+    .map(
+      (p) =>
+        `<option value="${html(p)}"${p === (perfil ?? "") ? " selected" : ""}>${p ? html(p.replaceAll("-", " ")) : "Todos os perfis"}</option>`,
+    )
+    .join("");
+  return `<label class="lei-rotulo" for="lei-perfil">Perfil de prova</label>
+    <select id="lei-perfil" name="lei-perfil">${opcoes}</select>
+    <p class="lei-ajuda">O filtro vale para as unidades. A lei seca é a mesma para todos.</p>`;
+}
+
+function unidadesDeEstudo(db, catalogo, temas, tema, now, perfil) {
   const porRamo = Map.groupBy(temas, (u) => u.ramo);
   const grupos = [...porRamo]
     .map(([ramo, doRamo]) => {
@@ -159,7 +195,7 @@ function unidadesDeEstudo(db, catalogo, temas, tema, now) {
       return `<h3>${html(ramo)}</h3>${institutos}`;
     })
     .join("");
-  return `<h2>Unidades de estudo</h2>
+  return `<h2>Unidades de estudo</h2>${filtroDePerfil(catalogo, perfil)}
     <p class="lei-ajuda">Cada unidade reúne os artigos de um assunto, de qualquer código.</p>
     ${grupos || "<p>Nenhuma unidade com esses termos.</p>"}`;
 }
@@ -176,10 +212,24 @@ function estruturaDoDiploma(db, catalogo, d, now) {
   const atual = catalogo.capitulo(d);
   const capitulos = [...catalogo.capitulos.values()]
     .filter((lista) => lista[0].sigla === d.sigla)
-    .map((lista) => {
+    .map((lista, i, todas) => {
       const valor = dominio(db.cards, perguntasDe(catalogo, lista), now);
       const caminho = niveis(lista[0]);
-      return `<li><button type="button" data-a="artigo/${html(lista[0].id)}"${lista === atual ? ' aria-current="location"' : ""}>
+      // O índice do código inteiro ganha um cabeçalho a cada Parte ou Livro.
+      const livro = (l) =>
+        l[0].localizacao
+          .filter((n) => ["Parte", "Livro"].includes(n.nivel))
+          .map((n) =>
+            n.nivel === "Parte"
+              ? n.titulo
+              : n.nivel + (n.numero ? " " + n.numero : "") + " · " + n.titulo,
+          )
+          .join(" › ");
+      const cabecalho =
+        livro(lista) && (!i || livro(todas[i - 1]) !== livro(lista))
+          ? `<li class="lei-livro" role="presentation"><h3>${html(livro(lista))}</h3></li>`
+          : "";
+      return `${cabecalho}<li><button type="button" data-a="artigo/${html(lista[0].id)}"${lista === atual ? ' aria-current="location"' : ""}>
         <small>${html(caminho.map((n) => n.nivel + (n.numero ? " " + n.numero : "")).join(" › "))}</small>
         <span class="lei-cap-titulo">${html(caminho.at(-1)?.titulo ?? d.diploma)}</span>
         <small>${html(intervalo(lista))} · ${rotuloDominio(valor)}</small>${barra(valor, d.sigla)}</button></li>`;
@@ -190,11 +240,11 @@ function estruturaDoDiploma(db, catalogo, d, now) {
     <h2>${html(d.diploma)}</h2><ol class="lei-capitulos">${capitulos}</ol>`;
 }
 
-function estrutura(db, catalogo, d, temas, tema, modo, now) {
+function estrutura(db, catalogo, d, temas, tema, modo, now, perfil) {
   const corpo =
     modo === "diploma"
       ? estruturaDoDiploma(db, catalogo, d, now)
-      : unidadesDeEstudo(db, catalogo, temas, tema, now);
+      : unidadesDeEstudo(db, catalogo, temas, tema, now, perfil);
   return `<nav class="lei-estrutura" aria-label="Estrutura da lei">${seletorDeModo(modo)}${corpo}</nav>`;
 }
 
@@ -250,13 +300,17 @@ function capitulo(db, catalogo, d, now) {
       const ligados = conexoesDoArtigo(catalogo, artigo).ligacoes.length;
       return `<article class="lei-artigo" data-lei-artigo="${html(artigo.id)}"${atual ? ' aria-current="true"' : ""}>
         <div class="norma-integral">${textoNoCapitulo(db, catalogo, artigo)}</div>
-        <button type="button" class="lei-margem" data-a="artigo/${html(artigo.id)}" data-lei-estado="${html(artigo.id)}" aria-pressed="${atual}"><span class="oculto">Art. ${html(artigo.artigo)}: </span>${etiquetaDeEstado(s.estado)}${s.dominio === undefined ? "" : `<small>${rotuloDominio(s.dominio)}</small>`}<small>${quantidade(perguntas.length, "pergunta", "perguntas")}</small>${ligados ? `<small class="lei-ligacoes">${quantidade(ligados, "conexão", "conexões")}</small>` : ""}${marcaDePonte(catalogo, artigo)}</button>
+        <button type="button" class="lei-margem" data-a="artigo/${html(artigo.id)}" data-lei-estado="${html(artigo.id)}" aria-pressed="${atual}"><span class="oculto">Art. ${html(artigo.artigo)}: </span>${etiquetaDeEstado(s.estado)}${s.dominio === undefined ? "" : `<small>${rotuloDominio(s.dominio)}</small>`}<small>${quantidade(perguntas.length, "pergunta", "perguntas")}</small>${ligados ? `<small class="lei-ligacoes">${quantidade(ligados, "conexão", "conexões")}</small>` : ""}${marcaDePonte(catalogo, artigo)}${etiquetaDeConferencia(catalogo, artigo)}</button>
         ${proveniencia(artigo, { fonte: false })}</article>`;
     })
     .join("");
+  const importados = lista.filter((a) => a.situacao === "importado");
+  const aviso = importados.length
+    ? `<p class="lei-nota lei-importado">Texto importado em ${html(dataCurta(importados[0].consultadoEm))} (${html(importados[0].fonteImportada)}). A conferência com a publicação oficial está pendente: o texto pode ser lido, buscado e grifado, e ainda não gera perguntas.</p>`
+    : "";
   return `<section class="lei-capitulo" aria-labelledby="titulo-capitulo">
     <p class="lei-caminho">${html([d.sigla, ...caminho.map((n) => n.nivel + (n.numero ? " " + n.numero : ""))].join(" › "))} · ${html(intervalo(lista))}</p>
-    <h2 id="titulo-capitulo">${html(caminho.at(-1)?.titulo ?? d.diploma)}</h2>${artigos}</section>`;
+    <h2 id="titulo-capitulo">${html(caminho.at(-1)?.titulo ?? d.diploma)}</h2>${aviso}${artigos}</section>`;
 }
 
 function trecho(d, busca) {
@@ -299,7 +353,9 @@ function testeRapido(db, d, perguntas, now) {
     : "";
   const vazio = perguntas.length
     ? ""
-    : "<p>Este artigo ainda não tem perguntas no acervo.</p>";
+    : d.situacao === "importado"
+      ? "<p>Texto importado, com conferência pendente: as perguntas só nascem depois da conferência humana.</p>"
+      : "<p>Este artigo ainda não tem perguntas no acervo.</p>";
   return `<section class="lei-teste" aria-labelledby="painel-teste"><h3 id="painel-teste">Teste rápido</h3>
     ${itens ? '<ol class="teste-perguntas">' + itens + "</ol>" : ""}${disponiveis.length > 1 ? '<button type="button" data-teste-seguinte>Próxima pergunta</button>' : ""}${aviso}${vazio}
     <p class="lei-nota">Como está este artigo para você?</p>${avaliacaoArtigo(db, d, now)}</section>`;
@@ -367,7 +423,7 @@ function painel(db, catalogo, d, modo, now) {
   return `<aside class="lei-painel" id="lei-painel" data-regiao="contexto" aria-labelledby="painel-titulo">
     ${localizacao(d)}${modo === "unidade" ? `<button type="button" class="lei-ver-codigo" data-a="lei-modo/diploma">Ver na estrutura do ${html(d.sigla)}</button>` : ""}
     <h2 id="painel-titulo" tabindex="-1">${html(d.ref)}</h2>
-    <p class="lei-situacao" data-lei-estado="${html(d.id)}">${etiquetaDeEstado(s.estado)}${s.dominio === undefined ? "" : " · " + rotuloDominio(s.dominio)}</p>
+    <p class="lei-situacao" data-lei-estado="${html(d.id)}">${etiquetaDeEstado(s.estado)}${s.dominio === undefined ? "" : " · " + rotuloDominio(s.dominio)}${etiquetaDeConferencia(catalogo, d)}</p>
     ${conexoesDoPainel(db, catalogo, d, now)}${pontesDoPainel(catalogo, d)}${testeRapido(db, d, perguntas, now)}${caso(catalogo, d)}${historico(db, d, perguntas)}${grifos(db, d)}</aside>`;
 }
 
@@ -416,8 +472,20 @@ function resumoDoCabecalho(db, catalogo, d, now) {
   };
 }
 
+// Estado da carga da lei integral dos códigos (D12): o texto chega depois da
+// primeira tela e o estudante vê quando ainda falta ou falhou.
+function avisoDaCarga(integral) {
+  if (!integral || integral === "pronta") return "";
+  if (integral === "falhou")
+    return `<div class="lei-nota" role="alert"><p>Não foi possível carregar o texto integral dos códigos.</p>${btn("lei-integral-tentar", "Tentar de novo")}</div>`;
+  return '<p class="lei-nota" role="status">Carregando o texto integral dos códigos…</p>';
+}
+
 export function telaLei(db, catalogo, estado, cartaoDoTema, now, demonstracao) {
   const { busca, temas, achados, tema, d } = resolverLei(catalogo, estado);
+  const carga = avisoDaCarga(estado.integral);
+  if (!d)
+    return `${cabecalhoDaPagina("Lei", { demonstracao })}<div class="estado-vazio">${carga || "<h2>Nenhum código disponível.</h2><p>O acervo ainda não tem artigos para ler.</p>"}</div>`;
   const modo = estado.modo === "diploma" ? "diploma" : "unidade";
   const comInstituto = Boolean(
     catalogo.mapaDaUnidade(tema ?? unidadesDoArtigo(catalogo, d)[0]),
@@ -431,8 +499,8 @@ export function telaLei(db, catalogo, estado, cartaoDoTema, now, demonstracao) {
     cabecalhoDaPagina("Lei", { ...resumo, demonstracao });
   if (busca && !temas.length && !achados.length)
     return `${cabecalho({})}<div class="estado-vazio"><h2>Nada encontrado na lei.</h2><p>Confira a grafia ou busque pelo número do artigo.</p>${btn("limpar-busca", "Limpar busca")}</div>`;
-  return `${cabecalho(resumoDoCabecalho(db, catalogo, d, now))}<div class="lei">${estrutura(db, catalogo, d, temas, tema, modo, now)}
-    <div class="lei-texto" data-regiao="trabalho">${seletorDeLentes(lente, comInstituto)}${resultados(achados, d, busca)}${centro(db, catalogo, { lente, filtrosDeGrifos: estado.filtrosDeGrifos, etapaDoMapa: estado.etapaDoMapa }, tema, d, cartaoDoTema, now)}</div>
+  return `${cabecalho(resumoDoCabecalho(db, catalogo, d, now))}<div class="lei">${estrutura(db, catalogo, d, temas, tema, modo, now, estado.perfil)}
+    <div class="lei-texto" data-regiao="trabalho">${carga}${seletorDeLentes(lente, comInstituto)}${resultados(achados, d, busca)}${centro(db, catalogo, { lente, filtrosDeGrifos: estado.filtrosDeGrifos, etapaDoMapa: estado.etapaDoMapa }, tema, d, cartaoDoTema, now)}</div>
     ${painel(db, catalogo, d, modo, now)}</div>`;
 }
 

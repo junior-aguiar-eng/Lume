@@ -34,10 +34,18 @@ test("o botão de tamanho alterna P, M e G e guarda a escolha (A35)", async ({
     name: /^Tamanho do texto da lei/,
   });
   const texto = page.locator(".norma-integral, .texto-legal").first();
-  const tamanho = async () =>
-    parseFloat(
-      await texto.evaluate((el) => globalThis.getComputedStyle(el).fontSize),
-    );
+  // Um re-render pode trocar o nó entre a resolução e a leitura: um nó solto
+  // não tem estilo calculado, então a leitura repete até obter um número.
+  const tamanho = async () => {
+    let valor = NaN;
+    await expect(async () => {
+      valor = parseFloat(
+        await texto.evaluate((el) => globalThis.getComputedStyle(el).fontSize),
+      );
+      expect(Number.isFinite(valor)).toBe(true);
+    }).toPass();
+    return valor;
+  };
   const medio = await tamanho();
   await alternar.click();
   await expect(alternar).toHaveAttribute("aria-label", /grande/);

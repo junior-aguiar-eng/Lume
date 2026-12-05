@@ -1,5 +1,5 @@
 import { carregar, salvar } from "./dados/progresso.js";
-import { catalogo, demonstracao } from "./dados/unidade.js";
+import { catalogo, demonstracao, leis } from "./dados/unidade.js";
 import { ajustarAgenda, definirRetencaoAlvo } from "./dominio/revisao.js";
 import { avaliarArtigo } from "./dominio/revisao-artigos.js";
 import { avaliarCaso, casosIntegrados } from "./dominio/revisao-casos.js";
@@ -20,6 +20,19 @@ import { filaDeRevisao } from "./dominio/sessao.js";
 import { criarAgenda } from "./app/agenda.js";
 import { criarCopia } from "./app/copia.js";
 import { criarFalhas } from "./app/falhas.js";
+import { criarLeis } from "./app/leis.js";
+import { registrarOffline } from "./app/offline.js";
+import { atualizarPorPartes } from "./app/regioes.js";
+
+// Perfil de prova: preferência do aparelho, fora do progresso (D17).
+function lerPerfil() {
+  try {
+    const salvo = globalThis.localStorage.getItem("lume.perfil");
+    return catalogo.perfis.includes(salvo) ? salvo : undefined;
+  } catch {
+    return undefined;
+  }
+}
 
 const main = document.querySelector("main");
 const formBusca = document.querySelector("[data-busca-lei]");
@@ -27,7 +40,7 @@ const campoBusca = formBusca.elements["busca-lei"];
 const revisarAgora = document.querySelector(".revisar-agora");
 const contagem = document.querySelector("[data-contagem]");
 const { perguntas } = catalogo;
-const dispositivos = [...catalogo.dispositivos.values()];
+let dispositivos = [...catalogo.dispositivos.values()];
 // A rodada de revisão acontece na área Revisar (F14).
 const emRodada = () => view === "Revisar" && Boolean(db?.sessao?.revisao);
 
@@ -38,6 +51,7 @@ let db,
   modoLei = "unidade",
   lenteLei = "texto",
   etapaDoMapa,
+  perfil = lerPerfil(),
   filtrosDeGrifos = filtrosIniciaisDeGrifos,
   primeiroAcesso = false,
   degustacao = { etapa: "pergunta" },
@@ -53,6 +67,23 @@ const falhas = criarFalhas({
   temBanco: () => Boolean(db),
   temPendente: () => Boolean(pendente),
 });
+// A lei integral dos códigos chega em módulos próprios, depois da primeira tela.
+function aoIncorporar() {
+  dispositivos = [...catalogo.dispositivos.values()];
+  if (!db || interagindo || falhas.ativa()) return;
+  // Revisar só muda se houver cartões de leitura de artigos, que agora podem
+  // achar o texto; sem eles, a fila fica como está e as abas não se perdem.
+  const muda =
+    view === "Revisar"
+      ? Object.keys(db.revisoesArtigos ?? {}).length > 0
+      : ["Hoje", "Lei", "Progresso"].includes(view);
+  if (!muda) return;
+  if (view === "Lei" && acervo.consulta) atualizarBusca();
+  // Só as regiões que mudaram são trocadas: quem está lendo ou com o foco em
+  // um controle não perde o lugar quando o texto integral termina de chegar.
+  else atualizarPorPartes(main, conteudo(new Date()), 4);
+}
+const integral = criarLeis({ catalogo, leis, aoIncorporar });
 const sincronizarContexto = instalarContexto(
   main,
   () =>
@@ -91,6 +122,8 @@ function conteudo(now) {
     lente: lenteLei,
     filtrosDeGrifos,
     etapaDoMapa,
+    integral: integral.estado(),
+    perfil,
     degustacao,
     primeiroAcesso:
       primeiroAcesso &&
@@ -159,16 +192,21 @@ function render(recolherIndice = false) {
 }
 
 function atualizarBusca() {
-  main.querySelector("#resultados").innerHTML = lei(db, {
-    ...acervo,
-    modo: modoLei,
-    lente: lenteLei,
-    filtrosDeGrifos,
-    etapaDoMapa,
-    demonstracao,
-    catalogo,
-    now: new Date(),
-  });
+  atualizarPorPartes(
+    main.querySelector("#resultados"),
+    lei(db, {
+      ...acervo,
+      modo: modoLei,
+      lente: lenteLei,
+      filtrosDeGrifos,
+      etapaDoMapa,
+      integral: integral.estado(),
+      perfil,
+      demonstracao,
+      catalogo,
+      now: new Date(),
+    }),
+  );
 }
 
 function entrarEmHoje() {
@@ -234,6 +272,10 @@ function navegar(destino, filtros = acervo, focar = true) {
 
 async function restaurarPagina(focar = true) {
   const rota = lerEndereco(globalThis.location, catalogo.unidades);
+  // Um artigo da lei integral só existe depois que o código é carregado.
+  const pedido = rota.artigo ?? globalThis.history.state?.acervo?.artigo;
+  if (pedido && !catalogo.dispositivos.has(pedido))
+    await integral.carregarTodas().catch(() => {});
   if (rota.artigo && !catalogo.dispositivos.has(rota.artigo)) {
     mostrarPagina("indisponível", focar);
     return;
@@ -494,6 +536,9 @@ formBusca.addEventListener("submit", (e) => {
 });
 // Na Lei, a busca filtra enquanto se digita. Nas outras áreas, Enter abre
 // a Lei com a consulta.
+// Com o texto integral, cada tecla não refaz a busca: ela espera uma pausa
+// curta e atualiza só as regiões que mudaram (src/app/regioes.js).
+let esperaDaBusca;
 campoBusca.addEventListener("input", () => {
   if (view !== "Lei" || interagindo || falhas.ativa() || !db) return;
   acervo = {
@@ -502,7 +547,17 @@ campoBusca.addEventListener("input", () => {
     artigo: undefined,
   };
   globalThis.history.replaceState({ acervo }, "", endereco("Lei"));
-  atualizarBusca();
+  globalThis.clearTimeout(esperaDaBusca);
+  esperaDaBusca = globalThis.setTimeout(() => {
+    if (
+      view === "Lei" &&
+      db &&
+      !interagindo &&
+      !falhas.ativa() &&
+      acervo.consulta === campoBusca.value
+    )
+      atualizarBusca();
+  }, 150);
 });
 // Retenção-alvo: preferência do aparelho, aplicada às próximas avaliações.
 async function mudarRetencao(percentual) {
@@ -518,6 +573,18 @@ async function mudarRetencao(percentual) {
 main.addEventListener("change", async (e) => {
   if (e.target.name === "retencao-alvo") {
     await mudarRetencao(Number(e.target.value));
+    return;
+  }
+  if (e.target.name === "lei-perfil") {
+    perfil = e.target.value || undefined;
+    try {
+      if (perfil) globalThis.localStorage.setItem("lume.perfil", perfil);
+      else globalThis.localStorage.removeItem("lume.perfil");
+    } catch {
+      // Sem armazenamento local, a escolha vale só nesta aba.
+    }
+    render();
+    main.querySelector("#lei-perfil")?.focus({ preventScroll: true });
     return;
   }
   if (e.target.name === "lei-diploma") {
@@ -571,6 +638,13 @@ document.addEventListener("click", async (e) => {
   if (!nome || interagindo) return;
   if (e.detail > 1 && !nome.startsWith("artigo-")) return;
   if (falhas.ativa() && nome !== "tentar" && nome !== "carregar-versao") return;
+  if (nome === "lei-integral-tentar") {
+    integral.carregarTodas().catch(() => {
+      if (view === "Lei") render();
+    });
+    render();
+    return;
+  }
   if (nome === "limpar-busca") {
     acervo = { consulta: "", selecao: undefined, artigo: undefined };
     globalThis.history.replaceState({ acervo }, "", endereco("Lei"));
@@ -887,6 +961,11 @@ try {
   // Sem preferência legível, vale o padrão do FSRS.
 }
 
+registrarOffline();
+// O texto integral carrega em paralelo à abertura do banco.
+integral.carregarTodas().catch(() => {
+  if (view === "Lei" && db && !interagindo && !falhas.ativa()) render();
+});
 interagindo = true;
 try {
   await abrir();

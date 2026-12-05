@@ -18,7 +18,7 @@ export function localizacao(d) {
   return `<p class="lei-localizacao"><span class="diploma diploma-${html(d.sigla.toLowerCase())}">${html(d.sigla)}</span> ${caminho}${ultimo ? " · " + html(ultimo.titulo) : ""}</p>`;
 }
 
-function dataCurta(iso) {
+export function dataCurta(iso) {
   return iso.split("-").reverse().join("/");
 }
 
@@ -33,6 +33,8 @@ export function proveniencia(d, { fonte = true } = {}) {
         : "";
   if (d.tipo === "sintese")
     return `<p class="lei-proveniencia">Síntese editorial. ${html(d.versaoNormativa)}. <a href="${html(d.url)}" target="_blank" rel="noopener noreferrer">Fonte oficial</a></p>`;
+  if (d.situacao === "importado")
+    return `<p class="lei-proveniencia">Importado de ${html(d.fonteImportada)} em ${dataCurta(d.consultadoEm)}. Conferência com a publicação oficial pendente. <a href="${html(d.url)}" target="_blank" rel="noopener noreferrer">Fonte</a></p>`;
   // As notas da fonte oficial dizem qual lei deu a redação de cada parte;
   // sem notas, a versão normativa informa a redação original.
   const redacao = d.notasRedacao.length
