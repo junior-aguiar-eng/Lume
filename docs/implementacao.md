@@ -1,6 +1,6 @@
 # Lume · Plano de instauração, implementação e manutenção
 
-**Versão 1.11 · 4 de dezembro de 2026 · Documento mestre de implementação**
+**Versão 1.12 · 4 de dezembro de 2026 · Documento mestre de implementação**
 
 | Campo                       | Delimitação                                                                                                                                                     |
 | --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -351,8 +351,8 @@ As fases são entregas verificáveis. Uma fase pode exigir mais de um commit. Ev
 | F06  | Interface comum, Hoje e Acervo          | F02, F04 e contrato de F05 | Implementada. A04 e A15 verificados. Comparação com imagens pendente      |
 | F07  | Ambiente completo de estudo             | F05 e F06                  | Implementação concluída e testada pelo usuário. Conferência física em F10 |
 | F08  | Revisões diárias, conclusão e Progresso | F07                        | Implementada. Retorno pessoal em outra data pendente                      |
-| F09  | Segunda unidade e validação de escala   | F08                        | Edição 1 reprovada. Edição 2 em nova revisão editorial                    |
-| F10  | Homologação e estabilização             | F09                        | Pausada até nova revisão da F09                                           |
+| F09  | Segunda unidade e validação de escala   | F08                        | Concluída. Edição 2 aprovada para estudo                                  |
+| F10  | Homologação e estabilização             | F09                        | Em homologação                                                            |
 | F11  | Entrega da versão 1                     | F10                        | Pendente                                                                  |
 | F12  | Manutenção e expansão editorial         | F11                        | Sob demanda                                                               |
 
@@ -406,7 +406,7 @@ As fases são entregas verificáveis. Uma fase pode exigir mais de um commit. Ev
 
 **Nova submissão.** A edição 2 cobre integralmente os arts. 1.814 a 1.818, inclusive o art. 1.815-A, e traz o art. 1.811 na comparação com a renúncia. No caderno, cada seção contém as transcrições e cada gabarito traz seus fundamentos por extenso. No aplicativo, “Ver fundamento” abre o texto local depois da tentativa. O cotejo com a Câmara dos Deputados abrangeu os sete artigos, inclusive incisos e parágrafos. Em uma cópia isolada, o Chromium percorreu as quatro seções em 390 px e encontrou o texto integral junto às 13 respostas e aos dez quesitos dos cinco casos. Em Linux, passaram os 58 testes do projeto e os 42 cenários de navegador.
 
-**Continuidade.** A edição 2 aguarda nova decisão do responsável. A unidade permanece pendente e fora das distribuições de estudo e demonstração. A F10 fica pausada e o retorno pessoal em outra data da F08 continua aberto.
+**Aceite da F09.** Em 4 de dezembro de 2026, junior-aguiar-eng aprovou a edição 2 de Indignidade sucessória. A unidade passa a integrar o acervo de estudo com Aceitação e renúncia da herança. A homologação da F10 pode prosseguir sobre essas duas unidades. O retorno pessoal em outra data da F08 continua aberto.
 
 ### F00 · Instaurar e reproduzir o projeto
 
@@ -547,7 +547,7 @@ Fontes oficiais usadas para comparar redações: [CC atualizado](https://www2.ca
 - [x] Alternar entre as duas unidades, programar revisões coincidentes e verificar que os resultados permanecem corretamente atribuídos.
 - [x] Testar em dados descartáveis uma atualização editorial simples, uma mudança normativa material e a retirada de um item durante sessão aberta.
 - [x] Registrar a reprovação da edição 1 e reapresentar a lei integral, seção por seção e junto aos gabaritos, na edição 2.
-- [ ] Registrar o aceite da nova revisão humana da unidade de indignidade antes de habilitá-la para estudo.
+- [x] Registrar o aceite da nova revisão humana da unidade de indignidade antes de habilitá-la para estudo.
 
 **Saída.** Duas unidades independentes funcionam e podem ser mantidas pelo mesmo fluxo. Duas unidades conferidas são o alvo proposto para demonstrar a versão 1. Enquanto houver somente uma, identificar a entrega como piloto.
 
