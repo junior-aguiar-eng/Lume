@@ -506,13 +506,13 @@ main section a.remissao,
   color: var(--secundario);
   font: 400 0.95rem/1.5 var(--editorial);
 }
-.lei-painel {
-  padding: 0 0 var(--espaco-3) clamp(1.25rem, 2vw, 1.75rem);
-  border-inline-start: 1px solid var(--borda);
-}
+.lei-painel,
 .lei-estrutura {
-  padding-inline-end: clamp(1rem, 1.6vw, 1.5rem);
-  border-inline-end: 1px solid var(--borda);
+  padding: clamp(1.1rem, 1.8vw, 1.5rem);
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+  background: var(--superficie);
+  box-shadow: var(--sombra-cartao);
 }
 .lei-teste {
   padding: var(--espaco-2) !important;

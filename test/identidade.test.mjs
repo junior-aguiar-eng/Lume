@@ -152,7 +152,7 @@ for (const tema of ["claro", "escuro"])
     }
   });
 
-test("a base clara e escura seguem os valores da seção 6.3 (protótipo v2.0)", () => {
+test("a base clara e escura seguem os valores da seção 6.3 (referência DOD Estudos)", () => {
   const claro = (nome) => cor(nome, "claro").toLowerCase();
   const escuro = (nome) => cor(nome, "escuro").toLowerCase();
   assert.deepEqual(
@@ -171,18 +171,18 @@ test("a base clara e escura seguem os valores da seção 6.3 (protótipo v2.0)",
       "acento-lume-fundo",
     ].map(claro),
     [
+      "#f7f5f3",
       "#ffffff",
+      "#fbf1ed",
+      "#25262b",
+      "#62666f",
+      "#ebe6e2",
+      "#8a8683",
+      "#c9281c",
+      "#a91f15",
       "#ffffff",
-      "#f6f7f9",
-      "#1b1f24",
-      "#59606c",
-      "#e3e6eb",
-      "#868d99",
-      "#1b1f24",
-      "#000000",
-      "#ffffff",
-      "#3d4f8f",
-      "#eef1f8",
+      "#c9281c",
+      "#fdeae6",
     ],
   );
   assert.deepEqual(["cc", "cpc", "cf", "cp", "cdc"].map(claro), [
@@ -208,18 +208,18 @@ test("a base clara e escura seguem os valores da seção 6.3 (protótipo v2.0)",
       "acento-lume-fundo",
     ].map(escuro),
     [
-      "#111317",
-      "#181b20",
-      "#20242b",
-      "#eceef1",
-      "#a2a9b4",
-      "#2c313a",
-      "#6e7684",
-      "#eceef1",
-      "#ffffff",
-      "#111317",
-      "#a9b8ec",
-      "#1e2435",
+      "#141211",
+      "#1c1a19",
+      "#262120",
+      "#f4efed",
+      "#b0a8a5",
+      "#322c2a",
+      "#7a7370",
+      "#ff8a78",
+      "#ffa89b",
+      "#2a0d08",
+      "#ff9d8d",
+      "#35201c",
     ],
   );
   assert.deepEqual(["cc", "cpc", "cf", "cp", "cdc"].map(escuro), [
