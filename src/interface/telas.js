@@ -15,7 +15,7 @@ import {
   resumoDaSessao,
   agendaDeRevisoes,
 } from "./progresso.js";
-import { textoGrifavel } from "./grifos.js";
+import { grifosDaSecao, textoGrifavel } from "./grifos.js";
 import { avaliacaoArtigo } from "./avaliacao-artigo.js";
 import { artigoIntegral, fundamentos } from "./fundamentos.js";
 import { localizacao, proveniencia, zonasDoTexto } from "./lei.js";
@@ -141,7 +141,7 @@ function leitura(db, s, indice, unidade, catalogo, now) {
   return `<div class="estudo-grade">${indiceEstudo("seções", itens, progresso)}<div class="estudo-corpo">
     <header class="estudo-titulo"><p class="meta-estudo">${html(unidade.titulo)} · Seção ${indice + 1} de ${total}</p>
     <h1 tabindex="-1">${html(secao.titulo)}</h1><p>${html(secao.orientacao)}</p></header>
-    ${referencias}<section class="correlacao"><h2>Relação entre os dispositivos</h2><p>${html(secao.conexao)}</p></section>
+    ${referencias}${grifosDaSecao(secao.referencias.map(({ id }) => catalogo.dispositivos.get(id)))}<section class="correlacao"><h2>Relação entre os dispositivos</h2><p>${html(secao.conexao)}</p></section>
     ${rodape(comandos, pendentesAnteriores ? "Conclua esta seção e retome a leitura que ficou pendente." : "")}</div></div>`;
 }
 

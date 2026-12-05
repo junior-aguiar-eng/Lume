@@ -115,7 +115,8 @@ function render(recolherIndice = false) {
   if (view === "Lei") {
     if (campoBusca.value !== acervo.consulta)
       campoBusca.value = acervo.consulta;
-  } else if (main.dataset.view !== view) campoBusca.value = "";
+  } else if (main.dataset.view && main.dataset.view !== view)
+    campoBusca.value = "";
   main.dataset.view = view;
   const etapa = document.querySelector("[data-etapa]");
   etapa.hidden = view !== "sessão";

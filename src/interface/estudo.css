@@ -647,10 +647,20 @@ main section a.remissao,
 }
 .grifo {
   color: inherit;
+  border-radius: 0.15em;
   background: var(--grifo-regra);
-  text-decoration: underline;
-  text-decoration-color: var(--atencao);
-  text-underline-offset: 0.16em;
+}
+.grifo-regra {
+  background: var(--grifo-regra);
+}
+.grifo-excecao {
+  background: var(--grifo-excecao);
+}
+.grifo-prazo {
+  background: var(--grifo-prazo);
+}
+.grifo-quem {
+  background: var(--grifo-quem);
 }
 .avaliacao-artigo {
   margin-top: 0.9rem;
@@ -701,32 +711,53 @@ main section a.remissao,
 .agenda-artigos .norma-integral {
   margin-top: 0.35rem;
 }
-.grifo-controles {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  margin-top: 0.7rem;
+/* Marca-texto: um acesso por teclado por seção e a barra contextual. */
+.grifo-secao {
+  margin-top: var(--espaco-2);
 }
-.grifo-controles button:disabled {
-  color: var(--secundario);
-  border-color: var(--borda);
-  background: var(--fundo);
-}
-.grifo-teclado[open] {
-  width: 100%;
-}
-.grifo-controles button,
-.grifo-controles summary,
+.grifo-teclado summary,
 [data-contexto-abrir] {
   font-size: 0.875rem;
 }
-.grifo-lista {
-  list-style: none;
-  padding: 0;
+.grifo-teclado label {
+  display: block;
+  margin-top: 0.6rem;
+  font-size: 0.875rem;
 }
-.grifo-lista li + li {
-  margin-top: 0.55rem;
+.grifo-teclado :where(select, textarea) {
+  display: block;
+  width: 100%;
+  margin-top: 0.3rem;
+}
+.barra-grifo {
+  position: fixed;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  padding: 0.4rem;
+  border: 1px solid var(--borda-controle);
+  border-radius: var(--raio);
+  background: var(--superficie);
+  box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 0.16);
+}
+.barra-grifo[hidden],
+.barra-grifo [hidden] {
+  display: none;
+}
+.barra-grifo button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0.35rem 0.6rem;
+  font-size: 0.875rem;
+}
+.amostra-grifo {
+  width: 0.9rem;
+  height: 0.9rem;
+  border: 1px solid var(--borda-controle);
+  border-radius: 0.2rem;
 }
 .contexto-integral {
   width: min(calc(100% - 1.5rem), 48rem);
@@ -859,6 +890,13 @@ main section a.remissao,
   }
   .estudo-rodape:has(button + button) p {
     font-size: 0.8rem;
+  }
+}
+@media (max-width: 40rem) {
+  .barra-grifo {
+    left: 0.5rem;
+    right: 0.5rem;
+    bottom: calc(5.5rem + env(safe-area-inset-bottom));
   }
 }
 @media (max-height: 32rem) {

@@ -1,10 +1,14 @@
-import { grifosDoTexto, textoDoLeitor } from "../dominio/grifos.js";
+import {
+  funcaoDoGrifo,
+  grifosDoTexto,
+  textoDoLeitor,
+} from "../dominio/grifos.js";
 import { dominio, situacaoDoArtigo } from "../dominio/lei.js";
 import { notas } from "../dominio/revisao.js";
 import { estadoDoArtigo, notasDoArtigo } from "../dominio/revisao-artigos.js";
 import { avaliacaoArtigo } from "./avaliacao-artigo.js";
 import { btn, data, html } from "./elementos.js";
-import { linhasDaNorma } from "./grifos.js";
+import { linhasDaNorma, rotulosDeGrifo } from "./grifos.js";
 import { localizacao, proveniencia, zonasDoTexto } from "./lei.js";
 
 // Tela Lei (seção 6.2): estrutura do código com domínio por capítulo,
@@ -262,7 +266,7 @@ function historico(db, d, perguntas) {
 function grifos(db, d) {
   const lista = d.contexto ? [] : grifosDoTexto(db.grifos, d);
   return `<section aria-labelledby="painel-grifos"><h3 id="painel-grifos">Grifos</h3>
-    ${lista.length ? '<ul class="lei-grifos">' + lista.map((g) => "<li><q>" + html(g.trecho) + "</q></li>").join("") + "</ul>" : "<p>Nenhum grifo neste artigo.</p>"}</section>`;
+    ${lista.length ? '<ul class="lei-grifos">' + lista.map((g) => `<li><mark class="grifo grifo-${funcaoDoGrifo(g)}">${html(g.trecho)}</mark> <small>${rotulosDeGrifo.get(funcaoDoGrifo(g))}</small></li>`).join("") + "</ul>" : "<p>Nenhum grifo neste artigo.</p>"}</section>`;
 }
 
 function painel(db, catalogo, d, now) {

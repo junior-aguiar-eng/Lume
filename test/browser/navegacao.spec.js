@@ -49,6 +49,9 @@ test("busca de Hoje encontra os diplomas e preserva consulta e seleção no hist
   page,
 }) => {
   await page.goto("/");
+  await expect(
+    page.getByRole("heading", { name: "Hoje", exact: true }),
+  ).toBeVisible();
   await busca(page).fill("1813");
   await busca(page).press("Enter");
   await expect(busca(page)).toHaveValue("1813");

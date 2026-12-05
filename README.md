@@ -17,7 +17,7 @@ Em **Leitura**, cada artigo tem os botões **Entendi** e **Preciso revisar**. O 
 
 A página Hoje destaca a revisão ou o estudo a retomar. O tema visual acompanha o sistema até você escolher o modo claro ou escuro no cabeçalho.
 
-Durante a leitura, o índice mostra quais seções estão pendentes. Use “Próxima seção” para confirmar a leitura. Em um recorte, “Ver artigo completo” abre o contexto e “Voltar à leitura” recupera o ponto de origem. Os grifos ficam associados à redação selecionada no navegador. Use “Salvar e sair” para interromper a sessão.
+Durante a leitura, o índice mostra quais seções estão pendentes. Use “Próxima seção” para confirmar a leitura. Em um recorte, “Ver artigo completo” abre o contexto e “Voltar à leitura” recupera o ponto de origem. Ao selecionar um trecho, a barra de marca-texto oferece quatro funções (regra, exceção, prazo e quem age) e, sobre um grifo, a remoção. “Grifar pelo teclado”, uma vez por seção, permite escolher o artigo e selecionar o trecho com Shift e as setas. Os grifos ficam associados à redação selecionada no navegador. Use “Salvar e sair” para interromper a sessão.
 
 Depois de revelar a resposta, você também pode avaliá-la com as teclas de 1 a 4. Durante a escrita do rascunho, essas teclas inserem os números normalmente.
 

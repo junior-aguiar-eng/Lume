@@ -178,3 +178,57 @@ test("domínio aparece após a primeira recordação, nunca como 0%", async ({
     }),
   ).toContainText("Acertei");
 });
+
+test("a barra contextual grifa pela função e o painel da Lei mostra a cor", async ({
+  page,
+}) => {
+  await page.goto("/#/lei/civil.sucessoes.indignidade");
+  await botao(page, "Iniciar leitura").click();
+  const barra = page.getByRole("toolbar", { name: "Marca-texto" });
+  await expect(barra).toBeHidden();
+  const texto = page.locator(
+    '[data-grifos="cc.1814.v1"] [data-texto-grifavel]',
+  );
+  await texto.evaluate((el) => {
+    const documento = el.ownerDocument;
+    const arvore = documento.createTreeWalker(
+      el,
+      globalThis.NodeFilter.SHOW_TEXT,
+    );
+    for (let no = arvore.nextNode(); no; no = arvore.nextNode()) {
+      const inicio = no.textContent.indexOf("herdeiros ou legatários");
+      if (inicio < 0) continue;
+      const intervalo = documento.createRange();
+      intervalo.setStart(no, inicio);
+      intervalo.setEnd(no, inicio + "herdeiros ou legatários".length);
+      documento.getSelection().removeAllRanges();
+      documento.getSelection().addRange(intervalo);
+      return;
+    }
+  });
+  await expect(barra).toBeVisible();
+  // A barra fica junto ao trecho, dentro da janela.
+  const caixa = await barra.boundingBox();
+  const trecho = await texto.boundingBox();
+  expect(caixa.y).toBeGreaterThan(trecho.y - caixa.height - 16);
+  expect(caixa.x + caixa.width).toBeLessThanOrEqual(page.viewportSize().width);
+  await barra.getByRole("button", { name: "Quem age" }).click();
+  await expect(texto.locator("mark.grifo-quem")).toHaveText(
+    "herdeiros ou legatários",
+  );
+  await expect(
+    page.getByRole("status").filter({ hasText: "Grifo salvo" }),
+  ).toHaveText("Grifo salvo: Quem age.");
+  await botao(page, "Salvar e sair").click();
+  await botao(page, "Lei").click();
+  const grifos = painel(page, "CC, art. 1.814").getByRole("region", {
+    name: "Grifos",
+  });
+  await expect(grifos.locator("mark.grifo-quem")).toHaveText(
+    "herdeiros ou legatários",
+  );
+  await expect(grifos).toContainText("Quem age");
+  await expect(
+    page.locator('[data-lei-artigo="cc.1814.v1"] mark.grifo-quem'),
+  ).toHaveText("herdeiros ou legatários");
+});

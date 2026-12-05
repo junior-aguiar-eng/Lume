@@ -480,40 +480,62 @@ test.describe("leitura em celular", () => {
       }
       throw Error("Palavra ausente na referência");
     });
-    const confirmar = bloco.locator('[data-a="grifar"]');
-    await expect(confirmar).toBeEnabled();
-    await confirmar.tap();
-    await expect(texto.locator("mark.grifo")).toHaveText("herança");
+    const barra = page.getByRole("toolbar", { name: "Marca-texto" });
+    await expect(barra).toBeVisible();
+    await expect(
+      barra.getByRole("button", { name: "Remover grifo" }),
+    ).toBeHidden();
+    await barra.getByRole("button", { name: "Regra" }).tap();
+    await expect(texto.locator("mark.grifo-regra")).toHaveText("herança");
+    await expect(barra).toBeHidden();
     await page.reload();
-    await expect(texto.locator("mark.grifo")).toHaveText("herança");
+    await expect(texto.locator("mark.grifo-regra")).toHaveText("herança");
     const registro = (await lerBanco(page)).estado.grifos[0];
     expect(registro).toMatchObject({
       referenciaId: "cc.1784.v1",
       trecho: "herança",
+      funcao: "regra",
     });
-    await bloco.getByText("Grifos (1)", { exact: true }).tap();
-    await bloco.locator('[data-a="remover-grifo"]').tap();
-    await expect(bloco.getByRole("status")).toHaveText("Grifo removido.");
+    // Selecionar um trecho grifado oferece a remoção na mesma barra.
+    await texto.locator("mark").evaluate((el) => {
+      const intervalo = el.ownerDocument.createRange();
+      intervalo.selectNodeContents(el);
+      const selecao = el.ownerDocument.getSelection();
+      selecao.removeAllRanges();
+      selecao.addRange(intervalo);
+    });
+    await barra.getByRole("button", { name: "Remover grifo" }).tap();
+    await expect(page.locator("[data-status-grifo]")).toHaveText(
+      "Grifo removido.",
+    );
     await page.reload();
     await expect(titulo(page)).toHaveText(unidade.secoes[0].titulo);
     await expect(texto.locator("mark.grifo")).toHaveCount(0);
     expect((await lerBanco(page)).estado.grifos).toEqual([]);
-    await bloco.locator(".grifo-teclado > summary").tap();
-    const campo = bloco.locator("[data-selecao-grifo]");
+    // Um único acesso por teclado na seção, não um por artigo.
+    await expect(page.locator(".grifo-teclado")).toHaveCount(1);
+    await page.locator(".grifo-teclado > summary").tap();
+    const campo = page.locator("[data-selecao-grifo]");
     await campo.tap();
     await page.keyboard.press("Control+Home");
     for (let i = 0; i < 3; i++) await page.keyboard.press("Shift+ArrowRight");
     await page.keyboard.press("Tab");
-    await expect(confirmar).toBeFocused();
+    await expect(barra.getByRole("button", { name: "Regra" })).toBeFocused();
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Tab");
+    await expect(barra.getByRole("button", { name: "Prazo" })).toBeFocused();
     await page.keyboard.press("Enter");
-    await expect(texto.locator("mark.grifo")).toHaveText("Art");
+    await expect(texto.locator("mark.grifo-prazo")).toHaveText("Art");
+    await expect(campo).toBeFocused();
     await lerAteRecuperacao(page);
     await expect(
-      page.locator("main mark,main [data-grifos],main [data-contexto-abrir]"),
+      page.locator(
+        "main mark,main [data-grifos],main [data-grifo-secao],main [data-contexto-abrir]",
+      ),
     ).toHaveCount(0);
-    expect((await lerBanco(page)).estado.grifos.map((g) => g.trecho)).toEqual([
-      "Art",
-    ]);
+    expect(
+      (await lerBanco(page)).estado.grifos.map((g) => [g.trecho, g.funcao]),
+    ).toEqual([["Art", "prazo"]]);
   });
 
   test("o contexto integral do recorte mantém a seção, a rolagem e o foco de origem", async ({
