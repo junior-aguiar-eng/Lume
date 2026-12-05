@@ -12,7 +12,7 @@ export function artigoIntegral(texto) {
     .join("");
 }
 
-export function fundamentos(ids, dispositivos) {
+export function fundamentos(ids, dispositivos, aberto = false) {
   const itens = (Array.isArray(ids) ? ids : [])
     .filter((id) => typeof id === "string")
     .map((id) => {
@@ -24,10 +24,9 @@ export function fundamentos(ids, dispositivos) {
           ? "Síntese editorial"
           : "Texto legal integral";
       return `<section class="fundamento"><h4>${titulo}</h4><small>${rotulo}</small>
-        <div class="norma-integral">${artigoIntegral(d.contexto || d.texto)}</div>
-        <a href="${html(d.url)}" target="_blank" rel="noopener">Fonte oficial · ${titulo}</a></section>`;
+        <div class="norma-integral">${artigoIntegral(d.contexto || d.texto)}</div></section>`;
     });
   return itens.length
-    ? `<details class="fundamentos-item"><summary>Ver fundamento</summary>${itens.join("")}</details>`
+    ? `<details class="fundamentos-item"${aberto ? " open" : ""}><summary>Fundamento legal</summary>${itens.join("")}</details>`
     : "";
 }

@@ -1,6 +1,6 @@
 # Lume · Plano de instauração, implementação e manutenção
 
-**Versão 1.13 · 4 de dezembro de 2026 · Documento mestre de implementação**
+**Versão 1.14 · proposta em homologação · 4 de dezembro de 2026 · Documento mestre de implementação**
 
 | Campo                       | Delimitação                                                                                                                                                     |
 | --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -423,6 +423,10 @@ A homologação integral aguarda a comparação com as sete composições aprova
 | A17–A23 | Foram exercitados teclado, foco, toque emulado, retorno à seção, grifos, indicadores, revisão interrompida, virada do dia e retirada de item. O gesto de seleção e o teclado virtual no iPhone físico aguardam conferência.                                                                                            |
 | A24–A25 | O navegador reabriu marcação digitada como texto em perguntas e casos. Em 320 px, com fonte ampliada de 16 para 32 px, o botão de busca e os controles da sessão excediam a largura. Achado moderado de apresentação. A correção permite a quebra de linha e o teste de regressão aciona “Salvar e sair” pelo teclado. |
 | A26     | Na mesma origem e em perfil descartável, a distribuição anterior (`63bb707`) preservou a sessão da unidade então indisponível e permitiu gravar uma avaliação no piloto. Restaurada a distribuição com as duas unidades, ambas retomaram na pergunta correta, com o grifo, os cartões, o histórico e o rascunho.       |
+
+**Retorno de uso da F10.** O responsável relatou duplicação do texto na seleção por teclado, excesso de links externos e dificuldade de perceber o efeito da avaliação na agenda. Também pediu revisão da apresentação de Hoje e da integração entre os códigos nas perguntas. No piloto aprovado, nenhuma das 15 perguntas exige os dois diplomas. O caso das duas dívidas contém um quesito que os combina.
+
+**Proposta em avaliação.** Selecionar diretamente na lei, reunir as fontes oficiais na ficha do tema, identificar a ação de salvar para revisão e mostrar o vencimento gravado. Na recuperação, a proposta abre os fundamentos após a tentativa e coloca as notas antes da íntegra. Hoje apresenta os temas disponíveis e preserva a prioridade da revisão ou da retomada. A nova apresentação aguarda avaliação no aparelho. Novas perguntas jurídicas exigem revisão editorial própria.
 
 ### F00 · Instaurar e reproduzir o projeto
 

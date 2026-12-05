@@ -8,7 +8,7 @@ import {
   percursoLinearLegado,
 } from "../dominio/sessao.js";
 
-import { html, btn, fonte } from "./elementos.js";
+import { html, btn } from "./elementos.js";
 import { entrada } from "./entrada.js";
 import {
   painelProgresso,
@@ -61,7 +61,7 @@ function itemIndice(acao, nome, numero, estado, itemAtual, atual) {
   }</li>`;
 }
 
-function dispositivo(d, papel, conferencia, grifos) {
+function dispositivo(d, papel, grifos) {
   const tipos = {
     literal: "Texto legal",
     recorte: "Recorte do texto legal",
@@ -75,12 +75,11 @@ function dispositivo(d, papel, conferencia, grifos) {
     <dialog class="contexto-integral" id="${dialogoId}" data-contexto data-dispositivo="${html(d.id)}" aria-labelledby="${dialogoId}-titulo">
     <div class="contexto-conteudo"><h2 tabindex="-1" id="${dialogoId}-titulo">${html(d.sigla)}, art. ${html(d.artigo)}</h2>
     <p class="meta-estudo">Artigo completo · ${html(d.diploma)}</p>
-    <div class="norma-integral">${artigoIntegral(d.contexto)}</div>
-    <a href="${html(d.url)}" target="_blank" rel="noopener">Abrir fonte oficial</a></div>
+    <div class="norma-integral">${artigoIntegral(d.contexto)}</div></div>
     <footer><button type="button" data-contexto-fechar>Voltar à leitura</button></footer></dialog>`
     : "";
   return `<section class="dispositivo"><header>
-    <h2>${fonte(d)}</h2><small>${tipos[d.tipo]}${conferencia ? " · Unidade conferida em " + html(conferencia.data.split("-").reverse().join("/")) : ""}</small></header>
+    <h2>${html(d.ref)}</h2><small>${tipos[d.tipo]}</small></header>
     ${incluirCaput ? '<p class="caput-de-apoio">' + html(caput) + "</p>" : ""}
     ${textoGrifavel(d, grifos)}${contexto}
     <p class="papel-normativo">${html(papel)}</p></section>`;
@@ -123,9 +122,7 @@ function leitura(db, s, indice, unidade, dispositivos) {
       secao.id,
     );
   const referencias = secao.referencias
-    .map(({ id, papel }) =>
-      dispositivo(dispositivos.get(id), papel, unidade.conferencia, db.grifos),
-    )
+    .map(({ id, papel }) => dispositivo(dispositivos.get(id), papel, db.grifos))
     .join("");
   return `<div class="estudo-grade">${indiceEstudo("seções", itens, progresso)}<div class="estudo-corpo">
     <header class="estudo-titulo"><p class="meta-estudo">${html(unidade.titulo)} · Seção ${indice + 1} de ${total}</p>
@@ -134,9 +131,9 @@ function leitura(db, s, indice, unidade, dispositivos) {
     ${rodape(comandos, pendentesAnteriores ? "Conclua esta seção e retome a leitura que ficou pendente." : "")}</div></div>`;
 }
 
-function solucao(item, dispositivos, titulo = "Resposta essencial") {
+function solucao(item, titulo = "Resposta essencial", baseLegal = "") {
   return `<section class="solucao"><h2 data-resposta tabindex="-1">${html(titulo)}</h2><p>${html(item.resposta)}</p><h3>Elementos para conferir</h3><ul>${item.essenciais.map((criterio) => "<li>" + html(criterio) + "</li>").join("")}</ul>
-    ${fundamentos(item.fontes, dispositivos)}</section>`;
+    ${baseLegal}</section>`;
 }
 
 function editor(s, id) {
@@ -191,7 +188,11 @@ function pratica(db, s, posicao, unidade, dispositivos, confirmacao) {
   const acoes = s.aberta
     ? caso.quesitos
         .map((item, i) =>
-          solucao(item, dispositivos, "Resposta ao quesito " + (i + 1)),
+          solucao(
+            item,
+            "Resposta ao quesito " + (i + 1),
+            fundamentos(item.fontes, dispositivos, true),
+          ),
         )
         .join("") +
       rodape(
@@ -224,6 +225,26 @@ function avaliacoes(id) {
       <kbd aria-hidden="true">${n}</kbd>${html(rotulo)}</button><small id="criterio-${n}">${criterios[n]}</small></div>`,
     )
     .join("")}</div>`;
+}
+
+function confirmacaoDoCartao(db, s, perguntas) {
+  const id = s.ids?.[s.i - 1];
+  if (!id || !s.id || !perguntas.some((p) => p.id === id)) return "";
+  const evento = db.historico.findLast((h) => h.id === id);
+  const cartao = db.cards[id];
+  // Uma revisão posterior, em outra rodada, já pode ter mudado este cartão.
+  if (
+    !cartao ||
+    evento?.sessaoId !== s.id ||
+    evento.registro.cardId !== cartao.cardId
+  )
+    return "";
+  const vencimento = cartao.dueAt;
+  const dataLocal = vencimento.toLocaleString("pt-BR", {
+    dateStyle: "short",
+    timeStyle: "medium",
+  });
+  return `<p class="meta-estudo" data-cartao-salvo="${html(id)}" role="status"><strong>Cartão salvo para revisão.</strong> Na pergunta ${s.i} de ${s.ids.length}, você marcou “${html(notas.get(evento.registro.rating))}”. Revisão agendada para <time datetime="${vencimento.toISOString()}">${html(dataLocal)}</time>.</p>`;
 }
 
 export function tela(
@@ -274,7 +295,7 @@ export function tela(
       cabecalho +
       `<div class="estudo-central">
       <header class="estudo-titulo"><h1 tabindex="-1">${s.revisao ? "Revisão concluída" : "Rodada concluída"}</h1></header>
-      ${resumoDaSessao(db, s, catalogo)}
+      ${s.revisao ? confirmacaoDoCartao(db, s, perguntas) : ""}${resumoDaSessao(db, s, catalogo)}
       <section id="agenda-sessao" class="estudo-agenda" data-agenda><h2>Agenda de revisões</h2>${agendaDeRevisoes(vencidas.length, proxima)}
       ${vencidas.length ? "<p>Volte para Hoje para iniciar a próxima rodada.</p>" : "<p>Acompanhe suas próximas revisões em Hoje.</p>"}
       ${retomar ? "<p>Seu estudo está salvo no ponto em que você iniciou a revisão.</p>" : ""}</section>
@@ -301,6 +322,7 @@ export function tela(
     return (
       cabecalho +
       '<div class="estudo-central"><h1 tabindex="-1">Conteúdo indisponível</h1>' +
+      (s.etapa === "recuperação" ? confirmacaoDoCartao(db, s, perguntas) : "") +
       (temaAtual
         ? "<p>Esta pergunta foi substituída. A nova versão está no tema “" +
           html(temaAtual.titulo) +
@@ -327,31 +349,16 @@ export function tela(
     );
   if (s.etapa === "aplicação") {
     const casoRegistrado = db.casos.some((c) => c.sessaoId === s.id);
-    const perguntaRegistrada = db.historico.some(
-      (h) => h.sessaoId === s.id && h.id === s.ids?.at(-1),
-    );
     const confirmacao = casoRegistrado
-      ? "Resultado do caso anterior registrado."
-      : perguntaRegistrada
-        ? "Avaliação anterior registrada."
-        : "";
+      ? '<p class="meta-estudo">Resultado do caso anterior registrado.</p>'
+      : confirmacaoDoCartao(db, s, perguntas);
     return (
       cabecalho +
-      pratica(
-        db,
-        s,
-        indiceCaso,
-        unidade,
-        catalogo.dispositivos,
-        confirmacao ? '<p class="meta-estudo">' + confirmacao + "</p>" : "",
-      )
+      pratica(db, s, indiceCaso, unidade, catalogo.dispositivos, confirmacao)
     );
   }
 
   const consultando = !s.revisao && Object.hasOwn(db.cards, pergunta.id);
-  const confirmada =
-    s.i > 0 &&
-    db.historico.some((h) => h.sessaoId === s.id && h.id === s.ids[s.i - 1]);
   const restantes = s.ids.length - s.i - 1;
   const enunciado =
     cabecalho +
@@ -360,9 +367,7 @@ export function tela(
       ? `<p class="meta-estudo">Revisão · ${restantes ? (restantes === 1 ? "mais 1 pergunta" : "mais " + restantes + " perguntas") + " após esta" : "última pergunta"}</p>`
       : "") +
     `<h1 tabindex="-1">Pergunta ${s.i + 1} de ${s.ids.length}</h1></header>` +
-    (confirmada
-      ? '<p class="meta-estudo">Avaliação anterior registrada.</p>'
-      : "") +
+    confirmacaoDoCartao(db, s, perguntas) +
     (consultando
       ? '<p class="meta-estudo">Consulta · a agenda será preservada.</p>'
       : "") +
@@ -384,8 +389,7 @@ export function tela(
       : s.revisao
         ? "o resumo da revisão"
         : "a aplicação prática";
-  const revelada =
-    enunciado + escrita + solucao(pergunta, catalogo.dispositivos);
+  const revelada = enunciado + escrita + solucao(pergunta);
   return (
     revelada +
     (consultando
@@ -393,7 +397,8 @@ export function tela(
           btn("continuar-consulta", "Continuar consulta", true, pergunta.id),
           "Continue para " + destino + ".",
         )
-      : `<section class="estudo-avaliacao"><h2>Como foi sua resposta?</h2><p>Escolha a avaliação para agendar a revisão e seguir para ${destino}.</p>${avaliacoes(pergunta.id)}</section>`) +
+      : `<section class="estudo-avaliacao"><h2>Salvar para revisão</h2><p>Erros trazem o cartão de volta mais cedo. Acertos fáceis tendem a espaçar a revisão. Escolha uma nota para salvar e seguir para ${destino}.</p>${avaliacoes(pergunta.id)}</section>`) +
+    fundamentos(pergunta.fontes, catalogo.dispositivos, true) +
     "</div>"
   );
 }

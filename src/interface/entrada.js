@@ -1,4 +1,4 @@
-import { html, btn, data, fonte } from "./elementos.js";
+import { html, btn, data } from "./elementos.js";
 import { perguntaAtual } from "../dominio/sessao.js";
 
 function quantidade(total, singular, plural) {
@@ -41,9 +41,11 @@ function previa(db, u, dispositivos) {
   const sessao = sessoesDeEstudo(db).find((s) => s.unidadeId === u.id);
   const estudada = u.perguntas.every((p) => Object.hasOwn(db.cards, p.id));
   const docs = referencias(u, dispositivos);
-  const diplomas = [
-    ...new Map(docs.map((d) => [d.sigla, d.diploma])).entries(),
-  ];
+  const porDocumento = Map.groupBy(docs, (d) => d.url.split("#")[0]);
+  const fontes = [...porDocumento].map(([url, artigos]) => {
+    const { diploma, sigla } = artigos[0];
+    return `<li><a href="${html(url)}" target="_blank" rel="noopener">${html(diploma)} (${html(sigla)})</a> · arts. ${artigos.map((d) => html(d.artigo)).join(", ")}</li>`;
+  });
   let acao;
   if (db.sessao?.revisao) {
     acao =
@@ -65,8 +67,8 @@ function previa(db, u, dispositivos) {
     <small>${html(u.ramo)} / ${html(u.instituto)}</small><h2 id="titulo-unidade" tabindex="-1">${html(u.titulo)}</h2>
     <p>${html(u.objetivo)}</p>
     <ul class="unidade-meta" aria-label="Extensão da unidade"><li>${quantidade(u.secoes.length, "seção", "seções")}</li><li>${quantidade(u.perguntas.length, "pergunta", "perguntas")}</li><li>${quantidade(u.casos.length, "caso", "casos")}</li></ul>
-    <h3>Diplomas</h3><p>${diplomas.map(([sigla, nome]) => html(nome) + " (" + html(sigla) + ")").join(" · ")}</p>
-    <details><summary>Dispositivos e fontes</summary><ul>${docs.map((d) => "<li>" + fonte(d) + "</li>").join("")}</ul></details>
+    <h3>Fontes oficiais</h3><ul>${fontes.join("")}</ul>
+    ${u.conferencia ? "<small>Unidade conferida em " + html(u.conferencia.data.split("-").reverse().join("/")) + ".</small>" : ""}
     ${u.situacao === "amostra" ? "<p><small>Unidade demonstrativa com sínteses editoriais.</small></p>" : ""}
     ${acao}</section>`;
 }
@@ -177,18 +179,42 @@ function busca(hoje, consulta = "") {
     <input type="search" id="${nome}" name="${nome}" placeholder="${hoje ? "Art. 1.813" : "Tema, diploma ou artigo"}" value="${html(consulta)}">${hoje ? '<button type="submit">Buscar no acervo</button>' : ""}</form>`;
 }
 
-function lateral(unidades) {
+function lateral(unidades, mostrarMetodo) {
   const ramos = [...new Set(unidades.map((u) => u.ramo))];
   return `<aside class="hoje-lateral" aria-label="Explorar o acervo"><h2>Explorar o acervo</h2>${busca(true)}
-    <h3>Disciplinas</h3><ul class="lista-disciplinas">${ramos.map((ramo) => "<li>" + filtro("disciplina", ramo, ramo, undefined, false) + "</li>").join("")}</ul></aside>`;
+    <h3>Disciplinas</h3><ul class="lista-disciplinas">${ramos.map((ramo) => "<li>" + filtro("disciplina", ramo, ramo, undefined, false) + "</li>").join("")}</ul>
+    ${mostrarMetodo ? metodo() : ""}</aside>`;
 }
 
 function metodo() {
   return `<section class="metodo"><h2>Como estudar</h2><ol>
-    <li>Leia os dispositivos e a relação entre eles.</li>
-    <li>Responda de memória e confira o que recordou.</li>
-    <li>Aplique as regras a um caso concreto.</li>
+    <li>Leia a lei e a relação entre os artigos.</li>
+    <li>Responda de memória e confira o gabarito.</li>
+    <li>Aplique a regra a um caso concreto.</li>
     <li>Volte na data indicada para revisar.</li></ol></section>`;
+}
+
+function temasDeHoje(unidades, dispositivos) {
+  const temas = unidades.slice(0, 3);
+  const itens = temas.map((u) => {
+    const siglas = [
+      ...new Set(referencias(u, dispositivos).map((d) => d.sigla)),
+    ];
+    const extensao = [
+      quantidade(u.secoes.length, "seção", "seções"),
+      quantidade(u.perguntas.length, "pergunta", "perguntas"),
+      quantidade(u.casos.length, "caso", "casos"),
+    ];
+    return `<li><button class="tema-hoje" data-a="selecionar/${html(u.id)}" aria-labelledby="nome-${html(u.id)}" aria-describedby="diplomas-${html(u.id)} dados-${html(u.id)}">
+      <span class="diplomas-tema" id="diplomas-${html(u.id)}">${siglas
+        .map((sigla) => "<span>" + html(sigla) + "</span>")
+        .join("")}</span>
+      <span class="dados-tema"><strong id="nome-${html(u.id)}">${html(u.titulo)}</strong>
+      <span id="dados-${html(u.id)}">${u.situacao === "amostra" ? "Amostra · " : ""}${html(u.instituto)} · ${extensao.join(" · ")}</span></span>
+      <span class="seta-tema" aria-hidden="true">→</span></button></li>`;
+  });
+  return `<section class="temas-hoje" aria-labelledby="titulo-temas"><h2 id="titulo-temas">Temas para estudar</h2>
+    <ul>${itens.join("")}</ul>${unidades.length > temas.length ? btn("Acervo", "Ver todos os temas", false) : ""}</section>`;
 }
 
 function cartao(titulo, conteudo, acao, inicial = false) {
@@ -264,13 +290,12 @@ function hoje(db, { catalogo, vencidas, proxima, primeiroAcesso }) {
       `<div data-unidade="${html(retomando.unidadeId ?? "")}">${btn(retomando === db.sessao ? "voltar" : "ler", "Continuar de onde parei")}</div>`,
     );
   } else if (primeiroAcesso) {
-    destaque =
-      cartao(
-        "Estude a lei por temas",
-        "<p>Escolha um instituto para ler a legislação, testar o que lembra e aplicar a regra.</p>",
-        btn("Acervo", "Escolher meu primeiro tema"),
-        true,
-      ) + metodo();
+    destaque = cartao(
+      "Estude a lei por temas",
+      "<p>Leia os artigos em conjunto, responda de memória e aplique a lei a casos concretos.</p>",
+      btn("Acervo", "Escolher meu primeiro tema"),
+      true,
+    );
   } else {
     destaque = cartao(
       "Tudo em dia",
@@ -279,11 +304,13 @@ function hoje(db, { catalogo, vencidas, proxima, primeiroAcesso }) {
     );
   }
   return (
-    '<div class="hoje-grade"><div id="agenda-hoje" class="hoje-principal" data-agenda>' +
+    '<div class="hoje-grade"><div class="hoje-coluna"><div id="agenda-hoje" class="hoje-principal" data-agenda>' +
     destaque +
     retomadas(sessoes, db, unidades, retomando) +
     "</div>" +
-    lateral(unidades) +
+    temasDeHoje(unidades, catalogo.dispositivos) +
+    "</div>" +
+    lateral(unidades, primeiroAcesso) +
     "</div>"
   );
 }

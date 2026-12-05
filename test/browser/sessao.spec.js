@@ -32,9 +32,8 @@ function artigo(id) {
 async function conferirFundamentos(solucao, fontes) {
   const detalhes = solucao
     .locator("details")
-    .filter({ hasText: "Ver fundamento" });
-  await expect(detalhes).toHaveJSProperty("open", false);
-  await detalhes.locator("summary").click();
+    .filter({ hasText: "Fundamento legal" });
+  await expect(detalhes).toHaveJSProperty("open", true);
   const artigos = fontes.map(artigo);
   for (const a of artigos) {
     const inteiro = a.contexto ?? a.texto;
@@ -43,10 +42,7 @@ async function conferirFundamentos(solucao, fontes) {
         detalhes.getByText(paragrafo, { exact: true }),
       ).toBeVisible();
   }
-  const links = await detalhes
-    .getByRole("link")
-    .evaluateAll((lista) => lista.map((link) => link.href));
-  expect([...new Set(links)].sort()).toEqual(artigos.map((a) => a.url).sort());
+  await expect(detalhes.getByRole("link")).toHaveCount(0);
 }
 
 async function iniciar(page) {
@@ -179,12 +175,12 @@ test("percurso mental do piloto revela cada solução e encerra somente depois d
     if (p.fontes.includes(idRecorte)) {
       await expect(page.locator("main .solucao")).toHaveCount(0);
       await expect(
-        page.getByText("Ver fundamento", { exact: true }),
+        page.getByText("Fundamento legal", { exact: true }),
       ).toHaveCount(0);
     }
     await botao(page, "Revelar resposta").click();
     if (p.fontes.includes(idRecorte))
-      await conferirFundamentos(page.locator(".solucao"), p.fontes);
+      await conferirFundamentos(page.locator("main"), p.fontes);
     await botao(page, "Acertei").click();
   }
   await expect(titulo(page)).toHaveText("Aplicação prática");
@@ -260,11 +256,46 @@ test("a revisão revela o artigo completo do CPC dentro da solução somente ap�
   expect(arvore).not.toContain(p.resposta);
   expect(arvore).not.toContain(a.contexto.split("\n\n").at(-1));
   await botao(page, "Revelar resposta").click();
-  await conferirFundamentos(page.locator("main .solucao"), p.fontes);
+  await conferirFundamentos(page.locator("main"), p.fontes);
   await expect(page).toHaveURL(/#\/sessao$/);
   const estado = (await lerBanco(page)).estado;
   expect(estado.historico).toHaveLength(1);
   expect(estado.sessao.perguntaId).toBe(p.id);
+});
+
+test("arrastar o mouse na redação legal oferece grifo apenas para o trecho selecionado", async ({
+  page,
+}) => {
+  await iniciar(page);
+  const artigo = page.locator("[data-texto-grifavel]").first();
+  const grifar = botao(page, "Grifar seleção");
+  await expect(grifar).toHaveCount(0);
+  await artigo.scrollIntoViewIfNeeded();
+  const area = await artigo.evaluate((el) => {
+    const linha = el.querySelector(".norma-caput").firstChild;
+    const faixa = el.ownerDocument.createRange();
+    faixa.setStart(linha, 0);
+    faixa.setEnd(linha, 4);
+    const r = faixa.getBoundingClientRect();
+    return { x: r.left, final: r.right, y: r.top + r.height / 2 };
+  });
+  await page.mouse.move(area.x + 0.2, area.y);
+  await page.mouse.down();
+  await page.mouse.move(area.final - 0.2, area.y, { steps: 8 });
+  await page.mouse.up();
+  await expect
+    .poll(() => page.evaluate(() => globalThis.getSelection().toString()))
+    .toBe("Art.");
+  await expect(grifar).toBeVisible();
+  await grifar.click();
+  await expect(artigo.locator("mark")).toHaveText("Art.");
+  await expect(grifar).toHaveCount(0);
+  await artigo.press("Control+a");
+  await expect(grifar).toBeVisible();
+  await grifar.click();
+  await expect(artigo.locator("mark")).toHaveText(await artigo.textContent());
+  await artigo.locator("..").getByText("Grifos (1)", { exact: true }).click();
+  await expect(botao(page, "Remover grifo · Artigo inteiro")).toBeVisible();
 });
 
 test("uma redação alterada no mesmo artigo impede reaplicar o grifo guardado", async ({
@@ -339,6 +370,13 @@ test.describe("leitura em celular", () => {
     const bloco = page.locator("[data-grifos]").first();
     const texto = bloco.locator("[data-texto-grifavel]");
 
+    const confirmar = bloco.locator('[data-a="grifar"]');
+    await expect(confirmar).toBeHidden();
+    await expect(bloco.locator("textarea, [contenteditable=true]")).toHaveCount(
+      0,
+    );
+    const redacao = await texto.textContent();
+    expect((await bloco.textContent()).split(redacao)).toHaveLength(2);
     // As alças pertencem ao sistema móvel. Reproduza a seleção resultante e
     // confirme com um toque, que no navegador pode desfazer a seleção original.
     await texto.evaluate((el) => {
@@ -361,8 +399,7 @@ test.describe("leitura em celular", () => {
       }
       throw Error("Palavra ausente na referência");
     });
-    const confirmar = bloco.locator('[data-a="grifar"]');
-    await expect(confirmar).toBeEnabled();
+    await expect(confirmar).toBeVisible();
     await confirmar.tap();
     await expect(texto.locator("mark.grifo")).toHaveText("herança");
     await page.reload();
@@ -379,9 +416,7 @@ test.describe("leitura em celular", () => {
     await expect(titulo(page)).toHaveText(unidade.secoes[0].titulo);
     await expect(texto.locator("mark.grifo")).toHaveCount(0);
     expect((await lerBanco(page)).estado.grifos).toEqual([]);
-    await bloco.locator(".grifo-teclado > summary").tap();
-    const campo = bloco.locator("[data-selecao-grifo]");
-    await campo.tap();
+    await focarPorTab(page, texto);
     await page.keyboard.press("Control+Home");
     for (let i = 0; i < 3; i++) await page.keyboard.press("Shift+ArrowRight");
     await page.keyboard.press("Tab");

@@ -408,14 +408,14 @@ main > button + button {
   isolation: isolate;
   overflow: hidden;
   padding: clamp(1.5rem, 3vw, 2.75rem);
-  border: 1px solid var(--borda);
+  border: 1px solid light-dark(#204b42, #437365);
   border-radius: var(--raio);
-  background: var(--destaque);
-  color: var(--tinta-destaque);
+  background: light-dark(#174b40, #214c43);
+  color: #f6fbf6;
 }
 .destaque h2 {
-  font-size: clamp(1.95rem, 3.35vw, 3.05rem);
-  line-height: 1.07;
+  font-size: clamp(2rem, 3.7vw, 3.3rem);
+  line-height: 1.04;
   font-weight: 550;
 }
 .destaque p {
@@ -426,6 +426,19 @@ main > button + button {
 .destaque button {
   margin-top: 1.2rem;
 }
+.destaque .main {
+  background: #edf5e7;
+  border-color: #edf5e7;
+  color: #163e32;
+}
+.destaque .main:hover {
+  background: #fff;
+  border-color: #fff;
+  color: #12392f;
+}
+.destaque button:focus-visible {
+  outline-color: #ffe09b;
+}
 .destaque-inicial {
   padding-inline-end: 35%;
 }
@@ -435,8 +448,8 @@ main > button + button {
   z-index: -1;
   inset: 0 0.25rem 0 auto;
   width: 31%;
-  background: var(--principal);
-  opacity: 0.45;
+  background: #d1e7c7;
+  opacity: 0.8;
   mask: url("./livro.svg") center/contain no-repeat;
 }
 .busca,
@@ -461,8 +474,6 @@ main > button + button {
   flex: none;
   max-width: 100%;
 }
-.metodo,
-.hoje-lateral,
 .acervo-arvore,
 .acervo-previa,
 .estado-vazio {
@@ -471,37 +482,111 @@ main > button + button {
   background: var(--superficie);
   padding: clamp(1.25rem, 2.1vw, 2rem);
 }
-.metodo ol {
-  margin-top: var(--espaco-2);
-  list-style: none;
-  padding: 0;
-  counter-reset: etapas;
+.hoje-coluna {
+  min-width: 0;
 }
-.metodo li {
-  display: flex;
-  gap: 0.85rem;
-  align-items: baseline;
-  padding: 0.55rem 0;
-  counter-increment: etapas;
-}
-.metodo li + li {
-  border-top: 1px solid var(--borda);
-}
-.metodo li::before {
-  content: counter(etapas, decimal-leading-zero);
-  flex: none;
-  white-space: nowrap;
-  color: var(--principal);
-  font: 600 0.8rem/1.5 var(--interface);
-  font-variant-numeric: tabular-nums;
+.hoje-lateral {
+  min-width: 0;
+  padding-inline-start: clamp(1.2rem, 2.8vw, 2.6rem);
+  border-inline-start: 1px solid var(--borda);
 }
 .hoje-lateral .busca {
   margin-top: var(--espaco-2);
 }
 .hoje-lateral h3 {
   margin-top: var(--espaco-3);
+}
+.metodo {
+  margin-top: var(--espaco-4);
   padding-top: var(--espaco-3);
   border-top: 1px solid var(--borda);
+}
+.metodo ol {
+  list-style: none;
+  padding: 0;
+  counter-reset: etapas;
+}
+.metodo li {
+  counter-increment: etapas;
+  display: grid;
+  grid-template-columns: 1.4rem 1fr;
+  gap: 0.6rem;
+  align-items: baseline;
+  margin-top: 0.6rem;
+}
+.metodo li::before {
+  content: counter(etapas);
+  text-align: center;
+  border-radius: 50%;
+  color: var(--principal-forte);
+  background: var(--suave);
+  font: 650 0.8rem/1.4rem var(--interface);
+}
+.temas-hoje {
+  margin-top: clamp(1.75rem, 3vw, 2.6rem);
+}
+.temas-hoje ul {
+  margin-top: 0.85rem;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--borda-controle);
+}
+.temas-hoje li {
+  border-bottom: 1px solid var(--borda);
+}
+.tema-hoje {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 3.1rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: clamp(0.75rem, 1.55vw, 1.45rem);
+  padding: 1.1rem 0.25rem;
+  border: 0;
+  background: transparent;
+  text-align: start;
+}
+.tema-hoje:hover,
+.tema-hoje:focus-visible {
+  background: var(--suave);
+}
+.tema-hoje .diplomas-tema {
+  display: grid;
+  align-content: center;
+  min-height: 3.65rem;
+  padding: 0.3rem;
+  border-inline-start: 3px solid currentColor;
+  border-radius: 0.12rem 0.35rem 0.35rem 0.12rem;
+  background: light-dark(#dceae2, #2b443c);
+  color: light-dark(#284c3c, #c3e5d0);
+  font: 650 0.76rem/1.25 var(--interface);
+  text-align: center;
+}
+.temas-hoje li:nth-child(even) .diplomas-tema {
+  background: light-dark(#ede5d5, #443c2f);
+  color: light-dark(#65522d, #ebd9af);
+}
+.dados-tema > * {
+  display: block;
+}
+.dados-tema strong {
+  color: var(--texto);
+  font: 600 clamp(1.2rem, 2.05vw, 1.65rem)/1.2 var(--editorial);
+  letter-spacing: -0.025em;
+}
+.dados-tema > span {
+  margin-top: 0.35rem;
+  color: var(--secundario);
+  font-size: 0.86rem;
+  font-weight: 450;
+  line-height: 1.4;
+}
+.seta-tema {
+  color: var(--principal);
+  font-size: 1.3rem;
+  margin-inline-end: 0.2rem;
+}
+.temas-hoje > button {
+  margin-top: var(--espaco-2);
 }
 .busca input::placeholder {
   color: var(--secundario);
@@ -632,9 +717,14 @@ main[data-view="Acervo"] > .busca {
   .acervo-grade {
     grid-template-columns: minmax(0, 1fr);
   }
-  .hoje-principal,
-  .hoje-lateral {
+  .hoje-principal {
     gap: var(--espaco-3);
+  }
+  .hoje-lateral {
+    padding-inline-start: 0;
+    padding-top: var(--espaco-3);
+    border-inline-start: 0;
+    border-top: 1px solid var(--borda);
   }
   .destaque-inicial {
     padding-inline-end: 35%;
@@ -713,6 +803,10 @@ main[data-view="Acervo"] > .busca {
   }
   .destaque-inicial button {
     position: relative;
+  }
+  .tema-hoje {
+    grid-template-columns: 2.5rem minmax(0, 1fr) auto;
+    padding-block: 0.85rem;
   }
   .acervo-grade,
   .hoje-grade {

@@ -60,13 +60,14 @@ test("busca de Hoje encontra os diplomas e preserva consulta e seleção no hist
   for (const texto of ["5 seções", "15 perguntas", "4 casos"]) {
     await expect(previa(page, piloto)).toContainText(texto);
   }
-  await previa(page, piloto)
-    .getByText("Dispositivos e fontes", { exact: true })
-    .click();
-  await expect(previa(page, piloto).getByRole("link").first()).toHaveAttribute(
-    "href",
-    /^https:\/\//,
+  const fontes = previa(page, piloto).getByRole("link");
+  await expect(fontes).toHaveCount(2);
+  await expect(fontes.nth(0)).toHaveAccessibleName("Código Civil (CC)");
+  await expect(fontes.nth(1)).toHaveAccessibleName(
+    "Código de Processo Civil (CPC)",
   );
+  for (const link of await fontes.all())
+    await expect(link).toHaveAttribute("href", /^https:\/\//);
   await page.locator('[data-a="selecionar/' + amostra + '"]').click();
   await expect(previa(page, amostra)).toBeVisible();
   await botao(page, "Progresso").click();

@@ -46,19 +46,23 @@ export function textoGrifavel(d, grifos) {
   const texto = textoDoLeitor(d.texto);
   const atuais = grifosDoTexto(grifos, d);
   const lista = atuais
-    .map(
-      (g) =>
-        `<li><q>${html(g.trecho)}</q> <button type="button" data-a="remover-grifo" data-inicio="${g.inicio}" data-fim="${g.fim}" aria-label="Remover grifo: ${html(g.trecho)}">Remover grifo</button></li>`,
-    )
+    .map((g) => {
+      const trecho = g.trecho.trim();
+      const nome =
+        trecho === texto.trim()
+          ? "Artigo inteiro"
+          : trecho.length > 64
+            ? trecho.slice(0, 64) + "…"
+            : trecho;
+      return `<li><button type="button" data-a="remover-grifo" data-inicio="${g.inicio}" data-fim="${g.fim}">Remover grifo · ${html(nome)}</button></li>`;
+    })
     .join("");
+  const dica = "dica-grifo-" + html(d.id);
   return `<div data-grifos="${html(d.id)}" data-versao-normativa="${html(d.versaoNormativa)}" data-versao-texto="${html(d.versaoTexto)}">
-    <article class="texto-legal" data-texto-grifavel tabindex="-1" aria-label="${html(d.ref)}">${marcarLinhas(texto, atuais)}</article>
+    <article class="texto-legal" data-texto-grifavel tabindex="0" aria-label="${html(d.ref)}" aria-describedby="${dica}">${marcarLinhas(texto, atuais)}</article>
     <div class="grifo-controles">
-      <details class="grifo-teclado"><summary>Selecionar pelo teclado</summary>
-        <label>Texto de ${html(d.ref)} para selecionar<textarea aria-readonly="true" inputmode="none" data-selecao-grifo>
-${html(texto)}</textarea></label>
-      </details>
-      <button type="button" data-a="grifar" disabled>Grifar seleção</button>
+      <small class="grifo-dica" id="${dica}">Use Shift + setas para selecionar e Tab para grifar.</small>
+      <button type="button" data-a="grifar" hidden>Grifar seleção</button>
       ${lista ? "<details><summary>Grifos (" + atuais.length + ')</summary><ul class="grifo-lista">' + lista + "</ul></details>" : ""}
       <span role="status" data-status-grifo></span>
     </div></div>`;
@@ -85,12 +89,58 @@ function selecionarArtigo(documento, main) {
   }
 }
 
-function selecionarCampo(campo) {
-  const inicio = campo.selectionStart;
-  const fim = campo.selectionEnd;
-  const trecho = campo.value.slice(inicio, fim);
-  if (trecho.trim())
-    return { bloco: campo.closest("[data-grifos]"), inicio, fim, trecho };
+const movimentos = new Map([
+  ["ArrowLeft", ["backward", "character"]],
+  ["ArrowRight", ["forward", "character"]],
+  ["ArrowUp", ["backward", "line"]],
+  ["ArrowDown", ["forward", "line"]],
+  ["Home", ["backward", "lineboundary"]],
+  ["End", ["forward", "lineboundary"]],
+]);
+
+// Usa o cursor e os limites de palavra/linha do motor, sem tornar a lei editável.
+function navegarNoTexto(evento) {
+  const artigo = evento.target;
+  if (
+    !artigo.matches("[data-texto-grifavel]") ||
+    evento.isComposing ||
+    evento.altKey ||
+    evento.defaultPrevented
+  )
+    return;
+  const selecao = artigo.ownerDocument.getSelection();
+  if (!selecao) return;
+  if ((evento.ctrlKey || evento.metaKey) && evento.key.toLowerCase() === "a") {
+    evento.preventDefault();
+    selecao.selectAllChildren(artigo);
+    return;
+  }
+  const movimento = movimentos.get(evento.key);
+  if (!movimento || !selecao.modify) return;
+  const [direcao, unidade] = movimento;
+  const modificador = evento.ctrlKey || evento.metaKey;
+  const passo =
+    modificador && unidade === "character"
+      ? "word"
+      : modificador
+        ? "documentboundary"
+        : unidade;
+  evento.preventDefault();
+  if (
+    !artigo.contains(selecao.anchorNode) ||
+    !artigo.contains(selecao.focusNode)
+  ) {
+    selecao.collapse(artigo, 0);
+  }
+  selecao.modify(evento.shiftKey ? "extend" : "move", direcao, passo);
+  if (!artigo.contains(selecao.focusNode)) {
+    const limite = artigo.ownerDocument.createRange();
+    limite.selectNodeContents(artigo);
+    limite.collapse(direcao === "backward");
+    if (evento.shiftKey)
+      selecao.extend(limite.startContainer, limite.startOffset);
+    else selecao.collapse(limite.startContainer, limite.startOffset);
+  }
 }
 
 export function criarControleGrifos(main) {
@@ -98,16 +148,14 @@ export function criarControleGrifos(main) {
   let pendente;
   function guardar(proxima) {
     if (pendente?.bloco !== proxima?.bloco && pendente?.bloco.isConnected) {
-      pendente.bloco.querySelector('[data-a="grifar"]').disabled = true;
+      pendente.bloco.querySelector('[data-a="grifar"]').hidden = true;
     }
     pendente = proxima;
     if (proxima)
-      proxima.bloco.querySelector('[data-a="grifar"]').disabled = false;
+      proxima.bloco.querySelector('[data-a="grifar"]').hidden = false;
   }
   function acompanhar(evento) {
     const ativo = documento.activeElement;
-    if (ativo?.matches("[data-selecao-grifo]") && main.contains(ativo))
-      return guardar(selecionarCampo(ativo));
     const nova = selecionarArtigo(documento, main);
     if (nova) return guardar(nova);
     // Tab e o toque no botão podem recolher a seleção antes do clique.
@@ -118,20 +166,7 @@ export function criarControleGrifos(main) {
       return;
     guardar(undefined);
   }
-  // Chromium restringe o movimento do cursor em textarea[readonly]. Deixamos
-  // a seleção e os atalhos nativos e bloqueamos apenas a edição do texto.
-  main.addEventListener("beforeinput", (evento) => {
-    if (evento.target.matches("[data-selecao-grifo]")) evento.preventDefault();
-  });
-  main.addEventListener("input", (evento) => {
-    const campo = evento.target;
-    if (!campo.matches("[data-selecao-grifo]")) return;
-    const artigo = campo
-      .closest("[data-grifos]")
-      .querySelector("[data-texto-grifavel]");
-    campo.value = artigo.textContent;
-    guardar(undefined);
-  });
+  main.addEventListener("keydown", navegarNoTexto);
   documento.addEventListener("selectionchange", acompanhar);
   for (const evento of ["pointerup", "keyup", "select"])
     main.addEventListener(evento, acompanhar, true);

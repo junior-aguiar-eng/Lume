@@ -15,9 +15,9 @@ Abra o endereço indicado pelo Vite. Use uma aba e mantenha o mesmo navegador, e
 
 A página Hoje destaca a revisão ou o estudo a retomar. O tema visual acompanha o sistema até você escolher o modo claro ou escuro no cabeçalho.
 
-Durante a leitura, o índice mostra quais seções estão pendentes. Use “Próxima seção” para confirmar a leitura. Em um recorte, “Ver artigo completo” abre o contexto e “Voltar à leitura” recupera o ponto de origem. Os grifos ficam associados à redação selecionada no navegador. Use “Salvar e sair” para interromper a sessão.
+Durante a leitura, o índice mostra quais seções estão pendentes. Use “Próxima seção” para confirmar a leitura. Em um recorte, “Ver artigo completo” abre o contexto e “Voltar à leitura” recupera o ponto de origem. Para grifar, selecione diretamente no artigo. Pelo teclado, use Tab para focar o texto, Shift com as setas para selecionar e Tab para alcançar “Grifar seleção”. Os grifos ficam associados à redação selecionada. Use “Salvar e sair” para interromper a sessão.
 
-Depois de revelar a resposta, você também pode avaliá-la com as teclas de 1 a 4. Durante a escrita do rascunho, essas teclas inserem os números normalmente.
+Depois de revelar a resposta, a seção “Salvar para revisão” mostra as quatro avaliações. Ao escolher uma delas, o Lume grava o cartão e mostra a próxima data. Você também pode avaliar com as teclas de 1 a 4. Durante a escrita do rascunho, essas teclas inserem os números normalmente.
 
 Ao revelar uma resposta pela primeira vez, escolha uma das quatro notas para criar o cartão da pergunta. Você pode reler a unidade e conferir as respostas já estudadas sem alterar os vencimentos. Em Hoje, “Iniciar revisões” reúne as perguntas que já venceram. Se outra vencer durante a rodada, ela fica disponível na seguinte. A autoavaliação de um caso fica registrada separadamente das notas das perguntas.
 

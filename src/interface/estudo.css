@@ -333,15 +333,15 @@ main[data-view="sessão"] > :is(.estudo-central, .estudo-grade) {
   align-items: center;
   flex-wrap: wrap;
   gap: 0.5rem;
-  margin-top: 0.7rem;
 }
-.grifo-controles button:disabled {
-  color: var(--secundario);
-  border-color: var(--borda);
-  background: var(--fundo);
+.grifo-controles > :not([hidden], .grifo-dica):not(:empty) {
+  margin-top: 0.5rem;
 }
-.grifo-teclado[open] {
-  width: 100%;
+.grifo-dica {
+  display: none;
+}
+.texto-legal:focus-visible + .grifo-controles .grifo-dica {
+  display: inline;
 }
 .grifo-controles button,
 .grifo-controles summary,
