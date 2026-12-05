@@ -638,6 +638,11 @@ main section a.remissao,
   justify-content: start;
   text-align: start;
 }
+.avaliacoes .intervalo {
+  display: block;
+  font-weight: 600;
+  color: var(--texto);
+}
 .avaliacoes kbd {
   flex: none;
   padding: 0.05rem 0.35rem;
@@ -661,6 +666,45 @@ main section a.remissao,
 }
 .grifo-quem {
   background: var(--grifo-quem);
+}
+/* Tipos de item (D11) e letra da lei depois de revelar. */
+.item-tipo,
+.item-pendente {
+  margin: 0 0 0.4rem;
+  font: 600 0.9rem var(--interface);
+  color: var(--secundario);
+}
+.item-pendente {
+  color: var(--atencao);
+}
+.lacuna {
+  display: inline-block;
+  min-width: 6em;
+  margin-inline: 0.15em;
+  border-bottom: 2px solid var(--texto);
+}
+.decisivo {
+  color: inherit;
+  font-weight: 600;
+  border-radius: 0.15em;
+  background: var(--grifo-regra);
+}
+.letra-do-item {
+  margin-top: 1rem;
+  padding-inline-start: 1rem;
+  border-inline-start: 3px solid var(--borda-controle);
+}
+.letra-do-item h3 {
+  margin: 0 0 0.4rem;
+  font-size: 0.95rem;
+}
+.item-troca,
+.item-pegadinha {
+  margin-top: 0.75rem;
+  color: var(--secundario);
+}
+.item-pegadinha strong {
+  color: var(--texto);
 }
 .avaliacao-artigo {
   margin-top: 0.9rem;
@@ -882,7 +926,7 @@ main section a.remissao,
   }
   .avaliacoes > div {
     display: grid;
-    grid-template-rows: minmax(3.5rem, auto) 1fr;
+    grid-template-rows: minmax(3.5rem, auto) auto 1fr;
     align-content: start;
   }
   .avaliacoes kbd {

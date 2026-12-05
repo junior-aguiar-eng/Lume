@@ -431,3 +431,125 @@ test("a lei disponível é buscável pelo texto e ordenada por capítulo", () =>
     undefined,
   );
 });
+
+// Itens D11 sobre o texto sintético "Texto sintético para testar o catálogo de CC".
+function itensD11(fonte, secaoId, id) {
+  const base = {
+    secaoId,
+    situacao: "pendente",
+    resposta: "Resposta sintética.",
+    essenciais: ["Elemento sintético."],
+    fontes: [fonte.id],
+    trecho: { fonte: fonte.id, texto: "testar o catálogo" },
+  };
+  return [
+    {
+      ...base,
+      id: id + ".lacuna",
+      tipo: "lacuna",
+      texto: "Texto sintético para ___ de CC",
+    },
+    {
+      ...base,
+      id: id + ".certo",
+      tipo: "certo-errado",
+      gabarito: "certo",
+      texto: "O texto serve para testar o catálogo.",
+    },
+    {
+      ...base,
+      id: id + ".errado",
+      tipo: "certo-errado",
+      gabarito: "errado",
+      troca: { de: "testar o catálogo", para: "apagar o catálogo" },
+      texto: "O texto serve para apagar o catálogo.",
+    },
+  ];
+}
+
+test("lacuna e certo ou errado partem da letra da lei e falham pelo campo", async (t) => {
+  const fonte = dispositivo();
+  const montar = () => {
+    const u = unidade("tema.d11", "Tipos de item", fonte);
+    u.perguntas.push(...itensD11(fonte, u.secoes[0].id, u.id));
+    return u;
+  };
+  validarAcervo([arquivoUnidade(montar())], [arquivoDispositivo(fonte)]);
+  const casos = [
+    ["tipo desconhecido", (p) => (p[1].tipo = "multipla"), "perguntas[1].tipo"],
+    ["lacuna sem marca", (p) => (p[1].texto = "Sem marca."), ".texto"],
+    [
+      "lacuna com duas marcas",
+      (p) => (p[1].texto = "___ sintético para ___"),
+      ".texto",
+    ],
+    [
+      "lacuna que não reproduz a redação",
+      (p) => (p[1].texto = "Texto alterado para ___ de CC"),
+      ".texto",
+    ],
+    [
+      "trecho ausente na redação",
+      (p) => (p[2].trecho = { fonte: fonte.id, texto: "inexistente" }),
+      "perguntas[2].trecho.texto",
+    ],
+    [
+      "trecho de fonte alheia à pergunta",
+      (p) => (p[2].trecho = { fonte: "cc.outra.v1", texto: "testar" }),
+      "trecho.fonte",
+    ],
+    ["certo sem gabarito", (p) => delete p[2].gabarito, ".gabarito"],
+    ["errado sem troca", (p) => delete p[3].troca, "perguntas[3].troca"],
+    [
+      "errado que mantém o trecho",
+      (p) => (p[3].texto = "Serve para testar o catálogo e apagar o catálogo."),
+      "perguntas[3].texto",
+    ],
+    [
+      "situação diferente de pendente",
+      (p) => (p[1].situacao = "conferido"),
+      "perguntas[1].situacao",
+    ],
+    [
+      "troca em pergunta aberta",
+      (p) => (p[0].troca = { de: "a", para: "b" }),
+      "perguntas[0].troca",
+    ],
+  ];
+  for (const [nome, alterar, campo] of casos)
+    await t.test(nome, () => {
+      const u = montar();
+      alterar(u.perguntas);
+      assert.throws(
+        () => validarAcervo([arquivoUnidade(u)], [arquivoDispositivo(fonte)]),
+        (erro) => erro.message.includes(campo),
+      );
+    });
+});
+
+test("item pendente de conferência fica fora do estudo e entra na demonstração", () => {
+  const fonte = dispositivo();
+  const u = unidade("tema.d11", "Tipos de item", fonte);
+  u.perguntas.push(...itensD11(fonte, u.secoes[0].id, u.id));
+  const original = structuredClone(u);
+  const estudo = recortarAcervo([u], [fonte], { data: "2026-12-05" });
+  assert.deepEqual(
+    estudo.unidades[0].perguntas.map((p) => p.id),
+    ["tema.d11.pergunta"],
+  );
+  const demo = recortarAcervo([u], [fonte], {
+    data: "2026-12-05",
+    demonstracao: true,
+  });
+  assert.equal(demo.unidades[0].perguntas.length, 4);
+  assert.deepEqual(u, original);
+});
+
+test("os itens D11 do acervo aguardam conferência humana", () => {
+  for (const arquivo of globSync("acervo/civil/**/*.json")) {
+    const tema = JSON.parse(readFileSync(arquivo, "utf8"));
+    for (const p of tema.perguntas)
+      if (p.tipo && p.tipo !== "aberta")
+        assert.equal(p.situacao, "pendente", p.id);
+  }
+});

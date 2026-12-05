@@ -57,7 +57,8 @@ test("busca de Hoje encontra os diplomas e preserva consulta e seleção no hist
   await expect(busca(page)).toHaveValue("1813");
   await page.locator('[data-a="selecionar/' + piloto + '"]').click();
   await expect(page).toHaveURL(/#\/lei\/civil\.sucessoes\.aceitacao-renuncia$/);
-  for (const texto of ["5 seções", "15 perguntas", "4 casos"]) {
+  // A demonstração inclui os 4 itens pendentes de conferência.
+  for (const texto of ["5 seções", "19 perguntas", "4 casos"]) {
     await expect(previa(page, piloto)).toContainText(texto);
   }
   await previa(page, piloto)

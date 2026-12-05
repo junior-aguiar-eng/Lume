@@ -224,6 +224,78 @@
         "Direito à indenização das despesas de conservação dos bens."
       ],
       "fontes": ["cc.1817.v1"]
+    },
+    {
+      "id": "civil.sucessoes.indignidade.lacuna-prazo-exclusao",
+      "secaoId": "civil.sucessoes.indignidade.declaracao",
+      "tipo": "lacuna",
+      "situacao": "pendente",
+      "texto": "O direito de demandar a exclusão do herdeiro ou legatário extingue-se em ___, contados da abertura da sucessão.",
+      "resposta": "Quatro anos.",
+      "essenciais": ["Quatro anos, contados da abertura da sucessão."],
+      "fontes": ["cc.1815.v1"],
+      "trecho": {
+        "fonte": "cc.1815.v1",
+        "texto": "quatro anos"
+      },
+      "pegadinha": "Contar o prazo do conhecimento do fato; o termo inicial é a abertura da sucessão."
+    },
+    {
+      "id": "civil.sucessoes.indignidade.lacuna-transito-em-julgado",
+      "secaoId": "civil.sucessoes.indignidade.declaracao",
+      "tipo": "lacuna",
+      "situacao": "pendente",
+      "texto": "Em qualquer dos casos de indignidade previstos no art. 1.814, ___ acarretará a imediata exclusão do herdeiro ou legatário indigno",
+      "resposta": "O trânsito em julgado da sentença penal condenatória.",
+      "essenciais": ["Trânsito em julgado da sentença penal condenatória."],
+      "fontes": ["cc.1815-a.v1"],
+      "trecho": {
+        "fonte": "cc.1815-a.v1",
+        "texto": "o trânsito em julgado da sentença penal condenatória"
+      },
+      "pegadinha": "Bastar a sentença penal condenatória, sem o trânsito em julgado."
+    },
+    {
+      "id": "civil.sucessoes.indignidade.ce-legitimidade-mp",
+      "secaoId": "civil.sucessoes.indignidade.declaracao",
+      "tipo": "certo-errado",
+      "situacao": "pendente",
+      "texto": "Segundo o § 2º do art. 1.815 do Código Civil, o Ministério Público tem legitimidade para demandar a exclusão do herdeiro ou legatário em qualquer das hipóteses do art. 1.814.",
+      "gabarito": "errado",
+      "troca": {
+        "de": "Na hipótese do inciso I do art. 1.814",
+        "para": "em qualquer das hipóteses do art. 1.814"
+      },
+      "resposta": "Errado. O § 2º do art. 1.815 dá legitimidade ao Ministério Público na hipótese do inciso I do art. 1.814.",
+      "essenciais": [
+        "A legitimidade legal do Ministério Público é para a hipótese do inciso I do art. 1.814."
+      ],
+      "fontes": ["cc.1815.v1"],
+      "trecho": {
+        "fonte": "cc.1815.v1",
+        "texto": "Na hipótese do inciso I do art. 1.814"
+      }
+    },
+    {
+      "id": "civil.sucessoes.indignidade.ce-descendentes-excluido",
+      "secaoId": "civil.sucessoes.indignidade.efeitos",
+      "tipo": "certo-errado",
+      "situacao": "pendente",
+      "texto": "São pessoais os efeitos da exclusão; os descendentes do herdeiro excluído sucedem, como se ele morto fosse depois da abertura da sucessão.",
+      "gabarito": "errado",
+      "troca": {
+        "de": "antes da abertura da sucessão",
+        "para": "depois da abertura da sucessão"
+      },
+      "resposta": "Errado. Os descendentes do excluído sucedem como se ele morto fosse antes da abertura da sucessão.",
+      "essenciais": [
+        "Como se o excluído fosse morto antes da abertura da sucessão."
+      ],
+      "fontes": ["cc.1816.v1"],
+      "trecho": {
+        "fonte": "cc.1816.v1",
+        "texto": "antes da abertura da sucessão"
+      }
     }
   ],
   "casos": [

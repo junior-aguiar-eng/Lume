@@ -4,7 +4,8 @@ import { readFileSync } from "node:fs";
 import { avaliar } from "../../src/dominio/revisao.js";
 import { chaveAtual, lerBanco, semearBanco, semearLegado } from "./banco.js";
 
-const unidade = JSON.parse(
+// O estudo publica só itens conferidos; os pendentes ficam na demonstração.
+const publicado = JSON.parse(
   readFileSync(
     new globalThis.URL(
       "../../acervo/civil/sucessoes/aceitacao-renuncia.json",
@@ -13,6 +14,10 @@ const unidade = JSON.parse(
     "utf8",
   ),
 );
+const unidade = {
+  ...publicado,
+  perguntas: publicado.perguntas.filter((p) => p.situacao !== "pendente"),
+};
 const botao = (page, name) => page.getByRole("button", { name, exact: true });
 const titulo = (page) => page.getByRole("heading", { level: 1 });
 

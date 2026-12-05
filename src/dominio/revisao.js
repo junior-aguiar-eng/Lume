@@ -28,6 +28,18 @@ export async function avaliar(anterior, grade, now = new Date()) {
     },
   };
 }
+// Próximo vencimento de cada nota, calculado pelo mesmo motor que agenda
+// (sem fuzz), para mostrar o intervalo antes da escolha.
+export function previsoes(anterior, now = new Date()) {
+  const vencimentos = new Map();
+  for (const { card, revlog } of motor.preview({
+    card: anterior ?? criarCartao(now),
+    now,
+  }))
+    vencimentos.set(revlog.rating, card.dueAt);
+  return vencimentos;
+}
+
 export function vencidas(cards, now = new Date()) {
   return Object.keys(cards)
     .filter((id) => cards[id].dueAt <= now)

@@ -1,4 +1,4 @@
-import { notas, proximoVencimento } from "../dominio/revisao.js";
+import { notas, previsoes, proximoVencimento } from "../dominio/revisao.js";
 import {
   fila,
   posicaoSalva,
@@ -10,7 +10,7 @@ import {
   secaoSeguinte,
 } from "../dominio/sessao.js";
 
-import { html, btn, fonte } from "./elementos.js";
+import { html, btn, fonte, intervalo } from "./elementos.js";
 import { entrada } from "./entrada.js";
 import {
   painelProgresso,
@@ -22,6 +22,7 @@ import { avaliacaoArtigo } from "./avaliacao-artigo.js";
 import { artigoIntegral, fundamentos } from "./fundamentos.js";
 import { localizacao, proveniencia, zonasDoTexto } from "./lei.js";
 import { textoDoLeitor } from "../dominio/grifos.js";
+import { enunciadoDoItem, letraDoItem } from "./itens.js";
 export { lei } from "./entrada.js";
 
 const rotulosEtapas = {
@@ -160,9 +161,15 @@ function leitura(db, s, indice, unidade, catalogo, now) {
     ${rodape(comandos, pendentesAnteriores ? "Conclua esta seção e retome a leitura que ficou pendente." : "")}</div></div>`;
 }
 
-function solucao(item, dispositivos, titulo = "Resposta essencial") {
+// Com trecho decisivo (lacuna, certo ou errado), a letra da lei fica aberta.
+export function solucao(
+  item,
+  dispositivos,
+  titulo = "Resposta essencial",
+  abrirNaLei = false,
+) {
   return `<section class="solucao"><h2 data-resposta tabindex="-1">${html(titulo)}</h2><p>${html(item.resposta)}</p><h3>Elementos para conferir</h3><ul>${item.essenciais.map((criterio) => "<li>" + html(criterio) + "</li>").join("")}</ul>
-    ${fundamentos(item.fontes, dispositivos)}</section>`;
+    ${item.trecho || abrirNaLei ? letraDoItem(item, dispositivos, abrirNaLei) : fundamentos(item.fontes, dispositivos)}</section>`;
 }
 
 function editor(s, id) {
@@ -242,12 +249,14 @@ const criterios = {
   3: "Lembrei a resposta essencial com esforço normal.",
   4: "Respondi de imediato e com segurança.",
 };
-function avaliacoes(id) {
+// Cada nota mostra quando o item volta (seção 4.1).
+export function avaliacoes(id, card, now) {
+  const vencimentos = previsoes(card, now);
   return `<div class="avaliacoes">${[...notas]
     .map(
       ([n, rotulo]) =>
-        `<div><button data-a="${n}" data-item="${html(id)}" aria-describedby="criterio-${n}" aria-keyshortcuts="${n}">
-      <kbd aria-hidden="true">${n}</kbd>${html(rotulo)}</button><small id="criterio-${n}">${criterios[n]}</small></div>`,
+        `<div><button data-a="${n}" data-item="${html(id)}" aria-describedby="intervalo-${n} criterio-${n}" aria-keyshortcuts="${n}">
+      <kbd aria-hidden="true">${n}</kbd>${html(rotulo)}</button><small class="intervalo" id="intervalo-${n}" data-intervalo="${n}">Volta em ${intervalo(now, vencimentos.get(n))}.</small><small id="criterio-${n}">${criterios[n]}</small></div>`,
     )
     .join("")}</div>`;
 }
@@ -398,7 +407,7 @@ export function tela(
       ? '<p class="meta-estudo">Consulta · a agenda será preservada.</p>'
       : "") +
     '<article class="estudo-pergunta">' +
-    html(pergunta.texto) +
+    enunciadoDoItem(pergunta) +
     "</article>";
   const escrita = editor(s, pergunta.id);
   if (!s.aberta)
@@ -426,7 +435,7 @@ export function tela(
           btn("continuar-consulta", "Continuar consulta", true, pergunta.id),
           "Continue para " + destino + ".",
         )
-      : `<section class="estudo-avaliacao"><h2>Como foi sua resposta?</h2><p>Escolha a avaliação para agendar a revisão e seguir para ${destino}.</p>${avaliacoes(pergunta.id)}</section>`) +
+      : `<section class="estudo-avaliacao"><h2>Como foi sua resposta?</h2><p>Escolha a avaliação para agendar a revisão e seguir para ${destino}.</p>${avaliacoes(pergunta.id, db.cards[pergunta.id], now)}</section>`) +
     "</div>"
   );
 }
