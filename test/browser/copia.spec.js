@@ -9,7 +9,7 @@ const h1 = (page) => page.getByRole("heading", { level: 1 });
 const copia = (page) => regiao(page, "Cópia de segurança");
 
 async function estudarUmaPergunta(page) {
-  await page.goto("/#/acervo/" + amostra);
+  await page.goto("/#/lei/" + amostra);
   await botao(page, "Iniciar leitura").click();
   await botao(page, "Iniciar recuperação ativa").click();
   await botao(page, "Revelar resposta").click();
@@ -128,7 +128,7 @@ test("a importação respeita a gravação feita em outra aba", async ({
   await expect(botao(page, "Substituir pelo da cópia")).toBeVisible();
 
   const outra = await context.newPage();
-  await outra.goto("/#/acervo/" + amostra);
+  await outra.goto("/#/lei/" + amostra);
   await botao(outra, "Retomar sessão").click();
   await botao(outra, "Revelar resposta").click();
   await botao(outra, "Acertei").click();

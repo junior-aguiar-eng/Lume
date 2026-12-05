@@ -22,15 +22,19 @@ import {
   estadoDoArtigo,
 } from "./dominio/revisao-artigos.js";
 import { avaliacaoArtigo } from "./interface/avaliacao-artigo.js";
-import { agir, unidadeDaSessao } from "./dominio/sessao.js";
+import { agir, fila, unidadeDaSessao } from "./dominio/sessao.js";
 import { tela, resultadosAcervo } from "./interface/telas.js";
-import { endereco, lerEndereco } from "./interface/navegacao.js";
+import { areas, endereco, lerEndereco } from "./interface/navegacao.js";
 import { data } from "./interface/elementos.js";
 import { alterarGrifos } from "./dominio/grifos.js";
 import { criarControleGrifos } from "./interface/grifos.js";
 import { instalarContexto, usarAtalhoDeNota } from "./interface/estudo.js";
 
 const main = document.querySelector("main");
+const formBusca = document.querySelector("[data-busca-lei]");
+const campoBusca = formBusca.elements["busca-lei"];
+const revisarAgora = document.querySelector(".revisar-agora");
+const contagem = document.querySelector("[data-contagem]");
 const sincronizarContexto = instalarContexto(
   main,
   () =>
@@ -102,6 +106,12 @@ function render(recolherIndice = false) {
       (desktop || !recolherIndice) &&
       (manterIndice ? indiceAnterior.open : desktop);
   }
+  // A busca do cabeçalho é a busca da Lei. Fora dela, o texto digitado
+  // permanece até a pessoa trocar de área.
+  if (view === "Lei") {
+    if (campoBusca.value !== acervo.consulta)
+      campoBusca.value = acervo.consulta;
+  } else if (main.dataset.view !== view) campoBusca.value = "";
   main.dataset.view = view;
   const etapa = document.querySelector("[data-etapa]");
   etapa.hidden = view !== "sessão";
@@ -125,26 +135,46 @@ function render(recolherIndice = false) {
   atualizarVencimento(now);
 }
 
+function artigosVencidos(now) {
+  return artigosAgendados(db, catalogo).filter(
+    (d) => estadoDoArtigo(db, d).card.dueAt <= now,
+  ).length;
+}
+
+function atualizarCabecalho(now) {
+  const perguntasVencidas = fila(db, perguntas, now).length;
+  const total = perguntasVencidas + artigosVencidos(now);
+  contagem.hidden = !total;
+  contagem.innerHTML = total
+    ? `${total}<span class="oculto"> ${total === 1 ? "vencido" : "vencidos"}</span>`
+    : "";
+  // Com perguntas vencidas, a rodada começa direto. Só com artigos, a
+  // pessoa vai a Revisar, onde eles estão.
+  revisarAgora.dataset.a =
+    perguntasVencidas && !db.sessao?.revisao ? "revisar" : "Revisar";
+  revisarAgora.hidden =
+    !total || view === "Revisar" || Boolean(db.sessao?.revisao);
+}
+
 function atualizarVencimento(now) {
   ultimoRender = now;
-  proximaAtualizacao = undefined;
   fusoExibido = now.getTimezoneOffset();
+  atualizarCabecalho(now);
+  // A contagem do cabeçalho muda no vencimento seguinte em qualquer área.
+  const vencimento = proximoVencimento(db.cards, perguntas, now);
+  proximaAtualizacao = vencimento;
   if (exibeAgenda()) {
-    const vencimento = proximoVencimento(db.cards, perguntas, now);
     // A janela de recordação e os grupos da agenda mudam no dia civil local.
     const meiaNoite = new Date(now);
     meiaNoite.setHours(24, 0, 0, 0);
-    proximaAtualizacao =
-      vencimento && vencimento < meiaNoite ? vencimento : meiaNoite;
-    if (view === "Hoje") {
-      const artigo = artigosAgendados(db, catalogo).find(
-        (d) => estadoDoArtigo(db, d).card.dueAt > now,
-      );
-      const dataArtigo = artigo && estadoDoArtigo(db, artigo).card.dueAt;
-      if (dataArtigo && dataArtigo < proximaAtualizacao)
-        proximaAtualizacao = dataArtigo;
-    }
+    if (!vencimento || vencimento > meiaNoite) proximaAtualizacao = meiaNoite;
   }
+  const artigo = artigosAgendados(db, catalogo).find(
+    (d) => estadoDoArtigo(db, d).card.dueAt > now,
+  );
+  const dataArtigo = artigo && estadoDoArtigo(db, artigo).card.dueAt;
+  if (dataArtigo && !(dataArtigo >= proximaAtualizacao))
+    proximaAtualizacao = dataArtigo;
   programarAgenda();
 }
 
@@ -161,13 +191,14 @@ function programarAgenda() {
 function exibeAgenda() {
   return (
     view === "Hoje" ||
+    view === "Revisar" ||
     view === "Progresso" ||
     (view === "sessão" && db.sessao?.etapa === "conclusão")
   );
 }
 
 function atualizarAgenda() {
-  if (!db || document.hidden || !exibeAgenda()) return;
+  if (!db || document.hidden) return;
   const agora = new Date();
   if (
     agora.getTimezoneOffset() === fusoExibido &&
@@ -177,7 +208,8 @@ function atualizarAgenda() {
     programarAgenda();
     return;
   }
-  atualizarRegioesDaAgenda(agora);
+  if (exibeAgenda()) atualizarRegioesDaAgenda(agora);
+  else atualizarVencimento(agora);
 }
 
 function atualizarRegioesDaAgenda(agora) {
@@ -305,6 +337,13 @@ async function restaurarPagina(focar = true) {
     selecao: rota.id ?? selecaoSalva,
   };
   const historica = globalThis.history.state;
+  // Endereço do Acervo: troca pelo da Lei sem criar outra entrada.
+  if (rota.antiga)
+    globalThis.history.replaceState(
+      { ...historica, acervo },
+      "",
+      endereco("Lei", acervo.selecao),
+    );
   if (
     rota.view === "sessão" &&
     historica?.sessaoId &&
@@ -320,7 +359,7 @@ async function restaurarPagina(focar = true) {
       await confirmar(proximo);
     } else {
       // A rodada pode ter terminado ou a leitura estar pausada por uma revisão.
-      rota.view = unidade ? "Acervo" : "Hoje";
+      rota.view = unidade ? "Lei" : "Hoje";
       if (unidade)
         acervo = { consulta: "", ramo: "", instituto: "", selecao: unidade.id };
       globalThis.history.replaceState(
@@ -534,7 +573,8 @@ async function registrarLeituraDoArtigo(acao) {
   const d = catalogo.dispositivos.get(acao.itemId);
   if (!d || d.versaoTexto !== acao.versaoTexto) return;
   const agora = new Date();
-  if (view === "Hoje") {
+  const agenda = view === "Hoje" || view === "Revisar";
+  if (agenda) {
     const registro = estadoDoArtigo(db, d);
     if (!registro || registro.card.dueAt > agora) return;
   } else {
@@ -550,7 +590,7 @@ async function registrarLeituraDoArtigo(acao) {
   if (!(await avaliarArtigo(proximo, d, escolha, agora))) return;
   await confirmar(proximo);
   if (retornoPendente) return;
-  if (view === "Hoje") {
+  if (agenda) {
     atualizarRegioesDaAgenda(new Date());
     return;
   }
@@ -593,7 +633,7 @@ async function executar(acao) {
     ].includes(nome)
   ) {
     await acaoDeCopia(nome);
-  } else if (["Hoje", "Acervo", "Progresso"].includes(nome)) {
+  } else if (areas.includes(nome)) {
     navegar(nome);
   } else if (nome === "voltar") {
     navegar("sessão");
@@ -607,7 +647,7 @@ async function executar(acao) {
     if (retomar && (!proximo.sessao?.revisao || !proximo.pausa)) return;
     const destino = await agir(
       proximo,
-      nome === "fim-acervo" || retomar ? "fim" : nome,
+      nome === "fim-lei" || retomar ? "fim" : nome,
       unidade,
       perguntas,
       new Date(),
@@ -615,7 +655,7 @@ async function executar(acao) {
     );
     if (destino === false) return render();
     await confirmar(proximo);
-    const novaView = nome === "fim-acervo" ? "Acervo" : (destino ?? "sessão");
+    const novaView = nome === "fim-lei" ? "Lei" : (destino ?? "sessão");
     if (retomar) {
       navegar("sessão", { ...acervo, selecao: proximo.sessao.unidadeId });
     } else if (novaView !== view) {
@@ -630,15 +670,25 @@ async function executar(acao) {
   }
 }
 
-main.addEventListener("submit", (e) => {
+main.addEventListener("submit", (e) => e.preventDefault());
+formBusca.addEventListener("submit", (e) => {
   e.preventDefault();
-  if (e.target.matches("[data-busca-hoje]") && !interagindo && !falha)
-    navegar("Acervo", {
-      consulta: e.target.elements["busca-hoje"].value.trim(),
-      ramo: "",
-      instituto: "",
-      selecao: undefined,
-    });
+  if (view === "Lei" || interagindo || falha || !db) return;
+  navegar("Lei", {
+    consulta: campoBusca.value.trim(),
+    ramo: "",
+    instituto: "",
+    selecao: undefined,
+  });
+  campoBusca.focus();
+});
+// Na Lei, a busca filtra enquanto se digita. Nas outras áreas, Enter abre
+// a Lei com a consulta.
+campoBusca.addEventListener("input", () => {
+  if (view !== "Lei" || !db) return;
+  acervo = { ...acervo, consulta: campoBusca.value, selecao: undefined };
+  globalThis.history.replaceState({ acervo }, "", endereco("Lei"));
+  atualizarBusca();
 });
 main.addEventListener("change", async (e) => {
   if (e.target.name !== "importar-copia") return;
@@ -676,12 +726,6 @@ main.addEventListener("change", async (e) => {
   }
 });
 main.addEventListener("input", (e) => {
-  if (e.target.name === "busca") {
-    acervo = { ...acervo, consulta: e.target.value, selecao: undefined };
-    globalThis.history.replaceState({ acervo }, "", endereco("Acervo"));
-    atualizarBusca();
-    return;
-  }
   if (e.target.name !== "rascunho" || interagindo) return;
   pendente = {
     sessaoId: db.sessao.id,
@@ -708,17 +752,16 @@ document.addEventListener("click", async (e) => {
   if (falha && nome !== "tentar" && nome !== "carregar-versao") return;
   if (nome === "limpar-busca") {
     acervo = { ...acervo, consulta: "", selecao: undefined };
-    globalThis.history.replaceState({ acervo }, "", endereco("Acervo"));
-    const campo = main.querySelector('[name="busca"]');
-    campo.value = "";
+    globalThis.history.replaceState({ acervo }, "", endereco("Lei"));
+    campoBusca.value = "";
     atualizarBusca();
-    campo.focus();
+    campoBusca.focus();
     return;
   }
   if (nome.startsWith("selecionar/")) {
     const filtros =
-      view === "Acervo" ? acervo : { consulta: "", ramo: "", instituto: "" };
-    navegar("Acervo", {
+      view === "Lei" ? acervo : { consulta: "", ramo: "", instituto: "" };
+    navegar("Lei", {
       ...filtros,
       selecao: nome.slice("selecionar/".length),
     });
@@ -730,8 +773,8 @@ document.addEventListener("click", async (e) => {
     return;
   }
   if (nome === "disciplina" || nome === "instituto") {
-    navegar("Acervo", {
-      consulta: view === "Hoje" ? "" : acervo.consulta,
+    navegar("Lei", {
+      consulta: view === "Lei" ? acervo.consulta : "",
       ramo: alvo.dataset.ramo ?? "",
       instituto: alvo.dataset.instituto ?? "",
       selecao: undefined,
@@ -809,6 +852,21 @@ globalThis.addEventListener("popstate", () => {
 });
 
 document.addEventListener("keydown", (e) => {
+  // "/" leva à busca, fora de campos de escrita e sem modificadores.
+  if (
+    e.key === "/" &&
+    !e.ctrlKey &&
+    !e.metaKey &&
+    !e.altKey &&
+    !e.target.closest?.("input, textarea, select, [contenteditable]") &&
+    !document.querySelector("dialog[open]") &&
+    campoBusca.checkVisibility()
+  ) {
+    e.preventDefault();
+    campoBusca.focus();
+    campoBusca.select();
+    return;
+  }
   if (
     view === "sessão" &&
     db?.sessao?.etapa === "recuperação" &&

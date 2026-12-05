@@ -173,7 +173,7 @@ test("reler uma pergunta já avaliada permite conferir sem alterar o histórico 
   await semearLegado(page, legado);
   await page.clock.setFixedTime(new Date(+inicio + 60_000));
   await page.goto("/");
-  await botao(page, "Acervo").click();
+  await botao(page, "Lei").click();
   await page
     .getByRole("searchbox")
     .fill("Proteção dos credores na renúncia à herança");

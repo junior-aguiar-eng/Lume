@@ -249,7 +249,7 @@ export function tela(
     return painelProgresso(db, catalogo, demonstracao, now, copia);
   const vencidas = fila(db, perguntas, now);
   const proxima = proximoVencimento(db.cards, perguntas, now);
-  if (view === "Hoje" || view === "Acervo" || view === "indisponível")
+  if (["Hoje", "Lei", "Revisar", "indisponível"].includes(view))
     return entrada(db, view, {
       catalogo,
       demonstracao,
@@ -270,7 +270,7 @@ export function tela(
   if (s.etapa === "conclusão") {
     const retomar = s.revisao && db.pausa;
     const comandos =
-      btn("fim-acervo", "Escolher outro tema", false) +
+      btn("fim-lei", "Escolher outro tema", false) +
       btn("fim", "Voltar para Hoje", !retomar) +
       (retomar ? btn("fim-retomar", "Retomar estudo") : "");
     return (
@@ -320,7 +320,7 @@ export function tela(
                 ? s.casoId
                 : perguntaAtual(s)) ?? s.id,
           )
-        : btn("Acervo", "Voltar ao acervo")) +
+        : btn("Lei", "Abrir a Lei")) +
       "</div>"
     );
   }

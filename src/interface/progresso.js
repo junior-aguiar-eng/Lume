@@ -182,7 +182,7 @@ export function painelProgresso(db, catalogo, demonstracao, now, copia) {
   return (
     cabecalho +
     `<div class="progresso-grade"><div class="progresso-principal">
-    ${secao("cobertura", "Cobertura do acervo", cobertura + alcance + (m.cobertura.total ? btn("Acervo", "Explorar o acervo", false) : ""))}
+    ${secao("cobertura", "Cobertura do acervo", cobertura + alcance + (m.cobertura.total ? btn("Lei", "Explorar a Lei", false) : ""))}
     <div class="progresso-memoria">${secao("primeira", "Primeira recordação", primeira)}${secao("revisao", "Recordação em revisão", revisao, true)}</div>
     ${secao("aplicacao", "Aplicação em casos", aplicacao)}
     ${secao("dificuldades", "Dificuldades recentes", dificuldadesRecentes(m.dificuldades, catalogo), true)}</div>
