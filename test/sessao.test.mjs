@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { unidadesConcluidas } from "../src/dominio/conclusao.js";
 import { migrarLegado } from "../src/dados/migracao.js";
 import {
   agir,
@@ -489,4 +490,120 @@ test("índice de casos preserva o rascunho, oculta a solução e não permite co
     ["c3", "c2", "c1"],
   );
   assert.equal(db.casos[2].rascunho, "Tentativa do primeiro caso.");
+});
+
+async function estudarAteAplicacao(db, u, nota) {
+  for (const comando of ["ler", "proxima-secao", "perguntas", "abrir", nota])
+    await clicar(db, comando, u, u.perguntas, hoje);
+}
+
+async function responderCaso(db, u, resultado) {
+  for (const comando of ["abrir", resultado])
+    await clicar(db, comando, u, u.perguntas, hoje);
+}
+
+test("cobertura persiste ao concluir, independe do acerto e deduplica releituras e revisões", async () => {
+  const u = { ...tema, revisaoEditorial: 2 };
+  const db = migrarLegado(undefined);
+  const cobertas = () => [...unidadesConcluidas(db, [u])];
+  await estudarAteAplicacao(db, u, "3");
+  assert.deepEqual(cobertas(), []);
+  await responderCaso(db, u, "erro");
+  assert.deepEqual(cobertas(), [u.id]);
+  assert.deepEqual(db.conclusoes, [
+    {
+      sessaoId: db.sessao.id,
+      unidadeId: u.id,
+      revisaoEditorial: 2,
+      data: hoje,
+    },
+  ]);
+  await clicar(db, "fim", u, u.perguntas, hoje);
+  assert.equal(db.conclusoes.length, 1);
+  assert.deepEqual([...unidadesConcluidas(structuredClone(db), [u])], [u.id]);
+  assert.deepEqual(
+    [...unidadesConcluidas(db, [{ ...u, revisaoEditorial: 3 }])],
+    [],
+  );
+  assert.deepEqual([...unidadesConcluidas(db, [])], []);
+  await estudarAteAplicacao(db, u, "continuar-consulta");
+  await responderCaso(db, u, "acerto");
+  await clicar(db, "fim", u, u.perguntas, hoje);
+  assert.equal(db.historico.length, 1);
+  assert.equal(db.conclusoes.length, 2);
+  assert.deepEqual(cobertas(), [u.id]);
+  const vencimento = db.cards.q.dueAt;
+  for (const comando of ["revisar", "abrir", "3", "fim"])
+    await clicar(db, comando, u, u.perguntas, vencimento);
+  assert.equal(db.conclusoes.length, 2);
+});
+
+test("resumo aberto na F07 é preservado no fechamento e o histórico antigo comprova apenas um ciclo completo e compatível", async () => {
+  const u = { ...tema, revisaoEditorial: 2, casos: [caso("c1"), caso("c2")] };
+  const db = migrarLegado(undefined);
+  await estudarAteAplicacao(db, u, "1");
+  await responderCaso(db, u, "erro");
+  await responderCaso(db, u, "erro");
+  delete db.conclusoes;
+  assert.deepEqual([...unidadesConcluidas(db, [u])], [u.id]);
+  const fechada = structuredClone(db);
+  fechada.sessao = null;
+  const reconhece = (origem) => unidadesConcluidas(origem, [u]).has(u.id);
+  assert.equal(reconhece(fechada), true);
+  assert.equal(reconhece({ ...fechada, casos: [fechada.casos[0]] }), false);
+  assert.equal(reconhece({ ...fechada, historico: [] }), false);
+  assert.equal(
+    reconhece({
+      ...fechada,
+      historico: [{ ...fechada.historico[0], sessaoId: "outra" }],
+    }),
+    false,
+  );
+  assert.equal(
+    reconhece({
+      ...fechada,
+      casos: [fechada.casos[0], { ...fechada.casos[1], revisaoEditorial: 1 }],
+    }),
+    false,
+  );
+  assert.equal(
+    reconhece({ ...db, sessao: { ...db.sessao, etapa: "aplicação" } }),
+    false,
+  );
+  assert.equal(
+    reconhece({
+      ...db,
+      sessao: null,
+      pausa: { ...db.sessao, etapa: "aplicação" },
+    }),
+    false,
+  );
+  await clicar(db, "fim", u, u.perguntas, new Date(+hoje + 3600000));
+  assert.deepEqual(db.conclusoes, [
+    {
+      sessaoId: fechada.casos[0].sessaoId,
+      unidadeId: u.id,
+      revisaoEditorial: 2,
+      data: hoje,
+    },
+  ]);
+});
+
+test("edição trocada entre a leitura e as avaliações preserva o histórico sem atribuir cobertura", async () => {
+  const u = { ...tema, revisaoEditorial: 2 };
+  const db = migrarLegado(undefined);
+  await clicar(db, "ler", tema, tema.perguntas, hoje);
+  for (const acao of [
+    "proxima-secao",
+    "perguntas",
+    "abrir",
+    "3",
+    "abrir",
+    "erro",
+    "fim",
+  ])
+    await clicar(db, acao, u, u.perguntas, hoje);
+  assert.equal(db.conclusoes[0].revisaoEditorial, null);
+  assert.equal(db.casos[0].revisaoEditorial, 2);
+  assert.deepEqual([...unidadesConcluidas(db, [u])], []);
 });

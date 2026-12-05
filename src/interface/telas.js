@@ -8,8 +8,13 @@ import {
   percursoLinearLegado,
 } from "../dominio/sessao.js";
 
-import { html, btn, data, fonte } from "./elementos.js";
+import { html, btn, fonte } from "./elementos.js";
 import { entrada } from "./entrada.js";
+import {
+  painelProgresso,
+  resumoDaSessao,
+  agendaDeRevisoes,
+} from "./progresso.js";
 import { classeDaLinha, textoGrifavel } from "./grifos.js";
 export { resultadosAcervo } from "./entrada.js";
 
@@ -215,58 +220,6 @@ function pratica(db, s, posicao, unidade, dispositivos, confirmacao) {
   return `<div class="estudo-grade">${indice}<div class="estudo-corpo">${enunciado}${acoes}</div></div>`;
 }
 
-function agendaDeRevisoes(vencidas, proxima) {
-  if (!vencidas.length && !proxima)
-    return "<p>Ainda não há revisões agendadas.</p>";
-  const agora =
-    vencidas.length === 1
-      ? "1 pergunta para revisar agora."
-      : vencidas.length + " perguntas para revisar agora.";
-  const futuras = proxima
-    ? `<p>Próxima revisão: <time datetime="${proxima.toISOString()}">${data(proxima)}</time>.</p>`
-    : "";
-  return (
-    (vencidas.length ? "<p>" + agora + "</p>" : "<p>Revisões em dia.</p>") +
-    futuras
-  );
-}
-
-function resumoDaSessao(db, s, perguntas) {
-  const tentativas = db.historico.filter((h) => h.sessaoId === s.id);
-  const casos = db.casos.filter((c) => c.sessaoId === s.id);
-  const resultados = [];
-  for (const [nota, rotulo] of notas) {
-    const total = tentativas.filter((h) => h.registro.rating === nota).length;
-    if (total) resultados.push("<li>" + html(rotulo) + " · " + total + "</li>");
-  }
-  const questoes = resultados.length
-    ? `<p>Perguntas avaliadas nesta sessão · ${tentativas.length}</p><ul>${resultados.join("")}</ul>`
-    : "<p>Nenhuma avaliação de pergunta vinculada a esta sessão.</p>";
-  const dificeis = tentativas.filter((h) => h.registro.rating <= 2);
-  const dificuldades = dificeis.length
-    ? "<h2>Perguntas para retomar</h2><ul>" +
-      dificeis
-        .map(
-          (h) =>
-            "<li>" +
-            html(
-              perguntas.find((p) => p.id === h.id)?.texto ??
-                "Pergunta indisponível no acervo atual.",
-            ) +
-            "</li>",
-        )
-        .join("") +
-      "</ul>"
-    : "";
-  const casosCertos = casos.filter((c) => c.acerto).length;
-  const aplicacao = casos.length
-    ? `<p>Casos resolvidos corretamente · ${casosCertos} de ${casos.length}</p>`
-    : s.resultado
-      ? "<p>" + html(s.resultado) + "</p>"
-      : "";
-  return questoes + aplicacao + dificuldades;
-}
-
 const criterios = {
   1: "Esqueci ou omiti algo que muda a solução.",
   2: "Lembrei todos os elementos essenciais com grande esforço.",
@@ -300,7 +253,8 @@ export function tela(
   },
 ) {
   const s = db.sessao;
-  const aviso = demonstracao ? "<p><small>Demonstração</small></p>" : "";
+  if (view === "Progresso")
+    return painelProgresso(db, catalogo, demonstracao, now);
   const vencidas = fila(db, perguntas, now);
   const proxima = proximoVencimento(db.cards, perguntas, now);
   if (view === "Hoje" || view === "Acervo" || view === "indisponível")
@@ -315,53 +269,26 @@ export function tela(
       vencidas,
       proxima,
     });
-  const agenda = agendaDeRevisoes(vencidas, proxima);
-  if (view === "Progresso") {
-    const avaliadas = perguntas.filter((p) =>
-      Object.hasOwn(db.cards, p.id),
-    ).length;
-    const inativas = Object.keys(db.cards).length - avaliadas;
-    return (
-      aviso +
-      "<h1>Progresso</h1><p>Perguntas já avaliadas no acervo disponível · " +
-      avaliadas +
-      " de " +
-      perguntas.length +
-      "</p>" +
-      (inativas
-        ? "<p>Perguntas com histórico preservado fora do acervo disponível · " +
-          inativas +
-          "</p>"
-        : "") +
-      (perguntas.length ? agenda : "") +
-      perguntas
-        .map(
-          (p) =>
-            "<p>" +
-            html(p.texto) +
-            "<br><small>" +
-            (Object.hasOwn(db.cards, p.id)
-              ? data(db.cards[p.id].dueAt)
-              : "Ainda sem avaliação") +
-            "</small></p>",
-        )
-        .join("")
-    );
-  }
   const cabecalho =
     etapas(s) +
     (demonstracao
       ? '<p class="aviso-demonstracao"><small>Demonstração</small></p>'
       : "");
   if (s.etapa === "conclusão") {
+    const retomar = s.revisao && db.pausa;
+    const comandos =
+      btn("fim-acervo", "Escolher outro tema", false) +
+      btn("fim", "Voltar para Hoje", !retomar) +
+      (retomar ? btn("fim-retomar", "Retomar estudo") : "");
     return (
       cabecalho +
       `<div class="estudo-central">
       <header class="estudo-titulo"><h1 tabindex="-1">${s.revisao ? "Revisão concluída" : "Rodada concluída"}</h1></header>
-      <div class="estudo-resumo">${resumoDaSessao(db, s, perguntas)}</div>
-      <section class="estudo-agenda"><h2>Agenda de revisões</h2>${agenda}
-      ${vencidas.length ? "<p>Volte para Hoje para iniciar a próxima rodada.</p>" : "<p>Acompanhe suas próximas revisões em Hoje.</p>"}</section>
-      ${rodape(btn("fim-acervo", "Escolher outro tema", false) + btn("fim", "Voltar para Hoje"))}</div>`
+      ${resumoDaSessao(db, s, catalogo)}
+      <section id="agenda-sessao" class="estudo-agenda" data-agenda><h2>Agenda de revisões</h2>${agendaDeRevisoes(vencidas.length, proxima)}
+      ${vencidas.length ? "<p>Volte para Hoje para iniciar a próxima rodada.</p>" : "<p>Acompanhe suas próximas revisões em Hoje.</p>"}
+      ${retomar ? "<p>Seu estudo está salvo no ponto em que você iniciou a revisão.</p>" : ""}</section>
+      ${rodape(comandos)}</div>`
     );
   }
 

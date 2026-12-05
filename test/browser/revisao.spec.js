@@ -217,5 +217,7 @@ test("a conclusão de rodada com item retirado informa ausência de agenda", asy
   await expect(
     page.getByText("Ainda não há revisões agendadas.", { exact: true }),
   ).toBeVisible();
+  await expect(page.locator("main time")).toHaveCount(0);
+  await expect(page.getByRole("main")).not.toContainText(/amanhã/i);
   expect((await lerBanco(page)).estado.historico).toEqual([]);
 });

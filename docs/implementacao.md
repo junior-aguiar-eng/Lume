@@ -1,6 +1,6 @@
 # Lume · Plano de instauração, implementação e manutenção
 
-**Versão 1.8 · 4 de dezembro de 2026 · Documento mestre de implementação**
+**Versão 1.9 · 4 de dezembro de 2026 · Documento mestre de implementação**
 
 | Campo                       | Delimitação                                                                                                                                                     |
 | --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -349,7 +349,7 @@ As fases são entregas verificáveis. Uma fase pode exigir mais de um commit. Ev
 | F05  | Fluxo pedagógico e FSRS                 | F03 e F04                  | Concluída. Transições, agenda e casos verificados em A10 a A14            |
 | F06  | Interface comum, Hoje e Acervo          | F02, F04 e contrato de F05 | Implementada. A04 e A15 verificados. Comparação com imagens pendente      |
 | F07  | Ambiente completo de estudo             | F05 e F06                  | Implementada. Seleção em aparelho físico e comparação visual pendentes    |
-| F08  | Revisões diárias, conclusão e Progresso | F07                        | Parcial                                                                   |
+| F08  | Revisões diárias, conclusão e Progresso | F07                        | Implementada. Retorno pessoal em outra data pendente                      |
 | F09  | Segunda unidade e validação de escala   | F08                        | Pendente                                                                  |
 | F10  | Homologação e estabilização             | F09                        | Pendente                                                                  |
 | F11  | Entrega da versão 1                     | F10                        | Pendente                                                                  |
@@ -389,7 +389,13 @@ As fases são entregas verificáveis. Uma fase pode exigir mais de um commit. Ev
 
 **Evidências A05, A10 e A16–A19.** Em Linux com Node 24 e Chromium, `npm run verify` passou em 40 testes unitários e 37 cenários de navegador. Na distribuição de estudo, o percurso sem digitação completou cinco seções, 15 perguntas e quatro casos. Com o relógio de teste no instante do vencimento, a primeira revisão reutilizou o mesmo cartão. A suíte verificou o índice a 80% com quatro de cinco seções concluídas, a ausência de pistas na árvore de acessibilidade, os atalhos durante a escrita, o retorno do artigo integral e a preservação de grifos após recarga. Uma alteração na redação do dispositivo impediu a reaplicação do grifo antigo. A inspeção de leitura cobriu as cinco larguras da seção 6, de 320 a 1.920 px. O contraste entre o texto e o fundo do grifo foi de 12,36:1 no tema claro e 6,76:1 no escuro.
 
-**Continuidade.** A F08 trata das revisões diárias, da conclusão e de Progresso. O Chromium emulou a tela móvel e o toque para confirmar e remover a seleção. A conferência das alças de seleção em aparelho físico permanece aberta para a homologação. A comparação visual das fases F06 e F07 depende de acesso às sete composições aprovadas.
+**Teste da F07.** Em 4 de dezembro de 2026, junior-aguiar-eng informou ter testado a F07 e autorizou a continuidade. O relato não especifica aparelho nem gesto de seleção. A confirmação e a remoção de grifos foram verificadas por toque emulado. A comparação visual continua pendente de acesso às sete composições aprovadas.
+
+**F08 · Ciclo diário.** O commit `e2f521b` integra a conclusão por sessão, o painel Hoje e os indicadores da seção 7. A agenda considera o vencimento de cada cartão no fuso local. O painel recalcula a janela de 30 dias na virada do dia e ao recuperar o foco. A cobertura usa a revisão editorial da unidade concluída. Quando os registros antigos não permitem comprovar a edição e o percurso, a unidade fica fora do numerador.
+
+**Evidências A20–A22.** Em Linux com Node 24 e Chromium, passaram 49 testes unitários e 41 cenários de navegador. Um perfil de teste que terminou o piloto na F07 foi reaberto na F08 com cobertura de 1/1, primeira recordação de 15/15 e aplicação de 3/4. Com o relógio avançado, a rodada posterior registrou 14/15, e “Retomar estudo” devolveu o estudante à segunda seção inclusive após recarga. A suíte também verificou histórico vazio, sessão incompleta, carga sem vencimentos futuros e retorno de uma aba oculta através da meia-noite local.
+
+**Continuidade.** O retorno do piloto pessoal em data posterior segue aberto. A F09 é a próxima fase de implementação e prevê uma segunda unidade de Sucessões com conferência editorial.
 
 ### F00 · Instaurar e reproduzir o projeto
 
@@ -510,11 +516,12 @@ Fontes oficiais usadas para comparar redações: [CC atualizado](https://www2.ca
 
 **Finalidade.** Transformar o desempenho de hoje na tarefa de amanhã.
 
-- [ ] Implementar conclusão por sessão, com dados reais e próxima ação. Exibir dificuldades correspondentes às respostas dadas. Não anunciar “amanhã” se o cálculo indicar outra data.
-- [ ] Integrar a fila ao painel Hoje com prioridade, quantidade real, retorno após pausa e atualização ao recuperar foco.
-- [ ] Implementar Progresso com as definições da seção 7. Distinguir cobertura, desempenho imediato e recordação posterior. Mostrar numeradores e denominadores.
-- [ ] Testar histórico vazio, apenas primeiras avaliações, acertos e erros mistos, sessão incompleta, caso incorreto com pergunta correta e ausência de revisões futuras.
-- [ ] Simular a passagem do tempo nos testes. No piloto pessoal, conferir também pelo menos um retorno real em data posterior.
+- [x] Implementar conclusão por sessão, com dados reais e próxima ação. Exibir dificuldades correspondentes às respostas dadas. Não anunciar “amanhã” se o cálculo indicar outra data.
+- [x] Integrar a fila ao painel Hoje com prioridade, quantidade real, retorno após pausa e atualização ao recuperar foco.
+- [x] Implementar Progresso com as definições da seção 7. Distinguir cobertura, desempenho imediato e recordação posterior. Mostrar numeradores e denominadores.
+- [x] Testar histórico vazio, apenas primeiras avaliações, acertos e erros mistos, sessão incompleta, caso incorreto com pergunta correta e ausência de revisões futuras.
+- [x] Simular a passagem do tempo nos testes.
+- [ ] No piloto pessoal, conferir pelo menos um retorno real em data posterior.
 
 **Saída.** O estudante conclui, retorna e revisa o item devido sem procurar artigos manualmente. O resumo e os indicadores podem ser reconstruídos a partir dos registros.
 

@@ -73,6 +73,11 @@ function verificarSessao(s, campo, migrar) {
     exigir(typeof s.revisao === "boolean", campo + ".revisao");
   if (s.aberta !== undefined)
     exigir(typeof s.aberta === "boolean", campo + ".aberta");
+  if (s.percursoAlterado !== undefined)
+    exigir(
+      typeof s.percursoAlterado === "boolean",
+      campo + ".percursoAlterado",
+    );
   if (migrar && s.unidadeId === undefined && s.versaoFormato === undefined)
     s.unidadeId = amostra;
   if (!s.revisao || s.unidadeId !== undefined)
@@ -119,6 +124,23 @@ function verificarSessao(s, campo, migrar) {
 function verificar(estado, migrar, conferirFsrs) {
   objeto(estado, "raiz");
   if (estado.grifos !== undefined) validarGrifos(estado.grifos);
+  if (estado.conclusoes !== undefined) {
+    const sessoes = new Set();
+    for (const [i, c] of lista(estado.conclusoes, "conclusoes").entries()) {
+      const campo = "conclusoes[" + i + "]";
+      objeto(c, campo);
+      id(c.sessaoId, campo + ".sessaoId");
+      exigir(!sessoes.has(c.sessaoId), campo + ".sessaoId");
+      sessoes.add(c.sessaoId);
+      id(c.unidadeId, campo + ".unidadeId");
+      exigir(
+        c.revisaoEditorial === null ||
+          (Number.isSafeInteger(c.revisaoEditorial) && c.revisaoEditorial >= 1),
+        campo + ".revisaoEditorial",
+      );
+      if (c.data !== undefined) instante(c, "data", campo, migrar);
+    }
+  }
   objeto(estado.cards, "cards");
   const perguntasPorCartao = new Map();
   for (const [pergunta, cartao] of Object.entries(estado.cards)) {
