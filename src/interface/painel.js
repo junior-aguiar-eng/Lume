@@ -16,6 +16,7 @@ const diaCompleto = new Intl.DateTimeFormat("pt-BR", {
   month: "long",
 });
 const plural = (n, um, varios) => n + " " + (n === 1 ? um : varios);
+const inicialDoDia = new Intl.DateTimeFormat("pt-BR", { weekday: "narrow" });
 
 // "1 nova", "2 novas"; "para revisar" e "em estudo" não variam.
 function rotuloContado(estado, n) {
@@ -165,4 +166,33 @@ export function integracaoHtml(institutos) {
         ${abrirMapa(i, "Abrir o mapa")}</div>`;
     })
     .join("");
+}
+
+// "Seu dia": o que já foi feito hoje frente ao que ainda vence, a sequência
+// de dias com estudo e a última semana. Tudo vem do histórico; sem estudo, o
+// bloco convida a começar em vez de mostrar zeros.
+export function seuDiaHtml(ritmo, faltam) {
+  const total = ritmo.hoje + faltam;
+  const parte = total ? ritmo.hoje / total : 0;
+  const cumprido = ritmo.hoje > 0 && faltam === 0;
+  const frase = cumprido
+    ? "Fila de hoje concluída. Bom trabalho."
+    : faltam
+      ? `Faltam ${plural(faltam, "item", "itens")} na fila de hoje.`
+      : "Nada vence hoje. Uma leitura nova mantém o ritmo.";
+  const sequencia = ritmo.sequencia
+    ? `<strong>${ritmo.sequencia}</strong> ${ritmo.sequencia === 1 ? "dia seguido" : "dias seguidos"}`
+    : "Sem sequência ainda";
+  const dias = ritmo.dias
+    .map((d) => {
+      const nome = diaCompleto.format(d.data);
+      return `<li class="${d.feito ? "semana-feito" : ""}${d.hoje ? " semana-hoje" : ""}"><span aria-hidden="true">${html(inicialDoDia.format(d.data).toUpperCase())}</span><i aria-hidden="true"></i><span class="oculto">${html(nome)}: ${d.feito ? "houve estudo" : "sem estudo"}</span></li>`;
+    })
+    .join("");
+  return `<section class="seu-dia${cumprido ? " seu-dia-cumprido" : ""}" aria-labelledby="titulo-seu-dia" data-agenda>
+    <div class="anel" role="img" aria-label="${ritmo.hoje} ${ritmo.hoje === 1 ? "item feito" : "itens feitos"} hoje${total ? ` de ${total}` : ""}">
+      <svg viewBox="0 0 36 36" aria-hidden="true"><circle class="anel-fundo" cx="18" cy="18" r="15.9155"/><circle class="anel-valor" cx="18" cy="18" r="15.9155" pathLength="100" style="--parte:${(parte * 100).toFixed(1)}"/></svg>
+      <strong>${ritmo.hoje}</strong><span>hoje</span></div>
+    <div class="seu-dia-texto"><h2 id="titulo-seu-dia">Seu dia</h2><p>${html(frase)}</p><p class="seu-dia-sequencia">${sequencia}</p></div>
+    <ol class="semana" aria-label="Últimos 7 dias">${dias}</ol></section>`;
 }

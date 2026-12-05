@@ -160,6 +160,7 @@ test("telaLei projeta grifos inequívocos de recorte no capítulo e os lista no 
   const db = {
     cards: {},
     historico: [],
+    casos: [],
     revisoesArtigos: {},
     grifos: [
       {

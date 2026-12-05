@@ -299,19 +299,12 @@ main section a.remissao,
     minmax(16.25rem, 18.75rem) minmax(0, 1fr)
     minmax(21.25rem, 24.375rem);
   gap: clamp(1.25rem, 2.4vw, 2.5rem);
-  align-items: start;
+  align-items: stretch;
 }
 .lei-estrutura,
 .lei-texto,
 .lei-painel {
   min-width: 0;
-}
-.lei-estrutura,
-.lei-painel {
-  position: sticky;
-  top: var(--espaco-2);
-  max-height: calc(100vh - 2 * var(--espaco-2));
-  overflow: auto;
 }
 /* A unidade é uma faixa compacta: o texto da lei é o centro da tela. */
 .lei-texto .acervo-previa {
@@ -615,13 +608,19 @@ main section a.remissao,
   color: var(--secundario);
   font: 400 0.95rem/1.5 var(--editorial);
 }
+/* Estrutura e painel são colunas da página, não cartões flutuantes: seguem a
+   rolagem junto com o texto e se separam dele por um filete. */
 .lei-painel,
 .lei-estrutura {
-  padding: clamp(1.1rem, 1.8vw, 1.5rem);
-  border: 1px solid var(--borda);
-  border-radius: var(--raio);
-  background: var(--superficie);
-  box-shadow: var(--sombra-cartao);
+  padding-block: 0.25rem;
+}
+.lei-estrutura {
+  padding-inline-end: clamp(1rem, 1.8vw, 1.5rem);
+  border-inline-end: 1px solid var(--borda);
+}
+.lei-painel {
+  padding-inline-start: clamp(1rem, 1.8vw, 1.5rem);
+  border-inline-start: 1px solid var(--borda);
 }
 .lei-teste {
   padding: var(--espaco-2) !important;
@@ -1105,11 +1104,6 @@ a:has(.grifo):hover {
   .lei-painel {
     grid-column: 2;
   }
-  .lei-painel,
-  .lei-estrutura {
-    position: static;
-    max-height: none;
-  }
 }
 @media (max-width: 54rem) {
   .lei {
@@ -1117,6 +1111,15 @@ a:has(.grifo):hover {
   }
   .lei-painel {
     grid-column: auto;
+  }
+  .lei-estrutura,
+  .lei-painel {
+    padding-inline: 0;
+    border-inline: 0;
+  }
+  .lei-painel {
+    padding-block-start: var(--espaco-3);
+    border-block-start: 1px solid var(--borda);
   }
 }
 @media (max-width: 40rem) {
@@ -1992,4 +1995,152 @@ mark[data-grifo]:focus-visible {
   padding: 0.75rem 1rem;
   border-left: 3px solid var(--principal);
   background: var(--suave);
+}
+
+/* Seu dia (Hoje): anel do dia, sequência e a última semana. */
+.seu-dia {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--espaco-3) clamp(1rem, 2.4vw, 1.75rem);
+  padding: clamp(1rem, 2vw, 1.4rem) clamp(1.1rem, 2.4vw, 1.75rem);
+  border: 1px solid var(--borda);
+  border-radius: var(--raio-grande);
+  background: var(--superficie);
+  box-shadow: var(--sombra-cartao);
+}
+.anel {
+  position: relative;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  width: 5.5rem;
+  height: 5.5rem;
+}
+.anel svg {
+  position: absolute;
+  inset: 0;
+  transform: rotate(-90deg);
+}
+.anel circle {
+  fill: none;
+  stroke-width: 3.4;
+}
+.anel-fundo {
+  stroke: var(--suave);
+}
+.anel-valor {
+  stroke: var(--principal);
+  stroke-linecap: round;
+  stroke-dasharray: var(--parte) 100;
+}
+.anel strong {
+  font-size: 1.6rem;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.anel span {
+  color: var(--secundario);
+  font-size: 0.75rem;
+}
+.seu-dia-texto h2 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+.seu-dia-texto p {
+  margin: 0.25rem 0 0;
+  color: var(--secundario);
+}
+.seu-dia-sequencia strong {
+  color: var(--principal);
+  font-size: 1.15rem;
+  font-variant-numeric: tabular-nums;
+}
+.semana {
+  display: flex;
+  gap: 0.45rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.semana li {
+  display: grid;
+  justify-items: center;
+  gap: 0.3rem;
+  color: var(--secundario);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+.semana i {
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 2px solid var(--borda-controle);
+  border-radius: 50%;
+}
+.semana-feito i {
+  border-color: var(--principal);
+  background: var(--principal);
+}
+.semana-hoje {
+  color: var(--texto);
+}
+.semana-hoje:not(.semana-feito) i {
+  border-style: dashed;
+  border-color: var(--principal);
+}
+.seu-dia-cumprido {
+  border-color: color-mix(in srgb, var(--principal) 35%, var(--borda));
+}
+@media (max-width: 40rem) {
+  .seu-dia {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .semana {
+    grid-column: 1 / -1;
+    justify-content: space-between;
+  }
+}
+/* Movimento discreto: o anel se completa e os blocos de Hoje entram em
+   sequência. Quem pede menos movimento recebe a tela já pronta. */
+@media (prefers-reduced-motion: no-preference) {
+  .anel-valor {
+    animation: anel-enche 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .seu-dia-cumprido .anel {
+    animation: anel-brilho 1.6s ease-out 0.9s 1 both;
+  }
+  .hoje-principal > * {
+    animation: entrada-suave 0.45s ease-out both;
+  }
+  .hoje-principal > :nth-child(2) {
+    animation-delay: 0.06s;
+  }
+  .hoje-principal > :nth-child(3) {
+    animation-delay: 0.12s;
+  }
+  .hoje-principal > :nth-child(n + 4) {
+    animation-delay: 0.18s;
+  }
+}
+@keyframes anel-enche {
+  from {
+    stroke-dasharray: 0 100;
+  }
+}
+@keyframes anel-brilho {
+  0%,
+  100% {
+    filter: none;
+  }
+  40% {
+    filter: drop-shadow(
+      0 0 0.6rem color-mix(in srgb, var(--principal) 55%, transparent)
+    );
+  }
+}
+@keyframes entrada-suave {
+  from {
+    opacity: 0;
+    transform: translateY(0.5rem);
+  }
 }
