@@ -20,7 +20,7 @@ import { avaliacaoArtigo } from "./avaliacao-artigo.js";
 import { artigoIntegral, fundamentos } from "./fundamentos.js";
 import { localizacao, proveniencia, zonasDoTexto } from "./lei.js";
 import { textoDoLeitor } from "../dominio/grifos.js";
-export { resultadosAcervo } from "./entrada.js";
+export { lei } from "./entrada.js";
 
 const rotulosEtapas = {
   leitura: "Leitura",
@@ -244,11 +244,10 @@ export function tela(
     catalogo,
     demonstracao,
     selecao,
-    consulta,
+    consulta = "",
+    artigo,
     unidade,
     perguntas,
-    ramo = "",
-    instituto = "",
     primeiroAcesso = false,
     now = new Date(),
     copia,
@@ -265,8 +264,7 @@ export function tela(
       demonstracao,
       selecao,
       consulta,
-      ramo,
-      instituto,
+      artigo,
       primeiroAcesso,
       now,
       vencidas,

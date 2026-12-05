@@ -197,6 +197,45 @@ export function criarCatalogo({ unidades: recebidas, dispositivos }) {
       ordemDoArtigo(a.artigo) - ordemDoArtigo(b.artigo),
   );
   const capitulos = Map.groupBy(artigos, chaveDoCapitulo);
+  // Perguntas, referências e casos de cada artigo, por diploma e número:
+  // a síntese de uma amostra conta para o mesmo artigo da lei.
+  const doArtigo = {
+    perguntas: new Map(),
+    referencias: new Map(),
+    casos: new Map(),
+  };
+  function anexar(mapa, id, valor, igual) {
+    const d = normas.get(id);
+    if (!d) return;
+    const chave = d.sigla + "|" + d.artigo;
+    const lista = mapa.get(chave) ?? [];
+    if (!lista.some((item) => igual(item, valor))) lista.push(valor);
+    mapa.set(chave, lista);
+  }
+  for (const unidade of unidades) {
+    for (const secao of unidade.secoes)
+      for (const referencia of secao.referencias)
+        anexar(
+          doArtigo.referencias,
+          referencia.id,
+          { unidade, secao, referencia },
+          (a, b) => a.secao === b.secao,
+        );
+    for (const pergunta of unidade.perguntas)
+      for (const id of pergunta.fontes)
+        anexar(doArtigo.perguntas, id, pergunta, (a, b) => a.id === b.id);
+    for (const caso of unidade.casos)
+      for (const quesito of caso.quesitos)
+        for (const id of quesito.fontes)
+          anexar(
+            doArtigo.casos,
+            id,
+            { unidade, caso },
+            (a, b) => a.caso.id === b.caso.id,
+          );
+  }
+  const ligados = (tipo, d) =>
+    doArtigo[tipo].get(d.sigla + "|" + d.artigo) ?? [];
   function consultar(consulta) {
     let busca = " " + termos(consulta).join(" ") + " ";
     for (const nome of nomes) {
@@ -235,6 +274,14 @@ export function criarCatalogo({ unidades: recebidas, dispositivos }) {
     artigo(sigla, numero) {
       return canonicos.get(sigla + "|" + numero);
     },
+    // Capítulos na ordem dos diplomas e dos artigos.
+    capitulos,
+    capitulo(d) {
+      return capitulos.get(chaveDoCapitulo(d)) ?? [];
+    },
+    perguntasDoArtigo: (d) => ligados("perguntas", d),
+    referenciasDoArtigo: (d) => ligados("referencias", d),
+    casosDoArtigo: (d) => ligados("casos", d),
     // Anterior e seguinte entre os artigos disponíveis do mesmo capítulo.
     vizinhos(d) {
       const lista = capitulos.get(chaveDoCapitulo(d)) ?? [];

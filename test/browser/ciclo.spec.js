@@ -39,7 +39,7 @@ test("Progresso distingue histórico vazio, falha inicial e unidade incompleta",
   page,
 }) => {
   await page.goto("/#/lei");
-  const temas = page.locator('.arvore-unidades button[data-a^="selecionar/"]');
+  const temas = page.locator('.lei-temas button[data-a^="selecionar/"]');
   await expect(temas.first()).toBeVisible();
   const totalTemas = await temas.count();
   await botao(page, "Progresso").click();

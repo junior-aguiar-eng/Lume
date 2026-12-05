@@ -23,13 +23,14 @@ import {
 } from "./dominio/revisao-artigos.js";
 import { avaliacaoArtigo } from "./interface/avaliacao-artigo.js";
 import { agir, fila, unidadeDaSessao } from "./dominio/sessao.js";
-import { tela, resultadosAcervo } from "./interface/telas.js";
+import { tela, lei } from "./interface/telas.js";
 import { areas, endereco, lerEndereco } from "./interface/navegacao.js";
 import { data } from "./interface/elementos.js";
 import { alterarGrifos } from "./dominio/grifos.js";
 import { criarControleGrifos } from "./interface/grifos.js";
 import { instalarContexto, usarAtalhoDeNota } from "./interface/estudo.js";
 import { instalarRemissoes } from "./interface/lei.js";
+import { instalarTesteRapido, temaDoArtigo } from "./interface/tela-lei.js";
 
 const main = document.querySelector("main");
 const formBusca = document.querySelector("[data-busca-lei]");
@@ -46,6 +47,7 @@ const sincronizarContexto = instalarContexto(
 );
 const controleGrifos = criarControleGrifos(main);
 instalarRemissoes(document, catalogo);
+instalarTesteRapido(main);
 const aviso = document.createElement("aside");
 aviso.setAttribute("role", "alert");
 aviso.hidden = true;
@@ -55,7 +57,7 @@ const { perguntas } = catalogo;
 let db,
   revisao,
   view = "Hoje",
-  acervo = { consulta: "", ramo: "", instituto: "", selecao: undefined },
+  acervo = { consulta: "", selecao: undefined, artigo: undefined },
   primeiroAcesso = false,
   entrouEmHoje = false,
   retornoPendente = false,
@@ -257,14 +259,11 @@ function atualizarRegioesDaAgenda(agora) {
 }
 
 function atualizarBusca() {
-  main.querySelector("#resultados").innerHTML = resultadosAcervo(
-    db,
+  main.querySelector("#resultados").innerHTML = lei(db, {
+    ...acervo,
     catalogo,
-    acervo.consulta,
-    acervo.selecao,
-    acervo.ramo,
-    acervo.instituto,
-  );
+    now: new Date(),
+  });
 }
 
 function entrarEmHoje() {
@@ -300,7 +299,7 @@ function focarDestino(acao) {
   else globalThis.scrollTo(0, 0);
 }
 
-function navegar(destino, filtros = acervo) {
+function navegar(destino, filtros = acervo, focar = true) {
   // Durante uma gravação, Voltar/Avançar do navegador tem prioridade ao terminar.
   if (retornoPendente) return;
   const url = endereco(destino, filtros.selecao);
@@ -323,7 +322,7 @@ function navegar(destino, filtros = acervo) {
       url,
     );
   acervo = filtros;
-  mostrarPagina(destino);
+  mostrarPagina(destino, focar);
 }
 
 async function restaurarPagina(focar = true) {
@@ -334,9 +333,8 @@ async function restaurarPagina(focar = true) {
   )?.id;
   acervo = {
     consulta: salvo?.consulta ?? "",
-    ramo: salvo?.ramo ?? "",
-    instituto: salvo?.instituto ?? "",
     selecao: rota.id ?? selecaoSalva,
+    artigo: catalogo.dispositivos.has(salvo?.artigo) ? salvo.artigo : undefined,
   };
   const historica = globalThis.history.state;
   // Endereço do Acervo: troca pelo da Lei sem criar outra entrada.
@@ -363,7 +361,7 @@ async function restaurarPagina(focar = true) {
       // A rodada pode ter terminado ou a leitura estar pausada por uma revisão.
       rota.view = unidade ? "Lei" : "Hoje";
       if (unidade)
-        acervo = { consulta: "", ramo: "", instituto: "", selecao: unidade.id };
+        acervo = { consulta: "", selecao: unidade.id, artigo: undefined };
       globalThis.history.replaceState(
         { acervo },
         "",
@@ -571,14 +569,35 @@ async function acaoDeCopia(nome) {
   mostrarCopia("[data-status-copia]");
 }
 
+// Depois de avaliar no painel, a margem, a situação e o histórico mudam;
+// a pergunta revelada no teste rápido continua aberta.
+function atualizarSituacaoNaLei(id) {
+  const modelo = document.createElement("template");
+  modelo.innerHTML = conteudo(new Date());
+  const seletores = [
+    `[data-lei-estado="${globalThis.CSS.escape(id)}"]`,
+    '#lei-painel section[aria-labelledby="painel-historico"]',
+  ];
+  for (const seletor of seletores) {
+    const novos = modelo.content.querySelectorAll(seletor);
+    main.querySelectorAll(seletor).forEach((anterior, i) => {
+      if (novos[i]) anterior.replaceWith(novos[i].cloneNode(true));
+    });
+  }
+}
+
 async function registrarLeituraDoArtigo(acao) {
   const d = catalogo.dispositivos.get(acao.itemId);
   if (!d || d.versaoTexto !== acao.versaoTexto) return;
   const agora = new Date();
   const agenda = view === "Hoje" || view === "Revisar";
+  const seletor = `[data-avaliacao-artigo="${globalThis.CSS.escape(d.id)}"]`;
   if (agenda) {
     const registro = estadoDoArtigo(db, d);
     if (!registro || registro.card.dueAt > agora) return;
+  } else if (view === "Lei") {
+    // Na Lei, só o artigo aberto no painel é avaliado.
+    if (!main.querySelector("#lei-painel " + seletor)) return;
   } else {
     const s = db.sessao;
     if (view !== "sessão" || s?.etapa !== "leitura") return;
@@ -596,9 +615,9 @@ async function registrarLeituraDoArtigo(acao) {
     atualizarRegioesDaAgenda(new Date());
     return;
   }
+  if (view === "Lei") atualizarSituacaoNaLei(d.id);
   // Troque apenas os controles deste artigo. A posição de leitura, o índice
   // e a seleção nativa do texto pertencem ao documento que já está na tela.
-  const seletor = `[data-avaliacao-artigo="${globalThis.CSS.escape(d.id)}"]`;
   const grupo = main.querySelector(seletor);
   if (!grupo) return;
   const recuperarFoco = grupo.contains(document.activeElement) || !aviso.hidden;
@@ -678,9 +697,8 @@ formBusca.addEventListener("submit", (e) => {
   if (view === "Lei" || interagindo || falha || !db) return;
   navegar("Lei", {
     consulta: campoBusca.value.trim(),
-    ramo: "",
-    instituto: "",
     selecao: undefined,
+    artigo: undefined,
   });
   campoBusca.focus();
 });
@@ -688,7 +706,11 @@ formBusca.addEventListener("submit", (e) => {
 // a Lei com a consulta.
 campoBusca.addEventListener("input", () => {
   if (view !== "Lei" || !db) return;
-  acervo = { ...acervo, consulta: campoBusca.value, selecao: undefined };
+  acervo = {
+    consulta: campoBusca.value,
+    selecao: undefined,
+    artigo: undefined,
+  };
   globalThis.history.replaceState({ acervo }, "", endereco("Lei"));
   atualizarBusca();
 });
@@ -753,7 +775,7 @@ document.addEventListener("click", async (e) => {
   if (e.detail > 1 && !nome.startsWith("artigo-")) return;
   if (falha && nome !== "tentar" && nome !== "carregar-versao") return;
   if (nome === "limpar-busca") {
-    acervo = { ...acervo, consulta: "", selecao: undefined };
+    acervo = { consulta: "", selecao: undefined, artigo: undefined };
     globalThis.history.replaceState({ acervo }, "", endereco("Lei"));
     campoBusca.value = "";
     atualizarBusca();
@@ -761,11 +783,11 @@ document.addEventListener("click", async (e) => {
     return;
   }
   if (nome.startsWith("selecionar/")) {
-    const filtros =
-      view === "Lei" ? acervo : { consulta: "", ramo: "", instituto: "" };
+    const consulta = view === "Lei" ? acervo.consulta : "";
     navegar("Lei", {
-      ...filtros,
+      consulta,
       selecao: nome.slice("selecionar/".length),
+      artigo: undefined,
     });
     const previa = main.querySelector("[data-unidade] h2");
     if (previa) {
@@ -774,20 +796,29 @@ document.addEventListener("click", async (e) => {
     }
     return;
   }
-  if (nome === "disciplina" || nome === "instituto") {
-    navegar("Lei", {
-      consulta: view === "Lei" ? acervo.consulta : "",
-      ramo: alvo.dataset.ramo ?? "",
-      instituto: alvo.dataset.instituto ?? "",
-      selecao: undefined,
-    });
-    const mesmoFiltro = [...main.querySelectorAll("[data-ramo]")].find(
-      (b) =>
-        b.dataset.a === nome &&
-        b.dataset.ramo === alvo.dataset.ramo &&
-        b.dataset.instituto === alvo.dataset.instituto,
+  if (nome.startsWith("artigo/")) {
+    const d = catalogo.dispositivos.get(nome.slice("artigo/".length));
+    if (!d) return;
+    const naLei = view === "Lei";
+    const consulta = naLei ? acervo.consulta : "";
+    const estrutura = alvo.closest(".lei-estrutura");
+    navegar(
+      "Lei",
+      {
+        consulta,
+        selecao: temaDoArtigo(catalogo, d, naLei ? acervo.selecao : undefined),
+        artigo: d.id,
+      },
+      !naLei,
     );
-    mesmoFiltro?.focus();
+    if (!naLei) return;
+    // Na estrutura, o foco vai ao capítulo; no texto e na busca, ao painel.
+    const destino = main.querySelector(
+      estrutura ? "#titulo-capitulo" : "#painel-titulo",
+    );
+    destino.tabIndex = -1;
+    destino.focus({ preventScroll: true });
+    destino.scrollIntoView({ block: "nearest" });
     return;
   }
 

@@ -68,3 +68,113 @@ test("remissão abre o artigo citado com anterior e seguinte do capítulo", asyn
   await expect(remissao).toBeFocused();
   await expect(titulo(page)).toHaveText("Como se produz a exclusão");
 });
+
+const busca = (page) => page.getByRole("searchbox", { name: "Buscar na lei" });
+const painel = (page, name) => page.getByRole("complementary", { name });
+
+test("palavra do texto legal encontra o artigo com o diploma (A31)", async ({
+  page,
+}) => {
+  await page.goto("/#/lei");
+  await expect(
+    page.getByRole("navigation", { name: "Estrutura da lei" }),
+  ).toBeVisible();
+  for (const [termo, sigla, artigo] of [
+    ["usufruto", "CC", "1.816"],
+    ["óbito", "CPC", "615"],
+  ]) {
+    await busca(page).fill(termo);
+    const resultados = page.getByRole("region", { name: /^Na lei/ });
+    await expect(resultados.getByRole("button")).toHaveCount(1);
+    const achado = resultados.getByRole("button", {
+      name: new RegExp(`^${sigla} Art\\. ${artigo.replace(".", "\\.")} `),
+    });
+    await expect(achado.locator(".diploma")).toHaveText(sigla);
+    await expect(achado).toContainText(termo);
+    await achado.click();
+    const ref = `${sigla}, art. ${artigo}`;
+    await expect(
+      painel(page, ref).getByRole("heading", { name: ref }),
+    ).toBeFocused();
+  }
+  // Ao voltar de outra área, consulta e artigo continuam.
+  await botao(page, "Progresso").click();
+  await page.goBack();
+  await expect(busca(page)).toHaveValue("óbito");
+  await expect(painel(page, "CPC, art. 615")).toBeVisible();
+});
+
+test("painel do artigo mostra situação, teste rápido e histórico sem sair da Lei", async ({
+  page,
+}) => {
+  await page.goto("/#/lei/civil.sucessoes.indignidade");
+  await expect(painel(page, "CC, art. 1.814")).toContainText("Não estudado");
+  const capitulo = page.getByRole("region", {
+    name: "Dos Excluídos da Sucessão",
+  });
+  await expect(capitulo.locator("article")).toHaveCount(6);
+  await capitulo.getByRole("button", { name: /^Art\. 1\.815:/ }).click();
+  const p = painel(page, "CC, art. 1.815");
+  await expect(
+    p.getByRole("heading", { name: "CC, art. 1.815" }),
+  ).toBeFocused();
+  // Onde está, de onde vem a redação e o que o estudante já sabe, sem abrir nada.
+  await expect(p.locator(".lei-localizacao")).toHaveText(
+    "CC Livro V › Título I › Capítulo V · Dos Excluídos da Sucessão",
+  );
+  await expect(
+    capitulo.locator('[data-lei-artigo="cc.1815.v1"] .lei-proveniencia'),
+  ).toContainText("pela Lei nº 13.532");
+  await expect(p.locator(".lei-situacao")).toHaveText("Não estudado");
+  const teste = p.getByRole("region", { name: "Teste rápido" });
+  await expect(teste.getByText("Pergunta 1 de 3")).toBeVisible();
+  const resposta = teste.locator("[data-teste]:not([hidden]) details p");
+  await expect(resposta).toBeHidden();
+  await teste.getByText("Revelar resposta").first().click();
+  await expect(resposta).toBeVisible();
+  await botao(page, "Próxima pergunta").click();
+  await expect(teste.getByText("Pergunta 2 de 3")).toBeFocused();
+  await expect(p.getByRole("link", { name: "CC, art. 1.814" })).toBeVisible();
+  await expect(p.getByRole("region", { name: "Aplique" })).toBeVisible();
+  await p.getByRole("button", { name: "Entendi" }).click();
+  await expect(p.getByRole("button", { name: "Entendi" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(
+    capitulo.getByRole("button", { name: /^Art\. 1\.815:/ }),
+  ).toContainText("Leitura avaliada");
+  await expect(
+    p.getByRole("region", { name: "Seu histórico neste artigo" }),
+  ).toContainText("Leitura do artigo Entendi");
+  await page.goBack();
+  await expect(painel(page, "CC, art. 1.814")).toBeVisible();
+});
+
+test("domínio aparece após a primeira recordação, nunca como 0%", async ({
+  page,
+}) => {
+  await page.goto("/#/lei/civil.sucessoes.indignidade");
+  const estrutura = page.getByRole("navigation", { name: "Estrutura da lei" });
+  const capituloV = estrutura.getByRole("button", {
+    name: /Dos Excluídos da Sucessão/,
+  });
+  await expect(capituloV).toContainText("Não estudado");
+  await expect(page.locator(".lei")).not.toContainText(/\b0%/);
+  await botao(page, "Iniciar leitura").click();
+  for (let i = 0; i < 3; i++) await botao(page, "Próxima seção").click();
+  await page.getByRole("button", { name: /^Iniciar recuperação/ }).click();
+  await botao(page, "Revelar resposta").click();
+  await botao(page, "Acertei").click();
+  await botao(page, "Salvar e sair").click();
+  await botao(page, "Lei").click();
+  await expect(capituloV).toContainText(/Domínio \d+%/);
+  await expect(
+    painel(page, "CC, art. 1.814").locator(".lei-situacao"),
+  ).toHaveText(/^Domínio \d+%$/);
+  await expect(
+    painel(page, "CC, art. 1.814").getByRole("region", {
+      name: "Seu histórico neste artigo",
+    }),
+  ).toContainText("Acertei");
+});

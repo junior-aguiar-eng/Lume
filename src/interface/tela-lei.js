@@ -1,0 +1,301 @@
+import { grifosDoTexto, textoDoLeitor } from "../dominio/grifos.js";
+import { dominio, situacaoDoArtigo } from "../dominio/lei.js";
+import { notas } from "../dominio/revisao.js";
+import { estadoDoArtigo, notasDoArtigo } from "../dominio/revisao-artigos.js";
+import { avaliacaoArtigo } from "./avaliacao-artigo.js";
+import { btn, data, html } from "./elementos.js";
+import { linhasDaNorma } from "./grifos.js";
+import { localizacao, proveniencia, zonasDoTexto } from "./lei.js";
+
+// Tela Lei (seção 6.2): estrutura do código com domínio por capítulo,
+// texto contínuo com o estado de cada artigo na margem e painel do artigo.
+
+const porcento = (valor) => Math.round(valor * 100) + "%";
+const rotuloDominio = (valor) =>
+  valor === undefined ? "Não estudado" : "Domínio " + porcento(valor);
+const quantidade = (n, um, varios) => n + " " + (n === 1 ? um : varios);
+
+function canonico(catalogo, d) {
+  return catalogo.artigo(d.sigla, d.artigo) ?? d;
+}
+
+function primeiroDoTema(catalogo, tema) {
+  const d = catalogo.dispositivos.get(tema.secoes[0].referencias[0].id);
+  return d && canonico(catalogo, d);
+}
+
+// Tema que acompanha o artigo escolhido: o atual, se o cobre; senão, o
+// primeiro tema que o estuda.
+export function temaDoArtigo(catalogo, d, atual) {
+  const temas = catalogo.referenciasDoArtigo(d).map((r) => r.unidade);
+  return (temas.find((u) => u.id === atual) ?? temas[0])?.id;
+}
+
+export function resolverLei(catalogo, { consulta = "", selecao, artigo }) {
+  const busca = consulta.trim();
+  const temas = catalogo.buscar(busca);
+  const achados = busca ? catalogo.buscarArtigos(busca) : [];
+  const escolhido = artigo && catalogo.dispositivos.get(artigo);
+  let tema = temas.find((u) => u.id === selecao);
+  if (!tema && !escolhido) tema = temas[0];
+  const d =
+    (escolhido && canonico(catalogo, escolhido)) ??
+    achados[0] ??
+    (tema && primeiroDoTema(catalogo, tema)) ??
+    catalogo.artigos[0];
+  return { busca, temas, achados, tema, d };
+}
+
+function niveis(d) {
+  return d.localizacao.filter((n) => n.nivel !== "Parte");
+}
+
+function intervalo(lista) {
+  const [primeiro, ultimo] = [lista[0], lista.at(-1)];
+  if (lista.length === 1) return "art. " + primeiro.artigo;
+  return `arts. ${primeiro.artigo} ${lista.length === 2 ? "e" : "a"} ${ultimo.artigo}`;
+}
+
+function perguntasDe(catalogo, artigos) {
+  return [
+    ...new Map(
+      artigos
+        .flatMap((d) => catalogo.perguntasDoArtigo(d))
+        .map((p) => [p.id, p]),
+    ).values(),
+  ];
+}
+
+function barra(valor) {
+  return `<span class="lei-barra" aria-hidden="true"><span style="width: ${valor === undefined ? 0 : porcento(valor)}"></span></span>`;
+}
+
+function estrutura(db, catalogo, d, temas, tema, now) {
+  const siglas = Map.groupBy(catalogo.artigos, (a) => a.sigla);
+  const diplomas = [...siglas]
+    .map(
+      ([sigla, [primeiro]]) =>
+        `<button type="button" data-a="artigo/${html(primeiro.id)}" class="diploma-aba diploma-${html(sigla.toLowerCase())}" aria-pressed="${sigla === d.sigla}" title="${html(primeiro.diploma)}">${html(sigla)}</button>`,
+    )
+    .join("");
+  const atual = catalogo.capitulo(d);
+  const capitulos = [...catalogo.capitulos.values()]
+    .filter((lista) => lista[0].sigla === d.sigla)
+    .map((lista) => {
+      const valor = dominio(db.cards, perguntasDe(catalogo, lista), now);
+      const caminho = niveis(lista[0]);
+      return `<li><button type="button" data-a="artigo/${html(lista[0].id)}"${lista === atual ? ' aria-current="location"' : ""}>
+        <small>${html(caminho.map((n) => n.nivel + (n.numero ? " " + n.numero : "")).join(" › "))}</small>
+        <span class="lei-cap-titulo">${html(caminho.at(-1)?.titulo ?? d.diploma)}</span>
+        <small>${html(intervalo(lista))} · ${rotuloDominio(valor)}</small>${barra(valor)}</button></li>`;
+    })
+    .join("");
+  const grupos = [...Map.groupBy(temas, (u) => u.ramo + " · " + u.instituto)]
+    .map(
+      ([grupo, lista]) =>
+        `<h3>${html(grupo)}</h3><ul class="lei-temas">${lista
+          .map((u) => {
+            const siglasDoTema = [
+              ...new Set(
+                u.secoes.flatMap((s) =>
+                  s.referencias.map(
+                    (r) => catalogo.dispositivos.get(r.id)?.sigla,
+                  ),
+                ),
+              ),
+            ].filter(Boolean);
+            return `<li><button type="button" data-a="selecionar/${html(u.id)}" aria-pressed="${u.id === tema?.id}">${html(u.titulo)}</button><small>${html(siglasDoTema.join(" · "))}</small></li>`;
+          })
+          .join("")}</ul>`,
+    )
+    .join("");
+  return `<nav class="lei-estrutura" aria-label="Estrutura da lei">
+    <div class="lei-diplomas" role="group" aria-label="Diplomas">${diplomas}</div>
+    <h2>${html(d.diploma)}</h2><ol class="lei-capitulos">${capitulos}</ol>
+    <h2>Temas</h2>${grupos || "<p>Nenhum tema com esses termos.</p>"}</nav>`;
+}
+
+function estadoNaMargem(s) {
+  if (!s.estudado) return "Não estudado";
+  if (s.vencido) return "Para revisar";
+  return s.dominio === undefined
+    ? "Leitura avaliada"
+    : rotuloDominio(s.dominio);
+}
+
+function textoNoCapitulo(db, catalogo, artigo) {
+  const texto = textoDoLeitor(artigo.contexto || artigo.texto);
+  // Os grifos medem offsets na redação do dispositivo; no recorte com
+  // contexto, a marca fica na leitura do tema.
+  const grifos = artigo.contexto ? [] : grifosDoTexto(db.grifos, artigo);
+  return linhasDaNorma(texto, grifos, zonasDoTexto(texto, artigo, catalogo));
+}
+
+function capitulo(db, catalogo, d, now) {
+  const lista = catalogo.capitulo(d);
+  const caminho = niveis(d);
+  const artigos = lista
+    .map((artigo) => {
+      const perguntas = catalogo.perguntasDoArtigo(artigo);
+      const s = situacaoDoArtigo(db, perguntas, artigo, now);
+      const atual = artigo.id === d.id;
+      return `<article class="lei-artigo" data-lei-artigo="${html(artigo.id)}"${atual ? ' aria-current="true"' : ""}>
+        <div class="norma-integral">${textoNoCapitulo(db, catalogo, artigo)}</div>
+        <button type="button" class="lei-margem" data-a="artigo/${html(artigo.id)}" data-lei-estado="${html(artigo.id)}" aria-pressed="${atual}"><span class="oculto">Art. ${html(artigo.artigo)}: </span><span class="estado-${s.vencido ? "vencido" : s.estudado ? "estudado" : "novo"}">${estadoNaMargem(s)}</span><small>${quantidade(perguntas.length, "pergunta", "perguntas")}</small></button>
+        ${proveniencia(artigo)}</article>`;
+    })
+    .join("");
+  return `<section class="lei-capitulo" aria-labelledby="titulo-capitulo">
+    <p class="lei-caminho">${html([d.sigla, ...caminho.map((n) => n.nivel + (n.numero ? " " + n.numero : ""))].join(" › "))} · ${html(intervalo(lista))}</p>
+    <h2 id="titulo-capitulo">${html(caminho.at(-1)?.titulo ?? d.diploma)}</h2>${artigos}</section>`;
+}
+
+function trecho(d, busca) {
+  const linhas = textoDoLeitor(d.contexto || d.texto).split(/\n+/);
+  const normal = (t) => t.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+  const palavras = normal(busca).match(/\p{L}{3,}/gu) ?? [];
+  const linha =
+    linhas.find((l) => palavras.some((p) => normal(l).includes(p))) ??
+    linhas[0];
+  return linha.length > 160 ? linha.slice(0, 157) + "…" : linha;
+}
+
+function resultados(achados, d, busca) {
+  if (!achados.length) return "";
+  const itens = achados
+    .map(
+      (a) =>
+        `<li><button type="button" data-a="artigo/${html(a.id)}" aria-pressed="${a.id === d.id}"><span class="diploma diploma-${html(a.sigla.toLowerCase())}">${html(a.sigla)}</span> <strong>Art. ${html(a.artigo)}</strong> <span class="lei-trecho">${html(trecho(a, busca))}</span></button></li>`,
+    )
+    .join("");
+  return `<section class="lei-resultados" aria-labelledby="titulo-resultados">
+    <h2 id="titulo-resultados">Na lei · ${quantidade(achados.length, "artigo", "artigos")}</h2><ol>${itens}</ol></section>`;
+}
+
+function conexoes(catalogo, d) {
+  const mesma = (a) => a.sigla === d.sigla && a.artigo === d.artigo;
+  const itens = new Map();
+  for (const { secao } of catalogo.referenciasDoArtigo(d))
+    for (const referencia of secao.referencias) {
+      const alvo = catalogo.dispositivos.get(referencia.id);
+      if (!alvo || mesma(alvo)) continue;
+      const canon = canonico(catalogo, alvo);
+      if (!itens.has(canon.id)) itens.set(canon.id, { canon, referencia });
+    }
+  if (!itens.size) return "";
+  const lista = [...itens.values()]
+    .map(
+      ({ canon, referencia }) =>
+        `<li><a class="remissao" href="#" data-remissao="${html(canon.id)}" aria-haspopup="dialog">${html(canon.ref)}</a><span>${html(referencia.papel)}</span></li>`,
+    )
+    .join("");
+  return `<section aria-labelledby="painel-conexoes"><h3 id="painel-conexoes">Conexões</h3><ul class="lei-conexoes">${lista}</ul></section>`;
+}
+
+function testeRapido(db, d, perguntas, now) {
+  const disponiveis = perguntas.filter(
+    (p) => !(Object.hasOwn(db.cards, p.id) && db.cards[p.id].dueAt <= now),
+  );
+  const vencidas = perguntas.length - disponiveis.length;
+  const itens = disponiveis
+    .map(
+      (p, i) =>
+        `<li data-teste${i ? " hidden" : ""}><p class="teste-posicao" tabindex="-1">Pergunta ${i + 1} de ${disponiveis.length}</p>
+        <p class="teste-enunciado">${html(p.texto)}</p>
+        <details class="teste-resposta"><summary>Revelar resposta</summary><p>${html(p.resposta)}</p></details></li>`,
+    )
+    .join("");
+  const aviso = vencidas
+    ? `<p class="lei-nota">${quantidade(vencidas, "pergunta vencida fica", "perguntas vencidas ficam")} para Revisar.</p>`
+    : "";
+  const vazio = perguntas.length
+    ? ""
+    : "<p>Este artigo ainda não tem perguntas no acervo.</p>";
+  return `<section class="lei-teste" aria-labelledby="painel-teste"><h3 id="painel-teste">Teste rápido</h3>
+    ${itens ? '<ol class="teste-perguntas">' + itens + "</ol>" : ""}${disponiveis.length > 1 ? '<button type="button" data-teste-seguinte>Próxima pergunta</button>' : ""}${aviso}${vazio}
+    <p class="lei-nota">Como está este artigo para você?</p>${avaliacaoArtigo(db, d, now)}</section>`;
+}
+
+function caso(catalogo, d) {
+  const [primeiro] = catalogo.casosDoArtigo(d);
+  if (!primeiro) return "";
+  return `<section aria-labelledby="painel-caso"><h3 id="painel-caso">Aplique</h3>
+    <p class="lei-caso">${html(primeiro.caso.fatos)}</p>
+    <p class="lei-nota">Caso do tema “${html(primeiro.unidade.titulo)}”, resolvido ao final da sessão.</p></section>`;
+}
+
+const escolhaDaNota = new Map(
+  [...notasDoArtigo].map(([escolha, nota]) => [
+    nota,
+    escolha === "entendi" ? "Entendi" : "Preciso revisar",
+  ]),
+);
+
+function historico(db, d, perguntas) {
+  const porId = new Map(perguntas.map((p) => [p.id, p]));
+  const eventos = db.historico
+    .filter((e) => porId.has(e.perguntaId ?? e.id))
+    .map((e) => ({
+      // Registros migrados da versão 1 não guardam a data do evento.
+      quando: e.data ?? e.registro.reviewTime,
+      texto: porId.get(e.perguntaId ?? e.id).texto,
+      nota: notas.get(e.registro.rating),
+    }));
+  for (const { registro } of estadoDoArtigo(db, d)?.historico ?? [])
+    eventos.push({
+      quando: registro.reviewTime,
+      texto: "Leitura do artigo",
+      nota: escolhaDaNota.get(registro.rating),
+    });
+  eventos.sort((a, b) => b.quando - a.quando);
+  const itens = eventos
+    .slice(0, 5)
+    .map(
+      (e) =>
+        `<li><time datetime="${e.quando.toISOString()}">${data(e.quando)}</time> <span>${html(e.texto)}</span> <strong>${html(e.nota ?? "")}</strong></li>`,
+    )
+    .join("");
+  return `<section aria-labelledby="painel-historico"><h3 id="painel-historico">Seu histórico neste artigo</h3>
+    ${itens ? '<ol class="lei-historico">' + itens + "</ol>" : "<p>Nenhuma tentativa registrada.</p>"}</section>`;
+}
+
+function grifos(db, d) {
+  const lista = d.contexto ? [] : grifosDoTexto(db.grifos, d);
+  return `<section aria-labelledby="painel-grifos"><h3 id="painel-grifos">Grifos</h3>
+    ${lista.length ? '<ul class="lei-grifos">' + lista.map((g) => "<li><q>" + html(g.trecho) + "</q></li>").join("") + "</ul>" : "<p>Nenhum grifo neste artigo.</p>"}</section>`;
+}
+
+function painel(db, catalogo, d, now) {
+  const perguntas = catalogo.perguntasDoArtigo(d);
+  const s = situacaoDoArtigo(db, perguntas, d, now);
+  return `<aside class="lei-painel" id="lei-painel" aria-labelledby="painel-titulo">
+    ${localizacao(d)}
+    <h2 id="painel-titulo" tabindex="-1">${html(d.ref)}</h2>
+    <p class="lei-situacao" data-lei-estado="${html(d.id)}">${s.vencido ? '<span class="estado-vencido">Para revisar</span> · ' : ""}${rotuloDominio(s.dominio)}</p>
+    ${testeRapido(db, d, perguntas, now)}${conexoes(catalogo, d)}${caso(catalogo, d)}${historico(db, d, perguntas)}${grifos(db, d)}</aside>`;
+}
+
+export function telaLei(db, catalogo, estado, cartaoDoTema, now) {
+  const { busca, temas, achados, tema, d } = resolverLei(catalogo, estado);
+  if (busca && !temas.length && !achados.length)
+    return `<div class="estado-vazio"><h2>Nada encontrado na lei.</h2><p>Confira a grafia ou busque pelo número do artigo.</p>${btn("limpar-busca", "Limpar busca")}</div>`;
+  return `<div class="lei">${estrutura(db, catalogo, d, temas, tema, now)}
+    <div class="lei-texto">${resultados(achados, d, busca)}${tema ? cartaoDoTema(tema) : ""}${capitulo(db, catalogo, d, now)}</div>
+    ${painel(db, catalogo, d, now)}</div>`;
+}
+
+// "Próxima pergunta" troca o item sem redesenhar o painel.
+export function instalarTesteRapido(main) {
+  main.addEventListener("click", (evento) => {
+    const botao = evento.target.closest?.("[data-teste-seguinte]");
+    if (!botao) return;
+    const itens = [
+      ...botao.closest(".lei-teste").querySelectorAll("[data-teste]"),
+    ];
+    const atual = itens.findIndex((item) => !item.hidden);
+    const proximo = itens[(atual + 1) % itens.length];
+    itens[atual].hidden = true;
+    proximo.hidden = false;
+    proximo.querySelector(".teste-posicao").focus();
+  });
+}

@@ -493,8 +493,7 @@ main > button + button {
   color: var(--secundario);
 }
 .hoje-grade,
-.revisar-grade,
-.acervo-grade {
+.revisar-grade {
   display: grid;
   gap: clamp(1.25rem, 3.1vw, 3.25rem);
   align-items: start;
@@ -504,9 +503,6 @@ main > button + button {
 }
 .revisar-grade {
   grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
-}
-.acervo-grade {
-  grid-template-columns: minmax(16.5rem, 0.85fr) minmax(0, 1.5fr);
 }
 .hoje-principal {
   display: grid;
@@ -548,13 +544,11 @@ main > button + button {
   opacity: 0.12;
   mask: url("./livro.svg") center/contain no-repeat;
 }
-.acervo-arvore,
 .acervo-previa {
   min-width: 0;
 }
 .metodo,
 .hoje-lateral,
-.acervo-arvore,
 .acervo-previa,
 .estado-vazio {
   border-radius: var(--raio);
@@ -595,8 +589,7 @@ main > button + button {
   padding-top: var(--espaco-3);
   border-top: 1px solid var(--borda);
 }
-.hoje-lateral h2,
-.acervo-arvore h2 {
+.hoje-lateral h2 {
   font-size: 1.25rem;
 }
 .hoje-lateral :where(h2, h3) + *,
@@ -604,21 +597,16 @@ main > button + button {
   margin-top: 0.8rem;
 }
 .lista-disciplinas,
-.lista-retomadas,
-.arvore-disciplinas,
-.arvore-institutos,
-.arvore-unidades {
+.lista-retomadas {
   list-style: none;
   padding: 0;
   margin: 0;
 }
 .lista-disciplinas > li + li,
-.lista-retomadas > li + li,
-.arvore-disciplinas > li + li {
+.lista-retomadas > li + li {
   border-top: 1px solid var(--borda);
 }
 .lista-disciplinas button,
-.arvore-disciplinas button,
 .lista-retomadas button {
   width: 100%;
   text-align: left;
@@ -628,21 +616,8 @@ main > button + button {
   padding: 0.6rem 0.55rem;
 }
 .lista-disciplinas button:hover,
-.arvore-disciplinas button:hover,
 .lista-retomadas button:hover {
   background: var(--suave);
-}
-.arvore-institutos,
-.arvore-unidades {
-  margin-inline-start: 0.7rem;
-  padding-inline-start: 0.6rem;
-  border-inline-start: 1px solid var(--borda);
-}
-.arvore-disciplinas [aria-pressed="true"] {
-  background: var(--suave);
-  color: var(--texto);
-  font-weight: 650;
-  border-inline-start: 3px solid var(--principal);
 }
 .acervo-previa h2 {
   font-size: clamp(1.6rem, 2.6vw, 2.1rem);
@@ -664,14 +639,6 @@ main > button + button {
 .unidade-meta li + li::before {
   content: "·";
   padding: 0 0.65rem;
-}
-.arvore-unidades > li > small {
-  display: block;
-  padding-inline: 0.65rem;
-  margin-block: 0.1rem 0.6rem;
-}
-.arvore-disciplinas {
-  margin-top: var(--espaco-2);
 }
 .lista-disciplinas button {
   display: flex;
@@ -716,8 +683,7 @@ main > button + button {
 }
 @media (max-width: 54rem) {
   .hoje-grade,
-  .revisar-grade,
-  .acervo-grade {
+  .revisar-grade {
     grid-template-columns: minmax(0, 1fr);
   }
   .hoje-principal,
@@ -812,7 +778,6 @@ main > button + button {
   .destaque-inicial button {
     position: relative;
   }
-  .acervo-grade,
   .hoje-grade {
     gap: var(--espaco-3);
   }

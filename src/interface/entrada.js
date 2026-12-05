@@ -2,6 +2,7 @@ import { html, btn, data, fonte } from "./elementos.js";
 import { perguntaAtual } from "../dominio/sessao.js";
 import { artigosAgendados } from "../dominio/revisao-artigos.js";
 import { agendaArtigos } from "./avaliacao-artigo.js";
+import { telaLei } from "./tela-lei.js";
 
 function quantidade(total, singular, plural) {
   return total + " " + (total === 1 ? singular : plural);
@@ -73,110 +74,14 @@ function previa(db, u, dispositivos) {
     ${acao}</section>`;
 }
 
-function filtro(acao, rotulo, ramo, instituto, marcado) {
-  const nivel =
-    instituto === undefined ? "" : ` data-instituto="${html(instituto)}"`;
-  return `<button type="button" data-a="${acao}" data-ramo="${html(ramo)}"${nivel} aria-pressed="${marcado}">${html(rotulo)}</button>`;
-}
-
-function arvore(resultados, ramo, instituto, selecionada, dispositivos) {
-  const disciplinas = Map.groupBy(resultados, (u) => u.ramo);
-  const ramos = [];
-  for (const [disciplina, temas] of disciplinas) {
-    const institutos = [];
-    if (!ramo || ramo === disciplina) {
-      for (const [nome, unidades] of Map.groupBy(temas, (u) => u.instituto)) {
-        const aberto = !instituto || nome === instituto;
-        const lista = aberto
-          ? '<ul class="arvore-unidades">' +
-            unidades
-              .map((u) => {
-                const siglas = [
-                  ...new Set(referencias(u, dispositivos).map((d) => d.sigla)),
-                ];
-                return `<li><button data-a="selecionar/${html(u.id)}" aria-pressed="${u.id === selecionada?.id}">${html(u.titulo)}</button><small>${html(siglas.join(" · "))}</small></li>`;
-              })
-              .join("") +
-            "</ul>"
-          : "";
-        institutos.push(
-          "<li>" +
-            filtro(
-              "instituto",
-              nome,
-              disciplina,
-              nome,
-              instituto === nome && ramo === disciplina,
-            ) +
-            lista +
-            "</li>",
-        );
-      }
-    }
-    ramos.push(
-      "<li>" +
-        filtro(
-          "disciplina",
-          disciplina,
-          disciplina,
-          undefined,
-          ramo === disciplina,
-        ) +
-        (institutos.length
-          ? '<ul class="arvore-institutos">' + institutos.join("") + "</ul>"
-          : "") +
-        "</li>",
-    );
-  }
-  const limpar = ramo
-    ? filtro("disciplina", "Mostrar todas as disciplinas", "", undefined, false)
-    : "";
-  return `<nav class="acervo-arvore" aria-label="Disciplinas e institutos"><h2>Disciplinas e institutos</h2>${limpar}<ul class="arvore-disciplinas">${ramos.join("")}</ul></nav>`;
-}
-
-export function resultadosAcervo(
-  db,
-  catalogo,
-  consulta,
-  selecao,
-  ramo = "",
-  instituto = "",
-) {
-  const resultados = catalogo.buscar(consulta);
-  const temas = resultados.filter(
-    (u) =>
-      (!ramo || u.ramo === ramo) && (!instituto || u.instituto === instituto),
+function lateral(artigos) {
+  // Cada diploma abre no seu primeiro artigo disponível.
+  const diplomas = artigos.filter(
+    (d, i) => artigos.findIndex((a) => a.sigla === d.sigla) === i,
   );
-  if (!temas.length) {
-    return (
-      '<div class="estado-vazio"><h2>Nenhum tema encontrado.</h2>' +
-      (consulta ? btn("limpar-busca", "Limpar busca") : "") +
-      (ramo
-        ? filtro(
-            "disciplina",
-            "Mostrar todas as disciplinas",
-            "",
-            undefined,
-            false,
-          )
-        : "") +
-      "</div>"
-    );
-  }
-  const selecionada = temas.find((u) => u.id === selecao) ?? temas[0];
-  return (
-    '<div class="acervo-grade">' +
-    arvore(resultados, ramo, instituto, selecionada, catalogo.dispositivos) +
-    previa(db, selecionada, catalogo.dispositivos) +
-    "</div>"
-  );
-}
-
-function lateral(unidades) {
-  const ramos = [...new Set(unidades.map((u) => u.ramo))];
   return `<aside class="hoje-lateral" aria-label="Explorar a lei"><h2>Explorar a lei</h2>
-    <p>Use a busca no alto da página ou escolha uma disciplina.</p>
-    <h3>Disciplinas</h3><ul class="lista-disciplinas">${ramos.map((ramo) => "<li>" + filtro("disciplina", ramo, ramo, undefined, false) + "</li>").join("")}</ul></aside>`;
+    <p>Use a busca no alto da página ou abra um diploma.</p>
+    <h3>Diplomas</h3><ul class="lista-disciplinas">${diplomas.map((d) => `<li><button type="button" data-a="artigo/${html(d.id)}">${html(d.diploma)} (${html(d.sigla)})</button></li>`).join("")}</ul></aside>`;
 }
 
 function metodo() {
@@ -314,8 +219,20 @@ function hoje(db, { catalogo, vencidas, proxima, primeiroAcesso, now }) {
     "</div>" +
     agendaArtigos(db, artigos, now) +
     "</div>" +
-    lateral(unidades) +
+    lateral(catalogo.artigos) +
     "</div>"
+  );
+}
+
+// A seleção da Lei chega em `contexto`: consulta, tema e artigo.
+export function lei(db, contexto) {
+  const { catalogo, consulta, selecao, artigo, now } = contexto;
+  return telaLei(
+    db,
+    catalogo,
+    { consulta, selecao, artigo },
+    (u) => previa(db, u, catalogo.dispositivos),
+    now,
   );
 }
 
@@ -326,8 +243,7 @@ export function entrada(db, view, contexto) {
       btn("Lei", "Abrir a Lei") +
       "</section>"
     );
-  const { catalogo, demonstracao, consulta, selecao, ramo, instituto } =
-    contexto;
+  const { catalogo, demonstracao } = contexto;
   const cabecalho = `<div class="pagina-cabecalho"><h1>${view}</h1>${demonstracao ? "<small>Demonstração</small>" : ""}</div>`;
   if (!catalogo.unidades.length) {
     return (
@@ -340,11 +256,6 @@ export function entrada(db, view, contexto) {
   }
   if (view === "Revisar") return cabecalho + revisar(db, contexto);
   if (view === "Lei")
-    return (
-      cabecalho +
-      '<div id="resultados">' +
-      resultadosAcervo(db, catalogo, consulta, selecao, ramo, instituto) +
-      "</div>"
-    );
+    return cabecalho + '<div id="resultados">' + lei(db, contexto) + "</div>";
   return cabecalho + hoje(db, contexto);
 }
