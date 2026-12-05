@@ -1,3 +1,4 @@
+import { validarGrifos } from "../dominio/grifos.js";
 import { esquemasFsrs } from "../dominio/revisao.js";
 
 // Identidades da única unidade distribuída antes do catálogo da F02.
@@ -117,6 +118,7 @@ function verificarSessao(s, campo, migrar) {
 
 function verificar(estado, migrar, conferirFsrs) {
   objeto(estado, "raiz");
+  if (estado.grifos !== undefined) validarGrifos(estado.grifos);
   objeto(estado.cards, "cards");
   const perguntasPorCartao = new Map();
   for (const [pergunta, cartao] of Object.entries(estado.cards)) {

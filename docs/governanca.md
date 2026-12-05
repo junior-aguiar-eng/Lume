@@ -26,6 +26,7 @@ A mudança atende ao pedido, tem escopo identificável, passa nas verificações
 - Mantenha identificadores únicos e estáveis. Corrigir grafia preserva o ID. Se uma alteração muda o conhecimento exigido, avalie criar outro ID e preserve o histórico anterior. Nunca recicle um ID para uma pergunta diferente.
 - Antes de classificar como conferido, compare a redação integral, vigência, exceções e correlações com fontes oficiais. Diferencie transcrição e síntese. Na unidade conferida, registre `conferencia.data` no formato AAAA-MM-DD e `conferencia.responsavel`. Registre a justificativa editorial no commit. Na dúvida, mantenha amostra.
 - Os testes detectam campos ausentes, remissões internas inválidas e erros básicos de formato. Não verificam o destino remoto, a autenticidade, a vigência ou o mérito jurídico.
+- Os grifos são opcionais no esquema 2. Cada marca guarda o ID do dispositivo, a versão normativa, o SHA-256 da redação, os limites da seleção e o trecho exato. Uma nova redação mantém a marca antiga no histórico local e só exibe marcas correspondentes ao texto publicado.
 - Antes de mudar a chave ou estrutura do IndexedDB, teste a leitura de um registro anterior e a migração. Antes de retirar itens, verifique sessões abertas e cartões associados. Mudanças no FSRS exigem conferir notas, vencimento e histórico.
 
 ## Dependências, segurança e limpeza

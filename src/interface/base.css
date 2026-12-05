@@ -186,7 +186,7 @@ body > aside,
   background: var(--principal);
   mask: url("./lume.svg") center/contain no-repeat;
 }
-[data-etapa] {
+.etapa-atual {
   border-inline-start: 1px solid var(--borda);
   padding-inline-start: var(--espaco-2);
   color: var(--secundario);
@@ -695,7 +695,7 @@ main[data-view="Acervo"] > .busca {
     gap: 0;
     padding-block: 0.25rem;
   }
-  [data-etapa] {
+  .etapa-atual {
     border: 0;
     padding: 0;
     font-size: 0.75rem;

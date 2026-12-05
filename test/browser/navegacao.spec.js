@@ -169,7 +169,7 @@ test("Hoje prioriza a rodada interrompida e informa posição e temas reais", as
   await expect(
     page.getByRole("heading", { name: "Pergunta 2 de 2" }),
   ).toBeVisible();
-  await botao(page, "Hoje").click();
+  await botao(page, "Salvar e sair").click();
   await expect(botao(page, "Retomar revisão")).toBeVisible();
   await expect(page.locator("main")).toContainText(/2 de 2/);
   await expect(botao(page, "Iniciar revisões")).toHaveCount(0);
@@ -249,6 +249,7 @@ test("Voltar distingue duas sessões com a mesma rota e conserva as posições",
   await expect(
     page.getByRole("heading", { name: "Como o herdeiro manifesta a escolha" }),
   ).toBeVisible();
+  await botao(page, "Salvar e sair").click();
   await botao(page, "Acervo").click();
   await selecionar(amostra);
   await botao(page, "Iniciar leitura").click();
@@ -259,6 +260,8 @@ test("Voltar distingue duas sessões com a mesma rota e conserva as posições",
   await expect(previa(page, amostra)).toBeVisible();
   await page.goBack();
   await expect(previa(page, piloto)).toBeVisible();
+  await page.goBack();
+  await expect(page).toHaveURL(/#\/hoje$/);
   await page.goBack();
   await expect(page).toHaveURL(/#\/sessao$/);
   await expect(

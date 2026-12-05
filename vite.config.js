@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { globSync, readFileSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import { defineConfig, normalizePath } from "vite";
@@ -52,6 +53,8 @@ function pluginAcervo(demonstracao) {
         dispositivos.map((d) => d.dado),
         { demonstracao },
       );
+      for (const d of acervo.dispositivos)
+        d.versaoTexto = createHash("sha256").update(d.texto).digest("hex");
       return (
         "export const demonstracao = " +
         demonstracao +
