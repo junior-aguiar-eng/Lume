@@ -143,3 +143,66 @@ export function alterarGrifos(db, acao, catalogo) {
   });
   return true;
 }
+
+// Visão do estudante sobre todos os seus grifos (F14a): só entram as marcas
+// que ainda correspondem à redação publicada de um dispositivo. Cada item
+// leva a chave do artigo (diploma e número) para agrupar e ordenar.
+export function meusGrifos(grifos = [], dispositivos) {
+  return [...dispositivos].flatMap((d) =>
+    grifosDoTexto(grifos, d).map((grifo) => ({
+      grifo,
+      d,
+      chave: d.sigla + "|" + d.artigo,
+      ponto: grifo.referenciaId + ":" + grifo.inicio,
+    })),
+  );
+}
+
+// Filtra por função e diploma e agrupa por função ou por artigo. `ordem` dá
+// a posição de cada chave de artigo no código. A contagem por função ignora
+// o filtro de função, para os botões mostrarem o que cada um traria.
+export function organizarGrifos(
+  itens,
+  { agrupar = "funcao", funcao = "todas", sigla = "todos" } = {},
+  ordem = new Map(),
+) {
+  const doDiploma = itens.filter(
+    (item) => sigla === "todos" || item.d.sigla === sigla,
+  );
+  const porFuncao = new Map(funcoes.map((f) => [f, 0]));
+  for (const item of doDiploma)
+    porFuncao.set(
+      funcaoDoGrifo(item.grifo),
+      porFuncao.get(funcaoDoGrifo(item.grifo)) + 1,
+    );
+  const visiveis = doDiploma
+    .filter(
+      (item) => funcao === "todas" || funcaoDoGrifo(item.grifo) === funcao,
+    )
+    .sort(
+      (a, b) =>
+        (ordem.get(a.chave) ?? Infinity) - (ordem.get(b.chave) ?? Infinity) ||
+        a.grifo.inicio - b.grifo.inicio,
+    );
+  const chaves =
+    agrupar === "artigo"
+      ? [...new Set(visiveis.map((item) => item.chave))]
+      : funcoes.filter((f) =>
+          visiveis.some((i) => funcaoDoGrifo(i.grifo) === f),
+        );
+  const grupos = chaves.map((chave) => ({
+    chave,
+    itens: visiveis.filter(
+      (item) =>
+        (agrupar === "artigo" ? item.chave : funcaoDoGrifo(item.grifo)) ===
+        chave,
+    ),
+  }));
+  return {
+    total: visiveis.length,
+    totalDoDiploma: doDiploma.length,
+    porFuncao,
+    siglas: [...new Set(itens.map((item) => item.d.sigla))].sort(),
+    grupos,
+  };
+}

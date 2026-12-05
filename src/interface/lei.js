@@ -1,4 +1,8 @@
 import { textoDoLeitor } from "../dominio/grifos.js";
+import {
+  citacoesDoTexto,
+  resolverArtigoNoDiploma,
+} from "../dominio/remissoes.js";
 import { html } from "./elementos.js";
 import { linhasDaNorma } from "./grifos.js";
 
@@ -38,31 +42,6 @@ export function proveniencia(d, { fonte = true } = {}) {
 }
 
 const numeroDoArtigo = /^Art\. ?[\d.]+(?:[º°])?(?:-[A-Z])?\.?/;
-const remissao = /\barts?\. ?(\d{1,3}(?:\.\d{3})*(?:[º°])?(?:-[A-Z])?)/gi;
-const outroDiploma =
-  /^\s*(?:,\s*(?:caput|par[aá]grafo\s+[uú]nico|§+\s*\d+[º°]?|incisos?\s+[IVXLCDM]+|[IVXLCDM]+|al[íi]neas?\s*["“]?[a-z]["”]?))*\s*,?\s*(?:d[oa]|nos termos d[oa])\s+(?:(CPC|CC|CF|CP|CDC|CLT|ECA|CTN)\b|(C[oó]digo\s+(?:Civil|Penal|de\s+Processo\s+\w+|de\s+Defesa\s+do\s+Consumidor|Tribut[aá]rio\s+Nacional)|Constitui[cç][aã]o(?:\s+Federal)?|Lei\b|Decreto\b|Estatuto\b))/i;
-
-function resolverArtigoNoDiploma(catalogo, sigla, bruto) {
-  if (!catalogo || !sigla) return undefined;
-  const num = bruto.replace("°", "º");
-  return (
-    catalogo.artigo(sigla, num) ??
-    catalogo.artigo(sigla, num.replace(/º$/, "")) ??
-    (num.endsWith("º") ? undefined : catalogo.artigo(sigla, num + "º"))
-  );
-}
-
-function citaOutroDiploma(trechoApos, d) {
-  const m = outroDiploma.exec(trechoApos);
-  if (!m) return false;
-  if (m[1]) return m[1].toUpperCase() !== d.sigla?.toUpperCase();
-  const alvo = m[2].normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
-  const proprio = (d.diploma ?? "")
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "")
-    .toLowerCase();
-  return !proprio.startsWith(alvo);
-}
 
 // Zonas do texto apresentado: o número inicial e as remissões a artigos do
 // mesmo diploma que existem no acervo.
@@ -76,37 +55,15 @@ export function zonasDoTexto(texto, d, catalogo) {
       abrir: '<strong class="norma-numero">',
       fechar: "</strong>",
     });
-  for (const m of texto.matchAll(remissao)) {
-    if (m.index < (numero?.[0].length ?? 0)) continue;
-    const candidatos = [
-      { inicio: m.index, fim: m.index + m[0].length, bruto: m[1] },
-    ];
-    let fimDaCadeia = m.index + m[0].length;
-    if (/^arts/i.test(m[0])) {
-      const sequencia =
-        /^(?:,\s*|\s+e\s+)(\d{1,3}(?:\.\d{3})*(?:[º°])?(?:-[A-Z])?)/i;
-      let resto = texto.slice(fimDaCadeia);
-      let prox;
-      while ((prox = sequencia.exec(resto))) {
-        const inicio = fimDaCadeia + prox[0].indexOf(prox[1]);
-        const fim = inicio + prox[1].length;
-        candidatos.push({ inicio, fim, bruto: prox[1] });
-        fimDaCadeia = fim;
-        resto = texto.slice(fimDaCadeia);
-      }
-    }
-    if (citaOutroDiploma(texto.slice(fimDaCadeia, fimDaCadeia + 90), d))
-      continue;
-    for (const item of candidatos) {
-      const alvo = resolverArtigoNoDiploma(catalogo, d.sigla, item.bruto);
-      if (!alvo || alvo.artigo === d.artigo) continue;
-      zonas.push({
-        inicio: item.inicio,
-        fim: item.fim,
-        abrir: `<a class="remissao" href="#" data-remissao="${html(alvo.id)}" aria-haspopup="dialog">`,
-        fechar: "</a>",
-      });
-    }
+  for (const item of citacoesDoTexto(texto, d, numero?.[0].length ?? 0)) {
+    const alvo = resolverArtigoNoDiploma(catalogo, d.sigla, item.bruto);
+    if (!alvo || alvo.artigo === d.artigo) continue;
+    zonas.push({
+      inicio: item.inicio,
+      fim: item.fim,
+      abrir: `<a class="remissao" href="#" data-remissao="${html(alvo.id)}" aria-haspopup="dialog">`,
+      fechar: "</a>",
+    });
   }
   return zonas;
 }

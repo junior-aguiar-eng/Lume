@@ -259,3 +259,41 @@ test("a conclusão de rodada com item retirado informa ausência de agenda", asy
   await expect(page.getByRole("main")).not.toContainText(/amanhã/i);
   expect((await lerBanco(page)).estado.historico).toEqual([]);
 });
+
+test("Revisar mostra abas contadas que filtram a fila sem alterá-la", async ({
+  page,
+}) => {
+  const legado = await estadoComCartoes([
+    { id: primeira, now: new Date("2026-12-10T12:00:00.000Z"), grade: 3 },
+    { id: segunda, now: new Date("2026-12-14T12:00:00.000Z"), grade: 3 },
+  ]);
+  await semearLegado(page, legado);
+  await page.clock.setFixedTime(new Date("2026-12-15T15:00:00.000Z"));
+  await page.goto("/#/revisar");
+  const abas = page.getByRole("tablist", { name: "Grupos da fila" });
+  const aba = (nome) => abas.getByRole("tab", { name: new RegExp("^" + nome) });
+  await expect(aba("Todos")).toContainText("2");
+  await expect(aba("Atrasadas")).toContainText("1");
+  await expect(aba("De hoje")).toContainText("1");
+  await expect(aba("Artigos")).toContainText("0");
+  const itens = page.locator("[data-fila-item]:visible");
+  await expect(itens).toHaveCount(2);
+  await aba("Atrasadas").click();
+  await expect(aba("Atrasadas")).toHaveAttribute("aria-selected", "true");
+  await expect(itens).toHaveCount(1);
+  // As setas movem entre as abas, como em qualquer lista de abas.
+  await aba("Atrasadas").press("ArrowRight");
+  await expect(aba("De hoje")).toBeFocused();
+  await expect(aba("De hoje")).toHaveAttribute("aria-selected", "true");
+  await expect(itens).toHaveCount(1);
+  await aba("De hoje").press("End");
+  await expect(aba("Artigos")).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByText("Nenhum item neste grupo.")).toBeVisible();
+  await aba("Todos").click();
+  await expect(itens).toHaveCount(2);
+  // Filtrar não muda a rodada: ela começa com as duas perguntas.
+  await revisoes(page).click();
+  await expect(
+    page.getByRole("heading", { name: "Item 1 de 2" }),
+  ).toBeVisible();
+});

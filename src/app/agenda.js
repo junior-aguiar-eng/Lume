@@ -82,10 +82,12 @@ export function criarAgenda({
     const seletores = id
       ? [
           `[data-lei-estado="${globalThis.CSS.escape(id)}"]`,
+          "[data-mapa-estado]",
           '#lei-painel section[aria-labelledby="painel-historico"]',
         ]
       : [
           "[data-lei-estado]",
+          "[data-mapa-estado]",
           "#lei-painel [data-avaliacao-artigo]",
           '#lei-painel section[aria-labelledby="painel-historico"]',
         ];

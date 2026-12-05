@@ -48,6 +48,7 @@ test("a situação do artigo considera o cartão da leitura", async () => {
     dominio: undefined,
     estudado: false,
     vencido: false,
+    estado: "nova",
   });
   assert.ok(await avaliarArtigo(db, d, "revisar", t));
   const s = situacaoDoArtigo(db, perguntas, d, dias(2));
@@ -182,9 +183,9 @@ test("telaLei projeta grifos inequívocos de recorte no capítulo e os lista no 
   );
   assert.match(
     saida,
-    /<mark class="grifo grifo-regra">dívidas vencidas<\/mark>/,
+    /<mark class="grifo grifo-regra" data-grifo="[^"]+">dívidas vencidas<\/mark>/,
   );
-  assert.match(saida, /Grifos feitos no recorte do tema\./);
+  assert.match(saida, /Grifos feitos no recorte da unidade\./);
 });
 
 test("endereçamento suporta deep-link ?artigo e rejeita parâmetros inválidos", async () => {

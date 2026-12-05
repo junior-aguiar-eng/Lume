@@ -1,6 +1,7 @@
 import { html, btn, data } from "./elementos.js";
 import { perguntaAtual } from "../dominio/sessao.js";
 import { artigosAgendados } from "../dominio/revisao-artigos.js";
+import { cabecalhoDaPagina } from "./esqueleto.js";
 import { telaLei } from "./tela-lei.js";
 
 function quantidade(total, singular, plural) {
@@ -39,9 +40,9 @@ function previa(db, u) {
   if (db.sessao?.revisao) {
     acao =
       db.sessao.etapa === "conclusão"
-        ? "<p>Encerre a rodada pelo resumo para iniciar ou retomar este tema.</p>" +
+        ? "<p>Encerre a rodada pelo resumo para iniciar ou retomar esta unidade.</p>" +
           btn("voltar", "Ver resumo da revisão")
-        : "<p>Conclua a revisão em andamento para iniciar ou retomar este tema.</p>" +
+        : "<p>Conclua a revisão em andamento para iniciar ou retomar esta unidade.</p>" +
           btn("voltar", "Retomar revisão");
   } else if (sessao) {
     acao =
@@ -65,7 +66,7 @@ function lateral(artigos) {
   const diplomas = artigos.filter(
     (d, i) => artigos.findIndex((a) => a.sigla === d.sigla) === i,
   );
-  return `<aside class="hoje-lateral" aria-label="Explorar a lei"><h2>Explorar a lei</h2>
+  return `<aside class="hoje-lateral" data-regiao="contexto" aria-label="Explorar a lei"><h2>Explorar a lei</h2>
     <p>Use a busca no alto da página ou abra um diploma.</p>
     <h3>Diplomas</h3><ul class="lista-disciplinas">${diplomas.map((d) => `<li><button type="button" data-a="artigo/${html(d.id)}">${html(d.diploma)} (${html(d.sigla)})</button></li>`).join("")}</ul></aside>`;
 }
@@ -86,14 +87,14 @@ function retomadas(sessoes, db, unidades, destaque) {
   const demais = sessoes.filter((s) => s !== destaque);
   if (!demais.length) return "";
   const itens = demais.map((s) => {
-    const u = unidades.find((tema) => tema.id === s.unidadeId);
+    const u = unidades.find((item) => item.id === s.unidadeId);
     const acao =
       s === db.sessao
         ? btn("voltar", "Retomar " + s.etapa, false)
         : u && !db.sessao?.revisao
           ? btn("ler", "Retomar " + s.etapa, false)
           : "";
-    return `<li data-unidade="${html(s.unidadeId ?? "")}"><h3>${html(u?.titulo ?? "Tema indisponível no acervo atual")}</h3><p>${html(posicao(s, u))}</p>${acao}</li>`;
+    return `<li data-unidade="${html(s.unidadeId ?? "")}"><h3>${html(u?.titulo ?? "Unidade indisponível no acervo atual")}</h3><p>${html(posicao(s, u))}</p>${acao}</li>`;
   });
   return (
     "<section><h2>Estudos em andamento</h2>" +
@@ -112,6 +113,17 @@ function proximaRevisao(proxima) {
     : "";
 }
 
+function descricaoDaFila(filaDoDia) {
+  const artigos = filaDoDia.filter((id) => id.includes("@")).length;
+  const perguntas = filaDoDia.length - artigos;
+  return [
+    perguntas && quantidade(perguntas, "pergunta", "perguntas"),
+    artigos && quantidade(artigos, "artigo", "artigos"),
+  ]
+    .filter(Boolean)
+    .join(" e ");
+}
+
 // Fila do dia: perguntas e artigos vencidos, revisados em Revisar.
 function cartaoDeRevisao(db, filaDoDia, unidades, seguinte) {
   const revisao = db.sessao?.revisao ? db.sessao : undefined;
@@ -126,20 +138,16 @@ function cartaoDeRevisao(db, filaDoDia, unidades, seguinte) {
     );
   }
   if (!filaDoDia.length) return;
-  const artigos = filaDoDia.filter((id) => id.includes("@")).length;
-  const perguntas = filaDoDia.length - artigos;
-  const partes = [
-    perguntas && quantidade(perguntas, "pergunta", "perguntas"),
-    artigos && quantidade(artigos, "artigo", "artigos"),
-  ].filter(Boolean);
   const ids = new Set(filaDoDia);
-  const temas = unidades.filter((u) =>
+  const quantas = unidades.filter((u) =>
     u.perguntas.some((p) => ids.has(p.id)),
   ).length;
   return cartao(
-    partes.join(" e ") + " para revisar agora",
-    (temas
-      ? "<p>" + quantidade(temas, "tema", "temas") + " na revisão de hoje.</p>"
+    descricaoDaFila(filaDoDia) + " para revisar agora",
+    (quantas
+      ? "<p>" +
+        quantidade(quantas, "unidade", "unidades") +
+        " na revisão de hoje.</p>"
       : "<p>Artigos lidos e avaliados que voltaram hoje.</p>") + seguinte,
     btn("revisar", "Iniciar revisões"),
   );
@@ -157,73 +165,112 @@ function hoje(db, { catalogo, filaDoDia, proxima, primeiroAcesso }) {
           (s) => s === db.sessao || unidades.some((u) => u.id === s.unidadeId),
         )
       : undefined;
+  // O objeto e o estado do cabeçalho seguem a mesma prioridade do destaque.
+  const quando = proxima
+    ? "Próximo vencimento em " + data(proxima)
+    : "Nenhuma revisão agendada";
+  let resumo = { objeto: "Plano do dia", estado: html(quando) };
   // A revisão pendente ou em andamento tem prioridade.
   let destaque = cartaoDeRevisao(db, filaDoDia, unidades, seguinte);
+  if (destaque && revisao)
+    resumo = {
+      objeto: "Revisão em andamento",
+      estado: html(
+        revisao.etapa === "conclusão" ? "Rodada concluída" : posicao(revisao),
+      ),
+    };
+  else if (destaque)
+    resumo = {
+      objeto: "Revisão do dia",
+      estado: html(descricaoDaFila(filaDoDia) + " na fila de hoje"),
+    };
   if (!destaque && retomando) {
-    const u = unidades.find((tema) => tema.id === retomando.unidadeId);
+    const u = unidades.find((item) => item.id === retomando.unidadeId);
+    resumo = {
+      objeto: html(u?.titulo ?? "Unidade indisponível no acervo atual"),
+      estado: html(posicao(retomando, u)),
+    };
     destaque = cartao(
-      u?.titulo ?? "Tema indisponível no acervo atual",
+      u?.titulo ?? "Unidade indisponível no acervo atual",
       "<p>" + html(posicao(retomando, u)) + "</p>" + seguinte,
       `<div data-unidade="${html(retomando.unidadeId ?? "")}">${btn(retomando === db.sessao ? "voltar" : "ler", "Continuar de onde parei")}</div>`,
     );
   } else if (!destaque && primeiroAcesso) {
+    resumo = { objeto: "Primeiro acesso", estado: "Nenhuma unidade iniciada" };
     destaque =
       cartao(
-        "Estude a lei por temas",
-        "<p>Escolha um instituto para ler a legislação, testar o que lembra e aplicar a regra.</p>",
-        btn("Lei", "Escolher meu primeiro tema"),
+        "Estude a lei por unidades",
+        "<p>Escolha uma unidade para ler a legislação, testar o que lembra e aplicar a regra.</p>",
+        btn("Lei", "Escolher minha primeira unidade"),
         true,
       ) + metodo();
   } else if (!destaque) {
+    resumo = {
+      objeto: artigos.length ? "Perguntas em dia" : "Tudo em dia",
+      estado: html(quando),
+    };
     destaque = cartao(
       artigos.length ? "Perguntas em dia" : "Tudo em dia",
       seguinte ||
         (artigos.length
           ? "<p>Nenhuma revisão de pergunta agendada.</p>"
           : "<p>Nenhuma revisão agendada.</p>"),
-      btn("Lei", "Escolher novo tema"),
+      btn("Lei", "Escolher nova unidade"),
     );
   }
-  return (
-    '<div class="hoje-grade"><div class="hoje-principal"><div id="agenda-hoje" class="hoje-principal" data-agenda>' +
-    destaque +
-    retomadas(sessoes, db, unidades, retomando) +
-    "</div></div>" +
-    lateral(catalogo.artigos) +
-    "</div>"
-  );
+  return {
+    ...resumo,
+    corpo:
+      '<div class="hoje-grade"><div class="hoje-principal" data-regiao="trabalho"><div id="agenda-hoje" class="hoje-principal" data-agenda>' +
+      destaque +
+      retomadas(sessoes, db, unidades, retomando) +
+      "</div></div>" +
+      lateral(catalogo.artigos) +
+      "</div>",
+  };
 }
 
-// A seleção da Lei chega em `contexto`: consulta, tema e artigo.
+// A seleção da Lei chega em `contexto`: consulta, unidade e artigo.
 export function lei(db, contexto) {
-  const { catalogo, consulta, selecao, artigo, modo, now } = contexto;
+  const {
+    catalogo,
+    consulta,
+    selecao,
+    artigo,
+    modo,
+    lente,
+    filtrosDeGrifos,
+    demonstracao,
+    now,
+  } = contexto;
   return telaLei(
     db,
     catalogo,
-    { consulta, selecao, artigo, modo },
+    { consulta, selecao, artigo, modo, lente, filtrosDeGrifos },
     (u) => previa(db, u),
     now,
+    demonstracao,
   );
 }
 
 export function entrada(db, view, contexto) {
   if (view === "indisponível")
     return (
-      '<section class="estado-vazio"><h1>Página indisponível</h1><p>Escolha um tema na Lei para continuar.</p>' +
+      '<section class="estado-vazio"><h1>Página indisponível</h1><p>Escolha uma unidade na Lei para continuar.</p>' +
       btn("Lei", "Abrir a Lei") +
       "</section>"
     );
   const { catalogo, demonstracao } = contexto;
-  const cabecalho = `<div class="pagina-cabecalho"><h1>${view}</h1>${demonstracao ? "<small>Demonstração</small>" : ""}</div>`;
   if (!catalogo.unidades.length) {
     return (
-      cabecalho +
+      cabecalhoDaPagina(view, { demonstracao }) +
       '<section class="estado-vazio"><h2>Ainda não há unidades conferidas para estudo.</h2><p>Quando houver uma unidade conferida, você poderá iniciar a leitura por aqui.</p>' +
       btn("Progresso", "Consultar progresso") +
       "</section>"
     );
   }
   if (view === "Lei")
-    return cabecalho + '<div id="resultados">' + lei(db, contexto) + "</div>";
-  return cabecalho + hoje(db, contexto);
+    return '<div id="resultados">' + lei(db, contexto) + "</div>";
+  const { corpo, ...resumo } = hoje(db, contexto);
+  return cabecalhoDaPagina(view, { ...resumo, demonstracao }) + corpo;
 }

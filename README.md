@@ -35,6 +35,12 @@ Em Progresso, “Exportar cópia” salva todo o histórico em um arquivo JSON. 
 
 Na conclusão, o resumo reúne as avaliações e as dificuldades daquela sessão. Se uma rodada de revisão interrompeu um estudo, “Retomar estudo” volta ao ponto salvo. Em Progresso, a cobertura conta unidades concluídas na revisão editorial compatível. A primeira recordação e a aplicação em casos têm contagens próprias. A recordação em revisão considera a primeira tentativa de cada pergunta por dia local nos últimos 30 dias e exclui o dia da primeira exposição.
 
+## Vocabulário e ciclo
+
+O estudo segue quatro verbos, um por área: **Decidir** (Hoje), **Compreender** (Lei), **Recordar** (Revisar) e **Enxergar** (Progresso). **Diploma** é o código ou a lei, **artigo** é o dispositivo, **unidade** é o recorte de estudo de um instituto e **seção** é a etapa dentro da unidade. Os estados são **nova**, **em estudo**, **para revisar** e **dominada**, os mesmos em todas as telas; a definição completa está na [seção 6.4 do plano](docs/implementacao.md).
+
+Na Lei, as lentes **Texto**, **Mapa**, **Grifos** e **Unidades** mostram o mesmo estudo por ângulos diferentes. O painel de cada artigo traz as conexões com outros artigos do acervo, em desenho e em lista. O **Mapa** reúne os artigos da unidade por seção, com o estado de cada um e as remissões entre eles. **Meus grifos** agrupa os trechos marcados por função ou por artigo, com filtros, e “Ver no texto” leva ao ponto da leitura. As ligações são derivadas do acervo, sem dado novo. Em Revisar, as abas Todos, Atrasadas, De hoje e Artigos filtram a fila sem alterar a rodada.
+
 ## Compilar para estudo
 
 `npm run build` gera a distribuição de estudo em `dist/`. Use `npm run preview` para abri-la. O catálogo inclui as unidades conferidas e as referências necessárias que estiverem vigentes na data da compilação. Ao abrir o site, o catálogo confere novamente a vigência dessas unidades e fontes pela data de Brasília. A unidade piloto aprovada, **Aceitação e renúncia da herança**, está disponível para estudo com cinco seções, 15 perguntas e quatro casos.

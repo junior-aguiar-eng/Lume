@@ -75,7 +75,7 @@ test("acervo vazio antes da conferência mantém o acesso ao progresso", async (
   );
   await expect(
     page.getByRole("button", {
-      name: /Iniciar leitura|Escolher meu primeiro tema|Iniciar revisões/,
+      name: /Iniciar leitura|Escolher minha primeira unidade|Iniciar revisões/,
     }),
   ).toHaveCount(0);
   await page
@@ -125,7 +125,7 @@ test("busca e controles da sessão cabem a 320 px com texto a 200%", async ({
   ).toBeVisible();
   expect(await largura()).toBe(320);
 
-  await botao("Escolher meu primeiro tema").click();
+  await botao("Escolher minha primeira unidade").click();
   await botao("Iniciar leitura").click();
   await expect(botao("Salvar e sair")).toBeVisible();
   expect(await largura()).toBe(320);

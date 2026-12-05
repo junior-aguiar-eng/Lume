@@ -14,9 +14,9 @@ test("primeiro acesso apresenta o método e chega à Lei só pelo teclado", asyn
 }) => {
   await page.goto("/");
   await expect(
-    page.getByRole("heading", { name: "Estude a lei por temas" }),
+    page.getByRole("heading", { name: "Estude a lei por unidades" }),
   ).toBeVisible();
-  const iniciar = botao(page, "Escolher meu primeiro tema");
+  const iniciar = botao(page, "Escolher minha primeira unidade");
   await expect(iniciar).toBeVisible();
   const estado = (await lerBanco(page)).estado;
   expect(estado.historico).toEqual([]);
@@ -99,7 +99,10 @@ test("estrutura troca diploma e capítulo, e URL inválida permite voltar à Lei
   const capitulo = (name) =>
     page.getByRole("heading", { level: 2, name, exact: true });
   await expect(capitulo("Disposições Gerais")).toBeVisible();
-  await expect(botao(page, "Por tema")).toHaveAttribute("aria-pressed", "true");
+  await expect(botao(page, "Por unidade")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
   await botao(page, "Por diploma").click();
   await expect(botao(page, "Por diploma")).toHaveAttribute(
     "aria-pressed",
@@ -169,7 +172,7 @@ test("tema acompanha o sistema e a escolha manual persiste após recarga", async
   await expect(page.locator("html")).toHaveAttribute("data-tema", "claro");
 });
 
-test("Hoje prioriza a rodada interrompida e informa posição e temas reais", async ({
+test("Hoje prioriza a rodada interrompida e informa posição e unidades reais", async ({
   page,
 }) => {
   const ids = ["renuncia.autorizacao", piloto + ".transmissao"];
@@ -189,7 +192,7 @@ test("Hoje prioriza a rodada interrompida e informa posição e temas reais", as
   await expect(
     page.getByRole("heading", { name: "2 perguntas para revisar agora" }),
   ).toBeVisible();
-  await expect(page.locator("main")).toContainText("2 temas");
+  await expect(page.locator("main")).toContainText("2 unidades");
   await botao(page, "Iniciar revisões").click();
   await botao(page, "Revelar resposta").click();
   await botao(page, "Acertei").click();
@@ -208,7 +211,7 @@ test("Hoje prioriza a rodada interrompida e informa posição e temas reais", as
   await botao(page, "Revelar resposta").click();
   await botao(page, "Acertei").click();
   await botao(page, "Voltar para Hoje").click();
-  await expect(botao(page, "Escolher novo tema")).toBeVisible();
+  await expect(botao(page, "Escolher nova unidade")).toBeVisible();
   await expect(page.locator("main time").first()).toBeVisible();
 });
 

@@ -110,6 +110,9 @@ const paresDeTexto = [
   ["acerto", "fundo"],
   ["acerto", "superficie"],
   ["acerto", "acerto-fundo"],
+  // Texto dos nós dos mapas de conexões, sobre cada estado de estudo.
+  ["texto", "atencao-fundo"],
+  ["texto", "acerto-fundo"],
   ...["cc", "cpc", "cf", "cp", "cdc"].flatMap((d) => [
     [d, "superficie"],
     [d, "suave"],

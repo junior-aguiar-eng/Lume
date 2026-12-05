@@ -280,6 +280,8 @@ export function tela(
     consulta = "",
     artigo,
     modo,
+    lente,
+    filtrosDeGrifos,
     unidade,
     perguntas,
     primeiroAcesso = false,
@@ -302,7 +304,7 @@ export function tela(
   const rodada = view === "Revisar" && s?.revisao ? s : undefined;
   if (view === "Revisar" && catalogo.unidades.length && !rodada)
     return (
-      cabecalhoRevisar(undefined, demonstracao) +
+      cabecalhoRevisar(undefined, demonstracao, filaDoDia.length) +
       revisarVisao(
         db,
         catalogo,
@@ -324,6 +326,8 @@ export function tela(
       consulta,
       artigo,
       modo,
+      lente,
+      filtrosDeGrifos,
       primeiroAcesso,
       now,
       vencidas,
@@ -342,7 +346,7 @@ export function tela(
       (proximaRodada
         ? btn("fim-revisar", "Ver a fila atualizada", !retomar)
         : "") +
-      btn("fim-lei", "Escolher outro tema", false) +
+      btn("fim-lei", "Escolher outra unidade", false) +
       btn("fim", "Voltar para Hoje", !retomar && !proximaRodada) +
       (retomar ? btn("fim-retomar", "Retomar estudo") : "");
     return (
