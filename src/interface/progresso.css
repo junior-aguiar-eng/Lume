@@ -123,3 +123,42 @@ main[data-view="Progresso"]:not([hidden]) {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+.acoes-copia {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+.importar-copia {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding-inline: 1rem;
+  border: 1px solid var(--borda-controle);
+  border-radius: var(--raio);
+  cursor: pointer;
+  font-weight: 600;
+}
+.importar-copia:focus-within {
+  outline: 3px solid var(--foco);
+  outline-offset: 2px;
+}
+.importar-copia input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+.copia-alerta {
+  color: var(--erro);
+  font-weight: 600;
+}
+.copia-sucesso {
+  font-weight: 600;
+}
+.copia-confirmacao {
+  border-inline-start: 4px solid var(--erro);
+  padding-inline-start: 0.9rem;
+}
+.copia-confirmacao > * + * {
+  margin-top: 0.5rem;
+}

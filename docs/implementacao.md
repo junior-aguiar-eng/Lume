@@ -412,7 +412,7 @@ As fases são entregas verificáveis. Uma fase pode exigir mais de um commit. Ev
 | F08  | Revisões diárias, conclusão e Progresso | F07                        | Implementada. Retorno pessoal em outra data pendente                      |
 | F09  | Segunda unidade e validação de escala   | F08                        | Concluída. Edição 2 aprovada para estudo                                  |
 | F10  | Homologação técnica e estabilização     | F09                        | Concluída na parte técnica. Itens de campo transferidos para a F18        |
-| F11  | Proteção do histórico                   | F10                        | Em execução                                                               |
+| F11  | Proteção do histórico                   | F10                        | Concluída. A27 e A28 verificados. Instalação no iPhone físico na F18      |
 | F12  | Identidade visual e navegação           | F11                        | Pendente                                                                  |
 | F13  | Tela Lei e leitura de lei seca          | F12                        | Pendente                                                                  |
 | F14  | Revisar e novos tipos de item           | F12                        | Pendente                                                                  |
@@ -484,6 +484,10 @@ A inspeção visual cobriu os temas claro e escuro em cinco larguras entre 320 e
 A homologação integral aguarda a comparação com as sete composições aprovadas, o uso em iPhone físico e o roteiro humano sem orientação com retorno em outra data.
 
 **Revisão 2.0 do plano.** Em 5 de dezembro de 2026, a auditoria de plano e código concluiu que a engenharia é sólida e que os problemas estavam no produto: risco de perda do histórico, lei seca tratada como cartão, revisão sem porta própria, interface vertical e monótona e acervo pequeno. O responsável aprovou o protótipo de redesenho e as decisões D07 a D14 da seção 3.1. A comparação com as sete composições da versão 1 foi substituída pela comparação com o novo protótipo. O iPhone físico, o roteiro sem orientação e o retorno em outra data passaram à F18, para serem feitos sobre a interface redesenhada. O uso pessoal diário pode começar após a F11.
+
+**F11 · Proteção do histórico.** Progresso ganhou o bloco “Cópia de segurança”. A exportação grava o registro `lume.progresso.2` inteiro em `lume-progresso-AAAA-MM-DD.json`, no formato `lume.copia` de esquema 2, com cada instante marcado para voltar como data e não como texto. A importação valida o arquivo pelo mesmo contrato da leitura, inclusive os esquemas do FSRS. Antes de substituir, mostra a data da cópia e as avaliações, cartões, sessões e grifos dos dois lados. A gravação usa o controle de revisão entre abas. O bloco informa a última exportação neste navegador e pede nova cópia quando há histórico e ela falta ou tem mais de 7 dias. Também mostra se o navegador mantém os dados e oferece o pedido de armazenamento persistente. Manifesto e ícones permitem instalar o Lume na tela inicial. O pedido de guarda fica num botão para não abrir permissão sem ação do estudante. A cópia não leva a data da última exportação nem a guarda persistente, que pertencem ao navegador. Não houve mudança de chave, esquema ou IDs.
+
+**Evidências A27 e A28.** Em Linux com Node 24 e Chromium, `npm run verify` passou em 62 testes e 47 cenários de navegador. Os testes novos exportaram o progresso depois de uma avaliação, restauraram o arquivo em outro perfil e compararam o registro gravado com o original, inclusive datas. A restauração sobreviveu à recarga. Foram recusados, sem alterar o banco, texto que não é JSON, cópia de esquema futuro, cópia com nota fora da escala e cópia sem histórico. Cancelar devolveu o foco ao campo de importação. Uma avaliação feita em outra aba durante a confirmação gerou o aviso de conflito e preservou a gravação mais recente. Com a API de armazenamento simulada, o pedido de guarda foi atendido e o botão saiu da tela. O manifesto e os três ícones responderam pela distribuição.
 
 | Matriz  | Evidência                                                                                                                                                                                                                                                                                                              |
 | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -653,11 +657,11 @@ Fontes oficiais usadas para comparar redações: [CC atualizado](https://www2.ca
 
 **Finalidade.** Permitir o uso diário sem risco de perder o progresso (D13).
 
-- [ ] Exportar o registro de progresso completo em JSON a partir de Progresso, com nome de arquivo datado. Incluir a marca de primeiro acesso no registro.
-- [ ] Importar uma cópia: validar pelo contrato, migrar se for de esquema anterior, mostrar data e contagens dos dois lados e substituir só após confirmação. Recusar arquivo inválido, de outro aplicativo ou de esquema mais novo sem alterar o registro atual.
-- [ ] Pedir armazenamento persistente ao navegador e mostrar o resultado. Registrar a data da última exportação e avisar após 7 dias.
-- [ ] Publicar manifesto web, ícones e metadados para instalação na tela inicial do iPhone e do Android.
-- [ ] Testar exportação e restauração em perfil limpo, importação recusada, conflito com outra aba durante a importação e reabertura após restaurar.
+- [x] Exportar o registro de progresso completo em JSON a partir de Progresso, com nome de arquivo datado. Levar na cópia a marca de primeiro acesso.
+- [x] Importar uma cópia: validar pelo contrato, migrar se for de esquema anterior, mostrar data e contagens dos dois lados e substituir só após confirmação. Recusar arquivo inválido, de outro aplicativo ou de esquema mais novo sem alterar o registro atual.
+- [x] Pedir armazenamento persistente ao navegador e mostrar o resultado. Registrar a data da última exportação e avisar após 7 dias.
+- [x] Publicar manifesto web, ícones e metadados para instalação na tela inicial do iPhone e do Android.
+- [x] Testar exportação e restauração em perfil limpo, importação recusada, conflito com outra aba durante a importação e reabertura após restaurar.
 
 **Saída.** Uma cópia exportada restaura o estudo em outro perfil com as mesmas datas de vencimento. Nenhuma importação falha deixa o registro alterado.
 

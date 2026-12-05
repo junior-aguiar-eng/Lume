@@ -1,9 +1,25 @@
-import { carregar, salvar, ConflitoDeGravacao } from "./dados/progresso.js";
+import {
+  carregar,
+  salvar,
+  ConflitoDeGravacao,
+  persistencia,
+  pedirPersistencia,
+  ultimaCopia,
+  registrarCopia,
+} from "./dados/progresso.js";
+import {
+  CopiaInvalida,
+  exportarCopia,
+  lerCopia,
+  nomeDaCopia,
+  resumirProgresso,
+} from "./dados/copia.js";
 import { catalogo, demonstracao } from "./dados/unidade.js";
 import { proximoVencimento } from "./dominio/revisao.js";
 import { agir, unidadeDaSessao } from "./dominio/sessao.js";
 import { tela, resultadosAcervo } from "./interface/telas.js";
 import { endereco, lerEndereco } from "./interface/navegacao.js";
+import { data } from "./interface/elementos.js";
 import { alterarGrifos } from "./dominio/grifos.js";
 import { criarControleGrifos } from "./interface/grifos.js";
 import { instalarContexto, usarAtalhoDeNota } from "./interface/estudo.js";
@@ -41,6 +57,7 @@ let pendente,
   interagindo = false,
   falha,
   acaoParaRepetir;
+let copia = { pendente: null, mensagem: null, persistencia: "indisponivel" };
 
 function conteudo(now) {
   return tela(db, view, {
@@ -58,6 +75,7 @@ function conteudo(now) {
     perguntas,
     now,
     unidade: unidadeDaSessao(db.sessao, catalogo.unidades),
+    copia: { ...copia, ultima: ultimaCopia() },
   });
 }
 
@@ -201,6 +219,8 @@ function entrarEmHoje() {
 
 function mostrarPagina(destino, focar = true) {
   if (destino === "Hoje") entrarEmHoje();
+  if (destino !== "Progresso")
+    copia = { ...copia, pendente: null, mensagem: null };
   view = destino;
   render();
   if (focar) focarDestino();
@@ -395,8 +415,89 @@ async function abrir(preservarTexto = false) {
   revisao = atual;
   pendente = undefined;
   retornoPendente = false;
+  // Depois de recarregar, a comparação mostrada antes da importação ficou velha.
+  copia = { ...copia, pendente: null, persistencia: await persistencia() };
   limparFalha();
   await restaurarPagina(preservarTexto);
+}
+
+function visitou() {
+  try {
+    return Boolean(globalThis.localStorage.getItem("lume.visitou"));
+  } catch {
+    return false;
+  }
+}
+
+function baixar(nome, texto) {
+  const url = globalThis.URL.createObjectURL(
+    new globalThis.Blob([texto], { type: "application/json" }),
+  );
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = nome;
+  link.hidden = true;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  globalThis.setTimeout(() => globalThis.URL.revokeObjectURL(url), 1000);
+}
+
+function mostrarCopia(focar) {
+  render();
+  const alvo = main.querySelector(focar);
+  if (!alvo) return;
+  alvo.tabIndex = -1;
+  alvo.focus();
+}
+
+async function acaoDeCopia(nome) {
+  if (nome === "exportar-copia") {
+    const agora = new Date();
+    const nomeArquivo = nomeDaCopia(agora);
+    baixar(nomeArquivo, exportarCopia(db, { agora, visitou: visitou() }));
+    registrarCopia(agora);
+    copia = {
+      ...copia,
+      pendente: null,
+      mensagem: { texto: "Cópia exportada: " + nomeArquivo + "." },
+    };
+    return mostrarCopia("[data-status-copia]");
+  }
+  if (nome === "pedir-persistencia") {
+    copia.persistencia = await pedirPersistencia();
+    copia.mensagem =
+      copia.persistencia === "concedida"
+        ? { texto: "O navegador passou a manter os dados deste site." }
+        : {
+            texto:
+              "O navegador não atendeu ao pedido. Continue exportando cópias.",
+            erro: true,
+          };
+    return mostrarCopia("[data-status-copia]");
+  }
+  if (nome === "cancelar-importacao") {
+    copia = { ...copia, pendente: null, mensagem: null };
+    return mostrarCopia("[name=importar-copia]");
+  }
+  // confirmar-importacao
+  const lida = copia.pendente;
+  if (!lida) return;
+  await confirmar(globalThis.structuredClone(lida.estado));
+  if (lida.visitou)
+    try {
+      globalThis.localStorage.setItem("lume.visitou", "1");
+    } catch {
+      // A marca só evita repetir a apresentação do primeiro acesso.
+    }
+  copia = {
+    ...copia,
+    pendente: null,
+    mensagem: {
+      texto: "Progresso restaurado da cópia de " + data(lida.exportadaEm) + ".",
+    },
+  };
+  mostrarCopia("[data-status-copia]");
 }
 
 async function executar(acao) {
@@ -414,7 +515,16 @@ async function executar(acao) {
     }
     return;
   }
-  if (["Hoje", "Acervo", "Progresso"].includes(nome)) {
+  if (
+    [
+      "exportar-copia",
+      "pedir-persistencia",
+      "confirmar-importacao",
+      "cancelar-importacao",
+    ].includes(nome)
+  ) {
+    await acaoDeCopia(nome);
+  } else if (["Hoje", "Acervo", "Progresso"].includes(nome)) {
     navegar(nome);
   } else if (nome === "voltar") {
     navegar("sessão");
@@ -460,6 +570,41 @@ main.addEventListener("submit", (e) => {
       instituto: "",
       selecao: undefined,
     });
+});
+main.addEventListener("change", async (e) => {
+  if (e.target.name !== "importar-copia") return;
+  const arquivo = e.target.files?.[0];
+  e.target.value = "";
+  if (!arquivo || interagindo || falha || !db) return;
+  interagindo = true;
+  try {
+    const lida = lerCopia(await arquivo.text());
+    copia = {
+      ...copia,
+      mensagem: null,
+      pendente: {
+        ...lida,
+        resumo: resumirProgresso(lida.estado),
+        atual: resumirProgresso(db),
+      },
+    };
+    mostrarCopia("#copia-confirmar-titulo");
+  } catch (erro) {
+    copia = {
+      ...copia,
+      pendente: null,
+      mensagem: {
+        texto:
+          erro instanceof CopiaInvalida
+            ? erro.message + " Nada foi alterado."
+            : "Não foi possível ler o arquivo. Nada foi alterado.",
+        erro: true,
+      },
+    };
+    mostrarCopia("[data-status-copia]");
+  } finally {
+    interagindo = false;
+  }
 });
 main.addEventListener("input", (e) => {
   if (e.target.name === "busca") {

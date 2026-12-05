@@ -24,6 +24,7 @@ export default defineConfig({
         "persistencia.spec.js",
         "revisao.spec.js",
         "navegacao.spec.js",
+        "copia.spec.js",
       ],
       use: { baseURL: demo },
     },
