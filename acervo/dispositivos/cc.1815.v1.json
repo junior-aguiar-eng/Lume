@@ -7,8 +7,33 @@
   "tipo": "literal",
   "texto": "Art. 1.815. A exclusão do herdeiro ou legatário, em qualquer desses casos de indignidade, será declarada por sentença.\n\n§ 1º O direito de demandar a exclusão do herdeiro ou legatário extingue-se em quatro anos, contados da abertura da sucessão.\n\n§ 2º Na hipótese do inciso I do art. 1.814, o Ministério Público tem legitimidade para demandar a exclusão do herdeiro ou legatário.",
   "url": "https://www2.camara.leg.br/legin/fed/lei/2002/lei-10406-10-janeiro-2002-432893-normaatualizada-pl.html#:~:text=Art.%201.815.%20A%20exclus%C3%A3o%20do%20herdeiro%20ou",
+  "localizacao": [
+    {
+      "nivel": "Parte",
+      "titulo": "Parte Especial"
+    },
+    {
+      "nivel": "Livro",
+      "numero": "V",
+      "titulo": "Do Direito das Sucessões"
+    },
+    {
+      "nivel": "Título",
+      "numero": "I",
+      "titulo": "Da Sucessão em Geral"
+    },
+    {
+      "nivel": "Capítulo",
+      "numero": "V",
+      "titulo": "Dos Excluídos da Sucessão"
+    }
+  ],
+  "notasRedacao": [
+    "§ 1º: parágrafo único transformado em § 1º pela Lei nº 13.532, de 7/12/2017.",
+    "§ 2º: parágrafo acrescido pela Lei nº 13.532, de 7/12/2017."
+  ],
   "versaoNormativa": "Lei nº 13.532/2017: renumeração do parágrafo único em § 1º e inclusão do § 2º; caput original da Lei nº 10.406/2002",
   "publicadoEm": "2017-12-08",
   "vigenteDesde": "2017-12-08",
-  "consultadoEm": "2026-12-04"
+  "consultadoEm": "2026-12-05"
 }

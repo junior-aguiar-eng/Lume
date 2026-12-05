@@ -7,5 +7,27 @@
   "tipo": "sintese",
   "texto": "Se a renúncia prejudicar os credores, estes podem aceitar a herança em nome do renunciante com autorização judicial. A habilitação deve ocorrer nos 30 dias seguintes ao conhecimento do fato.",
   "url": "https://www.planalto.gov.br/ccivil_03/leis/2002/l10406compilada.htm#art1813",
+  "localizacao": [
+    {
+      "nivel": "Parte",
+      "titulo": "Parte Especial"
+    },
+    {
+      "nivel": "Livro",
+      "numero": "V",
+      "titulo": "Do Direito das Sucessões"
+    },
+    {
+      "nivel": "Título",
+      "numero": "I",
+      "titulo": "Da Sucessão em Geral"
+    },
+    {
+      "nivel": "Capítulo",
+      "numero": "IV",
+      "titulo": "Da Aceitação e Renúncia da Herança"
+    }
+  ],
+  "notasRedacao": [],
   "versaoNormativa": "Redação de referência da amostra, pendente de conferência"
 }

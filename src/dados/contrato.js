@@ -1,5 +1,7 @@
 const situacoes = ["amostra", "pendente", "conferido", "retirado"];
 const tipos = ["literal", "recorte", "sintese"];
+// Hierarquia dos códigos, do nível mais amplo ao mais estreito.
+const niveis = ["Parte", "Livro", "Título", "Capítulo", "Seção", "Subseção"];
 
 function falhar(campo, motivo) {
   throw new Error(campo + ": " + motivo);
@@ -70,6 +72,26 @@ function vigencia(item, local) {
     falhar(local + ".vigenteAte", "fim anterior ao início da vigência");
 }
 
+function validarLocalizacao(valor, local) {
+  let anterior = -1;
+  for (const [i, nivel] of lista(valor, local).entries()) {
+    const campo = local + "[" + i + "]";
+    objeto(nivel, campo);
+    const ordem = niveis.indexOf(nivel.nivel);
+    if (ordem <= anterior)
+      falhar(campo + ".nivel", "esperado nível em ordem: " + niveis.join(", "));
+    anterior = ordem;
+    texto(nivel.titulo, campo + ".titulo");
+    if (nivel.numero !== undefined) texto(nivel.numero, campo + ".numero");
+  }
+}
+
+function validarNotas(valor, local) {
+  if (!Array.isArray(valor))
+    falhar(local, "lista obrigatória, ainda que vazia");
+  for (const [i, nota] of valor.entries()) texto(nota, local + "[" + i + "]");
+}
+
 function validarDispositivo(item, local) {
   textos(
     item,
@@ -91,6 +113,11 @@ function validarDispositivo(item, local) {
     /[\s"'<>\\]/.test(item.url)
   )
     falhar(local + ".url", "esperado endereço HTTPS absoluto sem credenciais");
+  // Localização e notas de redação vêm da fonte oficial (N11).
+  validarLocalizacao(item.localizacao, local + ".localizacao");
+  validarNotas(item.notasRedacao, local + ".notasRedacao");
+  if (item.tipo !== "sintese" || item.consultadoEm !== undefined)
+    data(item.consultadoEm, local + ".consultadoEm");
   vigencia(item, local);
 }
 

@@ -7,8 +7,30 @@
   "tipo": "literal",
   "texto": "Art. 1.809. Falecendo o herdeiro antes de declarar se aceita a herança, o poder de aceitar passa-lhe aos herdeiros, a menos que se trate de vocação adstrita a uma condição suspensiva, ainda não verificada.\n\nParágrafo único. Os chamados à sucessão do herdeiro falecido antes da aceitação, desde que concordem em receber a segunda herança, poderão aceitar ou renunciar a primeira.",
   "url": "https://www2.camara.leg.br/legin/fed/lei/2002/lei-10406-10-janeiro-2002-432893-normaatualizada-pl.html#:~:text=Art.%201.809.%20Falecendo%20o%20herdeiro",
+  "localizacao": [
+    {
+      "nivel": "Parte",
+      "titulo": "Parte Especial"
+    },
+    {
+      "nivel": "Livro",
+      "numero": "V",
+      "titulo": "Do Direito das Sucessões"
+    },
+    {
+      "nivel": "Título",
+      "numero": "I",
+      "titulo": "Da Sucessão em Geral"
+    },
+    {
+      "nivel": "Capítulo",
+      "numero": "IV",
+      "titulo": "Da Aceitação e Renúncia da Herança"
+    }
+  ],
+  "notasRedacao": [],
   "versaoNormativa": "Redação original da Lei nº 10.406/2002",
   "publicadoEm": "2002-01-11",
   "vigenteDesde": "2003-01-11",
-  "consultadoEm": "2026-12-04"
+  "consultadoEm": "2026-12-05"
 }

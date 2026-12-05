@@ -8,8 +8,35 @@
   "texto": "Art. 616. Têm, contudo, legitimidade concorrente:\n\nVI - o credor do herdeiro, do legatário ou do autor da herança;",
   "contexto": "Art. 616. Têm, contudo, legitimidade concorrente:\n\nI - o cônjuge ou companheiro supérstite;\n\nII - o herdeiro;\n\nIII - o legatário;\n\nIV - o testamenteiro;\n\nV - o cessionário do herdeiro ou do legatário;\n\nVI - o credor do herdeiro, do legatário ou do autor da herança;\n\nVII - o Ministério Público, havendo herdeiros incapazes;\n\nVIII - a Fazenda Pública, quando tiver interesse;\n\nIX - o administrador judicial da falência do herdeiro, do legatário, do autor da herança ou do cônjuge ou companheiro supérstite.",
   "url": "https://www2.camara.leg.br/legin/fed/lei/2015/lei-13105-16-marco-2015-780273-normaatualizada-pl.html#:~:text=Art.%20616.%20T%C3%AAm%2C%20contudo%2C%20legitimidade%20concorrente%3A",
+  "localizacao": [
+    {
+      "nivel": "Parte",
+      "titulo": "Parte Especial"
+    },
+    {
+      "nivel": "Livro",
+      "numero": "I",
+      "titulo": "Do Processo de Conhecimento e do Cumprimento de Sentença"
+    },
+    {
+      "nivel": "Título",
+      "numero": "III",
+      "titulo": "Dos Procedimentos Especiais"
+    },
+    {
+      "nivel": "Capítulo",
+      "numero": "VI",
+      "titulo": "Do Inventário e da Partilha"
+    },
+    {
+      "nivel": "Seção",
+      "numero": "II",
+      "titulo": "Da Legitimidade para Requerer o Inventário"
+    }
+  ],
+  "notasRedacao": [],
   "versaoNormativa": "Lei nº 13.105/2015, redação original",
   "publicadoEm": "2015-03-17",
   "vigenteDesde": "2016-03-18",
-  "consultadoEm": "2026-12-04"
+  "consultadoEm": "2026-12-05"
 }

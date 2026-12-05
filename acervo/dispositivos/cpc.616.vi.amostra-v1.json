@@ -7,5 +7,32 @@
   "tipo": "sintese",
   "texto": "O credor do herdeiro tem legitimidade concorrente para requerer o inventário.",
   "url": "https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2015/lei/l13105.htm#art616",
+  "localizacao": [
+    {
+      "nivel": "Parte",
+      "titulo": "Parte Especial"
+    },
+    {
+      "nivel": "Livro",
+      "numero": "I",
+      "titulo": "Do Processo de Conhecimento e do Cumprimento de Sentença"
+    },
+    {
+      "nivel": "Título",
+      "numero": "III",
+      "titulo": "Dos Procedimentos Especiais"
+    },
+    {
+      "nivel": "Capítulo",
+      "numero": "VI",
+      "titulo": "Do Inventário e da Partilha"
+    },
+    {
+      "nivel": "Seção",
+      "numero": "II",
+      "titulo": "Da Legitimidade para Requerer o Inventário"
+    }
+  ],
+  "notasRedacao": [],
   "versaoNormativa": "Redação de referência da amostra, pendente de conferência"
 }

@@ -7,8 +7,30 @@
   "tipo": "literal",
   "texto": "Art. 1.814. São excluídos da sucessão os herdeiros ou legatários:\n\nI - que houverem sido autores, co-autores ou partícipes de homicídio doloso, ou tentativa deste, contra a pessoa de cuja sucessão se tratar, seu cônjuge, companheiro, ascendente ou descendente;\n\nII - que houverem acusado caluniosamente em juízo o autor da herança ou incorrerem em crime contra a sua honra, ou de seu cônjuge ou companheiro;\n\nIII - que, por violência ou meios fraudulentos, inibirem ou obstarem o autor da herança de dispor livremente de seus bens por ato de última vontade.",
   "url": "https://www2.camara.leg.br/legin/fed/lei/2002/lei-10406-10-janeiro-2002-432893-normaatualizada-pl.html#:~:text=Art.%201.814.%20S%C3%A3o%20exclu%C3%ADdos%20da%20sucess%C3%A3o%20os",
+  "localizacao": [
+    {
+      "nivel": "Parte",
+      "titulo": "Parte Especial"
+    },
+    {
+      "nivel": "Livro",
+      "numero": "V",
+      "titulo": "Do Direito das Sucessões"
+    },
+    {
+      "nivel": "Título",
+      "numero": "I",
+      "titulo": "Da Sucessão em Geral"
+    },
+    {
+      "nivel": "Capítulo",
+      "numero": "V",
+      "titulo": "Dos Excluídos da Sucessão"
+    }
+  ],
+  "notasRedacao": [],
   "versaoNormativa": "Redação original da Lei nº 10.406/2002",
   "publicadoEm": "2002-01-11",
   "vigenteDesde": "2003-01-11",
-  "consultadoEm": "2026-12-04"
+  "consultadoEm": "2026-12-05"
 }

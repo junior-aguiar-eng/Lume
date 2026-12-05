@@ -112,6 +112,46 @@ test("contrato localiza ID duplicado e violações editoriais pelo caminho e cam
       "vigenteAte",
     ],
     [
+      "dispositivo sem localização",
+      (u, outro, fonte) => {
+        delete fonte.localizacao;
+      },
+      "localizacao",
+      true,
+    ],
+    [
+      "localização fora da ordem do código",
+      (u, outro, fonte) => {
+        fonte.localizacao.reverse();
+      },
+      "localizacao[1].nivel",
+      true,
+    ],
+    [
+      "nível da localização sem título",
+      (u, outro, fonte) => {
+        fonte.localizacao[1].titulo = " ";
+      },
+      "localizacao[1].titulo",
+      true,
+    ],
+    [
+      "dispositivo sem lista de notas de redação",
+      (u, outro, fonte) => {
+        delete fonte.notasRedacao;
+      },
+      "notasRedacao",
+      true,
+    ],
+    [
+      "transcrição sem data de conferência",
+      (u, outro, fonte) => {
+        delete fonte.consultadoEm;
+      },
+      "consultadoEm",
+      true,
+    ],
+    [
       "recorte sem contexto",
       (u, outro, fonte) => {
         fonte.tipo = "recorte";
