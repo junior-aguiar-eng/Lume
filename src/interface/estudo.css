@@ -225,8 +225,330 @@ main[data-view="sessão"] > :is(.estudo-central, .estudo-grade) {
 }
 .texto-legal > span,
 .norma-integral > span {
-  box-decoration-break: clone;
-  -webkit-box-decoration-break: clone;
+  display: block;
+}
+.texto-legal > span + span:not(.norma-quebra),
+.norma-integral > span + span:not(.norma-quebra) {
+  margin-top: 0.2em;
+}
+.texto-legal > .norma-quebra,
+.norma-integral > .norma-quebra {
+  display: none;
+}
+/* Lei seca (N11): localização, número abrindo o texto e proveniência. */
+.lei-localizacao {
+  color: var(--secundario);
+  font: 500 0.825rem/1.5 var(--interface);
+}
+.diploma {
+  margin-inline-end: 0.35rem;
+  padding-inline-start: 0.45rem;
+  border-inline-start: 3px solid currentColor;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+.diploma-cc {
+  color: var(--cc);
+}
+.diploma-cpc {
+  color: var(--cpc);
+}
+.diploma-cf {
+  color: var(--cf);
+}
+.diploma-cp {
+  color: var(--cp);
+}
+.diploma-cdc {
+  color: var(--cdc);
+}
+.norma-numero {
+  font-weight: 700;
+}
+main section a.remissao,
+.remissao {
+  margin: 0;
+  text-decoration-thickness: 1px;
+  text-decoration-color: var(--borda-controle);
+}
+.remissao:hover {
+  text-decoration-color: currentColor;
+}
+.lei-proveniencia {
+  color: var(--secundario);
+  font: 400 0.825rem/1.55 var(--interface);
+}
+.lei-proveniencia a {
+  margin: 0;
+  color: inherit;
+}
+/* Tela Lei: estrutura, texto contínuo e painel do artigo (seção 6.3). */
+.lei {
+  display: grid;
+  grid-template-columns:
+    minmax(16.25rem, 18.75rem) minmax(0, 1fr)
+    minmax(21.25rem, 24.375rem);
+  gap: clamp(1.25rem, 2.4vw, 2.5rem);
+  align-items: start;
+}
+.lei-estrutura,
+.lei-texto,
+.lei-painel {
+  min-width: 0;
+}
+.lei-estrutura,
+.lei-painel {
+  position: sticky;
+  top: var(--espaco-2);
+  max-height: calc(100vh - 2 * var(--espaco-2));
+  overflow: auto;
+}
+.lei-texto .acervo-previa {
+  padding: var(--espaco-2) var(--espaco-3);
+}
+.lei-texto .acervo-previa h2 {
+  font-size: 1.35rem;
+}
+.lei-texto .acervo-previa > * + * {
+  margin-top: 0.6rem;
+}
+.lei-texto .acervo-previa h3 {
+  font-size: 0.9rem;
+}
+.lei-texto .acervo-previa .unidade-meta {
+  padding-block: 0.5rem;
+}
+.lei-estrutura h2 {
+  margin-top: var(--espaco-3);
+  font-size: 1.05rem;
+}
+.lei-estrutura h3 {
+  margin-top: var(--espaco-2);
+  color: var(--secundario);
+  font: 600 0.8rem/1.4 var(--interface);
+}
+.lei-diplomas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+.lei-diplomas button {
+  min-width: 3.25rem;
+  padding: 0.35rem 0.6rem;
+  border-color: var(--borda);
+  background: transparent;
+  font-weight: 800;
+}
+.lei-diplomas [aria-pressed="true"] {
+  border-color: currentColor;
+  background: var(--suave);
+}
+.lei-capitulos,
+.lei-temas,
+.lei-resultados ol,
+.lei-conexoes,
+.lei-historico,
+.lei-grifos,
+.teste-perguntas {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.lei-capitulos,
+.lei-temas {
+  margin-top: 0.5rem;
+}
+.lei-capitulos button,
+.lei-temas button,
+.lei-resultados button {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 0.55rem 0.65rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background: transparent;
+  color: var(--texto);
+  text-align: left;
+  font-weight: 500;
+}
+.lei-capitulos button:hover,
+.lei-temas button:hover,
+.lei-resultados button:hover {
+  background: var(--suave);
+}
+.lei-capitulos [aria-current],
+.lei-temas [aria-pressed="true"],
+.lei-resultados [aria-pressed="true"] {
+  background: var(--suave);
+  box-shadow: inset 3px 0 0 var(--principal);
+  font-weight: 800;
+}
+.lei-capitulos small,
+.lei-temas small {
+  display: block;
+  color: var(--secundario);
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+.lei-temas small {
+  padding-inline: 0.65rem;
+  margin-bottom: 0.35rem;
+}
+.lei-cap-titulo {
+  display: block;
+  margin-block: 0.1rem;
+}
+.lei-barra {
+  display: block;
+  height: 0.25rem;
+  margin-top: 0.35rem;
+  border-radius: 1rem;
+  background: var(--borda);
+  overflow: hidden;
+}
+.lei-barra > span {
+  display: block;
+  height: 100%;
+  background: var(--secundario);
+}
+.lei-texto > * + * {
+  margin-top: var(--espaco-3);
+}
+.lei-caminho {
+  color: var(--secundario);
+  font: 500 0.85rem/1.5 var(--interface);
+}
+.lei-capitulo h2 {
+  margin-block: 0.25rem var(--espaco-2);
+  font-size: clamp(1.5rem, 2.2vw, 1.9rem);
+}
+.lei-artigo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 7rem;
+  column-gap: var(--espaco-2);
+  padding-block: var(--espaco-2);
+  border-top: 1px solid var(--borda);
+}
+.lei-artigo .norma-integral {
+  font-size: 1.0625rem;
+  line-height: 1.65;
+}
+.lei-artigo > .lei-proveniencia {
+  grid-column: 1;
+  margin-top: 0.5rem;
+}
+.lei-artigo[aria-current] .norma-integral {
+  padding-inline-start: 0.75rem;
+  margin-inline-start: -0.75rem;
+  box-shadow: inset 3px 0 0 var(--principal);
+}
+.lei-margem {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  align-self: start;
+  margin: 0;
+  padding: 0.4rem 0.55rem;
+  border-color: var(--borda);
+  background: transparent;
+  color: var(--texto);
+  text-align: left;
+  font: 600 0.8rem/1.35 var(--interface);
+}
+.lei-margem[aria-pressed="true"] {
+  border-color: var(--principal);
+  background: var(--suave);
+}
+.lei-margem small {
+  display: block;
+  color: var(--secundario);
+  font-weight: 500;
+}
+.estado-vencido {
+  color: var(--atencao);
+}
+.estado-novo {
+  color: var(--secundario);
+}
+.lei-resultados h2,
+.lei-painel h3 {
+  font-size: 1rem;
+}
+.lei-resultados ol {
+  margin-top: 0.5rem;
+}
+.lei-resultados li + li {
+  border-top: 1px solid var(--borda);
+}
+.lei-trecho {
+  display: block;
+  margin-top: 0.2rem;
+  color: var(--secundario);
+  font: 400 0.95rem/1.5 var(--editorial);
+}
+.lei-painel {
+  padding: var(--espaco-3);
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+  background: var(--superficie);
+}
+.lei-painel > h2 {
+  margin-top: 0.35rem;
+  font-size: 1.5rem;
+}
+.lei-situacao {
+  margin-top: 0.25rem;
+  color: var(--secundario);
+  font-weight: 600;
+}
+.lei-painel > section {
+  margin-top: var(--espaco-3);
+  padding-top: var(--espaco-2);
+  border-top: 1px solid var(--borda);
+}
+.lei-painel section > * + * {
+  margin-top: 0.6rem;
+}
+.teste-posicao,
+.lei-nota {
+  color: var(--secundario);
+  font-size: 0.85rem;
+}
+.teste-enunciado,
+.lei-caso {
+  font: 400 1.05rem/1.55 var(--editorial);
+}
+.teste-resposta summary {
+  font-weight: 650;
+}
+.teste-resposta p {
+  margin-top: 0.5rem;
+  font-family: var(--editorial);
+}
+.lei-conexoes li,
+.lei-historico li,
+.lei-grifos li {
+  padding-block: 0.4rem;
+}
+.lei-conexoes li + li,
+.lei-historico li + li {
+  border-top: 1px solid var(--borda);
+}
+.lei-conexoes span,
+.lei-historico span {
+  display: block;
+  color: var(--secundario);
+  font-size: 0.9rem;
+}
+.lei-historico time {
+  color: var(--secundario);
+  font-size: 0.85rem;
+}
+.remissao-dialogo footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
 }
 .fundamento {
   margin-block: 1rem;
@@ -325,10 +647,20 @@ main[data-view="sessão"] > :is(.estudo-central, .estudo-grade) {
 }
 .grifo {
   color: inherit;
+  border-radius: 0.15em;
   background: var(--grifo-regra);
-  text-decoration: underline;
-  text-decoration-color: var(--atencao);
-  text-underline-offset: 0.16em;
+}
+.grifo-regra {
+  background: var(--grifo-regra);
+}
+.grifo-excecao {
+  background: var(--grifo-excecao);
+}
+.grifo-prazo {
+  background: var(--grifo-prazo);
+}
+.grifo-quem {
+  background: var(--grifo-quem);
 }
 .avaliacao-artigo {
   margin-top: 0.9rem;
@@ -379,32 +711,53 @@ main[data-view="sessão"] > :is(.estudo-central, .estudo-grade) {
 .agenda-artigos .norma-integral {
   margin-top: 0.35rem;
 }
-.grifo-controles {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  margin-top: 0.7rem;
+/* Marca-texto: um acesso por teclado por seção e a barra contextual. */
+.grifo-secao {
+  margin-top: var(--espaco-2);
 }
-.grifo-controles button:disabled {
-  color: var(--secundario);
-  border-color: var(--borda);
-  background: var(--fundo);
-}
-.grifo-teclado[open] {
-  width: 100%;
-}
-.grifo-controles button,
-.grifo-controles summary,
+.grifo-teclado summary,
 [data-contexto-abrir] {
   font-size: 0.875rem;
 }
-.grifo-lista {
-  list-style: none;
-  padding: 0;
+.grifo-teclado label {
+  display: block;
+  margin-top: 0.6rem;
+  font-size: 0.875rem;
 }
-.grifo-lista li + li {
-  margin-top: 0.55rem;
+.grifo-teclado :where(select, textarea) {
+  display: block;
+  width: 100%;
+  margin-top: 0.3rem;
+}
+.barra-grifo {
+  position: fixed;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  padding: 0.4rem;
+  border: 1px solid var(--borda-controle);
+  border-radius: var(--raio);
+  background: var(--superficie);
+  box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 0.16);
+}
+.barra-grifo[hidden],
+.barra-grifo [hidden] {
+  display: none;
+}
+.barra-grifo button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0.35rem 0.6rem;
+  font-size: 0.875rem;
+}
+.amostra-grifo {
+  width: 0.9rem;
+  height: 0.9rem;
+  border: 1px solid var(--borda-controle);
+  border-radius: 0.2rem;
 }
 .contexto-integral {
   width: min(calc(100% - 1.5rem), 48rem);
@@ -444,6 +797,38 @@ main[data-view="sessão"] > :is(.estudo-central, .estudo-grade) {
   text-align: end;
 }
 
+@media (max-width: 80rem) {
+  .lei {
+    grid-template-columns: minmax(15rem, 17rem) minmax(0, 1fr);
+  }
+  .lei-painel {
+    grid-column: 2;
+  }
+  .lei-painel,
+  .lei-estrutura {
+    position: static;
+    max-height: none;
+  }
+}
+@media (max-width: 54rem) {
+  .lei {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lei-painel {
+    grid-column: auto;
+  }
+}
+@media (max-width: 40rem) {
+  .lei-artigo {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lei-margem {
+    grid-column: 1;
+    grid-row: auto;
+    justify-self: start;
+    margin-top: 0.5rem;
+  }
+}
 @media (max-width: 63.99rem) {
   .estudo-grade {
     grid-template-columns: minmax(0, 1fr);
@@ -505,6 +890,13 @@ main[data-view="sessão"] > :is(.estudo-central, .estudo-grade) {
   }
   .estudo-rodape:has(button + button) p {
     font-size: 0.8rem;
+  }
+}
+@media (max-width: 40rem) {
+  .barra-grifo {
+    left: 0.5rem;
+    right: 0.5rem;
+    bottom: calc(5.5rem + env(safe-area-inset-bottom));
   }
 }
 @media (max-height: 32rem) {

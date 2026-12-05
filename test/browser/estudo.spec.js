@@ -7,7 +7,7 @@ test("estudo, retomada e revisão sem revelar a solução", async ({ page }) => 
   const titulo = page.getByRole("heading", { level: 1 });
   await page.goto("/");
   await page.getByRole("button", { name: "Lei", exact: true }).click();
-  const temas = page.locator('.arvore-unidades button[data-a^="selecionar/"]');
+  const temas = page.locator('.lei-temas button[data-a^="selecionar/"]');
   await expect(temas.first()).toBeVisible();
   const totalTemas = await temas.count();
   await page
@@ -17,7 +17,7 @@ test("estudo, retomada e revisão sem revelar a solução", async ({ page }) => 
     page.locator('[data-unidade="civil.sucessoes.credores"]'),
   ).toBeVisible();
   await click("Iniciar leitura");
-  await click("Iniciar recuperação");
+  await click("Perguntas da seção");
   await expect(page.getByText("De autorização judicial.")).toHaveCount(0);
   await expect(page.locator("main a")).toHaveCount(0);
   const antesDeRevelar = await page.locator("main").ariaSnapshot();
@@ -116,7 +116,7 @@ test("busca localiza a amostra pelo artigo e permite limpar uma busca vazia", as
     ).toBeVisible();
   }
   await busca.fill("tema inexistente");
-  await expect(page.getByText("Nenhum tema encontrado.")).toBeVisible();
+  await expect(page.getByText("Nada encontrado na lei.")).toBeVisible();
   await page.getByRole("button", { name: "Limpar busca" }).click();
   await expect(busca).toHaveValue("");
   await expect(

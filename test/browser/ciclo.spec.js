@@ -39,7 +39,7 @@ test("Progresso distingue histórico vazio, falha inicial e unidade incompleta",
   page,
 }) => {
   await page.goto("/#/lei");
-  const temas = page.locator('.arvore-unidades button[data-a^="selecionar/"]');
+  const temas = page.locator('.lei-temas button[data-a^="selecionar/"]');
   await expect(temas.first()).toBeVisible();
   const totalTemas = await temas.count();
   await botao(page, "Progresso").click();
@@ -61,7 +61,7 @@ test("Progresso distingue histórico vazio, falha inicial e unidade incompleta",
   );
   await page.goto("/#/lei/" + amostra);
   await botao(page, "Iniciar leitura").click();
-  await botao(page, "Iniciar recuperação ativa").click();
+  await botao(page, "Perguntas da seção").click();
   await botao(page, "Revelar resposta").click();
   await botao(page, "Errei ou faltou algo essencial").click();
   await expect(h1(page)).toHaveText("Pergunta 2 de 3");
@@ -86,7 +86,9 @@ test("retoma diretamente a leitura interrompida por revisão e reabre a sessão 
   await page.clock.setFixedTime(new Date("2027-01-02T14:00:00Z"));
   await page.goto("/#/lei/" + piloto);
   await botao(page, "Iniciar leitura").click();
-  await botao(page, "Próxima seção").click();
+  await botao(page, "Perguntas da seção").click();
+  await botao(page, "Revelar resposta").click();
+  await botao(page, "Acertei").click();
   const secao = "Como o herdeiro manifesta a escolha";
   await expect(h1(page)).toHaveText(secao);
   const leitura = (await lerBanco(page)).estado.sessao;
@@ -112,8 +114,10 @@ test("retoma diretamente a leitura interrompida por revisão e reabre a sessão 
   const { estado } = await lerBanco(page);
   expect(estado.sessao).toEqual(leitura);
   expect(estado.pausa).toBeNull();
+  // A pergunta da seção 1 do piloto entrou no histórico antes da revisão.
   expect(estado.historico.map((h) => [h.id, h.revisao])).toEqual([
     [pergunta, false],
+    [piloto + ".transmissao", false],
     [pergunta, true],
   ]);
 });

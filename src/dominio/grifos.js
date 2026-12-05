@@ -4,6 +4,11 @@ export function textoDoLeitor(texto) {
   return texto.replace(/\r\n?/g, "\n");
 }
 
+// Funções do marca-texto (seção 6.3). Grifos gravados antes da F13 não têm
+// função e valem como regra.
+export const funcoes = ["regra", "excecao", "prazo", "quem"];
+export const funcaoDoGrifo = (g) => g.funcao ?? "regra";
+
 function registroValido(g) {
   return (
     g !== null &&
@@ -20,7 +25,8 @@ function registroValido(g) {
     g.fim > g.inicio &&
     typeof g.trecho === "string" &&
     g.trecho.trim() !== "" &&
-    g.fim - g.inicio === g.trecho.length
+    g.fim - g.inicio === g.trecho.length &&
+    (g.funcao === undefined || funcoes.includes(g.funcao))
   );
 }
 
@@ -69,28 +75,53 @@ export function alterarGrifos(db, acao, catalogo) {
   if (!corresponde(acao, dispositivo, texto)) return false;
   const grifos = db.grifos ?? [];
   const atuais = grifosDoTexto(grifos, dispositivo);
+  const sobrepoe = (g, inicio, fim) => g.inicio < fim && g.fim > inicio;
+  // Remover apaga as marcas que tocam a seleção.
   if (acao.nome === "remover-grifo") {
-    const remover = atuais.find(
-      (g) => g.inicio === acao.inicio && g.fim === acao.fim,
+    const remover = new Set(
+      atuais.filter((g) => sobrepoe(g, acao.inicio, acao.fim)),
     );
-    if (!remover) return false;
-    db.grifos = grifos.filter((g) => g !== remover);
+    if (!remover.size) return false;
+    db.grifos = grifos.filter((g) => !remover.has(g));
     return true;
   }
+  const funcao = acao.funcao ?? "regra";
   if (
     acao.nome !== "grifar" ||
-    atuais.some((g) => g.inicio <= acao.inicio && g.fim >= acao.fim)
+    !funcoes.includes(funcao) ||
+    atuais.some(
+      (g) =>
+        funcaoDoGrifo(g) === funcao &&
+        g.inicio <= acao.inicio &&
+        g.fim >= acao.fim,
+    )
   )
     return false;
+  // Marcas da mesma função se unem; as de outra função cedem o trecho.
   let { inicio, fim } = acao;
-  const sobrepostos = new Set();
+  for (const g of atuais)
+    if (funcaoDoGrifo(g) === funcao && sobrepoe(g, inicio, fim)) {
+      inicio = Math.min(inicio, g.inicio);
+      fim = Math.max(fim, g.fim);
+    }
+  const restantes = [];
   for (const g of atuais) {
-    if (g.fim <= inicio || g.inicio >= fim) continue;
-    sobrepostos.add(g);
-    inicio = Math.min(inicio, g.inicio);
-    fim = Math.max(fim, g.fim);
+    if (!sobrepoe(g, inicio, fim)) continue;
+    if (funcaoDoGrifo(g) === funcao) continue;
+    for (const [de, ate] of [
+      [g.inicio, inicio],
+      [fim, g.fim],
+    ])
+      if (de < ate && texto.slice(de, ate).trim())
+        restantes.push({
+          ...g,
+          inicio: de,
+          fim: ate,
+          trecho: texto.slice(de, ate),
+        });
   }
-  db.grifos = grifos.filter((g) => !sobrepostos.has(g));
+  const alterados = new Set(atuais.filter((g) => sobrepoe(g, inicio, fim)));
+  db.grifos = [...grifos.filter((g) => !alterados.has(g)), ...restantes];
   db.grifos.push({
     referenciaId: dispositivo.id,
     versaoNormativa: dispositivo.versaoNormativa,
@@ -98,6 +129,7 @@ export function alterarGrifos(db, acao, catalogo) {
     inicio,
     fim,
     trecho: texto.slice(inicio, fim),
+    funcao,
   });
   return true;
 }

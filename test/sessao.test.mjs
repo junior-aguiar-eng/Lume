@@ -1,10 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { unidadesConcluidas } from "../src/dominio/conclusao.js";
-import { migrarLegado } from "../src/dados/migracao.js";
+import { migrarLegado, validarEstado } from "../src/dados/migracao.js";
 import {
   agir,
   casosPendentes,
+  destinoDaLeitura,
+  migrarPercurso,
+  migrarPercursos,
   posicaoSalva,
   progressoLeitura,
   unidadeDaSessao,
@@ -232,7 +235,7 @@ test("eventos exigem etapa e identidade corretas e rejeições preservam todo o 
     assert.deepEqual(db, antes);
   }
   await acao("ler");
-  await rejeitar("perguntas", "s1");
+  await rejeitar("perguntas", "s2");
   await rejeitar("proxima-secao");
   await rejeitar("proxima-secao", "s2");
   await rejeitar("pular-indisponivel", "s1");
@@ -346,9 +349,10 @@ test("rodada congela os vencimentos e rejeita nota antecipada ou chamada duplica
   assert.equal(db.cards.q.reps, 2);
 });
 
-test("retomada na última seção exige confirmar seção inserida em revisão editorial", async () => {
+test("seção inserida em revisão editorial é lida antes dos casos", async () => {
   const db = { cards: {}, historico: [], casos: [] };
   await clicar(db, "ler", tema, tema.perguntas, hoje);
+  assert.equal(db.sessao.percurso, "secao");
   await clicar(db, "proxima-secao", tema, tema.perguntas, hoje);
   const atualizada = {
     ...tema,
@@ -356,44 +360,29 @@ test("retomada na última seção exige confirmar seção inserida em revisão e
     secoes: [tema.secoes[0], { id: "nova-secao" }, tema.secoes[1]],
   };
   const carregado = structuredClone(db);
-  const antes = structuredClone(carregado);
-  assert.equal(
-    await clicar(
-      carregado,
-      "perguntas",
-      atualizada,
-      atualizada.perguntas,
-      hoje,
-    ),
-    false,
-  );
-  assert.deepEqual(carregado, antes);
-  await clicar(
-    carregado,
-    "secao-anterior",
-    atualizada,
-    atualizada.perguntas,
-    hoje,
-  );
-  assert.equal(carregado.sessao.secaoId, "nova-secao");
-  await clicar(
-    carregado,
-    "proxima-secao",
-    atualizada,
-    atualizada.perguntas,
-    hoje,
-  );
-  assert.equal(carregado.sessao.secaoId, "s2");
-  await clicar(carregado, "perguntas", atualizada, atualizada.perguntas, hoje);
+  const agirEm = (nome) =>
+    clicar(carregado, nome, atualizada, atualizada.perguntas, hoje);
+  assert.equal(destinoDaLeitura(carregado.sessao, atualizada), "perguntas");
+  await agirEm("perguntas");
   assert.equal(carregado.sessao.etapa, "recuperação");
+  assert.deepEqual(carregado.sessao.ids, ["q"]);
+  await agirEm("abrir");
+  await agirEm("3");
+  // A seção nova, ainda não lida, vem antes dos casos.
+  assert.equal(carregado.sessao.etapa, "leitura");
+  assert.equal(carregado.sessao.secaoId, "nova-secao");
+  assert.equal(destinoDaLeitura(carregado.sessao, atualizada), "aplicação");
+  await agirEm("proxima-secao");
+  assert.equal(carregado.sessao.etapa, "aplicação");
   assert.deepEqual(carregado.sessao.secoesConcluidas, [
     "s1",
-    "nova-secao",
     "s2",
+    "nova-secao",
   ]);
+  assert.deepEqual(carregado.sessao.secoesRespondidas, ["s2"]);
 });
 
-test("o índice abre a seção sem confirmar leitura e a recuperação exige todas as confirmações", async () => {
+test("o índice abre a seção sem confirmar leitura e as seções puladas voltam antes dos casos", async () => {
   const unidade = {
     ...tema,
     secoes: ["s1", "s2", "s3", "s4", "s5"].map((id) => ({ id })),
@@ -405,34 +394,33 @@ test("o índice abre a seção sem confirmar leitura e a recuperação exige tod
   assert.equal(db.sessao.secaoId, "s5");
   assert.equal(progressoLeitura(db.sessao, unidade).percentual, 0);
   const antes = structuredClone(db);
-  for (const nome of [
-    "perguntas",
-    "ir-secao/retirada",
-    "ir-secao/s5",
-    "ir-caso/c",
-  ])
+  for (const nome of ["ir-secao/retirada", "ir-secao/s5", "ir-caso/c"])
     assert.equal(await acao(nome), false);
   assert.equal(
     await agir(db, "ir-secao/s2", unidade, unidade.perguntas, hoje, "s1"),
     false,
   );
   assert.deepEqual(db, antes);
+  // As perguntas da seção vêm logo depois da sua leitura.
   await acao("proxima-secao");
-  assert.deepEqual(db.sessao.secoesConcluidas, ["s5"]);
+  assert.equal(db.sessao.etapa, "recuperação");
+  assert.deepEqual(db.sessao.ids, ["q"]);
+  await acao("abrir");
+  await acao("3");
+  assert.equal(db.sessao.etapa, "leitura");
   assert.equal(db.sessao.secaoId, "s1");
   db = structuredClone(db);
   await acao("ir-secao/s2");
-  assert.equal(db.sessao.secaoId, "s2");
-  for (let i = 0; i < 3; i++) await acao("proxima-secao");
-  assert.equal(db.sessao.secaoId, "s5");
-  assert.equal(progressoLeitura(db.sessao, unidade).percentual, 80);
-  assert.equal(await acao("perguntas"), false);
+  assert.equal(destinoDaLeitura(db.sessao, unidade), "seção");
+  for (let i = 0; i < 2; i++) await acao("proxima-secao");
+  assert.equal(db.sessao.secaoId, "s4");
+  assert.equal(destinoDaLeitura(db.sessao, unidade), "pendente");
   await acao("proxima-secao");
   assert.equal(db.sessao.secaoId, "s1");
+  assert.equal(progressoLeitura(db.sessao, unidade).percentual, 80);
+  assert.equal(destinoDaLeitura(db.sessao, unidade), "aplicação");
   await acao("proxima-secao");
-  await acao("ir-secao/s5");
-  await acao("perguntas");
-  assert.equal(db.sessao.etapa, "recuperação");
+  assert.equal(db.sessao.etapa, "aplicação");
   assert.deepEqual(
     progressoLeitura(db.sessao, unidade).concluidas,
     new Set(unidade.secoes.map((s) => s.id)),
@@ -606,4 +594,116 @@ test("edição trocada entre a leitura e as avaliações preserva o histórico s
   assert.equal(db.conclusoes[0].revisaoEditorial, null);
   assert.equal(db.casos[0].revisaoEditorial, 2);
   assert.deepEqual([...unidadesConcluidas(db, [u])], []);
+});
+
+test("sessões abertas no percurso antigo passam ao percurso por seção sem perder avaliações", async () => {
+  const secoes = ["s1", "s2", "s3"].map((id) => ({ id }));
+  const perguntas = secoes.flatMap(({ id }) =>
+    [1, 2].map((n) => ({ id: id + ".q" + n, secaoId: id })),
+  );
+  const unidade = {
+    id: "tema",
+    revisaoEditorial: 1,
+    secoes,
+    perguntas,
+    casos: [caso("c")],
+  };
+  // Rodada antiga: as três seções lidas e três perguntas avaliadas.
+  let db = migrarLegado(undefined);
+  const antigo = (nome) =>
+    clicar(db, nome, unidade, perguntas, hoje).then((r) => {
+      assert.notEqual(r, false, nome);
+    });
+  await antigo("ler");
+  delete db.sessao.percurso;
+  for (let i = 0; i < 2; i++) await antigo("proxima-secao");
+  await antigo("perguntas");
+  assert.equal(db.sessao.ids.length, 6);
+  for (let i = 0; i < 3; i++) {
+    await antigo("abrir");
+    await antigo("2");
+  }
+  assert.equal(db.sessao.perguntaId, "s2.q2");
+  const sessaoId = db.sessao.id;
+  const cartoes = structuredClone(db.cards);
+  const historico = structuredClone(db.historico);
+  assert.equal(migrarPercursos(db, [unidade]), true);
+  assert.equal(migrarPercursos(db, [unidade]), false);
+  validarEstado(db);
+  assert.deepEqual(db.cards, cartoes);
+  assert.deepEqual(db.historico, historico);
+  assert.equal(db.sessao.id, sessaoId);
+  assert.equal(db.sessao.percurso, "secao");
+  assert.equal(db.sessao.secaoId, "s2");
+  assert.deepEqual(db.sessao.ids, ["s2.q1", "s2.q2"]);
+  assert.equal(db.sessao.i, 1);
+  assert.equal(db.sessao.perguntaId, "s2.q2");
+  assert.deepEqual(db.sessao.secoesRespondidas, ["s1"]);
+  const acao = (nome) => clicar(db, nome, unidade, perguntas, hoje);
+  await acao("abrir");
+  await acao("3");
+  // A seção 3 já foi lida no percurso antigo: segue às suas perguntas.
+  assert.equal(db.sessao.etapa, "recuperação");
+  assert.deepEqual(db.sessao.ids, ["s3.q1", "s3.q2"]);
+  for (let i = 0; i < 2; i++) {
+    await acao("abrir");
+    await acao("3");
+  }
+  assert.equal(db.sessao.etapa, "aplicação");
+  await acao("abrir");
+  await acao("acerto");
+  assert.equal(db.sessao.etapa, "conclusão");
+  assert.equal(db.historico.length, 6);
+  assert.deepEqual(unidadesConcluidas(db, [unidade]), new Set(["tema"]));
+
+  // Leitura antiga só ganha o percurso; outras etapas não mudam.
+  const leitura = {
+    id: "l",
+    unidadeId: "tema",
+    etapa: "leitura",
+    secaoId: "s2",
+    secoesConcluidas: ["s1"],
+  };
+  assert.equal(migrarPercurso(leitura, unidade), true);
+  assert.deepEqual(leitura, {
+    id: "l",
+    unidadeId: "tema",
+    etapa: "leitura",
+    secaoId: "s2",
+    secoesConcluidas: ["s1"],
+    percurso: "secao",
+  });
+  // A seção 1 foi lida antes, sem perguntas: depois da seção 2, volta a ela.
+  db = { cards: {}, historico: [], casos: [], sessao: leitura };
+  await acao("proxima-secao");
+  assert.deepEqual(db.sessao.ids, ["s2.q1", "s2.q2"]);
+  for (const s of [
+    { id: "a", unidadeId: "tema", etapa: "aplicação", casoId: "c" },
+    { id: "r", etapa: "recuperação", revisao: true, ids: ["x"], i: 0 },
+    {
+      id: "x",
+      unidadeId: "tema",
+      etapa: "recuperação",
+      ids: ["retirada"],
+      i: 0,
+      perguntaId: "retirada",
+    },
+  ]) {
+    const copia = structuredClone(s);
+    assert.equal(migrarPercurso(s, unidade), false);
+    assert.deepEqual(s, copia);
+  }
+  for (const invalida of [
+    { percurso: "linear" },
+    { percurso: "secao", revisao: true },
+    { secoesRespondidas: "s1" },
+  ])
+    assert.throws(
+      () =>
+        validarEstado({
+          ...migrarLegado(undefined),
+          sessao: { ...leitura, ...invalida },
+        }),
+      /sessao/,
+    );
 });

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { alterarGrifos, grifosDoTexto } from "../src/dominio/grifos.js";
 import { migrarLegado, validarEstado } from "../src/dados/migracao.js";
-import { textoGrifavel } from "../src/interface/grifos.js";
+import { grifosDaSecao, textoGrifavel } from "../src/interface/grifos.js";
 
 function preparar(texto = "regra mesma. regra mesma.") {
   const d = {
@@ -121,6 +121,81 @@ test("seleção após CRLF usa os offsets do leitor mantendo a identidade da fon
   assert.deepEqual(grifosDoTexto(db.grifos, preparar(exibido).d), []);
   const leitura = textoGrifavel(d, db.grifos);
   assert.equal(leitura.includes("\r"), false);
-  assert.match(leitura, /<mark class="grifo">regra\.<\/mark>/);
-  assert.match(leitura, /<mark class="grifo">Inciso<\/mark>/);
+  assert.match(leitura, /<mark class="grifo grifo-regra">regra\.<\/mark>/);
+  assert.match(leitura, /<mark class="grifo grifo-regra">Inciso<\/mark>/);
+});
+
+test("grifos têm quatro funções; os antigos valem como regra", () => {
+  const { d, db, catalogo, acao } = preparar("regra mesma. prazo de dias.");
+  // Registro gravado antes da F13, sem função.
+  db.grifos = [
+    {
+      referenciaId: d.id,
+      versaoNormativa: d.versaoNormativa,
+      versaoTexto: d.versaoTexto,
+      inicio: 0,
+      fim: 5,
+      trecho: "regra",
+    },
+  ];
+  validarEstado(db);
+  assert.match(textoGrifavel(d, db.grifos), /class="grifo grifo-regra">regra</);
+  assert.throws(
+    () =>
+      validarEstado({ ...db, grifos: [{ ...db.grifos[0], funcao: "cor" }] }),
+    /grifos/,
+  );
+  // Mesma função já cobre o trecho: nada muda.
+  assert.equal(alterarGrifos(db, acao(1, 4), catalogo), false);
+  assert.equal(
+    alterarGrifos(db, { ...acao(13, 18), funcao: "lilás" }, catalogo),
+    false,
+  );
+  assert.ok(alterarGrifos(db, { ...acao(13, 27), funcao: "prazo" }, catalogo));
+  // Outra função sobre parte do trecho: a nova marca prevalece e a antiga
+  // conserva o restante.
+  assert.ok(alterarGrifos(db, { ...acao(19, 21), funcao: "quem" }, catalogo));
+  const marcas = () =>
+    grifosDoTexto(db.grifos, d).map((g) => [g.trecho, g.funcao ?? "regra"]);
+  assert.deepEqual(marcas(), [
+    ["regra", "regra"],
+    ["prazo ", "prazo"],
+    ["de", "quem"],
+    [" dias.", "prazo"],
+  ]);
+  validarEstado(db);
+  // A mesma função une as marcas que se tocam.
+  assert.ok(alterarGrifos(db, { ...acao(15, 24), funcao: "prazo" }, catalogo));
+  assert.deepEqual(marcas(), [
+    ["regra", "regra"],
+    ["prazo de dias.", "prazo"],
+  ]);
+  const leitura = textoGrifavel(d, db.grifos);
+  assert.match(leitura, /class="grifo grifo-prazo">prazo de dias\.</);
+  assert.match(leitura, /data-faixas="0-5,13-27"/);
+  // Remover apaga as marcas que a seleção toca.
+  assert.ok(alterarGrifos(db, acao(2, 20, "remover-grifo"), catalogo));
+  assert.deepEqual(db.grifos, []);
+  assert.equal(
+    alterarGrifos(db, acao(2, 20, "remover-grifo"), catalogo),
+    false,
+  );
+});
+
+test("a seção tem um único acesso por teclado e uma barra de quatro cores", () => {
+  const um = preparar("Art. 1. regra.").d;
+  const dois = {
+    ...preparar("Art. 2. prazo.").d,
+    id: "cc.dois",
+    ref: "CC, art. 2",
+  };
+  const secao = grifosDaSecao([um, dois]);
+  assert.equal(secao.match(/<textarea/g).length, 1);
+  assert.equal(secao.match(/data-a="grifar"/g).length, 4);
+  for (const rotulo of ["Regra", "Exceção", "Prazo", "Quem age"])
+    assert.ok(secao.includes(rotulo));
+  assert.match(secao, /<option value="cc\.dois">CC, art\. 2<\/option>/);
+  assert.match(secao, /data-barra-grifo hidden/);
+  // O artigo não traz controles próprios.
+  assert.doesNotMatch(textoGrifavel(um, []), /button|textarea/);
 });

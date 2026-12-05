@@ -10,6 +10,12 @@ export function dispositivo(sigla = "CC") {
     tipo: "literal",
     texto: "Texto sintético para testar o catálogo de " + sigla,
     versaoNormativa: "v1",
+    consultadoEm: "2026-12-05",
+    localizacao: [
+      { nivel: "Parte", titulo: "Parte Especial" },
+      { nivel: "Livro", numero: "V", titulo: "Livro sintético" },
+    ],
+    notasRedacao: [],
   };
 }
 

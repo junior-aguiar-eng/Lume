@@ -46,3 +46,11 @@ export function proximoVencimento(cards, perguntasAtivas, now = new Date()) {
   }
   return proximo;
 }
+
+// Retenção estimada pelo FSRS no instante dado. Sem revisão, não há estimativa.
+export function retencao(card, now = new Date()) {
+  if (!card?.lastReviewAt) return;
+  const dias = Math.max(0, (now - card.lastReviewAt) / 864e5);
+  const valor = motor.model.forgettingCurve(card, dias);
+  return Number.isFinite(valor) ? valor : undefined;
+}

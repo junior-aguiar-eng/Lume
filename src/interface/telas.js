@@ -6,6 +6,8 @@ import {
   progressoLeitura,
   casosPendentes,
   percursoLinearLegado,
+  destinoDaLeitura,
+  secaoSeguinte,
 } from "../dominio/sessao.js";
 
 import { html, btn, fonte } from "./elementos.js";
@@ -15,10 +17,12 @@ import {
   resumoDaSessao,
   agendaDeRevisoes,
 } from "./progresso.js";
-import { textoGrifavel } from "./grifos.js";
+import { grifosDaSecao, textoGrifavel } from "./grifos.js";
 import { avaliacaoArtigo } from "./avaliacao-artigo.js";
 import { artigoIntegral, fundamentos } from "./fundamentos.js";
-export { resultadosAcervo } from "./entrada.js";
+import { localizacao, proveniencia, zonasDoTexto } from "./lei.js";
+import { textoDoLeitor } from "../dominio/grifos.js";
+export { lei } from "./entrada.js";
 
 const rotulosEtapas = {
   leitura: "Leitura",
@@ -62,7 +66,7 @@ function itemIndice(acao, nome, numero, estado, itemAtual, atual) {
   }</li>`;
 }
 
-function dispositivo(d, papel, conferencia, db, now) {
+function dispositivo(d, papel, conferencia, db, now, catalogo) {
   const tipos = {
     literal: "Texto legal",
     recorte: "Recorte do texto legal",
@@ -80,14 +84,15 @@ function dispositivo(d, papel, conferencia, db, now) {
     <a href="${html(d.url)}" target="_blank" rel="noopener">Abrir fonte oficial</a></div>
     <footer><button type="button" data-contexto-fechar>Voltar à leitura</button></footer></dialog>`
     : "";
-  return `<section class="dispositivo"><header>
+  const zonas = zonasDoTexto(textoDoLeitor(d.texto), d, catalogo);
+  return `<section class="dispositivo"><header>${localizacao(d)}
     <h2>${fonte(d)}</h2><small>${tipos[d.tipo]}${conferencia ? " · Unidade conferida em " + html(conferencia.data.split("-").reverse().join("/")) : ""}</small></header>
     ${incluirCaput ? '<p class="caput-de-apoio">' + html(caput) + "</p>" : ""}
-    ${textoGrifavel(d, db.grifos, avaliacaoArtigo(db, d, now))}${contexto}
+    ${textoGrifavel(d, db.grifos, proveniencia(d) + avaliacaoArtigo(db, d, now), zonas)}${contexto}
     <p class="papel-normativo">${html(papel)}</p></section>`;
 }
 
-function leitura(db, s, indice, unidade, dispositivos, now) {
+function leitura(db, s, indice, unidade, catalogo, now) {
   const secao = unidade.secoes[indice];
   const { concluidas, percentual } = progressoLeitura(s, unidade);
   const total = unidade.secoes.length;
@@ -106,32 +111,52 @@ function leitura(db, s, indice, unidade, dispositivos, now) {
   const progresso = `<div class="andamento-leitura"><span>Seções concluídas</span><strong>${percentual}%</strong>
     <progress aria-label="Seções concluídas" value="${concluidas.size}" max="${total}">${percentual}%</progress>
     <small>${concluidas.size} de ${total}</small></div>`;
+  // Percurso por seção: a leitura leva às perguntas da própria seção.
+  const seguinte = s.percurso === "secao" ? destinoDaLeitura(s, unidade) : null;
   const ultima = indice + 1 === total;
-  const pendentesAnteriores =
-    ultima &&
-    unidade.secoes.slice(0, indice).some((item) => !concluidas.has(item.id));
-  const destino = !ultima
-    ? "Próxima seção"
-    : pendentesAnteriores
-      ? "Ir à seção pendente"
-      : "Iniciar recuperação ativa";
+  const pendentesAnteriores = seguinte
+    ? seguinte === "pendente"
+    : ultima &&
+      unidade.secoes.slice(0, indice).some((item) => !concluidas.has(item.id));
+  const rotulos = {
+    perguntas: "Perguntas da seção",
+    seção: "Próxima seção",
+    pendente: "Ir à seção pendente",
+    aplicação: "Iniciar aplicação",
+  };
+  const destino = seguinte
+    ? rotulos[seguinte]
+    : !ultima
+      ? "Próxima seção"
+      : pendentesAnteriores
+        ? "Ir à seção pendente"
+        : "Iniciar recuperação ativa";
   const comandos =
     (indice ? btn("secao-anterior", "Seção anterior", false, secao.id) : "") +
     btn(
-      ultima && !pendentesAnteriores ? "perguntas" : "proxima-secao",
+      !seguinte && ultima && !pendentesAnteriores
+        ? "perguntas"
+        : "proxima-secao",
       destino,
       true,
       secao.id,
     );
   const referencias = secao.referencias
     .map(({ id, papel }) =>
-      dispositivo(dispositivos.get(id), papel, unidade.conferencia, db, now),
+      dispositivo(
+        catalogo.dispositivos.get(id),
+        papel,
+        unidade.conferencia,
+        db,
+        now,
+        catalogo,
+      ),
     )
     .join("");
   return `<div class="estudo-grade">${indiceEstudo("seções", itens, progresso)}<div class="estudo-corpo">
     <header class="estudo-titulo"><p class="meta-estudo">${html(unidade.titulo)} · Seção ${indice + 1} de ${total}</p>
     <h1 tabindex="-1">${html(secao.titulo)}</h1><p>${html(secao.orientacao)}</p></header>
-    ${referencias}<section class="correlacao"><h2>Relação entre os dispositivos</h2><p>${html(secao.conexao)}</p></section>
+    ${referencias}${grifosDaSecao(secao.referencias.map(({ id }) => catalogo.dispositivos.get(id)))}<section class="correlacao"><h2>Relação entre os dispositivos</h2><p>${html(secao.conexao)}</p></section>
     ${rodape(comandos, pendentesAnteriores ? "Conclua esta seção e retome a leitura que ficou pendente." : "")}</div></div>`;
 }
 
@@ -234,11 +259,10 @@ export function tela(
     catalogo,
     demonstracao,
     selecao,
-    consulta,
+    consulta = "",
+    artigo,
     unidade,
     perguntas,
-    ramo = "",
-    instituto = "",
     primeiroAcesso = false,
     now = new Date(),
     copia,
@@ -255,8 +279,7 @@ export function tela(
       demonstracao,
       selecao,
       consulta,
-      ramo,
-      instituto,
+      artigo,
       primeiroAcesso,
       now,
       vencidas,
@@ -325,10 +348,7 @@ export function tela(
     );
   }
   if (s.etapa === "leitura")
-    return (
-      cabecalho +
-      leitura(db, s, indiceSecao, unidade, catalogo.dispositivos, now)
-    );
+    return cabecalho + leitura(db, s, indiceSecao, unidade, catalogo, now);
   if (s.etapa === "aplicação") {
     const casoRegistrado = db.casos.some((c) => c.sessaoId === s.id);
     const perguntaRegistrada = db.historico.some(
@@ -352,6 +372,11 @@ export function tela(
     );
   }
 
+  const posicaoSecao =
+    !s.revisao && s.percurso === "secao"
+      ? posicaoSalva(unidade.secoes, s.secaoId)
+      : -1;
+  const depois = posicaoSecao < 0 ? undefined : secaoSeguinte(s, unidade);
   const consultando = !s.revisao && Object.hasOwn(db.cards, pergunta.id);
   const confirmada =
     s.i > 0 &&
@@ -362,7 +387,9 @@ export function tela(
     '<div class="estudo-central"><header class="estudo-titulo">' +
     (s.revisao
       ? `<p class="meta-estudo">Revisão · ${restantes ? (restantes === 1 ? "mais 1 pergunta" : "mais " + restantes + " perguntas") + " após esta" : "última pergunta"}</p>`
-      : "") +
+      : posicaoSecao >= 0
+        ? `<p class="meta-estudo">Perguntas da seção ${posicaoSecao + 1} de ${unidade.secoes.length}</p>`
+        : "") +
     `<h1 tabindex="-1">Pergunta ${s.i + 1} de ${s.ids.length}</h1></header>` +
     (confirmada
       ? '<p class="meta-estudo">Avaliação anterior registrada.</p>'
@@ -387,7 +414,9 @@ export function tela(
       ? "a próxima pergunta"
       : s.revisao
         ? "o resumo da revisão"
-        : "a aplicação prática";
+        : depois
+          ? "a próxima seção"
+          : "a aplicação prática";
   const revelada =
     enunciado + escrita + solucao(pergunta, catalogo.dispositivos);
   return (

@@ -11,7 +11,7 @@ const copia = (page) => regiao(page, "Cópia de segurança");
 async function estudarUmaPergunta(page) {
   await page.goto("/#/lei/" + amostra);
   await botao(page, "Iniciar leitura").click();
-  await botao(page, "Iniciar recuperação ativa").click();
+  await botao(page, "Perguntas da seção").click();
   await botao(page, "Revelar resposta").click();
   await botao(page, "Errei ou faltou algo essencial").click();
   await expect(h1(page)).toHaveText("Pergunta 2 de 3");

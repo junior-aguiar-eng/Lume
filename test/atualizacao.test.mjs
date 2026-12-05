@@ -204,12 +204,17 @@ test("as duas unidades de Sucessões mantêm seções, avaliações e casos pró
     await iniciar(u);
     if (u === b) assert.deepEqual(db.sessao, leituraB);
     const sessaoId = db.sessao.id;
-    const posicao = u.secoes.findIndex((s) => s.id === db.sessao.secaoId);
-    for (let i = posicao + 1; i < u.secoes.length; i++)
-      await comando(db, c, "proxima-secao");
-    await comando(db, c, "perguntas");
-    for (const p of u.perguntas) {
-      assert.equal(db.sessao.perguntaId, p.id);
+    // Leitura e perguntas alternam por seção; os casos vêm ao final.
+    const perguntadas = [];
+    while (db.sessao.etapa !== "aplicação") {
+      if (db.sessao.etapa === "leitura") {
+        await comando(db, c, "proxima-secao");
+        continue;
+      }
+      const p = u.perguntas.find((q) => q.id === db.sessao.perguntaId);
+      assert.equal(p.secaoId, db.sessao.secaoId);
+      assert.ok(db.sessao.secoesConcluidas.includes(p.secaoId));
+      perguntadas.push(p.id);
       await comando(db, c, "abrir");
       await comando(
         db,
@@ -217,6 +222,10 @@ test("as duas unidades de Sucessões mantêm seções, avaliações e casos pró
         Object.hasOwn(db.cards, p.id) ? "continuar-consulta" : "1",
       );
     }
+    assert.deepEqual(
+      perguntadas.toSorted(),
+      u.perguntas.map((p) => p.id).toSorted(),
+    );
     for (const caso of u.casos) {
       assert.equal(db.sessao.casoId, caso.id);
       await comando(db, c, "abrir");

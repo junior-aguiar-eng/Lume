@@ -49,6 +49,9 @@ test("busca de Hoje encontra os diplomas e preserva consulta e seleção no hist
   page,
 }) => {
   await page.goto("/");
+  await expect(
+    page.getByRole("heading", { name: "Hoje", exact: true }),
+  ).toBeVisible();
   await busca(page).fill("1813");
   await busca(page).press("Enter");
   await expect(busca(page)).toHaveValue("1813");
@@ -87,21 +90,38 @@ test("busca de Hoje encontra os diplomas e preserva consulta e seleção no hist
   await expect(previa(page, amostra)).toBeVisible();
 });
 
-test("filtros de disciplina e instituto e URL inválida permitem voltar à Lei", async ({
+test("estrutura troca diploma e capítulo, e URL inválida permite voltar à Lei", async ({
   page,
 }) => {
-  await page.goto("/#/lei");
-  const disciplina = botao(page, "Direito Civil");
-  await disciplina.click();
-  const instituto = botao(page, "Sucessões");
-  await instituto.click();
-  await page.locator('[data-a="selecionar/' + amostra + '"]').click();
-  await expect(previa(page, amostra)).toBeVisible();
+  await page.goto("/#/lei/" + piloto);
+  const estrutura = page.getByRole("navigation", { name: "Estrutura da lei" });
+  const capitulo = (name) =>
+    page.getByRole("heading", { level: 2, name, exact: true });
+  await expect(capitulo("Disposições Gerais")).toBeVisible();
+  await botao(page, "CPC").click();
+  await expect(botao(page, "CPC")).toHaveAttribute("aria-pressed", "true");
+  await expect(
+    estrutura.getByRole("heading", { name: "Código de Processo Civil" }),
+  ).toBeVisible();
+  const pagamento = estrutura.getByRole("button", {
+    name: /Do Pagamento das Dívidas/,
+  });
+  await pagamento.click();
+  await expect(capitulo("Do Pagamento das Dívidas")).toBeFocused();
+  await expect(pagamento).toHaveAttribute("aria-current", "location");
+  await expect(
+    page.getByRole("complementary", { name: "CPC, art. 642" }),
+  ).toBeVisible();
   await page.goBack();
-  await expect(instituto).toHaveAttribute("aria-pressed", "true");
-  await expect(disciplina).toHaveAttribute("aria-pressed", "true");
+  await expect(
+    capitulo("Da Legitimidade para Requerer o Inventário"),
+  ).toBeVisible();
+  await page.goBack();
+  await expect(capitulo("Disposições Gerais")).toBeVisible();
+  await expect(previa(page, piloto)).toBeVisible();
   await page.goForward();
-  await expect(previa(page, amostra)).toBeVisible();
+  await page.goForward();
+  await expect(capitulo("Do Pagamento das Dívidas")).toBeVisible();
   await page.goto("/#/rota-desconhecida");
   await page
     .locator("main")
@@ -227,7 +247,10 @@ test("Hoje e Lei cabem de 320 a 1920 px com controles alcançáveis", async ({
         expect(barra.width).toBe(width);
       }
       if (caminho.includes("lei")) {
-        await botao(page, "Sucessões").click();
+        await botao(page, "CPC").click();
+        await expect(
+          page.getByRole("complementary", { name: "CPC, art. 615" }),
+        ).toBeVisible();
         await botao(page, "Progresso").click();
         await expect(
           page.getByRole("heading", { name: "Progresso", exact: true }),
@@ -249,7 +272,9 @@ test("Voltar distingue duas sessões com a mesma rota e conserva as posições",
   await selecionar(piloto);
   expect(await page.evaluate(() => globalThis.history.length)).toBe(tamanho);
   await botao(page, "Iniciar leitura").click();
-  await botao(page, "Próxima seção").click();
+  await botao(page, "Perguntas da seção").click();
+  await botao(page, "Revelar resposta").click();
+  await botao(page, "Acertei").click();
   await expect(
     page.getByRole("heading", { name: "Como o herdeiro manifesta a escolha" }),
   ).toBeVisible();

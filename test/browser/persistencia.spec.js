@@ -11,7 +11,7 @@ async function abrirLeitura(page) {
   await botao(page, "Lei").click();
   await page.getByRole("searchbox").fill(tituloAmostra);
   await botao(page, "Iniciar leitura").click();
-  await expect(botao(page, "Iniciar recuperação ativa")).toBeVisible();
+  await expect(botao(page, "Perguntas da seção")).toBeVisible();
 }
 
 async function escrever(page, valor) {
@@ -49,7 +49,7 @@ test("reabre as etapas com posição e marcação HTML literal nos rascunhos da 
 }) => {
   await abrirLeitura(page);
   await page.reload();
-  await botao(page, "Iniciar recuperação ativa").click();
+  await botao(page, "Perguntas da seção").click();
 
   const tentativa =
     'O texto <em data-exemplo="pergunta">permanece literal</em> & legível.';
@@ -115,7 +115,7 @@ test("duas abas e clique duplicado registram apenas uma avaliação", async ({
   context,
 }) => {
   await abrirLeitura(page);
-  await botao(page, "Iniciar recuperação ativa").click();
+  await botao(page, "Perguntas da seção").click();
   await botao(page, "Revelar resposta").click();
   const outra = await context.newPage();
   await outra.goto("/");
@@ -153,7 +153,7 @@ test("falha de quota mantém o texto local e o último estado confirmado até no
 }) => {
   await page.addInitScript(interceptarEscrita, chaveAtual);
   await abrirLeitura(page);
-  await botao(page, "Iniciar recuperação ativa").click();
+  await botao(page, "Perguntas da seção").click();
   await escrever(page, "Texto confirmado.");
   await expect(
     page.getByText("Rascunho salvo.", { exact: true }),
@@ -178,7 +178,7 @@ test("abortar a avaliação preserva o cartão e a pergunta até repetir a grava
 }) => {
   await page.addInitScript(interceptarEscrita, chaveAtual);
   await abrirLeitura(page);
-  await botao(page, "Iniciar recuperação ativa").click();
+  await botao(page, "Perguntas da seção").click();
   await botao(page, "Revelar resposta").click();
   await expect(botao(page, "Acertei")).toBeVisible();
   const antes = await lerBanco(page);
@@ -316,7 +316,7 @@ test("Voltar do navegador aguarda o rascunho e recupera o destino após falha de
 }) => {
   await page.addInitScript(interceptarEscrita, chaveAtual);
   await abrirLeitura(page);
-  await botao(page, "Iniciar recuperação ativa").click();
+  await botao(page, "Perguntas da seção").click();
   await expect(botao(page, "Revelar resposta")).toBeVisible();
   const ultimo = await lerBanco(page);
   const texto = "rascunho-pessoal-de-teste";

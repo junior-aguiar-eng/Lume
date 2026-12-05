@@ -115,6 +115,28 @@ function termos(texto) {
   );
 }
 
+// "1.815-A" ordena depois de "1.815" e antes de "1.816".
+function ordemDoArtigo(artigo) {
+  const [, numero = "0", letra = ""] =
+    /^([\d.]+)(?:-([A-Z]))?/.exec(artigo) ?? [];
+  return (
+    Number(numero.replaceAll(".", "")) * 100 +
+    (letra ? letra.charCodeAt(0) - 64 : 0)
+  );
+}
+
+// Na leitura da lei, cada artigo aparece uma vez: a transcrição integral
+// prevalece sobre o recorte, e este sobre a síntese editorial.
+const prioridade = { literal: 0, recorte: 1, sintese: 2 };
+
+export function chaveDoCapitulo(d) {
+  return (
+    d.sigla +
+    "|" +
+    d.localizacao.map((n) => n.nivel + " " + (n.numero ?? n.titulo)).join("|")
+  );
+}
+
 export function criarCatalogo({ unidades: recebidas, dispositivos }) {
   const definicoes = definicoesDePerguntas(recebidas);
   const unidades = recebidas.map((u) => ({
@@ -141,42 +163,132 @@ export function criarCatalogo({ unidades: recebidas, dispositivos }) {
     ]),
   );
   const nomes = [...diplomas.keys()].sort((a, b) => b.length - a.length);
+  // Números citados no corpo do artigo ("art. 1.814") não identificam o
+  // próprio dispositivo; só as palavras do texto entram no índice.
+  const termosDaNorma = new Map(
+    dispositivos.map((d) => [
+      d.id,
+      [
+        ...new Set([
+          ...termos([d.diploma, d.sigla, d.artigo, d.ref].join(" ")),
+          ...termos(d.contexto || d.texto).filter((t) => !termoDeReferencia(t)),
+        ]),
+      ],
+    ]),
+  );
   const indice = unidades.map((u) => {
     const tema = termos(
       [u.ramo, u.instituto, u.titulo, u.objetivo].join(" "),
     ).filter((t) => !termoDeReferencia(t));
-    return [...fontesDaUnidade(u)].map((id) => {
-      const d = normas.get(id);
-      const referencia = termos(
-        [d.diploma, d.sigla, d.artigo, d.ref].join(" "),
-      );
-      return [...new Set([...tema, ...referencia])];
-    });
+    return [...fontesDaUnidade(u)].map((id) => [
+      ...new Set([...tema, ...termosDaNorma.get(id)]),
+    ]);
   });
+  const canonicos = new Map();
+  for (const d of dispositivos) {
+    const chave = d.sigla + "|" + d.artigo;
+    const atual = canonicos.get(chave);
+    if (!atual || prioridade[d.tipo] < prioridade[atual.tipo])
+      canonicos.set(chave, d);
+  }
+  const artigos = [...canonicos.values()].sort(
+    (a, b) =>
+      comparar(a.diploma, b.diploma) ||
+      ordemDoArtigo(a.artigo) - ordemDoArtigo(b.artigo),
+  );
+  const capitulos = Map.groupBy(artigos, chaveDoCapitulo);
+  // Perguntas, referências e casos de cada artigo, por diploma e número:
+  // a síntese de uma amostra conta para o mesmo artigo da lei.
+  const doArtigo = {
+    perguntas: new Map(),
+    referencias: new Map(),
+    casos: new Map(),
+  };
+  function anexar(mapa, id, valor, igual) {
+    const d = normas.get(id);
+    if (!d) return;
+    const chave = d.sigla + "|" + d.artigo;
+    const lista = mapa.get(chave) ?? [];
+    if (!lista.some((item) => igual(item, valor))) lista.push(valor);
+    mapa.set(chave, lista);
+  }
+  for (const unidade of unidades) {
+    for (const secao of unidade.secoes)
+      for (const referencia of secao.referencias)
+        anexar(
+          doArtigo.referencias,
+          referencia.id,
+          { unidade, secao, referencia },
+          (a, b) => a.secao === b.secao,
+        );
+    for (const pergunta of unidade.perguntas)
+      for (const id of pergunta.fontes)
+        anexar(doArtigo.perguntas, id, pergunta, (a, b) => a.id === b.id);
+    for (const caso of unidade.casos)
+      for (const quesito of caso.quesitos)
+        for (const id of quesito.fontes)
+          anexar(
+            doArtigo.casos,
+            id,
+            { unidade, caso },
+            (a, b) => a.caso.id === b.caso.id,
+          );
+  }
+  const ligados = (tipo, d) =>
+    doArtigo[tipo].get(d.sigla + "|" + d.artigo) ?? [];
+  function consultar(consulta) {
+    let busca = " " + termos(consulta).join(" ") + " ";
+    for (const nome of nomes) {
+      busca = busca.replaceAll(
+        " " + nome + " ",
+        " " + diplomas.get(nome) + " ",
+      );
+    }
+    return busca.trim().split(" ").filter(Boolean);
+  }
+  const atende = (palavras, campos) =>
+    palavras.every((t) =>
+      termoDeReferencia(t) || t.length < 3
+        ? campos.includes(t)
+        : campos.some((campo) => campo.startsWith(t)),
+    );
   return {
     unidades,
     dispositivos: normas,
     perguntas: [...definicoes.values()],
+    // Um artigo por número e diploma, na ordem do código.
+    artigos,
     buscar(consulta) {
       if (!consulta.trim()) return unidades;
-      let busca = " " + termos(consulta).join(" ") + " ";
-      for (const nome of nomes) {
-        busca = busca.replaceAll(
-          " " + nome + " ",
-          " " + diplomas.get(nome) + " ",
-        );
-      }
-      const palavras = busca.trim().split(" ").filter(Boolean);
+      const palavras = consultar(consulta);
       if (!palavras.length) return [];
       return unidades.filter((_, i) =>
-        indice[i].some((campos) =>
-          palavras.every((t) =>
-            termoDeReferencia(t) || t.length < 3
-              ? campos.includes(t)
-              : campos.some((campo) => campo.startsWith(t)),
-          ),
-        ),
+        indice[i].some((campos) => atende(palavras, campos)),
       );
+    },
+    buscarArtigos(consulta) {
+      const palavras = consultar(consulta);
+      if (!palavras.length) return [];
+      return artigos.filter((d) => atende(palavras, termosDaNorma.get(d.id)));
+    },
+    artigo(sigla, numero) {
+      return canonicos.get(sigla + "|" + numero);
+    },
+    // Capítulos na ordem dos diplomas e dos artigos.
+    capitulos,
+    capitulo(d) {
+      return capitulos.get(chaveDoCapitulo(d)) ?? [];
+    },
+    perguntasDoArtigo: (d) => ligados("perguntas", d),
+    referenciasDoArtigo: (d) => ligados("referencias", d),
+    casosDoArtigo: (d) => ligados("casos", d),
+    // Anterior e seguinte entre os artigos disponíveis do mesmo capítulo.
+    vizinhos(d) {
+      const lista = capitulos.get(chaveDoCapitulo(d)) ?? [];
+      const i = lista.findIndex(
+        (item) => item.sigla === d.sigla && item.artigo === d.artigo,
+      );
+      return { anterior: lista[i - 1], seguinte: lista[i + 1] };
     },
   };
 }

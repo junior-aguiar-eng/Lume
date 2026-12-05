@@ -1,4 +1,8 @@
-import { grifosDoTexto, textoDoLeitor } from "../dominio/grifos.js";
+import {
+  funcaoDoGrifo,
+  grifosDoTexto,
+  textoDoLeitor,
+} from "../dominio/grifos.js";
 import { html } from "./elementos.js";
 
 export function classeDaLinha(texto) {
@@ -8,61 +12,90 @@ export function classeDaLinha(texto) {
   return "norma-caput";
 }
 
-function marcarLinhas(texto, grifos) {
+// Monta as linhas da norma com marcas de grifo e "zonas" que envolvem um
+// trecho sem alterar o texto: o número do artigo e as remissões. O texto
+// visível continua idêntico ao do acervo, de onde saem os offsets.
+export function linhasDaNorma(texto, grifos = [], zonas = []) {
   let inicio = 0;
   return texto
     .split(/(\n+)/)
     .map((linha) => {
       const fim = inicio + linha.length;
-      let cursor = inicio;
+      const base = inicio;
       inicio = fim;
-      if (!linha || linha.startsWith("\n")) return linha;
+      // A quebra continua no texto (os offsets dependem dela), mas o recuo
+      // passa a separar incisos e parágrafos, como no código impresso.
+      if (!linha) return linha;
+      if (linha.startsWith("\n"))
+        return '<span class="norma-quebra">' + linha + "</span>";
+      const cortes = new Set([base, fim]);
+      for (const item of [...grifos, ...zonas])
+        for (const ponto of [item.inicio, item.fim])
+          if (ponto > base && ponto < fim) cortes.add(ponto);
+      const pontos = [...cortes].sort((a, b) => a - b);
       let conteudo = "";
-      for (const g of grifos) {
-        if (g.fim <= cursor) continue;
-        if (g.inicio >= fim) break;
-        const de = Math.max(cursor, g.inicio);
-        const ate = Math.min(fim, g.fim);
-        conteudo +=
-          html(texto.slice(cursor, de)) +
-          '<mark class="grifo">' +
-          html(texto.slice(de, ate)) +
-          "</mark>";
-        cursor = ate;
+      for (let i = 0; i + 1 < pontos.length; i++) {
+        const [de, ate] = [pontos[i], pontos[i + 1]];
+        const zona = zonas.find((z) => z.inicio <= de && ate <= z.fim);
+        if (zona?.inicio === de || (zona && de === base))
+          conteudo += zona.abrir;
+        const trecho = html(texto.slice(de, ate));
+        const grifo = grifos.find((g) => g.inicio <= de && ate <= g.fim);
+        conteudo += grifo
+          ? `<mark class="grifo grifo-${funcaoDoGrifo(grifo)}">${trecho}</mark>`
+          : trecho;
+        if (zona?.fim === ate || (zona && ate === fim)) conteudo += zona.fechar;
       }
       return (
-        '<span class="' +
-        classeDaLinha(linha) +
-        '">' +
-        conteudo +
-        html(texto.slice(cursor, fim)) +
-        "</span>"
+        '<span class="' + classeDaLinha(linha) + '">' + conteudo + "</span>"
       );
     })
     .join("");
 }
 
-export function textoGrifavel(d, grifos, aposTexto = "") {
+export const rotulosDeGrifo = new Map([
+  ["regra", "Regra"],
+  ["excecao", "Exceção"],
+  ["prazo", "Prazo"],
+  ["quem", "Quem age"],
+]);
+
+export function textoGrifavel(d, grifos, aposTexto = "", zonas = []) {
   const texto = textoDoLeitor(d.texto);
   const atuais = grifosDoTexto(grifos, d);
-  const lista = atuais
+  const faixas = atuais.map((g) => g.inicio + "-" + g.fim).join(",");
+  return `<div data-grifos="${html(d.id)}" data-versao-normativa="${html(d.versaoNormativa)}" data-versao-texto="${html(d.versaoTexto)}" data-faixas="${faixas}">
+    <article class="texto-legal" data-texto-grifavel tabindex="-1" aria-label="${html(d.ref)}">${linhasDaNorma(texto, atuais, zonas)}</article>
+    ${aposTexto}</div>`;
+}
+
+// Um acesso por teclado e uma barra de marca-texto por seção (seção 6.2).
+// A barra só aparece com um trecho selecionado.
+export function grifosDaSecao(dispositivos) {
+  const [primeiro] = dispositivos;
+  const opcoes = dispositivos
+    .map((d) => `<option value="${html(d.id)}">${html(d.ref)}</option>`)
+    .join("");
+  const cores = [...rotulosDeGrifo]
     .map(
-      (g) =>
-        `<li><q>${html(g.trecho)}</q> <button type="button" data-a="remover-grifo" data-inicio="${g.inicio}" data-fim="${g.fim}" aria-label="Remover grifo: ${html(g.trecho)}">Remover grifo</button></li>`,
+      ([funcao, rotulo]) =>
+        `<button type="button" data-a="grifar" data-funcao="${funcao}"><span class="amostra-grifo grifo-${funcao}" aria-hidden="true"></span>${rotulo}</button>`,
     )
     .join("");
-  return `<div data-grifos="${html(d.id)}" data-versao-normativa="${html(d.versaoNormativa)}" data-versao-texto="${html(d.versaoTexto)}">
-    <article class="texto-legal" data-texto-grifavel tabindex="-1" aria-label="${html(d.ref)}">${marcarLinhas(texto, atuais)}</article>
-    ${aposTexto}
-    <div class="grifo-controles">
-      <details class="grifo-teclado"><summary>Selecionar pelo teclado</summary>
-        <label>Texto de ${html(d.ref)} para selecionar<textarea aria-readonly="true" inputmode="none" data-selecao-grifo>
-${html(texto)}</textarea></label>
-      </details>
-      <button type="button" data-a="grifar" disabled>Grifar seleção</button>
-      ${lista ? "<details><summary>Grifos (" + atuais.length + ')</summary><ul class="grifo-lista">' + lista + "</ul></details>" : ""}
-      <span role="status" data-status-grifo></span>
-    </div></div>`;
+  return `<div class="grifo-secao" data-grifo-secao>
+    <details class="grifo-teclado"><summary>Grifar pelo teclado</summary>
+      ${dispositivos.length > 1 ? `<label>Artigo<select data-artigo-grifo>${opcoes}</select></label>` : ""}
+      <label>Selecione o trecho com Shift e as setas; Tab leva à barra<textarea aria-readonly="true" inputmode="none" rows="6" data-selecao-grifo data-alvo="${html(primeiro.id)}">
+${html(textoDoLeitor(primeiro.texto))}</textarea></label>
+    </details>
+    <div class="barra-grifo" role="toolbar" aria-label="Marca-texto" data-barra-grifo hidden>${cores}<button type="button" data-a="remover-grifo" hidden>Remover grifo</button></div>
+    <p class="oculto" role="status" data-status-grifo></p></div>`;
+}
+
+function blocoDoArtigo(main, id) {
+  return [...main.querySelectorAll("[data-grifos]")].find(
+    (el) => el.dataset.grifos === id,
+  );
 }
 
 function selecionarArtigo(documento, main) {
@@ -82,42 +115,88 @@ function selecionarArtigo(documento, main) {
   const trecho = faixa.toString();
   const fim = inicio + trecho.length;
   if (trecho.trim() && artigo.textContent.slice(inicio, fim) === trecho) {
-    return { bloco: artigo.closest("[data-grifos]"), inicio, fim, trecho };
+    return {
+      bloco: artigo.closest("[data-grifos]"),
+      inicio,
+      fim,
+      trecho,
+      retangulo: faixa.getBoundingClientRect(),
+    };
   }
 }
 
-function selecionarCampo(campo) {
+function selecionarCampo(main, campo) {
   const inicio = campo.selectionStart;
   const fim = campo.selectionEnd;
   const trecho = campo.value.slice(inicio, fim);
-  if (trecho.trim())
-    return { bloco: campo.closest("[data-grifos]"), inicio, fim, trecho };
+  const bloco = blocoDoArtigo(main, campo.dataset.alvo);
+  if (trecho.trim() && bloco)
+    return {
+      bloco,
+      inicio,
+      fim,
+      trecho,
+      campo,
+      retangulo: campo.getBoundingClientRect(),
+    };
+}
+
+function sobrepoeGrifo(faixa) {
+  return (faixa.bloco.dataset.faixas || "")
+    .split(",")
+    .filter(Boolean)
+    .some((par) => {
+      const [inicio, fim] = par.split("-").map(Number);
+      return inicio < faixa.fim && fim > faixa.inicio;
+    });
 }
 
 export function criarControleGrifos(main) {
   const documento = main.ownerDocument;
   let pendente;
-  function guardar(proxima) {
-    if (pendente?.bloco !== proxima?.bloco && pendente?.bloco.isConnected) {
-      pendente.bloco.querySelector('[data-a="grifar"]').disabled = true;
+  const barra = () => main.querySelector("[data-barra-grifo]");
+  function posicionar(elemento, retangulo) {
+    // No celular, a barra fica acima do rodapé (CSS); no computador, junto
+    // ao trecho, sem sair da janela.
+    if (globalThis.matchMedia("(max-width: 40rem)").matches) {
+      elemento.style.removeProperty("top");
+      elemento.style.removeProperty("left");
+      return;
     }
+    const altura = elemento.offsetHeight;
+    const largura = elemento.offsetWidth;
+    const janela = documento.documentElement;
+    let topo = retangulo.bottom + 8;
+    if (topo + altura > janela.clientHeight - 8)
+      topo = Math.max(8, retangulo.top - altura - 8);
+    const esquerda = Math.min(
+      Math.max(8, retangulo.left),
+      janela.clientWidth - largura - 8,
+    );
+    elemento.style.top = topo + "px";
+    elemento.style.left = esquerda + "px";
+  }
+  function guardar(proxima) {
     pendente = proxima;
-    if (proxima)
-      proxima.bloco.querySelector('[data-a="grifar"]').disabled = false;
+    const elemento = barra();
+    if (!elemento) return;
+    elemento.hidden = !proxima;
+    if (!proxima) return;
+    elemento.querySelector('[data-a="remover-grifo"]').hidden =
+      !sobrepoeGrifo(proxima);
+    posicionar(elemento, proxima.retangulo);
   }
   function acompanhar(evento) {
     const ativo = documento.activeElement;
-    if (ativo?.matches("[data-selecao-grifo]") && main.contains(ativo))
-      return guardar(selecionarCampo(ativo));
-    const nova = selecionarArtigo(documento, main);
-    if (nova) return guardar(nova);
-    // Tab e o toque no botão podem recolher a seleção antes do clique.
+    // Tab e o toque na barra podem recolher a seleção antes do clique.
     if (
-      evento.target?.closest?.('[data-a="grifar"]') ||
-      ativo?.matches('[data-a="grifar"]')
+      evento.target?.closest?.("[data-barra-grifo]") ||
+      ativo?.closest?.("[data-barra-grifo]")
     )
       return;
-    guardar(undefined);
+    if (ativo?.matches("[data-selecao-grifo]") && main.contains(ativo))
+      return guardar(selecionarCampo(main, ativo));
+    guardar(selecionarArtigo(documento, main));
   }
   // Chromium restringe o movimento do cursor em textarea[readonly]. Deixamos
   // a seleção e os atalhos nativos e bloqueamos apenas a edição do texto.
@@ -127,41 +206,40 @@ export function criarControleGrifos(main) {
   main.addEventListener("input", (evento) => {
     const campo = evento.target;
     if (!campo.matches("[data-selecao-grifo]")) return;
-    const artigo = campo
-      .closest("[data-grifos]")
-      .querySelector("[data-texto-grifavel]");
-    campo.value = artigo.textContent;
+    campo.value = blocoDoArtigo(main, campo.dataset.alvo).querySelector(
+      "[data-texto-grifavel]",
+    ).textContent;
+    guardar(undefined);
+  });
+  main.addEventListener("change", (evento) => {
+    if (!evento.target.matches("[data-artigo-grifo]")) return;
+    const campo = main.querySelector("[data-selecao-grifo]");
+    campo.dataset.alvo = evento.target.value;
+    campo.value = blocoDoArtigo(main, campo.dataset.alvo).querySelector(
+      "[data-texto-grifavel]",
+    ).textContent;
     guardar(undefined);
   });
   documento.addEventListener("selectionchange", acompanhar);
   for (const evento of ["pointerup", "keyup", "select"])
     main.addEventListener(evento, acompanhar, true);
+  globalThis.addEventListener(
+    "scroll",
+    () => pendente && guardar(selecionarArtigo(documento, main) ?? pendente),
+    { passive: true },
+  );
   return {
     acao(alvo, sessao) {
-      const bloco = alvo.closest("[data-grifos]");
-      if (!bloco || sessao?.etapa !== "leitura") return;
+      if (sessao?.etapa !== "leitura") return;
+      const nome = alvo.dataset.a;
+      if (nome !== "grifar" && nome !== "remover-grifo") return;
+      const faixa = selecionarArtigo(documento, main) ?? pendente;
+      if (!faixa?.bloco.isConnected) return;
       const {
         grifos: referenciaId,
         versaoNormativa,
         versaoTexto,
-      } = bloco.dataset;
-      const nome = alvo.dataset.a;
-      let faixa;
-      if (nome === "grifar") {
-        const selecao = selecionarArtigo(documento, main);
-        faixa = selecao ?? pendente;
-        if (faixa?.bloco !== bloco) return;
-      } else if (nome === "remover-grifo") {
-        const inicio = Number(alvo.dataset.inicio);
-        const fim = Number(alvo.dataset.fim);
-        faixa = {
-          inicio,
-          fim,
-          trecho: bloco
-            .querySelector("[data-texto-grifavel]")
-            .textContent.slice(inicio, fim),
-        };
-      } else return;
+      } = faixa.bloco.dataset;
       const { inicio, fim, trecho } = faixa;
       return {
         nome,
@@ -173,19 +251,37 @@ export function criarControleGrifos(main) {
         inicio,
         fim,
         trecho,
+        ...(nome === "grifar" ? { funcao: alvo.dataset.funcao } : {}),
+        // Só orienta o foco depois de gravar; não é guardado.
+        teclado: Boolean(faixa.campo),
       };
     },
     confirmar(acao) {
       guardar(undefined);
-      const bloco = [...main.querySelectorAll("[data-grifos]")].find(
-        (el) => el.dataset.grifos === acao.referenciaId,
-      );
+      documento.getSelection()?.removeAllRanges();
+      const status = main.querySelector("[data-status-grifo]");
+      if (status)
+        status.textContent =
+          acao.nome === "grifar"
+            ? "Grifo salvo: " + rotulosDeGrifo.get(acao.funcao) + "."
+            : "Grifo removido.";
+      const bloco = blocoDoArtigo(main, acao.referenciaId);
       if (!bloco) return;
-      bloco.querySelector("[data-status-grifo]").textContent =
-        acao.nome === "grifar" ? "Grifo salvo." : "Grifo removido.";
-      bloco
-        .querySelector("[data-texto-grifavel]")
-        .focus({ preventScroll: true });
+      if (!acao.teclado) {
+        bloco
+          .querySelector("[data-texto-grifavel]")
+          .focus({ preventScroll: true });
+        return;
+      }
+      // Pelo teclado, a pessoa continua no mesmo campo e artigo.
+      main.querySelector(".grifo-teclado").open = true;
+      const seletor = main.querySelector("[data-artigo-grifo]");
+      if (seletor) seletor.value = acao.referenciaId;
+      const campo = main.querySelector("[data-selecao-grifo]");
+      campo.dataset.alvo = acao.referenciaId;
+      campo.value = bloco.querySelector("[data-texto-grifavel]").textContent;
+      campo.focus({ preventScroll: true });
+      campo.setSelectionRange(acao.fim, acao.fim);
     },
   };
 }

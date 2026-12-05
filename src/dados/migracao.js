@@ -116,10 +116,14 @@ function verificarSessao(s, campo, migrar) {
     for (const [chave, valor] of Object.entries(s.rascunhos))
       exigir(typeof valor === "string", campo + ".rascunhos." + chave);
   }
-  if (s.secoesConcluidas !== undefined)
-    lista(s.secoesConcluidas, campo + ".secoesConcluidas").forEach((valor, i) =>
-      id(valor, campo + ".secoesConcluidas[" + i + "]"),
-    );
+  for (const chave of ["secoesConcluidas", "secoesRespondidas"])
+    if (s[chave] !== undefined)
+      lista(s[chave], campo + "." + chave).forEach((valor, i) =>
+        id(valor, campo + "." + chave + "[" + i + "]"),
+      );
+  // Percurso por seção (F13): leitura e perguntas alternadas.
+  if (s.percurso !== undefined)
+    exigir(s.percurso === "secao" && !s.revisao, campo + ".percurso");
 }
 
 function verificarRevisoesArtigos(artigos, migrar, conferirFsrs) {
