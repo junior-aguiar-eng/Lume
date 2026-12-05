@@ -42,7 +42,7 @@ function marcarLinhas(texto, grifos) {
     .join("");
 }
 
-export function textoGrifavel(d, grifos) {
+export function textoGrifavel(d, grifos, aposTexto = "") {
   const texto = textoDoLeitor(d.texto);
   const atuais = grifosDoTexto(grifos, d);
   const lista = atuais
@@ -63,6 +63,9 @@ export function textoGrifavel(d, grifos) {
     <div class="grifo-controles">
       <small class="grifo-dica" id="${dica}">Use Shift + setas para selecionar e Tab para grifar.</small>
       <button type="button" data-a="grifar" hidden>Grifar seleção</button>
+    </div>
+    ${aposTexto}
+    <div class="grifo-controles">
       ${lista ? "<details><summary>Grifos (" + atuais.length + ')</summary><ul class="grifo-lista">' + lista + "</ul></details>" : ""}
       <span role="status" data-status-grifo></span>
     </div></div>`;

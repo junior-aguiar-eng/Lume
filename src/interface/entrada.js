@@ -1,5 +1,7 @@
 import { html, btn, data } from "./elementos.js";
 import { perguntaAtual } from "../dominio/sessao.js";
+import { artigosAgendados } from "../dominio/revisao-artigos.js";
+import { agendaArtigos } from "./avaliacao-artigo.js";
 
 function quantidade(total, singular, plural) {
   return total + " " + (total === 1 ? singular : plural);
@@ -245,7 +247,8 @@ function retomadas(sessoes, db, unidades, destaque) {
   );
 }
 
-function hoje(db, { catalogo, vencidas, proxima, primeiroAcesso }) {
+function hoje(db, { catalogo, vencidas, proxima, primeiroAcesso, now }) {
+  const artigos = artigosAgendados(db, catalogo);
   const unidades = catalogo.unidades;
   const sessoes = sessoesDeEstudo(db);
   const revisao = db.sessao?.revisao ? db.sessao : undefined;
@@ -298,8 +301,11 @@ function hoje(db, { catalogo, vencidas, proxima, primeiroAcesso }) {
     );
   } else {
     destaque = cartao(
-      "Tudo em dia",
-      seguinte || "<p>Nenhuma revisão agendada.</p>",
+      artigos.length ? "Perguntas em dia" : "Tudo em dia",
+      seguinte ||
+        (artigos.length
+          ? "<p>Nenhuma revisão de pergunta agendada.</p>"
+          : "<p>Nenhuma revisão agendada.</p>"),
       btn("Acervo", "Escolher novo tema"),
     );
   }
@@ -308,7 +314,9 @@ function hoje(db, { catalogo, vencidas, proxima, primeiroAcesso }) {
     destaque +
     retomadas(sessoes, db, unidades, retomando) +
     "</div>" +
+    (artigos.length ? agendaArtigos(db, artigos, now) : "") +
     temasDeHoje(unidades, catalogo.dispositivos) +
+    (artigos.length ? "" : agendaArtigos(db, artigos, now)) +
     "</div>" +
     lateral(unidades, primeiroAcesso) +
     "</div>"
@@ -330,7 +338,8 @@ export function entrada(db, view, contexto) {
       cabecalho +
       '<section class="estado-vazio"><h2>Ainda não há unidades conferidas para estudo.</h2><p>Quando houver uma unidade conferida, você poderá iniciar a leitura por aqui.</p>' +
       btn("Progresso", "Consultar progresso") +
-      "</section>"
+      "</section>" +
+      (view === "Hoje" ? agendaArtigos(db, [], contexto.now) : "")
     );
   }
   if (view === "Acervo")

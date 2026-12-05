@@ -328,6 +328,55 @@ main[data-view="sessão"] > :is(.estudo-central, .estudo-grade) {
   text-decoration-color: light-dark(#a78421, #d7c472);
   text-underline-offset: 0.16em;
 }
+.avaliacao-artigo {
+  margin-top: 0.9rem;
+}
+.escolhas-artigo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.escolhas-artigo button {
+  color: var(--principal-forte);
+}
+.escolhas-artigo button[aria-pressed="true"] {
+  background: var(--suave);
+  border-color: var(--principal-forte);
+  box-shadow: inset 0 0 0 1px var(--principal-forte);
+  font-weight: 700;
+}
+.escolhas-artigo button[aria-pressed="true"]::before {
+  content: "✓" / "";
+  margin-inline-end: 0.35rem;
+}
+.agenda-do-artigo {
+  display: block;
+  margin-top: 0.35rem;
+}
+.agenda-artigos {
+  margin-top: var(--espaco-4);
+}
+.agenda-artigos ul {
+  list-style: none;
+  padding: 0;
+}
+.agenda-artigos > p,
+.agenda-artigos ul {
+  margin-top: 0.7rem;
+}
+.agenda-artigos li {
+  padding-block: var(--espaco-2);
+  border-block-start: 1px solid var(--borda);
+}
+.agenda-artigos details[open] {
+  padding: 0.4rem 0.9rem 0.9rem;
+  background: var(--superficie);
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+}
+.agenda-artigos .norma-integral {
+  margin-top: 0.35rem;
+}
 .grifo-controles {
   display: flex;
   align-items: center;

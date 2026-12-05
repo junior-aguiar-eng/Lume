@@ -13,6 +13,8 @@ npm run dev
 
 Abra o endereço indicado pelo Vite. Use uma aba e mantenha o mesmo navegador, endereço e porta para retomar o estudo. O histórico fica no IndexedDB e pode ser perdido ao limpar os dados do site. O comando abre o modo de demonstração, identificado na tela. Na recuperação ou no caso, “Escrever resposta” permite salvar um rascunho. Ao sair pelos controles da aplicação, o Lume conclui as gravações pendentes. Em caso de conflito com outra aba, carregue a versão salva e confira o texto local antes de fechar a cópia. No Acervo, busque pelo título, diploma ou dispositivo, por exemplo `art. 1.813 CC`, ou escolha uma disciplina e um instituto. A prévia mostra as seções, perguntas, casos e fontes. Os comandos Voltar e Avançar do navegador recuperam a seleção. Recarregar a página da sessão reabre o último item salvo.
 
+Em **Leitura**, cada artigo tem os botões **Entendi** e **Preciso revisar**. O segundo antecipa a revisão daquele artigo. A marcação pode ser alterada e fica salva ao sair. Quando o artigo vencer, abra **Artigos para revisar**, em **Hoje**, para reler e avaliar de novo.
+
 A página Hoje destaca a revisão ou o estudo a retomar. O tema visual acompanha o sistema até você escolher o modo claro ou escuro no cabeçalho.
 
 Durante a leitura, o índice mostra quais seções estão pendentes. Use “Próxima seção” para confirmar a leitura. Em um recorte, “Ver artigo completo” abre o contexto e “Voltar à leitura” recupera o ponto de origem. Para grifar, selecione diretamente no artigo. Pelo teclado, use Tab para focar o texto, Shift com as setas para selecionar e Tab para alcançar “Grifar seleção”. Os grifos ficam associados à redação selecionada. Use “Salvar e sair” para interromper a sessão.
