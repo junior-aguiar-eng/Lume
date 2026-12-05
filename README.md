@@ -27,7 +27,7 @@ Na conclusão, o resumo reúne as avaliações e as dificuldades daquela sessão
 
 `npm run build` gera a distribuição de estudo em `dist/`. Use `npm run preview` para abri-la. O catálogo inclui as unidades conferidas e as referências necessárias que estiverem vigentes na data da compilação. Ao abrir o site, o catálogo confere novamente a vigência dessas unidades e fontes pela data de Brasília. A unidade piloto aprovada, **Aceitação e renúncia da herança**, está disponível para estudo com cinco seções, 15 perguntas e quatro casos.
 
-A segunda unidade, [Indignidade sucessória](acervo/civil/sucessoes/indignidade.json), está em revisão editorial. A edição 2 inclui o capítulo dos excluídos da sucessão na íntegra (CC, arts. 1.814 a 1.818, inclusive o art. 1.815-A) e o art. 1.811 para comparação com a renúncia. O catálogo de estudo passará a incluí-la quando o aceite estiver registrado no acervo.
+A segunda unidade, [Indignidade sucessória](acervo/civil/sucessoes/indignidade.json), está disponível para estudo. A edição 2 aprovada inclui o capítulo dos excluídos da sucessão na íntegra (CC, arts. 1.814 a 1.818, inclusive o art. 1.815-A) e o art. 1.811 para comparação com a renúncia.
 
 Para gerar o caderno de revisão com a lei em cada seção e os fundamentos junto aos gabaritos, execute na raiz do projeto com Node 24. O HTML pode ser lido offline.
 

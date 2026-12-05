@@ -2,8 +2,12 @@
   "id": "civil.sucessoes.indignidade",
   "versaoFormato": 2,
   "revisaoEditorial": 2,
-  "situacao": "pendente",
-  "conferencia": null,
+  "situacao": "conferido",
+  "conferencia": {
+    "data": "2026-12-04",
+    "responsavel": "junior-aguiar-eng",
+    "observacao": "Aprovação expressa da edição 2 da F09, com o capítulo dos excluídos da sucessão na íntegra."
+  },
   "ramo": "Direito Civil",
   "instituto": "Sucessões",
   "titulo": "Indignidade sucessória",

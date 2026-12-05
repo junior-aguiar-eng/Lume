@@ -21,6 +21,10 @@ test("distribuição de estudo carrega e mantém a navegação sem a amostra", a
       exact: true,
     }),
   ).toBeVisible();
+  await page.getByRole("searchbox").fill("art. 1.817 CC");
+  await expect(
+    page.getByRole("heading", { name: "Indignidade sucessória", exact: true }),
+  ).toBeVisible();
   await page
     .getByRole("searchbox")
     .fill("Proteção dos credores na renúncia à herança");
