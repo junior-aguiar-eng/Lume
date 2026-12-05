@@ -1,6 +1,6 @@
 # Lume · Plano de instauração, implementação e manutenção
 
-**Versão 1.12 · 4 de dezembro de 2026 · Documento mestre de implementação**
+**Versão 1.13 · 4 de dezembro de 2026 · Documento mestre de implementação**
 
 | Campo                       | Delimitação                                                                                                                                                     |
 | --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -352,7 +352,7 @@ As fases são entregas verificáveis. Uma fase pode exigir mais de um commit. Ev
 | F07  | Ambiente completo de estudo             | F05 e F06                  | Implementação concluída e testada pelo usuário. Conferência física em F10 |
 | F08  | Revisões diárias, conclusão e Progresso | F07                        | Implementada. Retorno pessoal em outra data pendente                      |
 | F09  | Segunda unidade e validação de escala   | F08                        | Concluída. Edição 2 aprovada para estudo                                  |
-| F10  | Homologação e estabilização             | F09                        | Em homologação                                                            |
+| F10  | Homologação e estabilização             | F09                        | Verificação técnica realizada. Validação em campo pendente                |
 | F11  | Entrega da versão 1                     | F10                        | Pendente                                                                  |
 | F12  | Manutenção e expansão editorial         | F11                        | Sob demanda                                                               |
 
@@ -407,6 +407,22 @@ As fases são entregas verificáveis. Uma fase pode exigir mais de um commit. Ev
 **Nova submissão.** A edição 2 cobre integralmente os arts. 1.814 a 1.818, inclusive o art. 1.815-A, e traz o art. 1.811 na comparação com a renúncia. No caderno, cada seção contém as transcrições e cada gabarito traz seus fundamentos por extenso. No aplicativo, “Ver fundamento” abre o texto local depois da tentativa. O cotejo com a Câmara dos Deputados abrangeu os sete artigos, inclusive incisos e parágrafos. Em uma cópia isolada, o Chromium percorreu as quatro seções em 390 px e encontrou o texto integral junto às 13 respostas e aos dez quesitos dos cinco casos. Em Linux, passaram os 58 testes do projeto e os 42 cenários de navegador.
 
 **Aceite da F09.** Em 4 de dezembro de 2026, junior-aguiar-eng aprovou a edição 2 de Indignidade sucessória. A unidade passa a integrar o acervo de estudo com Aceitação e renúncia da herança. A homologação da F10 pode prosseguir sobre essas duas unidades. O retorno pessoal em outra data da F08 continua aberto.
+
+**F10 · Homologação técnica das duas unidades.** A distribuição de estudo preparada após o aceite da F09 inclui o percurso completo de Indignidade sucessória. Em Chromium a 390 px, o ensaio conferiu a transcrição em cada seção, os fundamentos junto às 13 respostas e aos dez quesitos. Em uma rodada com vencimentos coincidentes, cada avaliação foi atribuída à sua unidade e a retomada voltou à pergunta interrompida do piloto.
+
+Em Linux com Node 24, passaram 58 testes e 43 cenários de navegador em Chromium e os mesmos 43 em WebKit WPE 27.2. Na inspeção do pacote das duas unidades, os 20 dispositivos correspondiam às fontes do acervo. A amostra ficou fora do pacote. A verificação dos 18 arquivos distribuídos não encontrou indícios de credenciais, contatos privados ou cópias de dados do navegador. O `npm audit` informou zero vulnerabilidades conhecidas.
+
+A inspeção visual cobriu os temas claro e escuro em cinco larguras entre 320 e 1.920 px. O menor contraste de texto medido foi de aproximadamente 5,10:1. O ensaio com zoom nativo a 200% e 400% também verificou a leitura da unidade de indignidade. Com a fonte padrão, os controles do cabeçalho conservaram a posição e as dimensões nas cinco larguras.
+
+A homologação integral aguarda a comparação com as sete composições aprovadas, o uso em iPhone físico e o roteiro humano sem orientação com retorno em outra data.
+
+| Matriz  | Evidência                                                                                                                                                                                                                                                                                                              |
+| ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A01–A06 | Instalação pelo lockfile, contrato, busca por artigo e contexto dos recortes. Os aceites humanos da F03 e da edição 2 da F09 estão registrados nesta seção.                                                                                                                                                            |
+| A07–A16 | A suíte verificou recarga, migração, falha de gravação, concorrência, revelação e as quatro notas, horário de vencimento, avaliação de casos, primeiro acesso e progresso de leitura.                                                                                                                                  |
+| A17–A23 | Foram exercitados teclado, foco, toque emulado, retorno à seção, grifos, indicadores, revisão interrompida, virada do dia e retirada de item. O gesto de seleção e o teclado virtual no iPhone físico aguardam conferência.                                                                                            |
+| A24–A25 | O navegador reabriu marcação digitada como texto em perguntas e casos. Em 320 px, com fonte ampliada de 16 para 32 px, o botão de busca e os controles da sessão excediam a largura. Achado moderado de apresentação. A correção permite a quebra de linha e o teste de regressão aciona “Salvar e sair” pelo teclado. |
+| A26     | Na mesma origem e em perfil descartável, a distribuição anterior (`63bb707`) preservou a sessão da unidade então indisponível e permitiu gravar uma avaliação no piloto. Restaurada a distribuição com as duas unidades, ambas retomaram na pergunta correta, com o grifo, os cartões, o histórico e o rascunho.       |
 
 ### F00 · Instaurar e reproduzir o projeto
 
@@ -555,11 +571,12 @@ Fontes oficiais usadas para comparar redações: [CC atualizado](https://www2.ca
 
 **Finalidade.** Verificar a experiência e os riscos reais antes do uso continuado.
 
-- [ ] Executar instalação limpa, verificação completa, auditoria de dependências e inspeção dos arquivos distribuídos. Conferir ausência de amostras, credenciais e dados pessoais.
-- [ ] Executar a matriz da seção 15. Incluir Chromium de desktop, WebKit quando disponível, teclado e teste no iPhone para validar Safari real. Emulação não substitui checagem física de toque e teclado virtual. Registrar ambientes efetivamente usados.
+- [x] Executar instalação limpa, verificação completa, auditoria de dependências e inspeção dos arquivos distribuídos. Conferir ausência de amostras, credenciais e dados pessoais.
+- [x] Executar a parte automatizável da matriz em Chromium e WebKit, com teclado e variações móveis.
+- [ ] Conferir alças de seleção, toque e teclado virtual no Safari de um iPhone físico.
 - [ ] Conferir os sete protótipos, as variações móveis e Progresso. Registrar diferenças intencionais. Corrigir regressões sem redesenhar o produto.
 - [ ] Realizar o roteiro de uso sem instruções externas. Localizar pontos de hesitação, ambiguidade ou falsa impressão de salvamento.
-- [ ] Classificar achados e fechar bloqueadores. Reexecutar o fluxo afetado após cada correção. Testar reversão em cópia isolada.
+- [x] Classificar os achados técnicos desta rodada, corrigir e reexecutar o fluxo afetado e testar a reversão em cópia isolada.
 
 **Saída.** Evidência por requisito crítico, conteúdo conferido e riscos residuais identificados. Se faltar teste essencial, registrar entrega condicionada em vez de declarar homologação integral.
 
