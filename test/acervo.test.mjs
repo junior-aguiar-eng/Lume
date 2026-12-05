@@ -14,14 +14,17 @@ import {
 test("integridade de todos os arquivos do acervo recebido", () => {
   const dispositivos = [];
   const unidades = [];
+  const mapas = [];
   for (const arquivo of globSync("acervo/**/*.json")) {
     const caminho = arquivo.replaceAll("\\", "/");
     const grupo = caminho.startsWith("acervo/dispositivos/")
       ? dispositivos
-      : unidades;
+      : caminho.startsWith("acervo/mapas/")
+        ? mapas
+        : unidades;
     grupo.push({ caminho, dado: JSON.parse(readFileSync(arquivo, "utf8")) });
   }
-  validarAcervo(unidades, dispositivos);
+  validarAcervo(unidades, dispositivos, mapas);
 });
 
 test("a leitura de indignidade apresenta integralmente os seis dispositivos do capítulo Dos Excluídos da Sucessão", () => {
@@ -304,6 +307,7 @@ test("recorte editorial observa a situação e as vigências inclusive nos limit
   assert.deepEqual(recortarAcervo([], [cc]), {
     unidades: [],
     dispositivos: [],
+    mapas: [],
   });
 });
 

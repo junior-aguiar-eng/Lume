@@ -1,0 +1,41 @@
+{
+  "id": "cpc.610.v1",
+  "diploma": "Código de Processo Civil",
+  "sigla": "CPC",
+  "artigo": "610",
+  "ref": "CPC, art. 610",
+  "tipo": "literal",
+  "texto": "Art. 610. Havendo testamento ou interessado incapaz, proceder-se-á ao inventário judicial.\n\n§ 1º Se todos forem capazes e concordes, o inventário e a partilha poderão ser feitos por escritura pública, a qual constituirá documento hábil para qualquer ato de registro, bem como para levantamento de importância depositada em instituições financeiras.\n\n§ 2º O tabelião somente lavrará a escritura pública se todas as partes interessadas estiverem assistidas por advogado ou por defensor público, cuja qualificação e assinatura constarão do ato notarial.",
+  "url": "https://www2.camara.leg.br/legin/fed/lei/2015/lei-13105-16-marco-2015-780273-normaatualizada-pl.html#:~:text=Art.%20610.%20Havendo%20testamento",
+  "localizacao": [
+    {
+      "nivel": "Parte",
+      "titulo": "Parte Especial"
+    },
+    {
+      "nivel": "Livro",
+      "numero": "I",
+      "titulo": "Do Processo de Conhecimento e do Cumprimento de Sentença"
+    },
+    {
+      "nivel": "Título",
+      "numero": "III",
+      "titulo": "Dos Procedimentos Especiais"
+    },
+    {
+      "nivel": "Capítulo",
+      "numero": "VI",
+      "titulo": "Do Inventário e da Partilha"
+    },
+    {
+      "nivel": "Seção",
+      "numero": "I",
+      "titulo": "Disposições Gerais"
+    }
+  ],
+  "notasRedacao": [],
+  "versaoNormativa": "Lei nº 13.105/2015, redação original",
+  "publicadoEm": "2015-03-17",
+  "vigenteDesde": "2016-03-18",
+  "consultadoEm": "2026-12-05"
+}

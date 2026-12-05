@@ -1,4 +1,5 @@
 import { chaveDoArtigo, notasDoArtigo } from "../dominio/revisao-artigos.js";
+import { chaveDoCaso, notasDoCaso } from "../dominio/revisao-casos.js";
 import { validarGrifos } from "../dominio/grifos.js";
 import { esquemasFsrs } from "../dominio/revisao.js";
 
@@ -147,16 +148,32 @@ function verificarSessao(s, campo, migrar) {
     exigir(s.percurso === "secao" && !s.revisao, campo + ".percurso");
 }
 
-function verificarRevisoesArtigos(artigos, migrar, conferirFsrs) {
-  objeto(artigos, "revisoesArtigos");
+// Artigos e casos integrados têm o mesmo formato de cartão com duas escolhas.
+const chaveDeArtigo = (chave) => {
+  const [idArtigo, versaoTexto] = chave.split("@");
+  return chaveDoArtigo({ id: idArtigo, versaoTexto }) === chave;
+};
+const chaveDeCaso = (chave) => {
+  const [prefixo, idCaso, versao] = chave.split(":");
+  return prefixo === "caso" && chaveDoCaso({ id: idCaso, versao }) === chave;
+};
+
+function verificarRevisoesArtigos(
+  artigos,
+  migrar,
+  conferirFsrs,
+  raiz = "revisoesArtigos",
+  chaveValida = chaveDeArtigo,
+  escolhas = notasDoArtigo,
+) {
+  objeto(artigos, raiz);
   const cartoes = new Set();
   for (const [chave, item] of Object.entries(artigos)) {
-    chaveSegura(chave, "revisoesArtigos");
-    const campo = "revisoesArtigos." + chave;
-    const [idArtigo, versaoTexto] = chave.split("@");
-    exigir(chaveDoArtigo({ id: idArtigo, versaoTexto }) === chave, campo);
+    chaveSegura(chave, raiz);
+    const campo = raiz + "." + chave;
+    exigir(chaveValida(chave), campo);
     objeto(item, campo);
-    exigir(notasDoArtigo.has(item.escolha), campo + ".escolha");
+    exigir(escolhas.has(item.escolha), campo + ".escolha");
     const historico = lista(item.historico, campo + ".historico");
     exigir(historico.length > 0, campo + ".historico");
     for (const nome of ["base", "card"]) {
@@ -213,7 +230,7 @@ function verificarRevisoesArtigos(artigos, migrar, conferirFsrs) {
     const ultimo = historico.at(-1).registro;
     exigir(
       ultimo.reviewTime.getTime() === card.lastReviewAt?.getTime() &&
-        ultimo.rating === notasDoArtigo.get(item.escolha),
+        ultimo.rating === escolhas.get(item.escolha),
       campo + ".card",
     );
     exigir(
@@ -228,6 +245,15 @@ function verificar(estado, migrar, conferirFsrs) {
   objeto(estado, "raiz");
   if (estado.revisoesArtigos !== undefined)
     verificarRevisoesArtigos(estado.revisoesArtigos, migrar, conferirFsrs);
+  if (estado.revisoesCasos !== undefined)
+    verificarRevisoesArtigos(
+      estado.revisoesCasos,
+      migrar,
+      conferirFsrs,
+      "revisoesCasos",
+      chaveDeCaso,
+      notasDoCaso,
+    );
   if (estado.grifos !== undefined) validarGrifos(estado.grifos);
   if (estado.conclusoes !== undefined) {
     const sessoes = new Set();

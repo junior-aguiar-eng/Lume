@@ -376,7 +376,9 @@ test("cada área tem cabeçalho com objeto e estado, trabalho e contexto", () =>
     const saida = tela(db, area, ctx);
     assert.match(
       saida,
-      new RegExp(`<header class="pagina-cabecalho"><h1>${area}</h1>`),
+      new RegExp(
+        `<header class="pagina-cabecalho[^"]*">(?:<div class="hero-texto">)?<h1>${area}</h1>`,
+      ),
       area,
     );
     assert.match(saida, /class="pagina-objeto"/, area);

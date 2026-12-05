@@ -13,6 +13,7 @@ import {
 
 import { html, btn, data, fonte } from "./elementos.js";
 import { entrada } from "./entrada.js";
+import { trilhaDoMetodo } from "../dominio/painel.js";
 import {
   painelProgresso,
   resumoDaSessao,
@@ -34,6 +35,11 @@ import {
   artigosAgendados,
   estadoDoArtigo,
 } from "../dominio/revisao-artigos.js";
+import {
+  casosAgendados,
+  casosIntegrados,
+  estadoDoCaso,
+} from "../dominio/revisao-casos.js";
 export { lei } from "./entrada.js";
 
 // Próxima revisão de pergunta ou de artigo, a que vier primeiro.
@@ -41,7 +47,10 @@ function proximaRevisao(db, catalogo, proxima, now) {
   const artigo = artigosAgendados(db, catalogo)
     .map((d) => estadoDoArtigo(db, d).card.dueAt)
     .find((vencimento) => vencimento > now);
-  return [proxima, artigo].filter(Boolean).sort((a, b) => a - b)[0];
+  const caso = casosAgendados(db, catalogo)
+    .map(({ caso: c }) => estadoDoCaso(db, c).card.dueAt)
+    .find((vencimento) => vencimento > now);
+  return [proxima, artigo, caso].filter(Boolean).sort((a, b) => a - b)[0];
 }
 
 // Depois da nota, confirma o cartão salvo e o vencimento calculado. Some se
@@ -282,6 +291,7 @@ export function tela(
     modo,
     lente,
     filtrosDeGrifos,
+    etapaDoMapa,
     unidade,
     perguntas,
     primeiroAcesso = false,
@@ -299,12 +309,18 @@ export function tela(
     perguntas,
     catalogo.dispositivos.values(),
     now,
+    casosIntegrados(catalogo),
   );
   // A rodada de revisão acontece em Revisar; a conclusão segue abaixo.
   const rodada = view === "Revisar" && s?.revisao ? s : undefined;
   if (view === "Revisar" && catalogo.unidades.length && !rodada)
     return (
-      cabecalhoRevisar(undefined, demonstracao, filaDoDia.length) +
+      cabecalhoRevisar(
+        undefined,
+        demonstracao,
+        filaDoDia.length,
+        trilhaDoMetodo(db, catalogo, now, filaDoDia.length),
+      ) +
       revisarVisao(
         db,
         catalogo,
@@ -328,6 +344,7 @@ export function tela(
       modo,
       lente,
       filtrosDeGrifos,
+      etapaDoMapa,
       primeiroAcesso,
       now,
       vencidas,

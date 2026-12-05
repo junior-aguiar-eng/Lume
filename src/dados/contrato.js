@@ -315,7 +315,132 @@ function validarUnidade(
   }
 }
 
-export function validarAcervo(unidades, dispositivos) {
+// Mapa do instituto (F15): etapas na ordem em que o problema acontece, com as
+// referências de cada diploma e uma função de ponte. Entra em acervo/mapas/ e
+// segue o ciclo de conferência das unidades.
+export const funcoesDeMapa = [
+  "foro",
+  "prazo",
+  "quem-age",
+  "legitimidade",
+  "momento",
+  "procedimento",
+  "via",
+  "excecao",
+  "consequencia",
+];
+export const naturezasDeNota = ["interpretacao", "jurisprudencia"];
+const ladosDoMapa = ["cc", "cpc"];
+
+function validarReferenciasDoLado(lado, campo, dispositivos, siglaEsperada) {
+  const usadas = new Set();
+  for (const [i, ref] of lista(lado, campo).entries()) {
+    const origem = campo + "[" + i + "]";
+    objeto(ref, origem);
+    if (ref.pendente === true) {
+      // Dispositivo ainda não cadastrado: só o rótulo, sem texto nem ID.
+      if (Object.hasOwn(ref, "id"))
+        falhar(origem, "referência pendente não leva ID");
+      texto(ref.ref, origem + ".ref");
+      continue;
+    }
+    if (ref.pendente !== undefined)
+      falhar(origem + ".pendente", "esperado true ou campo ausente");
+    texto(ref.papel, origem + ".papel");
+    const d = dispositivos.get(ref.id);
+    if (!d) falhar(origem + ".id", "Referência ausente: " + ref.id);
+    if (d.sigla !== siglaEsperada)
+      falhar(origem + ".id", "diploma fora do lado " + siglaEsperada);
+    if (d.tipo === "sintese")
+      falhar(origem + ".id", "síntese usada como texto normativo: " + ref.id);
+    if (usadas.has(ref.id))
+      falhar(origem + ".id", "referência duplicada na etapa: " + ref.id);
+    usadas.add(ref.id);
+  }
+  return usadas;
+}
+
+function validarMapa(mapa, local, ids, dispositivos) {
+  textos(mapa, ["ramo", "instituto", "titulo", "objetivo"], local);
+  if (mapa.versaoFormato !== 1)
+    falhar(local + ".versaoFormato", "versão de formato incompatível");
+  if (!Number.isSafeInteger(mapa.revisaoEditorial) || mapa.revisaoEditorial < 1)
+    falhar(local + ".revisaoEditorial", "esperado inteiro positivo");
+  if (!situacoes.includes(mapa.situacao))
+    falhar(local + ".situacao", "situação editorial inválida");
+  if (mapa.situacao === "conferido" || mapa.conferencia !== null) {
+    const campo = local + ".conferencia";
+    objeto(mapa.conferencia, campo);
+    texto(mapa.conferencia.responsavel, campo + ".responsavel");
+    data(mapa.conferencia.data, campo + ".data");
+  }
+  vigencia(mapa, local);
+  const referencias = new Set();
+  const porEtapa = new Map();
+  for (const [i, etapa] of lista(mapa.etapas, local + ".etapas").entries()) {
+    const campo = local + ".etapas[" + i + "]";
+    registrar(etapa, campo, ids);
+    textos(etapa, ["titulo", "orientacao", "ponte"], campo);
+    if (!funcoesDeMapa.includes(etapa.funcao))
+      falhar(campo + ".funcao", "esperado " + funcoesDeMapa.join(", "));
+    const daEtapa = new Set();
+    for (const lado of ladosDoMapa)
+      for (const id of validarReferenciasDoLado(
+        etapa[lado],
+        campo + "." + lado,
+        dispositivos,
+        lado.toUpperCase(),
+      )) {
+        daEtapa.add(id);
+        referencias.add(id);
+      }
+    porEtapa.set(etapa.id, daEtapa);
+    // Divergência entre os diplomas: nota separada da lei, com fonte.
+    if (etapa.notas !== undefined) {
+      for (const [j, nota] of lista(etapa.notas, campo + ".notas").entries()) {
+        const origem = campo + ".notas[" + j + "]";
+        objeto(nota, origem);
+        if (!naturezasDeNota.includes(nota.natureza))
+          falhar(
+            origem + ".natureza",
+            "esperado interpretacao ou jurisprudencia",
+          );
+        textos(nota, ["texto", "fonte"], origem);
+      }
+    }
+  }
+  for (const [i, caso] of lista(mapa.casos, local + ".casos").entries()) {
+    const campo = local + ".casos[" + i + "]";
+    registrar(caso, campo, ids);
+    texto(caso.fatos, campo + ".fatos");
+    const etapas = lista(caso.etapas, campo + ".etapas");
+    const permitidas = new Set();
+    for (const [j, etapaId] of etapas.entries()) {
+      if (!porEtapa.has(etapaId))
+        falhar(campo + ".etapas[" + j + "]", "etapa ausente: " + etapaId);
+      for (const id of porEtapa.get(etapaId)) permitidas.add(id);
+    }
+    const diplomas = new Set();
+    for (const [j, quesito] of lista(
+      caso.quesitos,
+      campo + ".quesitos",
+    ).entries()) {
+      const origem = campo + ".quesitos[" + j + "]";
+      objeto(quesito, origem);
+      validarResposta(quesito, origem, permitidas);
+      for (const id of quesito.fontes) diplomas.add(dispositivos.get(id).sigla);
+    }
+    // O caso integrado só existe se exigir os dois diplomas.
+    if (!diplomas.has("CC") || !diplomas.has("CPC"))
+      falhar(
+        campo + ".quesitos",
+        "o caso integrado exige fontes do CC e do CPC",
+      );
+  }
+  return referencias;
+}
+
+export function validarAcervo(unidades, dispositivos, mapas = []) {
   const ids = new Map();
   const normas = new Map();
   for (const arquivo of dispositivos) {
@@ -339,6 +464,11 @@ export function validarAcervo(unidades, dispositivos) {
     if (anterior === p.id) falhar(local, "a substituição requer um novo ID");
     if (ids.has(anterior) && !definicoes.has(anterior))
       falhar(local, "o ID anterior pertence a outro tipo de item: " + anterior);
+  }
+  for (const arquivo of mapas) {
+    const local = localDoArquivo(arquivo);
+    registrar(arquivo.dado, local, ids);
+    validarMapa(arquivo.dado, local, ids, normas);
   }
   for (const { id, campo, fontes } of remissoes) {
     const pergunta = definicoes.get(id);

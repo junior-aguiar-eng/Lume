@@ -2,6 +2,7 @@ import { carregar, salvar } from "./dados/progresso.js";
 import { catalogo, demonstracao } from "./dados/unidade.js";
 import { ajustarAgenda } from "./dominio/revisao.js";
 import { avaliarArtigo } from "./dominio/revisao-artigos.js";
+import { avaliarCaso, casosIntegrados } from "./dominio/revisao-casos.js";
 import { avaliacaoArtigo } from "./interface/avaliacao-artigo.js";
 import { agir, migrarPercursos, unidadeDaSessao } from "./dominio/sessao.js";
 import { tela, lei } from "./interface/telas.js";
@@ -33,6 +34,7 @@ let db,
   acervo = { consulta: "", selecao: undefined, artigo: undefined },
   modoLei = "unidade",
   lenteLei = "texto",
+  etapaDoMapa,
   filtrosDeGrifos = filtrosIniciaisDeGrifos,
   primeiroAcesso = false,
   entrouEmHoje = false,
@@ -84,6 +86,7 @@ function conteudo(now) {
     modo: modoLei,
     lente: lenteLei,
     filtrosDeGrifos,
+    etapaDoMapa,
     primeiroAcesso:
       primeiroAcesso &&
       !db.sessao &&
@@ -156,6 +159,7 @@ function atualizarBusca() {
     modo: modoLei,
     lente: lenteLei,
     filtrosDeGrifos,
+    etapaDoMapa,
     demonstracao,
     catalogo,
     now: new Date(),
@@ -448,6 +452,7 @@ async function executar(acao) {
       new Date(),
       acao.itemId,
       dispositivos,
+      catalogo.mapas,
     );
     if (destino === false) return render();
     await confirmar(proximo);
@@ -566,12 +571,51 @@ document.addEventListener("click", async (e) => {
   }
   if (nome.startsWith("lei-lente/")) {
     const lente = nome.slice("lei-lente/".length);
-    if (!["texto", "mapa", "grifos", "unidades"].includes(lente)) return;
+    if (!["texto", "mapa", "grifos", "unidades", "instituto"].includes(lente))
+      return;
     lenteLei = lente;
     render();
     main.querySelector(`[data-a="lei-lente/${lente}"]`)?.focus({
       preventScroll: true,
     });
+    return;
+  }
+  if (nome.startsWith("etapa-mapa/")) {
+    const id = nome.slice("etapa-mapa/".length);
+    if (!catalogo.mapas.some((m) => m.etapas.some((e) => e.id === id))) return;
+    etapaDoMapa = id;
+    // Do painel do artigo, o botão abre a lente Instituto na etapa da ponte.
+    const doPainel = alvo.dataset.lente === "instituto";
+    if (doPainel) lenteLei = "instituto";
+    render();
+    const destino = doPainel
+      ? main.querySelector("#titulo-etapa")
+      : main.querySelector(`[data-a="${globalThis.CSS.escape(nome)}"]`);
+    destino?.focus({ preventScroll: !doPainel });
+    return;
+  }
+  const casoDoMapa = /^caso-mapa\/(acertei|errei)$/.exec(nome);
+  if (casoDoMapa) {
+    const item = casosIntegrados(catalogo).find(
+      ({ caso }) => caso.id === alvo.dataset.caso,
+    );
+    if (!item || view !== "Lei") return;
+    interagindo = true;
+    try {
+      await confirmarRascunho();
+      const proximo = globalThis.structuredClone(db);
+      if (!(await avaliarCaso(proximo, item, casoDoMapa[1], new Date())))
+        return;
+      await confirmar(proximo);
+      if (retornoPendente) return;
+      render();
+      agenda.atualizarVencimento(new Date());
+    } catch (erro) {
+      falhas.mostrar(erro);
+    } finally {
+      interagindo = false;
+      if (retornoPendente && !falhas.ativa()) await aplicarRetorno();
+    }
     return;
   }
   const filtro = /^grifos-(funcao|agrupar|diploma)\/(.+)$/.exec(nome);
@@ -588,6 +632,8 @@ document.addEventListener("click", async (e) => {
   }
   if (nome.startsWith("selecionar/")) {
     const consulta = view === "Lei" ? acervo.consulta : "";
+    // Dos painéis de Hoje e Progresso, o botão abre o mapa do instituto.
+    if (alvo.dataset.lente === "instituto") lenteLei = "instituto";
     navegar("Lei", {
       consulta,
       selecao: nome.slice("selecionar/".length),

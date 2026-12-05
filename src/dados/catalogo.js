@@ -26,6 +26,15 @@ function fontesDaUnidade(unidade) {
   );
 }
 
+// Referências cadastradas do mapa; as pendentes ainda não têm ID.
+export function fontesDoMapa(mapa) {
+  return new Set(
+    mapa.etapas.flatMap((etapa) =>
+      [...etapa.cc, ...etapa.cpc].filter((r) => r.id).map((r) => r.id),
+    ),
+  );
+}
+
 function definicoesDePerguntas(unidades) {
   const definicoes = new Map();
   for (const unidade of unidades)
@@ -59,7 +68,7 @@ function conferirSubstituicoes(ativas, unidades) {
 export function recortarAcervo(
   unidades,
   dispositivos,
-  { demonstracao = false, data = dataBrasilia() } = {},
+  { demonstracao = false, data = dataBrasilia(), mapas = [] } = {},
 ) {
   const vigentes = new Map(
     dispositivos.filter((d) => vigente(d, data)).map((d) => [d.id, d]),
@@ -97,7 +106,19 @@ export function recortarAcervo(
     }
     disponiveis = completas;
   }
-  const fontes = new Set(disponiveis.flatMap((u) => [...fontesDaUnidade(u)]));
+  // Um mapa segue o ciclo das unidades: só o conferido chega ao estudo, e a
+  // amostra só aparece na demonstração. Ele exige todas as referências.
+  const mapasDisponiveis = mapas.filter(
+    (m) =>
+      ((m.situacao === "conferido" && m.conferencia.data <= data) ||
+        (demonstracao && m.situacao === "amostra")) &&
+      vigente(m, data) &&
+      [...fontesDoMapa(m)].every((id) => vigentes.has(id)),
+  );
+  const fontes = new Set([
+    ...disponiveis.flatMap((u) => [...fontesDaUnidade(u)]),
+    ...mapasDisponiveis.flatMap((m) => [...fontesDoMapa(m)]),
+  ]);
   disponiveis.sort(
     (a, b) =>
       (a.ordem ?? Infinity) - (b.ordem ?? Infinity) ||
@@ -107,6 +128,7 @@ export function recortarAcervo(
   return {
     unidades: disponiveis,
     dispositivos: [...fontes].map((id) => vigentes.get(id)),
+    mapas: mapasDisponiveis,
   };
 }
 
@@ -148,7 +170,11 @@ export function chaveDoCapitulo(d) {
   );
 }
 
-export function criarCatalogo({ unidades: recebidas, dispositivos }) {
+export function criarCatalogo({
+  unidades: recebidas,
+  dispositivos,
+  mapas = [],
+}) {
   const definicoes = definicoesDePerguntas(recebidas);
   const unidades = recebidas.map((u) => ({
     ...u,
@@ -271,6 +297,12 @@ export function criarCatalogo({ unidades: recebidas, dispositivos }) {
     );
   return {
     unidades,
+    mapas,
+    // O mapa do instituto a que a unidade pertence, quando houver.
+    mapaDaUnidade: (unidade) =>
+      mapas.find(
+        (m) => m.ramo === unidade?.ramo && m.instituto === unidade?.instituto,
+      ),
     dispositivos: normas,
     perguntas: [...definicoes.values()],
     // Um artigo por número e diploma, na ordem do código.

@@ -1,0 +1,41 @@
+{
+  "id": "cpc.48.v1",
+  "diploma": "Código de Processo Civil",
+  "sigla": "CPC",
+  "artigo": "48",
+  "ref": "CPC, art. 48",
+  "tipo": "literal",
+  "texto": "Art. 48. O foro de domicílio do autor da herança, no Brasil, é o competente para o inventário, a partilha, a arrecadação, o cumprimento de disposições de última vontade, a impugnação ou anulação de partilha extrajudicial e para todas as ações em que o espólio for réu, ainda que o óbito tenha ocorrido no estrangeiro.\n\nParágrafo único. Se o autor da herança não possuía domicílio certo, é competente:\n\nI - o foro de situação dos bens imóveis;\n\nII - havendo bens imóveis em foros diferentes, qualquer destes;\n\nIII - não havendo bens imóveis, o foro do local de qualquer dos bens do espólio.",
+  "url": "https://www2.camara.leg.br/legin/fed/lei/2015/lei-13105-16-marco-2015-780273-normaatualizada-pl.html#:~:text=Art.%2048.%20O%20foro%20de%20domic%C3%ADlio",
+  "localizacao": [
+    {
+      "nivel": "Parte",
+      "titulo": "Parte Geral"
+    },
+    {
+      "nivel": "Livro",
+      "numero": "II",
+      "titulo": "Da Função Jurisdicional"
+    },
+    {
+      "nivel": "Título",
+      "numero": "III",
+      "titulo": "Da Competência Interna"
+    },
+    {
+      "nivel": "Capítulo",
+      "numero": "I",
+      "titulo": "Da Competência"
+    },
+    {
+      "nivel": "Seção",
+      "numero": "I",
+      "titulo": "Disposições Gerais"
+    }
+  ],
+  "notasRedacao": [],
+  "versaoNormativa": "Lei nº 13.105/2015, redação original",
+  "publicadoEm": "2015-03-17",
+  "vigenteDesde": "2016-03-18",
+  "consultadoEm": "2026-12-05"
+}

@@ -3,13 +3,21 @@ import { notas } from "../dominio/revisao.js";
 import { html, btn, data } from "./elementos.js";
 
 import { cabecalhoDaPagina } from "./esqueleto.js";
+import {
+  cargaUnificada,
+  desempenhoPorTipo,
+  integracaoPorInstituto,
+  mapaDoValeMecum,
+  trilhaDoMetodo,
+} from "../dominio/painel.js";
+import {
+  cargaEmBarras,
+  desempenhoHtml,
+  integracaoHtml,
+  valeMecumHtml,
+} from "./painel.js";
 import { fundamentos } from "./fundamentos.js";
 
-const diaLocal = new Intl.DateTimeFormat("pt-BR", {
-  day: "numeric",
-  month: "short",
-  year: "numeric",
-});
 const porcentagem = new Intl.NumberFormat("pt-BR", {
   style: "percent",
   maximumFractionDigits: 0,
@@ -63,20 +71,9 @@ export function agendaDeRevisoes(quantidade, proxima) {
   );
 }
 
-function cargaDeRevisoes(carga) {
+function cargaDeRevisoes(carga, unificada) {
   const agenda = agendaDeRevisoes(carga.agora, carga.proximo);
-  if (!carga.dias.length) return agenda;
-  return (
-    agenda +
-    '<h3>Por dia de vencimento</h3><p>Próximos vencimentos no seu horário local. A previsão muda a cada avaliação.</p><ul class="carga-diaria">' +
-    carga.dias
-      .map(
-        ({ dia, vencimento, quantidade }) =>
-          `<li><time datetime="${html(dia)}">${diaLocal.format(vencimento)}</time><span>${quantidade} ${quantidade === 1 ? "pergunta" : "perguntas"}</span></li>`,
-      )
-      .join("") +
-    "</ul>"
-  );
+  return agenda + "<h3>Próximos 14 dias</h3>" + cargaEmBarras(unificada, true);
 }
 
 function agendamentos(db, perguntas, now) {
@@ -190,12 +187,14 @@ export function painelProgresso(db, catalogo, demonstracao, now, copia) {
   const aplicacao =
     observar(m.aplicacao, "Ainda sem casos avaliados para calcular.") +
     "<p>Casos que você avaliou como corretos entre os casos respondidos.</p>";
+  const trilha = trilhaDoMetodo(db, catalogo, now, m.carga.agora);
   const cabecalho = cabecalhoDaPagina("Progresso", {
     objeto: "Seu histórico neste navegador",
     estado: copia?.ultima
       ? `Última cópia de segurança em ${data(copia.ultima)}`
       : "Nenhuma cópia de segurança exportada",
     demonstracao,
+    trilha,
   });
   return (
     cabecalho +
@@ -203,9 +202,12 @@ export function painelProgresso(db, catalogo, demonstracao, now, copia) {
     ${secao("cobertura", "Cobertura do acervo", cobertura + alcance)}
     <div class="progresso-memoria">${secao("primeira", "Primeira recordação", primeira)}${secao("revisao", "Recordação em revisão", revisao, true)}</div>
     ${secao("aplicacao", "Aplicação em casos", aplicacao)}
+    ${secao("vade-mecum", "Mapa do vade-mécum", valeMecumHtml(mapaDoValeMecum(db, catalogo, now)))}
+    ${secao("desempenho", "Desempenho por tipo de item", desempenhoHtml(desempenhoPorTipo(db)))}
+    ${secao("integracao", "Integração por instituto", integracaoHtml(integracaoPorInstituto(db, catalogo, now)))}
     ${secao("dificuldades", "Dificuldades recentes", dificuldadesRecentes(m.dificuldades, catalogo), true)}
     ${acoes(m)}</div>
-    <div class="progresso-lateral" data-regiao="contexto">${copia ? blocoCopia(copia, now, Boolean(db.historico.length || db.casos.length || Object.keys(db.cards).length || Object.keys(db.revisoesArtigos ?? {}).length || (db.grifos?.length ?? 0) || (db.conclusoes?.length ?? 0) || db.sessao || db.pausa || (db.sessoesGuardadas?.length ?? 0))) : ""}${secao("carga", "Carga de revisões", cargaDeRevisoes(m.carga) + agendamentos(db, perguntas, now), true)}</div></div>`
+    <div class="progresso-lateral" data-regiao="contexto">${copia ? blocoCopia(copia, now, Boolean(db.historico.length || db.casos.length || Object.keys(db.cards).length || Object.keys(db.revisoesArtigos ?? {}).length || (db.grifos?.length ?? 0) || (db.conclusoes?.length ?? 0) || db.sessao || db.pausa || (db.sessoesGuardadas?.length ?? 0))) : ""}${secao("carga", "Carga de revisões", cargaDeRevisoes(m.carga, cargaUnificada(db, catalogo, now, 14)) + agendamentos(db, perguntas, now), true)}</div></div>`
   );
 }
 

@@ -1,0 +1,284 @@
+{
+  "id": "civil.sucessoes.mapa",
+  "versaoFormato": 1,
+  "revisaoEditorial": 1,
+  "situacao": "amostra",
+  "conferencia": null,
+  "ramo": "Direito Civil",
+  "instituto": "Sucessões",
+  "titulo": "Sucessões, do óbito à partilha",
+  "objetivo": "Percorrer o instituto na ordem em que o problema acontece, ligando em cada etapa o direito material do Código Civil ao procedimento do Código de Processo Civil.",
+  "etapas": [
+    {
+      "id": "civil.sucessoes.mapa.foro",
+      "titulo": "Abertura e foro",
+      "funcao": "foro",
+      "orientacao": "Fixe onde e quando a sucessão se abre e qual foro conhece do inventário.",
+      "ponte": "Último domicílio do falecido",
+      "cc": [
+        {
+          "id": "cc.1784.v1",
+          "papel": "Identifica o momento da transmissão e seus destinatários."
+        },
+        {
+          "id": "cc.1785.v1",
+          "papel": "Fixa o lugar da abertura da sucessão no último domicílio do falecido."
+        }
+      ],
+      "cpc": [
+        {
+          "id": "cpc.48.v1",
+          "papel": "Leva o inventário ao foro do domicílio do autor da herança, mesmo com óbito no estrangeiro, e traz os critérios supletivos."
+        }
+      ]
+    },
+    {
+      "id": "civil.sucessoes.mapa.administracao",
+      "titulo": "Administração provisória",
+      "funcao": "quem-age",
+      "orientacao": "Identifique quem administra a herança até o compromisso do inventariante.",
+      "ponte": "Quem administra antes do inventariante",
+      "cc": [
+        {
+          "ref": "CC, art. 1.797",
+          "pendente": true
+        }
+      ],
+      "cpc": [
+        {
+          "ref": "CPC, arts. 613 e 614",
+          "pendente": true
+        }
+      ]
+    },
+    {
+      "id": "civil.sucessoes.mapa.abertura-inventario",
+      "titulo": "Abertura do inventário",
+      "funcao": "prazo",
+      "orientacao": "Compare o prazo, a via e a legitimidade para requerer o inventário nos dois diplomas.",
+      "ponte": "Prazo para instaurar, via do inventário e legitimados",
+      "cc": [
+        {
+          "id": "cc.1796.v1",
+          "papel": "Fixa o prazo de trinta dias, contado da abertura da sucessão, para instaurar o inventário."
+        }
+      ],
+      "cpc": [
+        {
+          "id": "cpc.610.v1",
+          "papel": "Impõe a via judicial quando há testamento ou interessado incapaz e admite a escritura pública se todos forem capazes e concordes."
+        },
+        {
+          "id": "cpc.611.v1",
+          "papel": "Fixa o prazo de dois meses para instaurar o inventário e de doze para concluí-lo, prorrogáveis pelo juiz."
+        },
+        {
+          "id": "cpc.615.v1",
+          "papel": "Identifica quem deve requerer o inventário e a partilha e exige a certidão de óbito."
+        },
+        {
+          "id": "cpc.616.v1",
+          "papel": "Inclui o credor do herdeiro entre os legitimados concorrentes para requerer o inventário."
+        }
+      ],
+      "notas": [
+        {
+          "natureza": "interpretacao",
+          "texto": "O CPC de 2015, lei posterior sobre o mesmo ponto, fixa dois meses. A leitura corrente é que ele superou os trinta dias do art. 1.796 do CC.",
+          "fonte": "Pendente de conferência: doutrina e jurisprudência que tratam da superação do prazo do art. 1.796 do CC pelo art. 611 do CPC."
+        },
+        {
+          "natureza": "jurisprudencia",
+          "texto": "Há decisões do STJ e atos do CNJ que admitem a via extrajudicial mesmo com testamento. A pergunta cobra a letra do art. 610 do CPC, e o gabarito traz a ressalva.",
+          "fonte": "Pendente de conferência: precedente do STJ e ato do CNJ a localizar e verificar antes da publicação."
+        }
+      ]
+    },
+    {
+      "id": "civil.sucessoes.mapa.inventariante",
+      "titulo": "Inventariante",
+      "funcao": "quem-age",
+      "orientacao": "Reconheça quem representa o espólio e quem o inventariante deve ouvir.",
+      "ponte": "Representação do espólio",
+      "cc": [
+        {
+          "ref": "CC, art. 1.991",
+          "pendente": true
+        }
+      ],
+      "cpc": [
+        {
+          "ref": "CPC, arts. 617 a 625",
+          "pendente": true
+        }
+      ]
+    },
+    {
+      "id": "civil.sucessoes.mapa.aceitacao-credores",
+      "titulo": "Aceitação e credores",
+      "funcao": "legitimidade",
+      "orientacao": "Distinga a escolha do herdeiro das medidas de seus credores e dos credores do espólio.",
+      "ponte": "Quem pode agir contra a renúncia e cobrar o espólio",
+      "cc": [
+        {
+          "id": "cc.1804.v1",
+          "papel": "Fixa o efeito da aceitação e da renúncia sobre a transmissão da herança."
+        },
+        {
+          "id": "cc.1805.v1",
+          "papel": "Define a aceitação expressa e a tácita."
+        },
+        {
+          "id": "cc.1806.v1",
+          "papel": "Exige que a renúncia seja expressa e delimita os instrumentos."
+        },
+        {
+          "id": "cc.1807.v1",
+          "papel": "Distingue o tempo de espera do prazo que o juiz concede ao herdeiro."
+        },
+        {
+          "id": "cc.1808.v1",
+          "papel": "Define a indivisibilidade e as vedações à condição e ao termo."
+        },
+        {
+          "id": "cc.1809.v1",
+          "papel": "Determina a quem passa a faculdade de aceitar."
+        },
+        {
+          "id": "cc.1810.v1",
+          "papel": "Indica o destino do quinhão renunciado."
+        },
+        {
+          "id": "cc.1811.v1",
+          "papel": "Afasta a representação do renunciante."
+        },
+        {
+          "id": "cc.1812.v1",
+          "papel": "Fixa a irrevogabilidade da aceitação e da renúncia."
+        },
+        {
+          "id": "cc.1813.v1",
+          "papel": "Protege o credor do herdeiro prejudicado pela renúncia."
+        }
+      ],
+      "cpc": [
+        {
+          "id": "cpc.616.v1",
+          "papel": "Inclui o credor do herdeiro, do legatário e do autor da herança entre os legitimados a requerer o inventário."
+        },
+        {
+          "id": "cpc.642.v1",
+          "papel": "Reserva aos credores do espólio o pedido de pagamento antes da partilha."
+        }
+      ]
+    },
+    {
+      "id": "civil.sucessoes.mapa.sonegados-colacao",
+      "titulo": "Sonegados e colação",
+      "funcao": "momento",
+      "orientacao": "Situe no processo o momento de trazer bens à colação e de arguir a sonegação.",
+      "ponte": "Momento de declarar bens e de conferir doações",
+      "cc": [
+        {
+          "ref": "CC, arts. 1.992 a 1.996",
+          "pendente": true
+        },
+        {
+          "ref": "CC, arts. 2.002 a 2.012",
+          "pendente": true
+        }
+      ],
+      "cpc": [
+        {
+          "ref": "CPC, art. 621",
+          "pendente": true
+        },
+        {
+          "ref": "CPC, arts. 639 a 641",
+          "pendente": true
+        }
+      ]
+    },
+    {
+      "id": "civil.sucessoes.mapa.dividas",
+      "titulo": "Dívidas do espólio",
+      "funcao": "procedimento",
+      "orientacao": "Acompanhe como as dívidas do espólio são pagas antes da partilha.",
+      "ponte": "Procedimento de pagamento das dívidas",
+      "cc": [
+        {
+          "ref": "CC, arts. 1.997 a 2.001",
+          "pendente": true
+        }
+      ],
+      "cpc": [
+        {
+          "id": "cpc.642.v1",
+          "papel": "Disciplina o pedido de pagamento de dívida vencida e exigível, sua prova e seu processamento."
+        },
+        {
+          "ref": "CPC, arts. 643 a 646",
+          "pendente": true
+        }
+      ]
+    },
+    {
+      "id": "civil.sucessoes.mapa.partilha",
+      "titulo": "Partilha e anulação",
+      "funcao": "prazo",
+      "orientacao": "Feche o instituto: forma da partilha, vícios e prazo para anulá-la.",
+      "ponte": "Prazo e via para anular a partilha",
+      "cc": [
+        {
+          "ref": "CC, arts. 2.013 a 2.027",
+          "pendente": true
+        }
+      ],
+      "cpc": [
+        {
+          "ref": "CPC, arts. 647 a 658",
+          "pendente": true
+        }
+      ]
+    }
+  ],
+  "casos": [
+    {
+      "id": "civil.sucessoes.mapa.caso-ana",
+      "etapas": [
+        "civil.sucessoes.mapa.foro",
+        "civil.sucessoes.mapa.abertura-inventario"
+      ],
+      "fatos": "Ana morreu em 10 de março, em Lisboa. Tinha o último domicílio em Maceió e deixou testamento e um imóvel em Recife. Em 20 de junho, o filho pede a abertura do inventário em Recife.",
+      "quesitos": [
+        {
+          "texto": "Qual é o foro competente?",
+          "resposta": "Maceió. O último domicílio fixa o lugar da abertura da sucessão e o foro do inventário, mesmo com o óbito no exterior.",
+          "essenciais": [
+            "O último domicílio fixa a abertura da sucessão.",
+            "O foro do inventário é o do domicílio do autor da herança, ainda que o óbito tenha ocorrido no estrangeiro."
+          ],
+          "fontes": ["cc.1785.v1", "cpc.48.v1"]
+        },
+        {
+          "texto": "O pedido respeitou o prazo legal?",
+          "resposta": "Não. O prazo de dois meses, contado de 10 de março, terminou em 10 de maio, e o pedido foi feito em 20 de junho. O prazo de trinta dias do Código Civil não prevalece sobre o do CPC.",
+          "essenciais": [
+            "O prazo do CPC é de dois meses, contado da abertura da sucessão.",
+            "O pedido de 20 de junho veio depois de 10 de maio."
+          ],
+          "fontes": ["cpc.611.v1", "cc.1796.v1"]
+        },
+        {
+          "texto": "Os herdeiros poderiam usar a escritura pública?",
+          "resposta": "Pela letra do CPC, não: havendo testamento, o inventário é judicial. Há ressalva de jurisprudência e de atos do CNJ, que a revisão deve distinguir da letra da lei.",
+          "essenciais": [
+            "Havendo testamento, o CPC impõe o inventário judicial.",
+            "A escritura pública exige que todos sejam capazes e concordes."
+          ],
+          "fontes": ["cpc.610.v1"]
+        }
+      ]
+    }
+  ]
+}

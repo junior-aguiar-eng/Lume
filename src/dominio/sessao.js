@@ -1,6 +1,14 @@
 import { avaliar, vencidas } from "./revisao.js";
 import { registrarConclusao } from "./conclusao.js";
 import {
+  avaliarCaso,
+  casoDaChave,
+  casosIntegrados,
+  chaveDoCaso,
+  ehCaso,
+  estadoDoCaso,
+} from "./revisao-casos.js";
+import {
   avaliarArtigo,
   chaveDoArtigo,
   estadoDoArtigo,
@@ -14,6 +22,7 @@ export const fila = (db, perguntas, now = new Date()) => {
 // Na rodada de Revisar, um artigo entra pela chave do seu cartão
 // (ID@versão do texto); uma pergunta, pelo seu ID, que não tem "@".
 export const ehArtigo = (id) => id.includes("@");
+export { ehCaso };
 
 // Fila do dia: perguntas e artigos vencidos, pelo vencimento e depois pelo
 // ID. Os cartões dos artigos continuam separados dos das perguntas.
@@ -22,12 +31,19 @@ export function filaDeRevisao(
   perguntas,
   dispositivos = [],
   now = new Date(),
+  casos = [],
 ) {
   const itens = fila(db, perguntas, now).map((id) => [id, db.cards[id].dueAt]);
   for (const d of dispositivos) {
     const registro = estadoDoArtigo(db, d);
     if (registro && registro.card.dueAt <= now)
       itens.push([chaveDoArtigo(d), registro.card.dueAt]);
+  }
+  // O caso integrado tem cartão próprio, como o artigo (revisao-casos.js).
+  for (const item of casos) {
+    const registro = estadoDoCaso(db, item.caso);
+    if (registro && registro.card.dueAt <= now)
+      itens.push([chaveDoCaso(item.caso), registro.card.dueAt]);
   }
   return itens
     .sort(([a, va], [b, vb]) => va - vb || (a < b ? -1 : a > b ? 1 : 0))
@@ -369,6 +385,29 @@ async function revisaoDeArtigo(db, s, a, dispositivos, itemId, now) {
   return true;
 }
 
+// Caso integrado na rodada: tentar resolver, revelar a solução com o
+// fundamento de cada diploma e escolher entre acerto e erro.
+async function revisaoDeCaso(db, s, a, casos, itemId, now) {
+  const chave = perguntaAtual(s);
+  if (s.ids?.[s.i] !== itemId || chave !== itemId) return false;
+  const item = casoDaChave(chave, { mapas: casos });
+  const registro = item && estadoDoCaso(db, item.caso);
+  const vencido = registro && registro.card.dueAt <= now;
+  if (a === "pular-indisponivel") {
+    if (vencido) return false;
+    avancarPergunta(s);
+    return true;
+  }
+  if (!vencido) return false;
+  if (a === "abrir") return revelar(s);
+  const escolha = { "caso-acerto": "acertei", "caso-erro": "errei" }[a];
+  if (!s.aberta || !escolha) return false;
+  if (!(await avaliarCaso(db, item, escolha, now))) return false;
+  if (db.sessao !== s || perguntaAtual(s) !== chave) return false;
+  avancarPergunta(s);
+  return true;
+}
+
 // A migração identifica assim as sessões que só guardavam o cursor linear.
 export function percursoLinearLegado(s) {
   return s.id?.startsWith("legado.") === true;
@@ -438,6 +477,7 @@ export async function agir(
   now = new Date(),
   itemId,
   dispositivos = [],
+  mapas = [],
 ) {
   if (typeof a !== "string") return false;
   if (["Hoje", "Lei", "Revisar", "Progresso"].includes(a)) return a;
@@ -462,7 +502,13 @@ export async function agir(
 
   if (a === "revisar") {
     if (db.sessao?.revisao) return;
-    const ids = filaDeRevisao(db, perguntasAtivas, dispositivos, now);
+    const ids = filaDeRevisao(
+      db,
+      perguntasAtivas,
+      dispositivos,
+      now,
+      casosIntegrados({ mapas }),
+    );
     if (!ids.length) return "Revisar";
     db.pausa = db.sessao;
     db.sessao = {
@@ -502,6 +548,10 @@ export async function agir(
       mudou = unidade && leitura(s, a, unidade);
       break;
     case "recuperação":
+      if (s.revisao && ehCaso(itemId)) {
+        mudou = await revisaoDeCaso(db, s, a, mapas, itemId, now);
+        break;
+      }
       if (s.revisao && typeof itemId === "string" && ehArtigo(itemId)) {
         mudou = await revisaoDeArtigo(db, s, a, dispositivos, itemId, now);
         break;

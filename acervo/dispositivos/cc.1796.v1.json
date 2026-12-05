@@ -1,0 +1,36 @@
+{
+  "id": "cc.1796.v1",
+  "diploma": "Código Civil",
+  "sigla": "CC",
+  "artigo": "1.796",
+  "ref": "CC, art. 1.796",
+  "tipo": "literal",
+  "texto": "Art. 1.796. No prazo de trinta dias, a contar da abertura da sucessão, instaurar-se-á inventário do patrimônio hereditário, perante o juízo competente no lugar da sucessão, para fins de liquidação e, quando for o caso, de partilha da herança.",
+  "url": "https://www2.camara.leg.br/legin/fed/lei/2002/lei-10406-10-janeiro-2002-432893-normaatualizada-pl.html#:~:text=Art.%201.796.%20No%20prazo%20de%20trinta%20dias",
+  "localizacao": [
+    {
+      "nivel": "Parte",
+      "titulo": "Parte Especial"
+    },
+    {
+      "nivel": "Livro",
+      "numero": "V",
+      "titulo": "Do Direito das Sucessões"
+    },
+    {
+      "nivel": "Título",
+      "numero": "I",
+      "titulo": "Da Sucessão em Geral"
+    },
+    {
+      "nivel": "Capítulo",
+      "numero": "II",
+      "titulo": "Da Herança e de sua Administração"
+    }
+  ],
+  "notasRedacao": [],
+  "versaoNormativa": "Redação original da Lei nº 10.406/2002",
+  "publicadoEm": "2002-01-11",
+  "vigenteDesde": "2003-01-11",
+  "consultadoEm": "2026-12-05"
+}

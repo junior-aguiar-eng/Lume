@@ -26,6 +26,8 @@ export default defineConfig({
         "navegacao.spec.js",
         "copia.spec.js",
         "itens.spec.js",
+        "mapa.spec.js",
+        "painel.spec.js",
       ],
       use: { baseURL: demo },
     },
