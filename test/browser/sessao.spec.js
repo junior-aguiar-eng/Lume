@@ -189,6 +189,13 @@ test("percurso mental do piloto revela cada solução e encerra somente depois d
   page,
 }) => {
   await iniciar(page);
+  await expect(
+    page
+      .locator(".etapas-estudo li")
+      .evaluateAll((els) =>
+        els.map((el) => el.textContent.replace(/^[✓\d\s]+/, "").trim()),
+      ),
+  ).resolves.toEqual(["Seções", "Aplicação", "Conclusão"]);
   const respondidas = [];
   for (const [indice, secao] of unidade.secoes.entries()) {
     await expect(titulo(page)).toHaveText(secao.titulo);
@@ -197,6 +204,9 @@ test("percurso mental do piloto revela cada solução e encerra somente depois d
       page.locator("main [data-texto-grifavel]").first(),
     ).toBeVisible();
     await botao(page, "Perguntas da seção").click();
+    await expect(
+      page.locator('.etapas-estudo li[aria-current="step"]'),
+    ).toContainText("Seções");
     for (const p of perguntasDa(indice)) {
       respondidas.push(p.id);
       await expect(page.getByText(p.texto, { exact: true })).toBeVisible();
@@ -214,6 +224,10 @@ test("percurso mental do piloto revela cada solução e encerra somente depois d
     }
   }
   await expect(titulo(page)).toHaveText("Aplicação prática");
+  await expect(page.getByText("Avaliação anterior registrada.")).toBeVisible();
+  await expect(
+    page.locator('.etapas-estudo li[aria-current="step"]'),
+  ).toContainText("Aplicação");
   const quarto = page.locator(
     '[data-a="ir-caso/' + unidade.casos.at(-1).id + '"]',
   );

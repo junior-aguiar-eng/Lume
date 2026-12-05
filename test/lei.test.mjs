@@ -107,3 +107,119 @@ test("a Lei resolve tema e artigo pela busca e pela escolha", () => {
     "civil.sucessoes.aceitacao-renuncia",
   );
 });
+
+test("remissões suportam Art. 1º, séries arts. e ignoram citações de outro diploma", async () => {
+  const { zonasDoTexto } = await import("../src/interface/lei.js");
+  const baseCC = catalogo.artigo("CC", "1.814");
+  const art1CC = { ...baseCC, id: "cc.1.v1", artigo: "1º", ref: "CC, art. 1º" };
+  const falsoCPC = {
+    ...catalogo.artigo("CPC", "615"),
+    id: "cc.615.v1",
+    diploma: "Código Civil",
+    sigla: "CC",
+    artigo: "615",
+    ref: "CC, art. 615",
+  };
+  const cat = criarCatalogo({
+    unidades: catalogo.unidades,
+    dispositivos: [...catalogo.dispositivos.values(), art1CC, falsoCPC],
+  });
+  const alvo = cat.artigo("CC", "1.816");
+  const texto =
+    "Art. 1º-A. Ver arts. 1.814 e 1.815, o art. 1º deste Código, mas não o art. 615 do CPC nem o art. 615 do Código Penal.";
+  const zonas = zonasDoTexto(texto, { ...alvo, artigo: "1º-A" }, cat);
+  const links = zonas
+    .filter((z) => z.abrir.includes("data-remissao"))
+    .map((z) => [texto.slice(z.inicio, z.fim), z.abrir]);
+  assert.equal(links.length, 3);
+  assert.ok(links[0][0] === "arts. 1.814");
+  assert.ok(links[0][1].includes('data-remissao="cc.1814.v1"'));
+  assert.ok(links[1][0] === "1.815");
+  assert.ok(links[1][1].includes('data-remissao="cc.1815.v1"'));
+  assert.ok(links[2][0] === "art. 1º");
+  assert.ok(links[2][1].includes('data-remissao="cc.1.v1"'));
+  // Numero inicial com ordinal º incluso em .norma-numero
+  const ini = zonas.find((z) => z.abrir.includes("norma-numero"));
+  assert.equal(texto.slice(ini.inicio, ini.fim), "Art. 1º-A.");
+});
+
+test("telaLei projeta grifos inequívocos de recorte no capítulo e os lista no painel", async () => {
+  const { telaLei } = await import("../src/interface/tela-lei.js");
+  const recorte = {
+    ...catalogo.artigo("CPC", "642"),
+    versaoTexto: "a".repeat(64),
+  };
+  const cat = criarCatalogo({
+    unidades: catalogo.unidades,
+    dispositivos: [...catalogo.dispositivos.values()].map((d) =>
+      d.id === recorte.id ? recorte : d,
+    ),
+  });
+  const db = {
+    cards: {},
+    historico: [],
+    revisoesArtigos: {},
+    grifos: [
+      {
+        referenciaId: recorte.id,
+        versaoNormativa: recorte.versaoNormativa,
+        versaoTexto: recorte.versaoTexto,
+        inicio: recorte.texto.indexOf("dívidas vencidas"),
+        fim:
+          recorte.texto.indexOf("dívidas vencidas") + "dívidas vencidas".length,
+        trecho: "dívidas vencidas",
+        funcao: "regra",
+      },
+    ],
+  };
+  const saida = telaLei(
+    db,
+    cat,
+    { artigo: recorte.id, selecao: "civil.sucessoes.aceitacao-renuncia" },
+    () => "",
+    t,
+  );
+  assert.match(
+    saida,
+    /<mark class="grifo grifo-regra">dívidas vencidas<\/mark>/,
+  );
+  assert.match(saida, /Grifos feitos no recorte do tema\./);
+});
+
+test("endereçamento suporta deep-link ?artigo e rejeita parâmetros inválidos", async () => {
+  const { endereco, lerEndereco } =
+    await import("../src/interface/navegacao.js");
+  assert.equal(
+    endereco("Lei", "civil.sucessoes.indignidade", "cc.1814.v1"),
+    "/#/lei/civil.sucessoes.indignidade?artigo=cc.1814.v1",
+  );
+  assert.deepEqual(
+    lerEndereco(
+      {
+        pathname: "/",
+        hash: "#/lei/civil.sucessoes.indignidade?artigo=cc.1814.v1",
+      },
+      catalogo.unidades,
+    ),
+    { view: "Lei", id: "civil.sucessoes.indignidade", artigo: "cc.1814.v1" },
+  );
+  assert.deepEqual(
+    lerEndereco(
+      { pathname: "/", hash: "#/lei?artigo=cc.1814.v1" },
+      catalogo.unidades,
+    ),
+    { view: "Lei", artigo: "cc.1814.v1" },
+  );
+  for (const invalido of [
+    "#/lei?artigo=cc.1.v1&artigo=cc.2.v1",
+    "#/lei?artigo=cc.1.v1?extra=1",
+    "#/lei?outro=1",
+    "#/acervo?artigo=cc.1.v1",
+  ]) {
+    assert.deepEqual(
+      lerEndereco({ pathname: "/", hash: invalido }, catalogo.unidades),
+      { view: "indisponível" },
+      invalido,
+    );
+  }
+});

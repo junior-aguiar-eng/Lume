@@ -236,3 +236,62 @@ test("a barra contextual grifa pela função e o painel da Lei mostra a cor", as
     page.locator('[data-lei-artigo="cc.1814.v1"] mark.grifo-quem'),
   ).toHaveText("herdeiros ou legatários");
 });
+
+test("vencimento na Lei atualiza cabeçalho e painel sem fechar o teste rápido e avalia retorno", async ({
+  page,
+}) => {
+  await page.clock.install({ time: new Date("2027-02-01T12:00:00Z") });
+  await page.goto("/#/lei/civil.sucessoes.indignidade");
+  const capitulo = page.getByRole("region", {
+    name: "Dos Excluídos da Sucessão",
+  });
+  await capitulo.getByRole("button", { name: /^Art\. 1\.815:/ }).click();
+  await expect(page).toHaveURL(
+    /#\/lei\/civil\.sucessoes\.indignidade\?artigo=cc\.1815\.v1$/,
+  );
+  const p = painel(page, "CC, art. 1.815");
+  const detalhes = p.locator("details.teste-resposta").first();
+  await detalhes.locator("summary").click();
+  await expect(detalhes).toHaveJSProperty("open", true);
+  await p.getByRole("button", { name: "Preciso revisar" }).click();
+  await expect(page.getByRole("button", { name: /^Revisar / })).toHaveCount(0);
+  await page.clock.runFor(65_000);
+  await expect(
+    page.getByRole("button", { name: "Revisar 1 vencido" }),
+  ).toBeVisible();
+  await expect(detalhes).toHaveJSProperty("open", true);
+  await expect(
+    capitulo.getByRole("button", { name: /^Art\. 1\.815:/ }),
+  ).toContainText("Para revisar");
+  await p.getByRole("button", { name: "Entendi" }).click();
+  await expect(
+    page.getByRole("button", { name: "Revisar 1 vencido" }),
+  ).toHaveCount(0);
+
+  // Recarga preserva o deep-link do artigo.
+  await page.reload();
+  await expect(painel(page, "CC, art. 1.815")).toBeVisible();
+});
+
+test("diálogo de remissão fecha no Voltar, busca 1.815-A prioriza o artigo e botão Lei mantém texto digitado", async ({
+  page,
+}) => {
+  await page.goto("/#/hoje");
+  await busca(page).fill("1.815-A");
+  await botao(page, "Lei").click();
+  await expect(page).toHaveURL(/#\/lei$/);
+  await expect(busca(page)).toHaveValue("1.815-A");
+  const resultados = page.getByRole("region", { name: /^Na lei/ });
+  await expect(resultados.getByRole("button").first()).toContainText(
+    "Art. 1.815-A",
+  );
+  await resultados.getByRole("button").first().click();
+  await expect(page).toHaveURL(/#\/lei\/.*\?artigo=cc\.1815-a\.v1$/);
+  const p = painel(page, "CC, art. 1.815-A");
+  await p.getByRole("link", { name: "CC, art. 1.815" }).click();
+  await expect(
+    page.getByRole("dialog", { name: "CC, art. 1.815" }),
+  ).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+});

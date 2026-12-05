@@ -3,7 +3,7 @@
 Leia README.md e docs/governanca.md antes de alterar o projeto. Respeite o pedido atual e preserve o trabalho do usuário.
 
 - Mantenha a navegação Hoje, Lei, Revisar e Progresso. A sessão e o mapa do instituto são modos da Lei. Preserve o fluxo de leitura, recuperação, aplicação e conclusão. Revisões começam pela tentativa de recordar.
-- Siga a identidade visual da seção 6.3 do plano e o protótipo aprovado na versão 2.0. Mantenha orientações curtas.
+- Siga a identidade visual da seção 6.3 do plano e a identidade aprovada na versão 2.1. Mantenha orientações curtas.
 - Coloque conteúdo em acervo/, regras em src/dominio/, persistência em src/dados/ e apresentação em src/interface/.
 - Preserve IDs, a chave de armazenamento e o histórico. Documente e teste qualquer migração. Não classifique conteúdo como conferido sem revisão da fonte oficial.
 - Evite abstrações sem uso, dependências redundantes e reformulações alheias à tarefa. Não duplique documentos canônicos.

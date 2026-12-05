@@ -278,3 +278,42 @@ test("artigos são opcionais no v2; migração restaura as datas das avaliaçõe
   };
   assert.throws(() => validarEstado(chaveInvalida), /revisoesArtigos/);
 });
+
+test("rejeita chaves reservadas de protótipo em cards, revisoesArtigos e rascunhos", async () => {
+  const base = migrarLegado(undefined);
+  const { card } = await avaliar(undefined, 3, tempo);
+  for (const chave of ["__proto__", "constructor", "toString"]) {
+    const comCard = {
+      ...structuredClone(base),
+      cards: JSON.parse(JSON.stringify({ [chave]: card })),
+    };
+    if (chave === "__proto__") {
+      Object.defineProperty(comCard.cards, "__proto__", {
+        value: card,
+        enumerable: true,
+        configurable: true,
+        writable: true,
+      });
+    }
+    assert.throws(() => validarEstado(comCard), /cards/);
+
+    const comRascunho = {
+      ...structuredClone(base),
+      sessao: {
+        id: "s1",
+        etapa: "recuperação",
+        unidadeId: "u1",
+        ids: ["p1"],
+        i: 0,
+        perguntaId: "p1",
+        rascunhos: JSON.parse(`{"${chave}":"texto"}`),
+      },
+    };
+    assert.throws(() => validarEstado(comRascunho), /rascunhos/);
+  }
+  const comArtigo = {
+    ...structuredClone(base),
+    revisoesArtigos: JSON.parse(`{"__proto__":{}}`),
+  };
+  assert.throws(() => validarEstado(comArtigo), /revisoesArtigos/);
+});

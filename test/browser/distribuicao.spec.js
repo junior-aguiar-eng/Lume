@@ -134,4 +134,10 @@ test("busca e controles da sessão cabem a 320 px com texto a 200%", async ({
   await expect(
     page.getByRole("heading", { name: "Hoje", exact: true }),
   ).toBeVisible();
+  const licencas = await page
+    .locator('link[rel="license"]')
+    .evaluateAll((els) => els.map((el) => el.getAttribute("href")));
+  expect(licencas.length).toBeGreaterThanOrEqual(2);
+  for (const href of licencas)
+    expect((await page.request.get(href)).status()).toBe(200);
 });
