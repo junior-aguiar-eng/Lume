@@ -38,7 +38,7 @@ async function visibilidade(page, estado) {
 test("Progresso distingue histórico vazio, falha inicial e unidade incompleta", async ({
   page,
 }) => {
-  await page.goto("/#/acervo");
+  await page.goto("/#/lei");
   const temas = page.locator('.arvore-unidades button[data-a^="selecionar/"]');
   await expect(temas.first()).toBeVisible();
   const totalTemas = await temas.count();
@@ -59,7 +59,7 @@ test("Progresso distingue histórico vazio, falha inicial e unidade incompleta",
   await expect(regiao(page, "Carga de revisões")).toContainText(
     "Ainda não há revisões agendadas.",
   );
-  await page.goto("/#/acervo/" + amostra);
+  await page.goto("/#/lei/" + amostra);
   await botao(page, "Iniciar leitura").click();
   await botao(page, "Iniciar recuperação ativa").click();
   await botao(page, "Revelar resposta").click();
@@ -84,7 +84,7 @@ test("retoma diretamente a leitura interrompida por revisão e reabre a sessão 
   const db = await historicoNativo([[pergunta, "2027-01-01T14:00:00Z", 1]]);
   await semearLegado(page, db);
   await page.clock.setFixedTime(new Date("2027-01-02T14:00:00Z"));
-  await page.goto("/#/acervo/" + piloto);
+  await page.goto("/#/lei/" + piloto);
   await botao(page, "Iniciar leitura").click();
   await botao(page, "Próxima seção").click();
   const secao = "Como o herdeiro manifesta a escolha";

@@ -1,9 +1,11 @@
 /* Durante o estudo, o cabeçalho conserva apenas os controles da sessão. */
-body[data-sessao="true"] .cabecalho nav {
+body[data-sessao="true"] :is(.cabecalho nav, .busca-lei, .revisar-agora) {
   display: none;
 }
 body[data-sessao="true"] .cabecalho-conteudo {
   grid-template-columns: 1fr auto;
+  grid-template-areas: "marca acoes";
+  padding-bottom: 0;
 }
 body[data-sessao="true"] .shell-saida {
   display: inline-flex;
@@ -323,9 +325,9 @@ main[data-view="sessão"] > :is(.estudo-central, .estudo-grade) {
 }
 .grifo {
   color: inherit;
-  background: light-dark(#fae9ad, #62532e);
+  background: var(--grifo-regra);
   text-decoration: underline;
-  text-decoration-color: light-dark(#a78421, #d7c472);
+  text-decoration-color: var(--atencao);
   text-underline-offset: 0.16em;
 }
 .avaliacao-artigo {
@@ -420,7 +422,7 @@ main[data-view="sessão"] > :is(.estudo-central, .estudo-grade) {
   flex-direction: column;
 }
 .contexto-integral::backdrop {
-  background: rgb(9 17 18 /0.55);
+  background: rgb(15 17 20 / 0.55);
 }
 .contexto-conteudo {
   min-height: 0;

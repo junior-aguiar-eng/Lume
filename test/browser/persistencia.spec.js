@@ -8,7 +8,7 @@ const rascunho = (page) => page.getByRole("textbox", { name: "Seu rascunho" });
 
 async function abrirLeitura(page) {
   await page.goto("/");
-  await botao(page, "Acervo").click();
+  await botao(page, "Lei").click();
   await page.getByRole("searchbox").fill(tituloAmostra);
   await botao(page, "Iniciar leitura").click();
   await expect(botao(page, "Iniciar recuperação ativa")).toBeVisible();
@@ -283,7 +283,7 @@ test("uma pergunta retirada não é substituída por posição ao retomar", asyn
   expect((await lerBanco(page)).estado.historico).toHaveLength(0);
 });
 
-test("uma unidade retirada permite voltar ao acervo com a sessão preservada", async ({
+test("uma unidade retirada permite voltar à Lei com a sessão preservada", async ({
   page,
 }) => {
   await semearLegado(page, {
@@ -301,8 +301,13 @@ test("uma unidade retirada permite voltar ao acervo com a sessão preservada", a
   await expect(
     page.getByRole("heading", { name: "Conteúdo indisponível" }),
   ).toBeVisible();
-  await botao(page, "Voltar ao acervo").click();
-  await expect(page.getByRole("searchbox")).toBeVisible();
+  await botao(page, "Abrir a Lei").click();
+  await expect(
+    page.getByRole("heading", { name: "Lei", exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("searchbox", { name: "Buscar na lei" }),
+  ).toBeVisible();
   expect((await lerBanco(page)).estado.sessao.unidadeId).toBe("tema.retirado");
 });
 
@@ -328,7 +333,7 @@ test("Voltar do navegador aguarda o rascunho e recupera o destino após falha de
   await definirFalha(page, null);
   await botao(page, "Tentar novamente").click();
   await expect(
-    page.getByRole("heading", { name: "Acervo", exact: true }),
+    page.getByRole("heading", { name: "Lei", exact: true }),
   ).toBeVisible();
   expect(page.url()).not.toContain(texto);
   const gravado = (await lerBanco(page)).estado.sessao;

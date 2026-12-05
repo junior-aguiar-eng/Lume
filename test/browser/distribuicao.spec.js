@@ -10,9 +10,9 @@ test("distribuição de estudo carrega e mantém a navegação sem a amostra", a
   await expect(
     page.getByRole("heading", { name: "Hoje", exact: true }),
   ).toBeVisible();
-  await page.getByRole("button", { name: "Acervo", exact: true }).click();
+  await page.getByRole("button", { name: "Lei", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: "Acervo", exact: true }),
+    page.getByRole("heading", { name: "Lei", exact: true }),
   ).toBeVisible();
   await page.getByRole("searchbox").fill("Aceitação e renúncia da herança");
   await expect(
@@ -43,7 +43,7 @@ test("voltar à seção anterior do piloto preserva a agenda", async ({
 }) => {
   await page.goto("/");
   const botao = (name) => page.getByRole("button", { name, exact: true });
-  await botao("Acervo").click();
+  await botao("Lei").click();
   await page.getByRole("searchbox").fill("Aceitação e renúncia da herança");
   await botao("Iniciar leitura").click();
   const titulo = page.getByRole("heading", { level: 1 });
@@ -84,7 +84,7 @@ test("acervo vazio antes da conferência mantém o acesso ao progresso", async (
   ).toBeVisible();
   await page
     .locator("header")
-    .getByRole("button", { name: "Acervo", exact: true })
+    .getByRole("button", { name: "Lei", exact: true })
     .click();
   await expect(page.locator("main")).toContainText(
     /nenhum|não há|indisponível/i,
@@ -117,7 +117,9 @@ test("busca e controles da sessão cabem a 320 px com texto a 200%", async ({
   const botao = (name) => page.getByRole("button", { name, exact: true });
   const largura = () =>
     page.evaluate(() => globalThis.document.documentElement.scrollWidth);
-  await expect(botao("Buscar no acervo")).toBeVisible();
+  await expect(
+    page.getByRole("searchbox", { name: "Buscar na lei" }),
+  ).toBeVisible();
   expect(await largura()).toBe(320);
 
   await botao("Escolher meu primeiro tema").click();

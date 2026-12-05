@@ -172,16 +172,10 @@ export function resultadosAcervo(
   );
 }
 
-function busca(hoje, consulta = "") {
-  const nome = hoje ? "busca-hoje" : "busca";
-  const acao = hoje ? " data-busca-hoje" : "";
-  return `<form class="busca" role="search"${acao}><label for="${nome}">Buscar por tema ou artigo</label>
-    <input type="search" id="${nome}" name="${nome}" placeholder="${hoje ? "Art. 1.813" : "Tema, diploma ou artigo"}" value="${html(consulta)}">${hoje ? '<button type="submit">Buscar no acervo</button>' : ""}</form>`;
-}
-
 function lateral(unidades) {
   const ramos = [...new Set(unidades.map((u) => u.ramo))];
-  return `<aside class="hoje-lateral" aria-label="Explorar o acervo"><h2>Explorar o acervo</h2>${busca(true)}
+  return `<aside class="hoje-lateral" aria-label="Explorar a lei"><h2>Explorar a lei</h2>
+    <p>Use a busca no alto da página ou escolha uma disciplina.</p>
     <h3>Disciplinas</h3><ul class="lista-disciplinas">${ramos.map((ramo) => "<li>" + filtro("disciplina", ramo, ramo, undefined, false) + "</li>").join("")}</ul></aside>`;
 }
 
@@ -221,67 +215,96 @@ function retomadas(sessoes, db, unidades, destaque) {
   );
 }
 
-function hoje(db, { catalogo, vencidas, proxima, primeiroAcesso, now }) {
-  const artigos = artigosAgendados(db, catalogo);
-  const unidades = catalogo.unidades;
-  const sessoes = sessoesDeEstudo(db);
-  const revisao = db.sessao?.revisao ? db.sessao : undefined;
-  const seguinte = proxima
+function proximaRevisao(proxima) {
+  return proxima
     ? `<p>Próxima revisão: <time datetime="${proxima.toISOString()}">${data(proxima)}</time>.</p>`
     : "";
-  const retomando =
-    !revisao && !vencidas.length
-      ? sessoes.find(
-          (s) => s === db.sessao || unidades.some((u) => u.id === s.unidadeId),
-        )
-      : undefined;
-  let destaque;
+}
+
+function cartaoDeRevisao(db, vencidas, unidades, seguinte) {
+  const revisao = db.sessao?.revisao ? db.sessao : undefined;
   if (revisao) {
     const concluida = revisao.etapa === "conclusão";
-    destaque = cartao(
+    return cartao(
       concluida ? "Revisão concluída" : "Revisão em andamento",
       concluida
         ? "<p>Confira o resultado da rodada e a próxima revisão.</p>"
         : "<p>" + html(posicao(revisao)) + "</p>",
       btn("voltar", concluida ? "Ver resumo da revisão" : "Retomar revisão"),
     );
-  } else if (vencidas.length) {
-    const ids = new Set(vencidas);
-    const totalTemas = unidades.filter((u) =>
-      u.perguntas.some((p) => ids.has(p.id)),
-    ).length;
-    destaque = cartao(
-      quantidade(vencidas.length, "pergunta", "perguntas") +
-        " para revisar agora",
-      "<p>" +
-        quantidade(totalTemas, "tema", "temas") +
-        " na revisão de hoje.</p>" +
-        seguinte,
-      btn("revisar", "Iniciar revisões"),
+  }
+  if (!vencidas.length) return;
+  const ids = new Set(vencidas);
+  const totalTemas = unidades.filter((u) =>
+    u.perguntas.some((p) => ids.has(p.id)),
+  ).length;
+  return cartao(
+    quantidade(vencidas.length, "pergunta", "perguntas") +
+      " para revisar agora",
+    "<p>" +
+      quantidade(totalTemas, "tema", "temas") +
+      " na revisão de hoje.</p>" +
+      seguinte,
+    btn("revisar", "Iniciar revisões"),
+  );
+}
+
+function revisar(db, { catalogo, vencidas, proxima, now }) {
+  const artigos = artigosAgendados(db, catalogo);
+  const seguinte = proximaRevisao(proxima);
+  const destaque =
+    cartaoDeRevisao(db, vencidas, catalogo.unidades, seguinte) ??
+    cartao(
+      "Nenhuma pergunta para revisar agora",
+      seguinte || "<p>As perguntas entram aqui depois da primeira leitura.</p>",
+      btn("Lei", "Abrir a Lei", false),
     );
-  } else if (retomando) {
+  return (
+    '<div class="revisar-grade"><div id="agenda-revisar" class="hoje-principal" data-agenda>' +
+    destaque +
+    "</div>" +
+    agendaArtigos(db, artigos, now) +
+    "</div>"
+  );
+}
+
+function hoje(db, { catalogo, vencidas, proxima, primeiroAcesso, now }) {
+  const artigos = artigosAgendados(db, catalogo);
+  const unidades = catalogo.unidades;
+  const sessoes = sessoesDeEstudo(db);
+  const revisao = db.sessao?.revisao;
+  const seguinte = proximaRevisao(proxima);
+  const retomando =
+    !revisao && !vencidas.length
+      ? sessoes.find(
+          (s) => s === db.sessao || unidades.some((u) => u.id === s.unidadeId),
+        )
+      : undefined;
+  // A revisão pendente ou em andamento tem prioridade.
+  let destaque = cartaoDeRevisao(db, vencidas, unidades, seguinte);
+  if (!destaque && retomando) {
     const u = unidades.find((tema) => tema.id === retomando.unidadeId);
     destaque = cartao(
       u?.titulo ?? "Tema indisponível no acervo atual",
       "<p>" + html(posicao(retomando, u)) + "</p>" + seguinte,
       `<div data-unidade="${html(retomando.unidadeId ?? "")}">${btn(retomando === db.sessao ? "voltar" : "ler", "Continuar de onde parei")}</div>`,
     );
-  } else if (primeiroAcesso) {
+  } else if (!destaque && primeiroAcesso) {
     destaque =
       cartao(
         "Estude a lei por temas",
         "<p>Escolha um instituto para ler a legislação, testar o que lembra e aplicar a regra.</p>",
-        btn("Acervo", "Escolher meu primeiro tema"),
+        btn("Lei", "Escolher meu primeiro tema"),
         true,
       ) + metodo();
-  } else {
+  } else if (!destaque) {
     destaque = cartao(
       artigos.length ? "Perguntas em dia" : "Tudo em dia",
       seguinte ||
         (artigos.length
           ? "<p>Nenhuma revisão de pergunta agendada.</p>"
           : "<p>Nenhuma revisão agendada.</p>"),
-      btn("Acervo", "Escolher novo tema"),
+      btn("Lei", "Escolher novo tema"),
     );
   }
   return (
@@ -299,8 +322,8 @@ function hoje(db, { catalogo, vencidas, proxima, primeiroAcesso, now }) {
 export function entrada(db, view, contexto) {
   if (view === "indisponível")
     return (
-      '<section class="estado-vazio"><h1>Página indisponível</h1><p>Escolha um tema no acervo para continuar.</p>' +
-      btn("Acervo", "Voltar ao acervo") +
+      '<section class="estado-vazio"><h1>Página indisponível</h1><p>Escolha um tema na Lei para continuar.</p>' +
+      btn("Lei", "Abrir a Lei") +
       "</section>"
     );
   const { catalogo, demonstracao, consulta, selecao, ramo, instituto } =
@@ -315,10 +338,10 @@ export function entrada(db, view, contexto) {
       (view === "Hoje" ? agendaArtigos(db, [], contexto.now) : "")
     );
   }
-  if (view === "Acervo")
+  if (view === "Revisar") return cabecalho + revisar(db, contexto);
+  if (view === "Lei")
     return (
       cabecalho +
-      busca(false, consulta) +
       '<div id="resultados">' +
       resultadosAcervo(db, catalogo, consulta, selecao, ramo, instituto) +
       "</div>"

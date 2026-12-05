@@ -8,7 +8,7 @@
     />
     <meta name="color-scheme" content="light dark" />
     <title>Lume · Estudo da legislação</title>
-    <link rel="icon" href="/src/interface/lume.svg" type="image/svg+xml" />
+    <link rel="icon" href="/icones/icone.svg" type="image/svg+xml" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="apple-touch-icon" href="/icones/apple-touch-icon.png" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -75,7 +75,19 @@
             data-a="Hoje"
             aria-label="Lume, página inicial"
           >
-            <span class="simbolo" aria-hidden="true"></span>Lume</button
+            <svg class="simbolo" viewBox="0 0 28 28" aria-hidden="true">
+              <rect class="folha" x="3" y="3" width="18" height="22" rx="3" />
+              <rect class="aba-cc" x="19" y="6" width="5" height="4" rx="1" />
+              <rect class="aba-cpc" x="19" y="11" width="5" height="4" rx="1" />
+              <rect
+                class="aba-cf"
+                x="19"
+                y="16"
+                width="5"
+                height="4"
+                rx="1"
+              /></svg
+            >Lume</button
           ><span class="etapa-atual" data-etapa hidden></span>
         </div>
         <nav aria-label="Navegação principal">
@@ -84,10 +96,17 @@
               <path d="M4 11.5 12 5l8 6.5V20h-6v-5h-4v5H4z" /></svg
             >Hoje
           </button>
-          <button type="button" data-a="Acervo">
+          <button type="button" data-a="Lei">
             <svg aria-hidden="true" viewBox="0 0 24 24">
-              <path d="M4 5h4v15H4zm5 0h4v15H9zm5 1 4-1 3 14-4 1z" /></svg
-            >Acervo
+              <path
+                d="M5 4.5h9.5L19 9v10.5H5zM14 4.5V9h5M8.5 13h7m-7 3h5"
+              /></svg
+            >Lei
+          </button>
+          <button type="button" data-a="Revisar">
+            <svg aria-hidden="true" viewBox="0 0 24 24">
+              <path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3M19.5 4v4h-4" /></svg
+            >Revisar<span class="contagem" data-contagem hidden></span>
           </button>
           <button type="button" data-a="Progresso">
             <svg aria-hidden="true" viewBox="0 0 24 24">
@@ -95,7 +114,23 @@
             >Progresso
           </button>
         </nav>
+        <form class="busca-lei" role="search" data-busca-lei>
+          <label for="busca-lei" class="oculto">Buscar na lei</label>
+          <input
+            type="search"
+            id="busca-lei"
+            name="busca-lei"
+            placeholder="Buscar na lei"
+            autocomplete="off"
+            aria-keyshortcuts="/"
+            enterkeyhint="search"
+          />
+          <kbd aria-hidden="true">/</kbd>
+        </form>
         <div class="acoes-globais">
+          <button type="button" class="revisar-agora main" hidden>
+            Revisar agora
+          </button>
           <button type="button" data-a="Hoje" class="shell-saida">
             Salvar e sair
           </button>

@@ -249,11 +249,11 @@ export async function agir(
   itemId,
 ) {
   if (typeof a !== "string") return false;
-  if (["Hoje", "Acervo", "Progresso"].includes(a)) return a;
+  if (["Hoje", "Lei", "Revisar", "Progresso"].includes(a)) return a;
   if (a === "voltar") return db.sessao ? undefined : "Hoje";
 
   if (a === "ler") {
-    if (!unidade || db.sessao?.revisao) return "Acervo";
+    if (!unidade || db.sessao?.revisao) return "Lei";
     if (db.sessao?.unidadeId === unidade.id) return;
     const guardadas = (db.sessoesGuardadas ??= []);
     if (db.sessao) guardadas.push(db.sessao);

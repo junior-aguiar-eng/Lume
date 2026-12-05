@@ -6,7 +6,7 @@ test("estudo, retomada e revisão sem revelar a solução", async ({ page }) => 
   const click = (name) => page.getByRole("button", { name }).click();
   const titulo = page.getByRole("heading", { level: 1 });
   await page.goto("/");
-  await page.getByRole("button", { name: "Acervo", exact: true }).click();
+  await page.getByRole("button", { name: "Lei", exact: true }).click();
   const temas = page.locator('.arvore-unidades button[data-a^="selecionar/"]');
   await expect(temas.first()).toBeVisible();
   const totalTemas = await temas.count();
@@ -101,9 +101,9 @@ test("busca localiza a amostra pelo artigo e permite limpar uma busca vazia", as
   page,
 }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Acervo", exact: true }).click();
+  await page.getByRole("button", { name: "Lei", exact: true }).click();
   const busca = page.getByRole("searchbox", {
-    name: "Buscar por tema ou artigo",
+    name: "Buscar na lei",
   });
   for (const termo of ["1813", "1.813", "art. 1.813 CC"]) {
     await busca.fill(termo);

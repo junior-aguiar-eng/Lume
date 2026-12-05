@@ -50,7 +50,7 @@ async function conferirFundamentos(solucao, fontes) {
 }
 
 async function iniciar(page) {
-  await page.goto("/#/acervo/" + unidade.id);
+  await page.goto("/#/lei/" + unidade.id);
   await botao(page, "Iniciar leitura").click();
   await expect(titulo(page)).toHaveText(unidade.secoes[0].titulo);
 }
@@ -308,7 +308,7 @@ test.describe("leitura em celular", () => {
     hasTouch: true,
   });
 
-  test("as escolhas na leitura são independentes e o artigo vencido pode ser lido e reagendado em Hoje", async ({
+  test("as escolhas na leitura são independentes e o artigo vencido pode ser lido e reagendado em Revisar", async ({
     page,
   }) => {
     const agora = new Date("2027-04-10T12:00:00Z");
@@ -388,12 +388,22 @@ test.describe("leitura em celular", () => {
     await expect(item).toHaveCount(0);
     await page.clock.runFor(1);
     await expect(item).toBeVisible();
+    // O artigo vencido entra na contagem do cabeçalho e na área Revisar.
+    const cabecalho = page.locator("header");
+    await expect(
+      cabecalho.getByRole("button", { name: "Revisar agora" }),
+    ).toHaveAttribute("data-a", "Revisar");
+    await cabecalho.getByRole("button", { name: "Revisar 1 vencido" }).tap();
+    await expect(titulo(page)).toHaveText("Revisar");
     await item.getByText("Ler artigo", { exact: true }).tap();
     const lei = artigo(a);
     await expect(item.getByText(lei.texto, { exact: true })).toBeVisible();
     await escolha(item, "Entendi").tap();
     await expect(item).toHaveCount(0);
-    await expect(titulo(page)).toHaveText("Hoje");
+    await expect(titulo(page)).toHaveText("Revisar");
+    await expect(
+      cabecalho.getByRole("button", { name: "Revisar", exact: true }),
+    ).toBeVisible();
     const atualizado = (await lerBanco(page)).estado;
     const novo = atualizado.revisoesArtigos[chaveA];
     expect(novo.escolha).toBe("entendi");
@@ -404,7 +414,9 @@ test.describe("leitura em celular", () => {
     expect(atualizado.cards).toEqual(antes.cards);
     expect(atualizado.historico).toEqual(antes.historico);
     await page.reload();
-    await expect(titulo(page)).toHaveText("Hoje");
+    await expect(titulo(page)).toHaveText("Revisar");
+    await expect(item).toHaveCount(0);
+    await botao(page, "Hoje").tap();
     await expect(item).toHaveCount(0);
     await botao(page, "Continuar de onde parei").tap();
     await expect(titulo(page)).toHaveText(unidade.secoes[0].titulo);
