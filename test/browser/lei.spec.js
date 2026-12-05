@@ -161,6 +161,7 @@ test("domínio aparece após a primeira recordação, nunca como 0%", async ({
 }) => {
   await page.goto("/#/lei/civil.sucessoes.indignidade");
   const estrutura = page.getByRole("navigation", { name: "Estrutura da lei" });
+  await botao(page, "Por diploma").click();
   const capituloV = estrutura.getByRole("button", {
     name: /Dos Excluídos da Sucessão/,
   });
@@ -294,4 +295,30 @@ test("diálogo de remissão fecha no Voltar, busca 1.815-A prioriza o artigo e b
   ).toBeVisible();
   await page.goBack();
   await expect(page.getByRole("dialog")).toHaveCount(0);
+});
+
+test("a coluna da Lei abre por tema e o artigo leva à estrutura do diploma", async ({
+  page,
+}) => {
+  await page.goto("/#/lei/civil.sucessoes.indignidade");
+  const estrutura = page.getByRole("navigation", { name: "Estrutura da lei" });
+  await expect(
+    estrutura.getByRole("heading", { name: "Unidades de estudo" }),
+  ).toBeVisible();
+  await expect(
+    estrutura.getByRole("button", { name: /Indignidade sucessória/ }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await expect(estrutura.getByLabel("Diploma")).toHaveCount(0);
+  await page.getByRole("button", { name: /^Ver na estrutura do CC/ }).click();
+  await expect(estrutura.getByLabel("Diploma")).toHaveValue(/^cc\./);
+  await expect(
+    estrutura.getByRole("button", { name: /Dos Excluídos da Sucessão/ }),
+  ).toHaveAttribute("aria-current", "location");
+  await expect(
+    page.getByRole("button", { name: /^Ver na estrutura do CC/ }),
+  ).toHaveCount(0);
+  await botao(page, "Por tema").click();
+  await expect(
+    estrutura.getByRole("heading", { name: "Unidades de estudo" }),
+  ).toBeVisible();
 });

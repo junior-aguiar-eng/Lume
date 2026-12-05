@@ -212,11 +212,11 @@ function hoje(db, { catalogo, filaDoDia, proxima, primeiroAcesso }) {
 
 // A seleção da Lei chega em `contexto`: consulta, tema e artigo.
 export function lei(db, contexto) {
-  const { catalogo, consulta, selecao, artigo, now } = contexto;
+  const { catalogo, consulta, selecao, artigo, modo, now } = contexto;
   return telaLei(
     db,
     catalogo,
-    { consulta, selecao, artigo },
+    { consulta, selecao, artigo, modo },
     (u) => previa(db, u, catalogo.dispositivos),
     now,
   );

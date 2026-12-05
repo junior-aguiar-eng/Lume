@@ -332,10 +332,49 @@ main section a.remissao,
   margin-top: var(--espaco-3);
   font-size: 1.05rem;
 }
-.lei-estrutura h3 {
-  margin-top: var(--espaco-2);
+.lei-estrutura h4 {
+  margin-top: 0.85rem;
   color: var(--secundario);
-  font: 600 0.8rem/1.4 var(--interface);
+  font: 600 0.85rem/1.4 var(--interface);
+}
+.lei-estrutura h2 + .lei-ajuda {
+  margin-top: 0.35rem;
+}
+.lei-ajuda,
+.lei-rotulo {
+  color: var(--secundario);
+  font-size: 0.875rem;
+}
+.lei-rotulo {
+  display: block;
+  margin-top: var(--espaco-3);
+  margin-bottom: 0.35rem;
+  font-weight: 600;
+}
+.lei-estrutura select {
+  width: 100%;
+  min-height: var(--alvo);
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--borda-controle);
+  border-radius: var(--raio-controle);
+  background: var(--superficie);
+  color: var(--texto);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+}
+.lei-ver-codigo {
+  margin-top: 0.6rem;
+  min-height: 2.25rem;
+  padding: 0.3rem 0.85rem;
+  border-radius: 999px;
+  color: var(--acento-lume);
+  font-size: 0.875rem;
+}
+.lei-estrutura h3 {
+  margin-top: var(--espaco-3);
+  font: 700 1rem/1.4 var(--interface);
 }
 .lei-diplomas {
   display: flex;
