@@ -516,7 +516,7 @@ main section a.remissao,
   border-top: 1px solid var(--borda);
 }
 .lei-artigo .norma-integral {
-  font-size: clamp(1.1875rem, 1.45vw, 1.3125rem);
+  font-size: calc(clamp(1.1875rem, 1.45vw, 1.3125rem) * var(--escala-lei, 1));
   line-height: 1.75;
 }
 .lei-artigo > .lei-proveniencia {
@@ -1632,7 +1632,7 @@ mark[data-grifo]:focus-visible {
   display: none;
 }
 .mapa-ref .norma-integral {
-  font-size: 1rem;
+  font-size: calc(1rem * var(--escala-lei, 1));
   line-height: 1.6;
 }
 
@@ -1885,4 +1885,94 @@ mark[data-grifo]:focus-visible {
 }
 .integracao-item > * + * {
   margin-top: 0.5rem;
+}
+
+/* Tamanho do texto da lei (F16) e paleta de comandos. */
+:root[data-fonte="p"] {
+  --escala-lei: 0.88;
+}
+:root[data-fonte="g"] {
+  --escala-lei: 1.22;
+}
+.texto-legal,
+.norma-integral,
+.caput-de-apoio {
+  font-size: calc(clamp(1.125rem, 1.4vw, 1.25rem) * var(--escala-lei, 1));
+}
+#alternar-fonte {
+  font-family: var(--editorial);
+  font-weight: 700;
+}
+.paleta {
+  width: min(36rem, calc(100vw - 2rem));
+  margin: 12vh auto auto;
+  padding: 0;
+  border: 1px solid var(--borda);
+  border-radius: var(--raio-grande);
+  background: var(--superficie);
+  color: var(--texto);
+  box-shadow: 0 1.5rem 4rem rgb(0 0 0 / 0.28);
+}
+.paleta::backdrop {
+  background: rgb(37 38 43 / 0.45);
+}
+.paleta-form {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1rem;
+}
+.paleta-lista {
+  display: grid;
+  max-height: 50vh;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+.paleta-lista button {
+  width: 100%;
+  border-color: transparent;
+  background: transparent;
+  color: var(--texto);
+  text-align: left;
+}
+.paleta-lista button:hover,
+.paleta-lista button:focus-visible {
+  background: var(--suave);
+}
+.paleta-vazia,
+.paleta-ajuda {
+  color: var(--secundario);
+  font-size: 0.875rem;
+}
+.acoes-unidade {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.retencao-controle {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.75rem;
+}
+.retencao-controle input {
+  accent-color: var(--principal);
+}
+.degustacao {
+  padding: clamp(1.15rem, 2.1vw, 1.75rem);
+  border: 1px dashed var(--borda-controle);
+  border-radius: var(--raio);
+  background: var(--superficie);
+}
+.degustacao > * + * {
+  margin-top: 0.7rem;
+}
+.degustacao-pergunta {
+  font-weight: 700;
+}
+.degustacao-resposta {
+  padding: 0.75rem 1rem;
+  border-left: 3px solid var(--principal);
+  background: var(--suave);
 }

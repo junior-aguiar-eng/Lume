@@ -1,5 +1,11 @@
 import { indicadores } from "../dominio/indicadores.js";
-import { notas } from "../dominio/revisao.js";
+import {
+  notas,
+  retencaoAlvo,
+  retencaoMaxima,
+  retencaoMinima,
+  retencaoPadrao,
+} from "../dominio/revisao.js";
 import { html, btn, data } from "./elementos.js";
 
 import { cabecalhoDaPagina } from "./esqueleto.js";
@@ -145,6 +151,22 @@ export function blocoCopia(copia, now, temHistorico) {
   );
 }
 
+// Retenção-alvo do FSRS (F16): preferência deste aparelho, fora da cópia.
+export function blocoRetencao() {
+  const alvo = Math.round(retencaoAlvo() * 100);
+  const padrao = Math.round(retencaoPadrao * 100);
+  return secao(
+    "retencao-alvo",
+    "Retenção-alvo",
+    `<p>Quanto você quer lembrar quando a revisão chegar. Valores maiores trazem as revisões mais cedo e aumentam a carga diária.</p>
+    <p class="retencao-controle"><label for="campo-retencao">Retenção-alvo</label>
+    <input type="range" id="campo-retencao" name="retencao-alvo" min="${Math.round(retencaoMinima * 100)}" max="${Math.round(retencaoMaxima * 100)}" step="1" value="${alvo}" aria-valuetext="${alvo}%">
+    <output for="campo-retencao"><strong>${alvo}%</strong></output></p>
+    <p class="lei-nota">Vale para as próximas avaliações. Os cartões já agendados e o histórico não mudam, e cada avaliação guarda os parâmetros com que foi calculada.${alvo === padrao ? " Este é o valor padrão do FSRS." : ""}</p>
+    ${alvo === padrao ? "" : btn("retencao-padrao", "Voltar para " + padrao + "%", false)}`,
+  );
+}
+
 // O Progresso termina em ações: o que fazer com o que os números mostram.
 function acoes(m) {
   const revisar = m.carga.agora ? btn("revisar", "Iniciar revisões") : "";
@@ -207,7 +229,7 @@ export function painelProgresso(db, catalogo, demonstracao, now, copia) {
     ${secao("integracao", "Integração por instituto", integracaoHtml(integracaoPorInstituto(db, catalogo, now)))}
     ${secao("dificuldades", "Dificuldades recentes", dificuldadesRecentes(m.dificuldades, catalogo), true)}
     ${acoes(m)}</div>
-    <div class="progresso-lateral" data-regiao="contexto">${copia ? blocoCopia(copia, now, Boolean(db.historico.length || db.casos.length || Object.keys(db.cards).length || Object.keys(db.revisoesArtigos ?? {}).length || (db.grifos?.length ?? 0) || (db.conclusoes?.length ?? 0) || db.sessao || db.pausa || (db.sessoesGuardadas?.length ?? 0))) : ""}${secao("carga", "Carga de revisões", cargaDeRevisoes(m.carga, cargaUnificada(db, catalogo, now, 14)) + agendamentos(db, perguntas, now), true)}</div></div>`
+    <div class="progresso-lateral" data-regiao="contexto">${copia ? blocoCopia(copia, now, Boolean(db.historico.length || db.casos.length || Object.keys(db.cards).length || Object.keys(db.revisoesArtigos ?? {}).length || (db.grifos?.length ?? 0) || (db.conclusoes?.length ?? 0) || db.sessao || db.pausa || (db.sessoesGuardadas?.length ?? 0))) : ""}${blocoRetencao()}${secao("carga", "Carga de revisões", cargaDeRevisoes(m.carga, cargaUnificada(db, catalogo, now, 14)) + agendamentos(db, perguntas, now), true)}</div></div>`
   );
 }
 

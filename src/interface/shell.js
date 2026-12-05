@@ -28,6 +28,39 @@ botao.addEventListener("click", () => {
   }
 });
 
+// Tamanho do texto da lei (F16): pequeno, médio ou grande, em um só botão.
+const fontes = [
+  ["p", "pequeno"],
+  ["m", "médio"],
+  ["g", "grande"],
+];
+const botaoFonte = document.querySelector("#alternar-fonte");
+function aplicarFonte(codigo) {
+  const atual = fontes.find(([c]) => c === codigo) ?? fontes[1];
+  if (atual[0] === "m") delete raiz.dataset.fonte;
+  else raiz.dataset.fonte = atual[0];
+  botaoFonte.querySelector(".fonte-letra").textContent = atual[0].toUpperCase();
+  const rotulo = `Tamanho do texto da lei: ${atual[1]}. Alterar`;
+  botaoFonte.setAttribute("aria-label", rotulo);
+  botaoFonte.title = rotulo;
+}
+botaoFonte.addEventListener("click", () => {
+  const i = fontes.findIndex(([c]) => c === (raiz.dataset.fonte ?? "m"));
+  const proxima = fontes[(i + 1) % fontes.length][0];
+  aplicarFonte(proxima);
+  const aviso = document.querySelector("#aviso-tema");
+  try {
+    globalThis.localStorage.setItem("lume.fonte", proxima);
+    aviso.textContent = "";
+  } catch {
+    aviso.textContent =
+      "Tamanho aplicado nesta aba. Não foi possível salvar a preferência.";
+  }
+});
+globalThis.addEventListener("storage", ({ key, newValue }) => {
+  if (key === "lume.fonte" || key === null) aplicarFonte(newValue);
+});
+
 sistema.addEventListener("change", aplicarTema);
 globalThis.addEventListener("storage", ({ key, newValue }) => {
   if (key !== "lume.tema" && key !== null) return;
@@ -44,3 +77,5 @@ document
 
 aplicarTema();
 botao.hidden = false;
+aplicarFonte(raiz.dataset.fonte);
+botaoFonte.hidden = false;
