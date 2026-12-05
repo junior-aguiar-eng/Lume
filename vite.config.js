@@ -24,6 +24,7 @@ function pluginAcervo(demonstracao) {
       if (id !== virtual) return;
       const unidades = [];
       const dispositivos = [];
+      const mapas = [];
       if (compilacao) this.addWatchFile(join(raiz, "acervo"));
       for (const arquivo of globSync("acervo/**/*.json", {
         cwd: raiz,
@@ -33,6 +34,7 @@ function pluginAcervo(demonstracao) {
         let destino;
         if (partes[1] === "dispositivos" && partes.length === 3)
           destino = dispositivos;
+        else if (partes[1] === "mapas" && partes.length === 3) destino = mapas;
         else if (partes[1] !== "dispositivos" && partes.length === 4)
           destino = unidades;
         else throw new Error(caminho + ": caminho fora do contrato do acervo");
@@ -47,14 +49,23 @@ function pluginAcervo(demonstracao) {
           });
         }
       }
-      validarAcervo(unidades, dispositivos);
+      validarAcervo(unidades, dispositivos, mapas);
       const acervo = recortarAcervo(
         unidades.map((u) => u.dado),
         dispositivos.map((d) => d.dado),
-        { demonstracao },
+        { demonstracao, mapas: mapas.map((m) => m.dado) },
       );
       for (const d of acervo.dispositivos)
         d.versaoTexto = createHash("sha256").update(d.texto).digest("hex");
+      // A versão do caso integrado identifica seu cartão: mudar fatos ou
+      // quesitos cria outro cartão e retira o antigo da fila.
+      for (const mapa of acervo.mapas)
+        for (const caso of mapa.casos)
+          caso.versao = createHash("sha256")
+            .update(
+              JSON.stringify({ fatos: caso.fatos, quesitos: caso.quesitos }),
+            )
+            .digest("hex");
       return (
         "export const demonstracao = " +
         demonstracao +

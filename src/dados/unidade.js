@@ -3,5 +3,8 @@ import { criarCatalogo, recortarAcervo } from "./catalogo.js";
 
 export { demonstracao };
 export const catalogo = criarCatalogo(
-  recortarAcervo(acervo.unidades, acervo.dispositivos, { demonstracao }),
+  recortarAcervo(acervo.unidades, acervo.dispositivos, {
+    demonstracao,
+    mapas: acervo.mapas,
+  }),
 );

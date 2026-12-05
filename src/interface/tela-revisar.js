@@ -1,7 +1,8 @@
 import { Rating } from "ts-fsrs";
 import { notas, previsoes, retencao } from "../dominio/revisao.js";
 import { estadoDoArtigo } from "../dominio/revisao-artigos.js";
-import { artigoDaChave, ehArtigo } from "../dominio/sessao.js";
+import { artigoDaChave, ehArtigo, ehCaso } from "../dominio/sessao.js";
+import { casoDaChave, estadoDoCaso } from "../dominio/revisao-casos.js";
 import { btn, data, html, intervalo } from "./elementos.js";
 import { cabecalhoDaPagina } from "./esqueleto.js";
 import { artigoIntegral } from "./fundamentos.js";
@@ -30,6 +31,16 @@ function inicioDoDia(now) {
 // Um item da fila: pergunta (dos três tipos) ou artigo avaliado na leitura.
 export function descreverItem(id, db, catalogo) {
   const dispositivos = catalogo.dispositivos;
+  if (ehCaso(id)) {
+    const item = casoDaChave(id, catalogo);
+    return {
+      id,
+      caso: item?.caso,
+      mapa: item?.mapa,
+      rotulo: "Caso integrado",
+      card: item && estadoDoCaso(db, item.caso)?.card,
+    };
+  }
   if (ehArtigo(id)) {
     const d = artigoDaChave(id, dispositivos.values());
     return { id, d, rotulo: "Artigo", card: d && estadoDoArtigo(db, d)?.card };
@@ -45,7 +56,9 @@ export function descreverItem(id, db, catalogo) {
   };
 }
 
-function referencia({ d }) {
+function referencia({ d, caso }) {
+  if (caso)
+    return `<span class="diploma diploma-cc">CC</span><span class="diploma diploma-cpc">CPC</span> Caso integrado`;
   return d
     ? `<span class="diploma diploma-${html(d.sigla.toLowerCase())}">${html(d.sigla)}</span> Art. ${html(d.artigo)}`
     : "Item indisponível";
@@ -71,7 +84,9 @@ function abas(itens, atual, now) {
   const inicio = inicioDoDia(now);
   const restantes = (atual < 0 ? itens : itens.slice(atual)).filter(
     (item) =>
-      item.card && item.card.dueAt <= now && (!ehArtigo(item.id) || item.d),
+      item.card &&
+      item.card.dueAt <= now &&
+      (ehCaso(item.id) ? item.caso : !ehArtigo(item.id) || item.d),
   );
   const total = (aba) =>
     aba === "todos"
@@ -156,7 +171,15 @@ function fila(itens, atual, now, congelada) {
 // Eventos do cartão, do mais antigo ao mais recente, e a situação de hoje.
 function motivos(db, item, now) {
   const eventos = [];
-  if (ehArtigo(item.id)) {
+  if (ehCaso(item.id)) {
+    const registro = item.caso && estadoDoCaso(db, item.caso);
+    for (const { registro: r } of registro?.historico ?? [])
+      eventos.push([
+        r.reviewTime,
+        r.rating === Rating.Good ? "Acertei tudo" : "Errei algum",
+        "Caso integrado",
+      ]);
+  } else if (ehArtigo(item.id)) {
     const registro = item.d && estadoDoArtigo(db, item.d);
     for (const { registro: r } of registro?.historico ?? [])
       eventos.push([
@@ -187,7 +210,7 @@ function motivos(db, item, now) {
     );
   }
   const erros = eventos.filter(([, nota]) =>
-    [notas.get(Rating.Again), "Preciso revisar"].includes(nota),
+    [notas.get(Rating.Again), "Preciso revisar", "Errei algum"].includes(nota),
   ).length;
   return `<aside class="revisar-motivo" data-regiao="contexto" aria-labelledby="titulo-motivo"><h2 id="titulo-motivo">Por que voltou hoje</h2>
     ${erros ? `<p class="revisar-nota">${erros === 1 ? "Uma falha registrada" : erros + " falhas registradas"} neste item.</p>` : ""}
@@ -212,6 +235,38 @@ function artigoAtual(s, item, now) {
     <section class="estudo-avaliacao"><h3>Como foi a releitura?</h3><div class="avaliacoes avaliacoes-artigo">${escolha("entendi", "Entendi", Rating.Good)}${escolha("preciso-revisar", "Preciso revisar", Rating.Again)}</div></section>`;
 }
 
+// Caso integrado: tentar resolver os quesitos, revelar a solução com o
+// fundamento de cada diploma e escolher entre acerto e erro.
+function casoAtual(s, item, catalogo, now) {
+  const { caso, card } = item;
+  if (!caso || !card || card.dueAt > now)
+    return `<p>${caso ? "Este caso já foi avaliado em outra tela." : "O caso salvo está fora do acervo disponível. Seu histórico foi preservado."}</p>
+      <div class="revisar-acoes">${btn("pular-indisponivel", "Continuar", true, item.id)}</div>`;
+  const enunciado = `<article class="estudo-pergunta"><p class="item-tipo">Caso integrado · CC + CPC</p><p>${html(caso.fatos)}</p>
+    <ol>${caso.quesitos.map((q) => `<li>${html(q.texto)}</li>`).join("")}</ol></article>`;
+  if (!s.aberta)
+    return `${enunciado}<p>Resolva de memória, com os dois diplomas, antes de conferir.</p>
+      <div class="revisar-acoes">${btn("abrir", "Revelar solução", true, item.id)}</div>`;
+  const solucoes = caso.quesitos
+    .map((q, i) => {
+      const fontes = q.fontes
+        .map((id) => catalogo.dispositivos.get(id))
+        .filter(Boolean)
+        .map(
+          (d) =>
+            `<span class="diploma diploma-${html(d.sigla.toLowerCase())}">${html(d.sigla)}</span> <button type="button" data-a="artigo/${html((catalogo.artigo(d.sigla, d.artigo) ?? d).id)}">${html(d.ref)}</button>`,
+        )
+        .join(" · ");
+      return `<div class="mapa-resposta"><strong>${i + 1}. ${html(q.resposta)}</strong><div>${fontes}</div></div>`;
+    })
+    .join("");
+  const vencimentos = previsoes(card, now);
+  const escolha = (acao, rotulo, nota) =>
+    `<div><button data-a="${acao}" data-item="${html(item.id)}" aria-describedby="intervalo-${acao}">${rotulo}</button><small class="intervalo" id="intervalo-${acao}">Volta em ${intervalo(now, vencimentos.get(nota))}.</small></div>`;
+  return `${enunciado}<section class="letra-do-item" data-resposta tabindex="-1"><h3>Solução</h3>${solucoes}</section>
+    <section class="estudo-avaliacao"><h3>Como foi o caso?</h3><div class="avaliacoes avaliacoes-artigo">${escolha("caso-acerto", "Acertei tudo", Rating.Good)}${escolha("caso-erro", "Errei algum", Rating.Again)}</div></section>`;
+}
+
 function perguntaAtualHtml(s, item, catalogo, now) {
   const { p, id } = item;
   if (!p)
@@ -234,7 +289,7 @@ function unidadeDoItem(item, catalogo) {
   );
 }
 
-export function cabecalhoRevisar(s, demonstracao, total = 0) {
+export function cabecalhoRevisar(s, demonstracao, total = 0, trilha) {
   const feitos = s ? Math.min(s.i ?? s.ids.length, s.ids.length) : 0;
   const resumo = s
     ? {
@@ -256,6 +311,8 @@ export function cabecalhoRevisar(s, demonstracao, total = 0) {
     ...resumo,
     demonstracao,
     extra: progresso,
+    trilha,
+    ativo: "revisar",
   });
 }
 
@@ -271,9 +328,11 @@ export function revisarSessao(db, s, catalogo, now) {
   ]
     .filter(Boolean)
     .join(" · ");
-  const centro = ehArtigo(item.id)
-    ? artigoAtual(s, item, now)
-    : perguntaAtualHtml(s, item, catalogo, now);
+  const centro = ehCaso(item.id)
+    ? casoAtual(s, item, catalogo, now)
+    : ehArtigo(item.id)
+      ? artigoAtual(s, item, now)
+      : perguntaAtualHtml(s, item, catalogo, now);
   const restantes = s.ids.length - s.i - 1;
   return `<div class="revisar">${fila(itens, s.i, now, true)}
     <section class="revisar-item" data-regiao="trabalho" aria-labelledby="titulo-item">
@@ -295,10 +354,12 @@ export function revisarVisao(db, catalogo, filaDoDia, proximo, now) {
       <p class="revisar-nota">Nenhuma pergunta ou artigo vencido.</p></aside></div>`;
   const itens = filaDoDia.map((id) => descreverItem(id, db, catalogo));
   const artigos = itens.filter((item) => ehArtigo(item.id)).length;
-  const perguntas = itens.length - artigos;
+  const casos = itens.filter((item) => ehCaso(item.id)).length;
+  const perguntas = itens.length - artigos - casos;
   const partes = [
     perguntas && (perguntas === 1 ? "1 pergunta" : perguntas + " perguntas"),
     artigos && (artigos === 1 ? "1 artigo" : artigos + " artigos"),
+    casos && (casos === 1 ? "1 caso integrado" : casos + " casos integrados"),
   ].filter(Boolean);
   return `<div class="revisar" id="agenda-revisar" data-agenda>${fila(itens, -1, now, false)}
     <section class="revisar-item" data-regiao="trabalho" aria-labelledby="titulo-inicio">

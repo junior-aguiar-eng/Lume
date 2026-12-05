@@ -67,16 +67,16 @@ O primeiro comando confere estilo, regras de código, testes e compilação. Ins
 
 ## Onde trabalhar
 
-| Local                 | Responsabilidade                                                   |
-| --------------------- | ------------------------------------------------------------------ |
-| acervo/               | Unidades jurídicas por ramo e instituto, em JSON                   |
-| src/dominio/          | Transições da sessão e revisão por pergunta                        |
-| src/dados/            | Seleção da unidade e persistência local                            |
-| src/interface/        | Apresentação, instruções e estilos                                 |
-| src/app.js e src/app/ | Ligação entre eventos, agenda, cópia, falhas e tela                |
-| test/                 | Contratos editoriais, testes de comportamento e fluxo em navegador |
-| docs/                 | Decisões e governança                                              |
-| .github/              | Verificação de mudanças e modelo de revisão                        |
+| Local                 | Responsabilidade                                                                                      |
+| --------------------- | ----------------------------------------------------------------------------------------------------- |
+| acervo/               | Unidades jurídicas por ramo e instituto, dispositivos e mapas de instituto (`acervo/mapas/`), em JSON |
+| src/dominio/          | Transições da sessão e revisão por pergunta                                                           |
+| src/dados/            | Seleção da unidade e persistência local                                                               |
+| src/interface/        | Apresentação, instruções e estilos                                                                    |
+| src/app.js e src/app/ | Ligação entre eventos, agenda, cópia, falhas e tela                                                   |
+| test/                 | Contratos editoriais, testes de comportamento e fluxo em navegador                                    |
+| docs/                 | Decisões e governança                                                                                 |
+| .github/              | Verificação de mudanças e modelo de revisão                                                           |
 
 Consulte a [governança](docs/governanca.md) antes de alterar a estrutura. As [instruções de desenvolvimento](AGENTS.md) resumem as regras para agentes. Use o npm e mantenha o lockfile. O build produz dist/ localmente. Nada é publicado pelo fluxo de qualidade.
 

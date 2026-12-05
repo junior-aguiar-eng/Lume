@@ -1,0 +1,41 @@
+{
+  "id": "cpc.611.v1",
+  "diploma": "Código de Processo Civil",
+  "sigla": "CPC",
+  "artigo": "611",
+  "ref": "CPC, art. 611",
+  "tipo": "literal",
+  "texto": "Art. 611. O processo de inventário e de partilha deve ser instaurado dentro de 2 (dois) meses, a contar da abertura da sucessão, ultimando-se nos 12 (doze) meses subsequentes, podendo o juiz prorrogar esses prazos, de ofício ou a requerimento de parte.",
+  "url": "https://www2.camara.leg.br/legin/fed/lei/2015/lei-13105-16-marco-2015-780273-normaatualizada-pl.html#:~:text=Art.%20611.%20O%20processo%20de%20invent%C3%A1rio",
+  "localizacao": [
+    {
+      "nivel": "Parte",
+      "titulo": "Parte Especial"
+    },
+    {
+      "nivel": "Livro",
+      "numero": "I",
+      "titulo": "Do Processo de Conhecimento e do Cumprimento de Sentença"
+    },
+    {
+      "nivel": "Título",
+      "numero": "III",
+      "titulo": "Dos Procedimentos Especiais"
+    },
+    {
+      "nivel": "Capítulo",
+      "numero": "VI",
+      "titulo": "Do Inventário e da Partilha"
+    },
+    {
+      "nivel": "Seção",
+      "numero": "I",
+      "titulo": "Disposições Gerais"
+    }
+  ],
+  "notasRedacao": [],
+  "versaoNormativa": "Lei nº 13.105/2015, redação original",
+  "publicadoEm": "2015-03-17",
+  "vigenteDesde": "2016-03-18",
+  "consultadoEm": "2026-12-05"
+}

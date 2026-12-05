@@ -4,6 +4,11 @@ import {
   estadoDoArtigo,
 } from "../dominio/revisao-artigos.js";
 import { filaDeRevisao } from "../dominio/sessao.js";
+import {
+  casosAgendados,
+  casosIntegrados,
+  estadoDoCaso,
+} from "../dominio/revisao-casos.js";
 
 export function criarAgenda({
   main,
@@ -19,7 +24,13 @@ export function criarAgenda({
 
   function atualizarCabecalho(now) {
     const { db, view } = estado();
-    const total = filaDeRevisao(db, perguntas, dispositivos, now).length;
+    const total = filaDeRevisao(
+      db,
+      perguntas,
+      dispositivos,
+      now,
+      casosIntegrados(catalogo),
+    ).length;
     contagem.hidden = !total;
     contagem.innerHTML = total
       ? `${total}<span class="oculto"> ${total === 1 ? "vencido" : "vencidos"}</span>`
@@ -61,6 +72,12 @@ export function criarAgenda({
     const dataArtigo = artigo && estadoDoArtigo(db, artigo).card.dueAt;
     if (dataArtigo && !(dataArtigo >= proximaAtualizacao))
       proximaAtualizacao = dataArtigo;
+    const caso = casosAgendados(db, catalogo).find(
+      ({ caso: c }) => estadoDoCaso(db, c).card.dueAt > now,
+    );
+    const dataCaso = caso && estadoDoCaso(db, caso.caso).card.dueAt;
+    if (dataCaso && !(dataCaso >= proximaAtualizacao))
+      proximaAtualizacao = dataCaso;
     programarAgenda();
   }
 

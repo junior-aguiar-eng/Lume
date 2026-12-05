@@ -3,6 +3,14 @@ import { perguntaAtual } from "../dominio/sessao.js";
 import { artigosAgendados } from "../dominio/revisao-artigos.js";
 import { cabecalhoDaPagina } from "./esqueleto.js";
 import { telaLei } from "./tela-lei.js";
+import {
+  cargaUnificada,
+  integracaoPorInstituto,
+  passoAtivo,
+  trilhaDoMetodo,
+  unidadesDoAcervo,
+} from "../dominio/painel.js";
+import { cargaEmBarras, etapaFracaHtml, unidadesHtml } from "./painel.js";
 
 function quantidade(total, singular, plural) {
   return total + " " + (total === 1 ? singular : plural);
@@ -61,13 +69,14 @@ function previa(db, u) {
     ${acao}</section>`;
 }
 
-function lateral(artigos) {
+function lateral(artigos, unidades) {
   // Cada diploma abre no seu primeiro artigo disponível.
   const diplomas = artigos.filter(
     (d, i) => artigos.findIndex((a) => a.sigla === d.sigla) === i,
   );
   return `<aside class="hoje-lateral" data-regiao="contexto" aria-label="Explorar a lei"><h2>Explorar a lei</h2>
     <p>Use a busca no alto da página ou abra um diploma.</p>
+    ${unidadesHtml(unidades)}
     <h3>Diplomas</h3><ul class="lista-disciplinas">${diplomas.map((d) => `<li><button type="button" data-a="artigo/${html(d.id)}">${html(d.diploma)} (${html(d.sigla)})</button></li>`).join("")}</ul></aside>`;
 }
 
@@ -115,10 +124,12 @@ function proximaRevisao(proxima) {
 
 function descricaoDaFila(filaDoDia) {
   const artigos = filaDoDia.filter((id) => id.includes("@")).length;
-  const perguntas = filaDoDia.length - artigos;
+  const casos = filaDoDia.filter((id) => id.startsWith("caso:")).length;
+  const perguntas = filaDoDia.length - artigos - casos;
   return [
     perguntas && quantidade(perguntas, "pergunta", "perguntas"),
     artigos && quantidade(artigos, "artigo", "artigos"),
+    casos && quantidade(casos, "caso integrado", "casos integrados"),
   ]
     .filter(Boolean)
     .join(" e ");
@@ -153,12 +164,13 @@ function cartaoDeRevisao(db, filaDoDia, unidades, seguinte) {
   );
 }
 
-function hoje(db, { catalogo, filaDoDia, proxima, primeiroAcesso }) {
+function hoje(db, { catalogo, filaDoDia, proxima, primeiroAcesso, now }) {
   const artigos = artigosAgendados(db, catalogo);
   const unidades = catalogo.unidades;
   const sessoes = sessoesDeEstudo(db);
   const revisao = db.sessao?.revisao;
   const seguinte = proximaRevisao(proxima);
+  const trilha = trilhaDoMetodo(db, catalogo, now, filaDoDia.length);
   const retomando =
     !revisao && !filaDoDia.length
       ? sessoes.find(
@@ -218,14 +230,20 @@ function hoje(db, { catalogo, filaDoDia, proxima, primeiroAcesso }) {
       btn("Lei", "Escolher nova unidade"),
     );
   }
+  const carga = cargaUnificada(db, catalogo, now, 7);
+  const reforco = etapaFracaHtml(integracaoPorInstituto(db, catalogo, now));
   return {
     ...resumo,
+    trilha,
+    ativo: passoAtivo(trilha),
     corpo:
       '<div class="hoje-grade"><div class="hoje-principal" data-regiao="trabalho"><div id="agenda-hoje" class="hoje-principal" data-agenda>' +
       destaque +
+      reforco +
       retomadas(sessoes, db, unidades, retomando) +
+      `<section class="hoje-carga" aria-labelledby="titulo-carga" data-agenda><h2 id="titulo-carga">Próximos 7 dias</h2>${cargaEmBarras(carga)}</section>` +
       "</div></div>" +
-      lateral(catalogo.artigos) +
+      lateral(catalogo.artigos, unidadesDoAcervo(db, catalogo, now)) +
       "</div>",
   };
 }
@@ -240,13 +258,14 @@ export function lei(db, contexto) {
     modo,
     lente,
     filtrosDeGrifos,
+    etapaDoMapa,
     demonstracao,
     now,
   } = contexto;
   return telaLei(
     db,
     catalogo,
-    { consulta, selecao, artigo, modo, lente, filtrosDeGrifos },
+    { consulta, selecao, artigo, modo, lente, filtrosDeGrifos, etapaDoMapa },
     (u) => previa(db, u),
     now,
     demonstracao,

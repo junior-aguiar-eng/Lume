@@ -9,15 +9,18 @@ function catalogoEditorial() {
   const raiz = join(import.meta.dirname, "..");
   const unidades = [];
   const dispositivos = [];
+  const mapas = [];
   for (const arquivo of globSync("acervo/**/*.json", { cwd: raiz }).sort()) {
     const caminho = arquivo.replaceAll("\\", "/");
     const dado = JSON.parse(readFileSync(join(raiz, arquivo), "utf8"));
     const lista = caminho.startsWith("acervo/dispositivos/")
       ? dispositivos
-      : unidades;
+      : caminho.startsWith("acervo/mapas/")
+        ? mapas
+        : unidades;
     lista.push({ caminho, dado });
   }
-  validarAcervo(unidades, dispositivos);
+  validarAcervo(unidades, dispositivos, mapas);
   // A revisão inclui unidades pendentes. O recorte da distribuição de estudo é independente.
   return criarCatalogo({
     unidades: unidades.map(({ dado }) => dado),
