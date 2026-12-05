@@ -90,7 +90,9 @@ test("estudo, retomada e revisão sem revelar a solução", async ({ page }) => 
   await page.clock.fastForward(30 * 86400000);
   await click("Hoje");
   await click("Iniciar revisões");
-  await expect(titulo).toContainText("1 de 3");
+  await expect(
+    page.getByRole("heading", { name: "Item 1 de 3" }),
+  ).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Revelar resposta" }),
   ).toBeVisible();

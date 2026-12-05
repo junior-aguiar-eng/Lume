@@ -24,7 +24,7 @@ import {
 import { avaliacaoArtigo } from "./interface/avaliacao-artigo.js";
 import {
   agir,
-  fila,
+  filaDeRevisao,
   migrarPercursos,
   unidadeDaSessao,
 } from "./dominio/sessao.js";
@@ -58,6 +58,9 @@ aviso.setAttribute("role", "alert");
 aviso.hidden = true;
 main.before(aviso);
 const { perguntas } = catalogo;
+const dispositivos = [...catalogo.dispositivos.values()];
+// A rodada de revisão acontece na área Revisar (F14).
+const emRodada = () => view === "Revisar" && Boolean(db?.sessao?.revisao);
 
 let db,
   revisao,
@@ -145,23 +148,14 @@ function render(recolherIndice = false) {
   atualizarVencimento(now);
 }
 
-function artigosVencidos(now) {
-  return artigosAgendados(db, catalogo).filter(
-    (d) => estadoDoArtigo(db, d).card.dueAt <= now,
-  ).length;
-}
-
 function atualizarCabecalho(now) {
-  const perguntasVencidas = fila(db, perguntas, now).length;
-  const total = perguntasVencidas + artigosVencidos(now);
+  const total = filaDeRevisao(db, perguntas, dispositivos, now).length;
   contagem.hidden = !total;
   contagem.innerHTML = total
     ? `${total}<span class="oculto"> ${total === 1 ? "vencido" : "vencidos"}</span>`
     : "";
-  // Com perguntas vencidas, a rodada começa direto. Só com artigos, a
-  // pessoa vai a Revisar, onde eles estão.
-  revisarAgora.dataset.a =
-    perguntasVencidas && !db.sessao?.revisao ? "revisar" : "Revisar";
+  // A rodada reúne perguntas e artigos vencidos e começa direto.
+  revisarAgora.dataset.a = !db.sessao?.revisao ? "revisar" : "Revisar";
   revisarAgora.hidden =
     !total || view === "Revisar" || Boolean(db.sessao?.revisao);
 }
@@ -298,7 +292,10 @@ function mostrarPagina(destino, focar = true) {
 function focarDestino(acao) {
   const solucao = acao === "abrir" && main.querySelector("[data-resposta]");
   const destino =
-    solucao || (view === "sessão" && main.querySelector("h1")) || main;
+    solucao ||
+    (view === "sessão" && main.querySelector("h1")) ||
+    (emRodada() && main.querySelector("[data-foco], h1")) ||
+    main;
   destino.tabIndex = -1;
   destino.focus({ preventScroll: true });
   if (solucao) solucao.scrollIntoView({ block: "nearest" });
@@ -350,6 +347,11 @@ async function restaurarPagina(focar = true) {
       "",
       endereco("Lei", acervo.selecao),
     );
+  // Endereço da sessão com uma rodada de revisão aberta: ela está em Revisar.
+  if (rota.view === "sessão" && db.sessao?.revisao) {
+    rota.view = "Revisar";
+    globalThis.history.replaceState({ acervo }, "", endereco("Revisar"));
+  }
   if (
     rota.view === "sessão" &&
     historica?.sessaoId &&
@@ -602,12 +604,8 @@ async function registrarLeituraDoArtigo(acao) {
   const d = catalogo.dispositivos.get(acao.itemId);
   if (!d || d.versaoTexto !== acao.versaoTexto) return;
   const agora = new Date();
-  const agenda = view === "Hoje" || view === "Revisar";
   const seletor = `[data-avaliacao-artigo="${globalThis.CSS.escape(d.id)}"]`;
-  if (agenda) {
-    const registro = estadoDoArtigo(db, d);
-    if (!registro || registro.card.dueAt > agora) return;
-  } else if (view === "Lei") {
+  if (view === "Lei") {
     // Na Lei, só o artigo aberto no painel é avaliado.
     if (!main.querySelector("#lei-painel " + seletor)) return;
   } else {
@@ -623,10 +621,6 @@ async function registrarLeituraDoArtigo(acao) {
   if (!(await avaliarArtigo(proximo, d, escolha, agora))) return;
   await confirmar(proximo);
   if (retornoPendente) return;
-  if (agenda) {
-    atualizarRegioesDaAgenda(new Date());
-    return;
-  }
   if (view === "Lei") atualizarSituacaoNaLei(d.id);
   // Troque apenas os controles deste artigo. A posição de leitura, o índice
   // e a seleção nativa do texto pertencem ao documento que já está na tela.
@@ -669,7 +663,7 @@ async function executar(acao) {
   } else if (areas.includes(nome)) {
     navegar(nome);
   } else if (nome === "voltar") {
-    navegar("sessão");
+    navegar(db.sessao?.revisao ? "Revisar" : "sessão");
   } else {
     const proximo = globalThis.structuredClone(db);
     const unidade =
@@ -680,15 +674,21 @@ async function executar(acao) {
     if (retomar && (!proximo.sessao?.revisao || !proximo.pausa)) return;
     const destino = await agir(
       proximo,
-      nome === "fim-lei" || retomar ? "fim" : nome,
+      ["fim-lei", "fim-revisar"].includes(nome) || retomar ? "fim" : nome,
       unidade,
       perguntas,
       new Date(),
       acao.itemId,
+      dispositivos,
     );
     if (destino === false) return render();
     await confirmar(proximo);
-    const novaView = nome === "fim-lei" ? "Lei" : (destino ?? "sessão");
+    const novaView =
+      nome === "fim-lei"
+        ? "Lei"
+        : nome === "fim-revisar"
+          ? "Revisar"
+          : (destino ?? (proximo.sessao?.revisao ? "Revisar" : "sessão"));
     if (retomar) {
       navegar("sessão", { ...acervo, selecao: proximo.sessao.unidadeId });
     } else if (novaView !== view) {
@@ -913,7 +913,7 @@ document.addEventListener("keydown", (e) => {
     return;
   }
   if (
-    view === "sessão" &&
+    (view === "sessão" || emRodada()) &&
     db?.sessao?.etapa === "recuperação" &&
     db.sessao.aberta &&
     !interagindo &&

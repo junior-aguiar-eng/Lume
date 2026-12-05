@@ -117,3 +117,80 @@ test("escritas concorrentes não duplicam tentativa e entradas inválidas não a
   assert.equal(estadoDoArtigo(db, cc).historico.length, 1);
   assert.equal(estadoDoArtigo(db, cpc).historico.length, 1);
 });
+
+test("Revisar junta perguntas e artigos vencidos sem misturar os cartões e pula o artigo já avaliado", async () => {
+  const { agir, filaDeRevisao } = await import("../src/dominio/sessao.js");
+  const { chaveDoArtigo } = await import("../src/dominio/revisao-artigos.js");
+  const db = migrarLegado(undefined);
+  await avaliarArtigo(db, cc, "revisar", t);
+  await avaliarArtigo(db, cpc, "revisar", t);
+  const vence = estadoDoArtigo(db, cc).card.dueAt;
+  db.cards.q = {
+    ...structuredClone(estadoDoArtigo(db, cc).card),
+    dueAt: new Date(+vence + 1),
+  };
+  const perguntas = [{ id: "q" }];
+  const dispositivos = [cc, cpc];
+  const agora = new Date(+vence + 60000);
+  const chaves = [chaveDoArtigo(cc), chaveDoArtigo(cpc)];
+  const fila = filaDeRevisao(db, perguntas, dispositivos, agora);
+  // Mesmo vencimento: desempata pelo ID; a pergunta venceu depois.
+  assert.deepEqual(fila, [...chaves, "q"]);
+  assert.deepEqual(Object.keys(db.cards), ["q"]);
+  assert.equal(filaDeRevisao(db, perguntas, dispositivos, t).length, 0);
+
+  const ag = (a, id) =>
+    agir(db, a, undefined, perguntas, agora, id, dispositivos);
+  assert.equal(await ag("revisar"), undefined);
+  const s = db.sessao;
+  assert.deepEqual(s.ids, fila);
+  const [primeiro, segundo] = chaves;
+  // Nota antes de revelar, item fora de ordem e pulo de artigo vencido falham.
+  assert.equal(await ag("entendi", primeiro), false);
+  assert.equal(await ag("abrir", segundo), false);
+  assert.equal(await ag("pular-indisponivel", primeiro), false);
+  assert.equal(await ag("abrir"), false);
+  assert.notEqual(await ag("abrir", primeiro), false);
+  assert.notEqual(await ag("entendi", primeiro), false);
+  assert.equal(estadoDoArtigo(db, cc).escolha, "entendi");
+  assert(estadoDoArtigo(db, cc).card.dueAt > agora);
+  assert.deepEqual(Object.keys(db.cards), ["q"]);
+
+  // O segundo artigo foi avaliado na Lei antes de chegar a vez dele.
+  await avaliarArtigo(db, cpc, "entendi", agora);
+  assert.equal(await ag("abrir", segundo), false);
+  assert.notEqual(await ag("pular-indisponivel", segundo), false);
+  assert.equal(s.perguntaId, "q");
+  assert.deepEqual(db.sessao.ids, fila);
+  validarEstado(structuredClone(db));
+});
+
+test("migração aceita chave de artigo apenas na rodada de Revisar", () => {
+  const db = migrarLegado(undefined);
+  const chave = cc.id + "@" + cc.versaoTexto;
+  const rodada = {
+    id: "r",
+    etapa: "recuperação",
+    revisao: true,
+    ids: [chave],
+    i: 0,
+    perguntaId: chave,
+    aberta: false,
+    versaoFormato: 2,
+  };
+  const valido = { ...db, sessao: rodada };
+  assert.doesNotThrow(() => validarEstado(structuredClone(valido)));
+  assert.throws(() =>
+    validarEstado({ ...db, sessao: { ...rodada, revisao: false } }),
+  );
+  assert.throws(() =>
+    validarEstado({
+      ...db,
+      sessao: {
+        ...rodada,
+        ids: ["cc.1817@curta"],
+        perguntaId: "cc.1817@curta",
+      },
+    }),
+  );
+});

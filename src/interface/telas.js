@@ -1,6 +1,7 @@
-import { notas, previsoes, proximoVencimento } from "../dominio/revisao.js";
+import { proximoVencimento } from "../dominio/revisao.js";
 import {
   fila,
+  filaDeRevisao,
   posicaoSalva,
   perguntaAtual,
   progressoLeitura,
@@ -10,7 +11,7 @@ import {
   secaoSeguinte,
 } from "../dominio/sessao.js";
 
-import { html, btn, fonte, intervalo } from "./elementos.js";
+import { html, btn, fonte } from "./elementos.js";
 import { entrada } from "./entrada.js";
 import {
   painelProgresso,
@@ -19,11 +20,29 @@ import {
 } from "./progresso.js";
 import { grifosDaSecao, textoGrifavel } from "./grifos.js";
 import { avaliacaoArtigo } from "./avaliacao-artigo.js";
-import { artigoIntegral, fundamentos } from "./fundamentos.js";
+import { artigoIntegral } from "./fundamentos.js";
 import { localizacao, proveniencia, zonasDoTexto } from "./lei.js";
 import { textoDoLeitor } from "../dominio/grifos.js";
-import { enunciadoDoItem, letraDoItem } from "./itens.js";
+import { avaliacoes, editor, enunciadoDoItem, solucao } from "./itens.js";
+import {
+  artigosDaRodada,
+  cabecalhoRevisar,
+  revisarSessao,
+  revisarVisao,
+} from "./tela-revisar.js";
+import {
+  artigosAgendados,
+  estadoDoArtigo,
+} from "../dominio/revisao-artigos.js";
 export { lei } from "./entrada.js";
+
+// Próxima revisão de pergunta ou de artigo, a que vier primeiro.
+function proximaRevisao(db, catalogo, proxima, now) {
+  const artigo = artigosAgendados(db, catalogo)
+    .map((d) => estadoDoArtigo(db, d).card.dueAt)
+    .find((vencimento) => vencimento > now);
+  return [proxima, artigo].filter(Boolean).sort((a, b) => a - b)[0];
+}
 
 const rotulosEtapas = {
   leitura: "Leitura",
@@ -161,25 +180,6 @@ function leitura(db, s, indice, unidade, catalogo, now) {
     ${rodape(comandos, pendentesAnteriores ? "Conclua esta seção e retome a leitura que ficou pendente." : "")}</div></div>`;
 }
 
-// Com trecho decisivo (lacuna, certo ou errado), a letra da lei fica aberta.
-export function solucao(
-  item,
-  dispositivos,
-  titulo = "Resposta essencial",
-  abrirNaLei = false,
-) {
-  return `<section class="solucao"><h2 data-resposta tabindex="-1">${html(titulo)}</h2><p>${html(item.resposta)}</p><h3>Elementos para conferir</h3><ul>${item.essenciais.map((criterio) => "<li>" + html(criterio) + "</li>").join("")}</ul>
-    ${item.trecho || abrirNaLei ? letraDoItem(item, dispositivos, abrirNaLei) : fundamentos(item.fontes, dispositivos)}</section>`;
-}
-
-function editor(s, id) {
-  const texto = s.rascunhos?.[id] ?? "";
-  return `<details class="estudo-rascunho"${texto ? " open" : ""}><summary>Escrever resposta</summary>
-    <label>Seu rascunho<textarea name="rascunho" data-item="${html(id)}" rows="4">
-${html(texto)}</textarea></label>
-    <small role="status" data-status-rascunho></small></details>`;
-}
-
 function pratica(db, s, posicao, unidade, dispositivos, confirmacao) {
   const caso = unidade.casos[posicao];
   const pendentes = casosPendentes(db, s, unidade);
@@ -243,24 +243,6 @@ function pratica(db, s, posicao, unidade, dispositivos, confirmacao) {
   return `<div class="estudo-grade">${indice}<div class="estudo-corpo">${enunciado}${acoes}</div></div>`;
 }
 
-const criterios = {
-  1: "Esqueci ou omiti algo que muda a solução.",
-  2: "Lembrei todos os elementos essenciais com grande esforço.",
-  3: "Lembrei a resposta essencial com esforço normal.",
-  4: "Respondi de imediato e com segurança.",
-};
-// Cada nota mostra quando o item volta (seção 4.1).
-export function avaliacoes(id, card, now) {
-  const vencimentos = previsoes(card, now);
-  return `<div class="avaliacoes">${[...notas]
-    .map(
-      ([n, rotulo]) =>
-        `<div><button data-a="${n}" data-item="${html(id)}" aria-describedby="intervalo-${n} criterio-${n}" aria-keyshortcuts="${n}">
-      <kbd aria-hidden="true">${n}</kbd>${html(rotulo)}</button><small class="intervalo" id="intervalo-${n}" data-intervalo="${n}">Volta em ${intervalo(now, vencimentos.get(n))}.</small><small id="criterio-${n}">${criterios[n]}</small></div>`,
-    )
-    .join("")}</div>`;
-}
-
 export function tela(
   db,
   view,
@@ -282,7 +264,31 @@ export function tela(
     return painelProgresso(db, catalogo, demonstracao, now, copia);
   const vencidas = fila(db, perguntas, now);
   const proxima = proximoVencimento(db.cards, perguntas, now);
-  if (["Hoje", "Lei", "Revisar", "indisponível"].includes(view))
+  const filaDoDia = filaDeRevisao(
+    db,
+    perguntas,
+    catalogo.dispositivos.values(),
+    now,
+  );
+  // A rodada de revisão acontece em Revisar; a conclusão segue abaixo.
+  const rodada = view === "Revisar" && s?.revisao ? s : undefined;
+  if (view === "Revisar" && catalogo.unidades.length && !rodada)
+    return (
+      cabecalhoRevisar(undefined, demonstracao) +
+      revisarVisao(
+        db,
+        catalogo,
+        filaDoDia,
+        proximaRevisao(db, catalogo, proxima, now),
+        now,
+      )
+    );
+  if (rodada?.etapa === "recuperação")
+    return (
+      cabecalhoRevisar(rodada, demonstracao) +
+      revisarSessao(db, rodada, catalogo, now)
+    );
+  if (["Hoje", "Lei", "Revisar", "indisponível"].includes(view) && !rodada)
     return entrada(db, view, {
       catalogo,
       demonstracao,
@@ -292,26 +298,31 @@ export function tela(
       primeiroAcesso,
       now,
       vencidas,
+      filaDoDia,
       proxima,
     });
-  const cabecalho =
-    etapas(s) +
-    (demonstracao
-      ? '<p class="aviso-demonstracao"><small>Demonstração</small></p>'
-      : "");
+  const aviso = demonstracao
+    ? '<p class="aviso-demonstracao"><small>Demonstração</small></p>'
+    : "";
+  // O resumo da rodada de revisão abre em Revisar, sem as etapas do estudo.
+  const cabecalho = rodada ? aviso : etapas(s) + aviso;
   if (s.etapa === "conclusão") {
     const retomar = s.revisao && db.pausa;
+    const proximaRodada = s.revisao && filaDoDia.length;
     const comandos =
+      (proximaRodada
+        ? btn("fim-revisar", "Ver a fila atualizada", !retomar)
+        : "") +
       btn("fim-lei", "Escolher outro tema", false) +
-      btn("fim", "Voltar para Hoje", !retomar) +
+      btn("fim", "Voltar para Hoje", !retomar && !proximaRodada) +
       (retomar ? btn("fim-retomar", "Retomar estudo") : "");
     return (
       cabecalho +
       `<div class="estudo-central">
       <header class="estudo-titulo"><h1 tabindex="-1">${s.revisao ? "Revisão concluída" : "Rodada concluída"}</h1></header>
-      ${resumoDaSessao(db, s, catalogo)}
+      ${resumoDaSessao(db, s, catalogo)}${s.revisao ? artigosDaRodada(db, s, catalogo) : ""}
       <section id="agenda-sessao" class="estudo-agenda" data-agenda><h2>Agenda de revisões</h2>${agendaDeRevisoes(vencidas.length, proxima)}
-      ${vencidas.length ? "<p>Volte para Hoje para iniciar a próxima rodada.</p>" : "<p>Acompanhe suas próximas revisões em Hoje.</p>"}
+      ${proximaRodada ? "<p>Itens que venceram durante a rodada entram na próxima.</p>" : filaDoDia.length ? "<p>Volte para Revisar para iniciar a próxima rodada.</p>" : "<p>Acompanhe suas próximas revisões em Hoje.</p>"}
       ${retomar ? "<p>Seu estudo está salvo no ponto em que você iniciou a revisão.</p>" : ""}</section>
       ${rodape(comandos)}</div>`
     );

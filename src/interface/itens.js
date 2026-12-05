@@ -1,5 +1,7 @@
 import { textoDoLeitor } from "../dominio/grifos.js";
-import { html } from "./elementos.js";
+import { notas, previsoes } from "../dominio/revisao.js";
+import { html, intervalo } from "./elementos.js";
+import { fundamentos } from "./fundamentos.js";
 import { linhasDaNorma } from "./grifos.js";
 import { zonasDoTexto } from "./lei.js";
 
@@ -64,5 +66,43 @@ export function letraDoItem(p, dispositivos, abrirNaLei = true) {
     ? `<button type="button" data-a="artigo/${html(d.id)}">Abrir na Lei</button>`
     : "";
   return `<section class="letra-do-item" data-letra="${html(d.id)}"><h3>${titulo}</h3>
-    <div class="norma-integral">${letraDestacada(d, p.trecho?.texto)}</div>${abrir}</section>${troca}${pegadinha}`;
+    <div class="norma-integral">${letraDestacada(d, p.trecho?.texto)}</div>
+    <p class="letra-acoes">${abrir}<a href="${html(d.url)}" target="_blank" rel="noopener">Fonte oficial · ${titulo}</a></p></section>${troca}${pegadinha}`;
+}
+
+// Com trecho decisivo (lacuna, certo ou errado), a letra da lei fica aberta.
+export function solucao(
+  item,
+  dispositivos,
+  titulo = "Resposta essencial",
+  abrirNaLei = false,
+) {
+  return `<section class="solucao"><h2 data-resposta tabindex="-1">${html(titulo)}</h2><p>${html(item.resposta)}</p><h3>Elementos para conferir</h3><ul>${item.essenciais.map((criterio) => "<li>" + html(criterio) + "</li>").join("")}</ul>
+    ${item.trecho || abrirNaLei ? letraDoItem(item, dispositivos, abrirNaLei) : fundamentos(item.fontes, dispositivos)}</section>`;
+}
+
+export function editor(s, id) {
+  const texto = s.rascunhos?.[id] ?? "";
+  return `<details class="estudo-rascunho"${texto ? " open" : ""}><summary>Escrever resposta</summary>
+    <label>Seu rascunho<textarea name="rascunho" data-item="${html(id)}" rows="4">
+${html(texto)}</textarea></label>
+    <small role="status" data-status-rascunho></small></details>`;
+}
+
+const criterios = {
+  1: "Esqueci ou omiti algo que muda a solução.",
+  2: "Lembrei todos os elementos essenciais com grande esforço.",
+  3: "Lembrei a resposta essencial com esforço normal.",
+  4: "Respondi de imediato e com segurança.",
+};
+// Cada nota mostra quando o item volta (seção 4.1).
+export function avaliacoes(id, card, now) {
+  const vencimentos = previsoes(card, now);
+  return `<div class="avaliacoes">${[...notas]
+    .map(
+      ([n, rotulo]) =>
+        `<div><button data-a="${n}" data-item="${html(id)}" aria-describedby="intervalo-${n} criterio-${n}" aria-keyshortcuts="${n}">
+      <kbd aria-hidden="true">${n}</kbd>${html(rotulo)}</button><small class="intervalo" id="intervalo-${n}" data-intervalo="${n}">Volta em ${intervalo(now, vencimentos.get(n))}.</small><small id="criterio-${n}">${criterios[n]}</small></div>`,
+    )
+    .join("")}</div>`;
 }

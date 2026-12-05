@@ -1,7 +1,6 @@
 import { html, btn, data, fonte } from "./elementos.js";
 import { perguntaAtual } from "../dominio/sessao.js";
 import { artigosAgendados } from "../dominio/revisao-artigos.js";
-import { agendaArtigos } from "./avaliacao-artigo.js";
 import { telaLei } from "./tela-lei.js";
 
 function quantidade(total, singular, plural) {
@@ -27,7 +26,7 @@ function posicao(s, u) {
     const i = s.ids.indexOf(perguntaAtual(s));
     return i < 0
       ? "Pergunta salva indisponível"
-      : `Pergunta ${i + 1} de ${s.ids.length}`;
+      : `${s.revisao ? "Item" : "Pergunta"} ${i + 1} de ${s.ids.length}`;
   }
   if (!u) return "Unidade indisponível";
   const leitura = s.etapa === "leitura";
@@ -126,7 +125,8 @@ function proximaRevisao(proxima) {
     : "";
 }
 
-function cartaoDeRevisao(db, vencidas, unidades, seguinte) {
+// Fila do dia: perguntas e artigos vencidos, revisados em Revisar.
+function cartaoDeRevisao(db, filaDoDia, unidades, seguinte) {
   const revisao = db.sessao?.revisao ? db.sessao : undefined;
   if (revisao) {
     const concluida = revisao.etapa === "conclusão";
@@ -138,55 +138,40 @@ function cartaoDeRevisao(db, vencidas, unidades, seguinte) {
       btn("voltar", concluida ? "Ver resumo da revisão" : "Retomar revisão"),
     );
   }
-  if (!vencidas.length) return;
-  const ids = new Set(vencidas);
-  const totalTemas = unidades.filter((u) =>
+  if (!filaDoDia.length) return;
+  const artigos = filaDoDia.filter((id) => id.includes("@")).length;
+  const perguntas = filaDoDia.length - artigos;
+  const partes = [
+    perguntas && quantidade(perguntas, "pergunta", "perguntas"),
+    artigos && quantidade(artigos, "artigo", "artigos"),
+  ].filter(Boolean);
+  const ids = new Set(filaDoDia);
+  const temas = unidades.filter((u) =>
     u.perguntas.some((p) => ids.has(p.id)),
   ).length;
   return cartao(
-    quantidade(vencidas.length, "pergunta", "perguntas") +
-      " para revisar agora",
-    "<p>" +
-      quantidade(totalTemas, "tema", "temas") +
-      " na revisão de hoje.</p>" +
-      seguinte,
+    partes.join(" e ") + " para revisar agora",
+    (temas
+      ? "<p>" + quantidade(temas, "tema", "temas") + " na revisão de hoje.</p>"
+      : "<p>Artigos lidos e avaliados que voltaram hoje.</p>") + seguinte,
     btn("revisar", "Iniciar revisões"),
   );
 }
 
-function revisar(db, { catalogo, vencidas, proxima, now }) {
-  const artigos = artigosAgendados(db, catalogo);
-  const seguinte = proximaRevisao(proxima);
-  const destaque =
-    cartaoDeRevisao(db, vencidas, catalogo.unidades, seguinte) ??
-    cartao(
-      "Nenhuma pergunta para revisar agora",
-      seguinte || "<p>As perguntas entram aqui depois da primeira leitura.</p>",
-      btn("Lei", "Abrir a Lei", false),
-    );
-  return (
-    '<div class="revisar-grade"><div id="agenda-revisar" class="hoje-principal" data-agenda>' +
-    destaque +
-    "</div>" +
-    agendaArtigos(db, artigos, now) +
-    "</div>"
-  );
-}
-
-function hoje(db, { catalogo, vencidas, proxima, primeiroAcesso, now }) {
+function hoje(db, { catalogo, filaDoDia, proxima, primeiroAcesso }) {
   const artigos = artigosAgendados(db, catalogo);
   const unidades = catalogo.unidades;
   const sessoes = sessoesDeEstudo(db);
   const revisao = db.sessao?.revisao;
   const seguinte = proximaRevisao(proxima);
   const retomando =
-    !revisao && !vencidas.length
+    !revisao && !filaDoDia.length
       ? sessoes.find(
           (s) => s === db.sessao || unidades.some((u) => u.id === s.unidadeId),
         )
       : undefined;
   // A revisão pendente ou em andamento tem prioridade.
-  let destaque = cartaoDeRevisao(db, vencidas, unidades, seguinte);
+  let destaque = cartaoDeRevisao(db, filaDoDia, unidades, seguinte);
   if (!destaque && retomando) {
     const u = unidades.find((tema) => tema.id === retomando.unidadeId);
     destaque = cartao(
@@ -216,9 +201,7 @@ function hoje(db, { catalogo, vencidas, proxima, primeiroAcesso, now }) {
     '<div class="hoje-grade"><div class="hoje-principal"><div id="agenda-hoje" class="hoje-principal" data-agenda>' +
     destaque +
     retomadas(sessoes, db, unidades, retomando) +
-    "</div>" +
-    agendaArtigos(db, artigos, now) +
-    "</div>" +
+    "</div></div>" +
     lateral(catalogo.artigos) +
     "</div>"
   );
@@ -250,11 +233,9 @@ export function entrada(db, view, contexto) {
       cabecalho +
       '<section class="estado-vazio"><h2>Ainda não há unidades conferidas para estudo.</h2><p>Quando houver uma unidade conferida, você poderá iniciar a leitura por aqui.</p>' +
       btn("Progresso", "Consultar progresso") +
-      "</section>" +
-      (view === "Hoje" ? agendaArtigos(db, [], contexto.now) : "")
+      "</section>"
     );
   }
-  if (view === "Revisar") return cabecalho + revisar(db, contexto);
   if (view === "Lei")
     return cabecalho + '<div id="resultados">' + lei(db, contexto) + "</div>";
   return cabecalho + hoje(db, contexto);

@@ -120,7 +120,7 @@ test("Hoje atualiza no instante do vencimento e a rodada conserva sua lista", as
   await expect(revisoes(page)).toBeVisible();
   await revisoes(page).click();
   await expect(
-    page.getByRole("heading", { name: "Pergunta 1 de 1" }),
+    page.getByRole("heading", { name: "Item 1 de 1" }),
   ).toBeVisible();
   await page.clock.runFor(+venceSegunda - +vencePrimeira);
   expect((await lerBanco(page)).estado.sessao.ids).toEqual([primeira]);
@@ -137,7 +137,7 @@ test("Hoje atualiza no instante do vencimento e a rodada conserva sua lista", as
   await expect(revisoes(page)).toBeVisible();
   await revisoes(page).click();
   await expect(
-    page.getByRole("heading", { name: "Pergunta 1 de 1" }),
+    page.getByRole("heading", { name: "Item 1 de 1" }),
   ).toBeVisible();
   expect((await lerBanco(page)).estado.sessao.ids).toEqual([segunda]);
   await botao(page, "Revelar resposta").click();
@@ -155,7 +155,7 @@ test("Hoje atualiza no instante do vencimento e a rodada conserva sua lista", as
   await expect(revisoes(page)).toBeVisible();
   await revisoes(page).click();
   await expect(
-    page.getByRole("heading", { name: "Pergunta 1 de 1" }),
+    page.getByRole("heading", { name: "Item 1 de 1" }),
   ).toBeVisible();
   expect((await lerBanco(page)).estado.sessao.ids).toEqual([primeira]);
 });
