@@ -226,10 +226,20 @@ export function criarControleGrifos(main) {
     main.addEventListener(evento, acompanhar, true);
   globalThis.addEventListener(
     "scroll",
-    () => pendente && guardar(selecionarArtigo(documento, main) ?? pendente),
+    () => {
+      if (!pendente) return;
+      if (!pendente.bloco.isConnected) return guardar(undefined);
+      const atual = pendente.campo
+        ? selecionarCampo(main, pendente.campo)
+        : selecionarArtigo(documento, main);
+      guardar(atual ?? (pendente.campo ? undefined : pendente));
+    },
     { passive: true },
   );
   return {
+    limpar() {
+      guardar(undefined);
+    },
     acao(alvo, sessao) {
       if (sessao?.etapa !== "leitura") return;
       const nome = alvo.dataset.a;

@@ -11,7 +11,7 @@ npm ci
 npm run dev
 ```
 
-Abra o endereço indicado pelo Vite. Use uma aba e mantenha o mesmo navegador, endereço e porta para retomar o estudo. O histórico fica no IndexedDB e pode ser perdido ao limpar os dados do site. Por isso, guarde cópias de segurança. O comando abre o modo de demonstração, identificado na tela. Na recuperação ou no caso, “Escrever resposta” permite salvar um rascunho. Ao sair pelos controles da aplicação, o Lume conclui as gravações pendentes. Em caso de conflito com outra aba, carregue a versão salva e confira o texto local antes de fechar a cópia. O cabeçalho reúne Hoje, Lei, Revisar e Progresso. Na busca do cabeçalho (atalho “/”), procure pelo título, diploma, dispositivo ou palavra do texto legal, por exemplo `art. 1.813 CC` ou `usufruto`. A Lei tem três colunas: diplomas, capítulos com o domínio e temas; o texto contínuo, com o estado de cada artigo na margem; e o painel do artigo escolhido, com teste rápido, conexões, caso, histórico e grifos. Endereços antigos do Acervo abrem a Lei. A prévia do tema mostra as seções, perguntas, casos e fontes. Os comandos Voltar e Avançar do navegador recuperam a seleção. Recarregar a página da sessão reabre o último item salvo.
+Abra o endereço indicado pelo Vite. Use uma aba e mantenha o mesmo navegador, endereço e porta para retomar o estudo. O histórico fica no IndexedDB e pode ser perdido ao limpar os dados do site. Por isso, guarde cópias de segurança. O comando abre o modo de demonstração, identificado na tela. Na recuperação ou no caso, “Escrever resposta” permite salvar um rascunho. Ao sair pelos controles da aplicação, o Lume conclui as gravações pendentes. Em caso de conflito com outra aba, carregue a versão salva e confira o texto local antes de fechar a cópia. O cabeçalho reúne Hoje, Lei, Revisar e Progresso. Na busca do cabeçalho (atalho “/”), procure pelo título, diploma, dispositivo ou palavra do texto legal, por exemplo `art. 1.813 CC` ou `usufruto`. A Lei tem três colunas: diplomas, capítulos com o domínio e temas; o texto contínuo, com o estado de cada artigo na margem; e o painel do artigo escolhido, com teste rápido, conexões, caso, histórico e grifos, além de link direto por artigo (`#/lei/<tema>?artigo=<id>`). Endereços antigos do Acervo abrem a Lei. A prévia do tema mostra as seções, perguntas, casos e fontes. Os comandos Voltar e Avançar do navegador recuperam a seleção. Recarregar a página da sessão reabre o último item salvo.
 
 Em **Leitura**, cada artigo tem os botões **Entendi** e **Preciso revisar**. O segundo antecipa a revisão daquele artigo. A marcação pode ser alterada e fica salva ao sair. Quando o artigo vencer, ele entra na fila de **Revisar**: tente lembrar o conteúdo, use “Revelar artigo” e escolha de novo entre as duas opções. O cartão do artigo continua separado do das perguntas.
 
@@ -57,16 +57,16 @@ O primeiro comando confere estilo, regras de código, testes e compilação. Ins
 
 ## Onde trabalhar
 
-| Local          | Responsabilidade                                                   |
-| -------------- | ------------------------------------------------------------------ |
-| acervo/        | Unidades jurídicas por ramo e instituto, em JSON                   |
-| src/dominio/   | Transições da sessão e revisão por pergunta                        |
-| src/dados/     | Seleção da unidade e persistência local                            |
-| src/interface/ | Apresentação, instruções e estilos                                 |
-| src/app.js     | Ligação entre eventos, lógica, dados e tela                        |
-| test/          | Contratos editoriais, testes de comportamento e fluxo em navegador |
-| docs/          | Decisões e governança                                              |
-| .github/       | Verificação de mudanças e modelo de revisão                        |
+| Local                 | Responsabilidade                                                   |
+| --------------------- | ------------------------------------------------------------------ |
+| acervo/               | Unidades jurídicas por ramo e instituto, em JSON                   |
+| src/dominio/          | Transições da sessão e revisão por pergunta                        |
+| src/dados/            | Seleção da unidade e persistência local                            |
+| src/interface/        | Apresentação, instruções e estilos                                 |
+| src/app.js e src/app/ | Ligação entre eventos, agenda, cópia, falhas e tela                |
+| test/                 | Contratos editoriais, testes de comportamento e fluxo em navegador |
+| docs/                 | Decisões e governança                                              |
+| .github/              | Verificação de mudanças e modelo de revisão                        |
 
 Consulte a [governança](docs/governanca.md) antes de alterar a estrutura. As [instruções de desenvolvimento](AGENTS.md) resumem as regras para agentes. Use o npm e mantenha o lockfile. O build produz dist/ localmente. Nada é publicado pelo fluxo de qualidade.
 

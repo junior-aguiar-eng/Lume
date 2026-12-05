@@ -64,9 +64,7 @@ export function agendaDeRevisoes(quantidade, proxima) {
 
 function cargaDeRevisoes(carga) {
   const agenda = agendaDeRevisoes(carga.agora, carga.proximo);
-  const atalho = carga.agora
-    ? btn("Hoje", "Abrir revisões em Hoje", false)
-    : "";
+  const atalho = carga.agora ? btn("Revisar", "Abrir revisões", false) : "";
   if (!carga.dias.length) return agenda + atalho;
   return (
     agenda +
@@ -186,7 +184,7 @@ export function painelProgresso(db, catalogo, demonstracao, now, copia) {
     <div class="progresso-memoria">${secao("primeira", "Primeira recordação", primeira)}${secao("revisao", "Recordação em revisão", revisao, true)}</div>
     ${secao("aplicacao", "Aplicação em casos", aplicacao)}
     ${secao("dificuldades", "Dificuldades recentes", dificuldadesRecentes(m.dificuldades, catalogo), true)}</div>
-    <div class="progresso-lateral">${copia ? blocoCopia(copia, now, Boolean(db.historico.length || db.casos.length || Object.keys(db.cards).length || Object.keys(db.revisoesArtigos ?? {}).length)) : ""}${secao("carga", "Carga de revisões", cargaDeRevisoes(m.carga) + agendamentos(db, perguntas, now), true)}</div></div>`
+    <div class="progresso-lateral">${copia ? blocoCopia(copia, now, Boolean(db.historico.length || db.casos.length || Object.keys(db.cards).length || Object.keys(db.revisoesArtigos ?? {}).length || (db.grifos?.length ?? 0) || (db.conclusoes?.length ?? 0) || db.sessao || db.pausa || (db.sessoesGuardadas?.length ?? 0))) : ""}${secao("carga", "Carga de revisões", cargaDeRevisoes(m.carga) + agendamentos(db, perguntas, now), true)}</div></div>`
   );
 }
 

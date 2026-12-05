@@ -67,7 +67,7 @@ export function letraDoItem(p, dispositivos, abrirNaLei = true) {
     : "";
   return `<section class="letra-do-item" data-letra="${html(d.id)}"><h3>${titulo}</h3>
     <div class="norma-integral">${letraDestacada(d, p.trecho?.texto)}</div>
-    <p class="letra-acoes">${abrir}<a href="${html(d.url)}" target="_blank" rel="noopener">Fonte oficial · ${titulo}</a></p></section>${troca}${pegadinha}`;
+    <p class="letra-acoes">${abrir}<a href="${html(d.url)}" target="_blank" rel="noopener noreferrer">Fonte oficial · ${titulo}</a></p></section>${troca}${pegadinha}`;
 }
 
 // Com trecho decisivo (lacuna, certo ou errado), a letra da lei fica aberta.

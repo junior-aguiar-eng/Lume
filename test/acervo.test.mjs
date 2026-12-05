@@ -430,6 +430,32 @@ test("a lei disponível é buscável pelo texto e ordenada por capítulo", () =>
     catalogo.vizinhos(catalogo.artigo("CC", "1.813")).seguinte,
     undefined,
   );
+  // Sufixos alfabéticos como 1.815-A têm índice distinto de 1.815 e prioridade no ranking.
+  for (const consulta of ["1.815-A", "1815-A", "1815a", "Art. 1.815-A"]) {
+    assert.deepEqual(
+      catalogo.buscarArtigos(consulta).map((d) => d.artigo),
+      ["1.815-A"],
+      consulta,
+    );
+  }
+  const artigo1 = dispositivo("CC");
+  artigo1.id = "cc.10.v1";
+  artigo1.artigo = "10";
+  artigo1.ref = "CC, art. 10";
+  artigo1.texto = "Art. 10. Menção secundária à dignidade no corpo.";
+  const artigo2 = dispositivo("CC");
+  artigo2.id = "cc.200.v1";
+  artigo2.artigo = "200";
+  artigo2.ref = "CC, art. 200 (dignidade)";
+  artigo2.texto = "Art. 200. Regra específica sobre dignidade e tutela.";
+  const ordenado = criarCatalogo({
+    unidades: [],
+    dispositivos: [artigo1, artigo2],
+  });
+  assert.deepEqual(
+    ordenado.buscarArtigos("dignidade").map((d) => d.id),
+    ["cc.200.v1", "cc.10.v1"],
+  );
 });
 
 // Itens D11 sobre o texto sintético "Texto sintético para testar o catálogo de CC".

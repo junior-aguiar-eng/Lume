@@ -118,7 +118,8 @@ function termos(texto) {
       .toLowerCase()
       .replace(/(?<=\d)\.(?=\d)/g, "")
       .replace(/§+/g, " paragrafo ")
-      .replace(/[ºª]/g, "")
+      .replace(/[º°ª]/g, "")
+      .replace(/(?<=\d)-(?=[a-z]\b)/g, "")
       .replace(/\b(?:arts?|artigos?|incs?|incisos?|alineas?|d[aeo]s?)\b/g, " ")
       .replace(/\b(?:pars?|paragrafos?)\b/g, "paragrafo")
       .match(/[a-z0-9]+/g) ?? []
@@ -162,7 +163,7 @@ export function criarCatalogo({ unidades: recebidas, dispositivos }) {
   // Sigla, número e subdivisão devem pertencer ao mesmo dispositivo.
   const termoDeReferencia = (t) =>
     siglas.has(t) ||
-    /^(?:[0-9]+|paragrafo|caput)$/.test(t) ||
+    /^(?:[0-9]+[a-z]?|paragrafo|caput)$/.test(t) ||
     /^(?=[ivxlcdm]+$)m{0,3}(?:cm|cd|d?c{0,3})(?:xc|xl|l?x{0,3})(?:ix|iv|v?i{0,3})$/.test(
       t,
     );
@@ -175,12 +176,18 @@ export function criarCatalogo({ unidades: recebidas, dispositivos }) {
   const nomes = [...diplomas.keys()].sort((a, b) => b.length - a.length);
   // Números citados no corpo do artigo ("art. 1.814") não identificam o
   // próprio dispositivo; só as palavras do texto entram no índice.
+  const termosMeta = new Map(
+    dispositivos.map((d) => [
+      d.id,
+      [...new Set(termos([d.diploma, d.sigla, d.artigo, d.ref].join(" ")))],
+    ]),
+  );
   const termosDaNorma = new Map(
     dispositivos.map((d) => [
       d.id,
       [
         ...new Set([
-          ...termos([d.diploma, d.sigla, d.artigo, d.ref].join(" ")),
+          ...termosMeta.get(d.id),
           ...termos(d.contexto || d.texto).filter((t) => !termoDeReferencia(t)),
         ]),
       ],
@@ -279,7 +286,22 @@ export function criarCatalogo({ unidades: recebidas, dispositivos }) {
     buscarArtigos(consulta) {
       const palavras = consultar(consulta);
       if (!palavras.length) return [];
-      return artigos.filter((d) => atende(palavras, termosDaNorma.get(d.id)));
+      const pontuacao = (d) => {
+        const meta = termosMeta.get(d.id);
+        const numero = termos(d.artigo);
+        const todos = termosDaNorma.get(d.id);
+        let pontos = 0;
+        for (const p of palavras) {
+          if (numero.includes(p)) pontos += 4;
+          else if (meta.includes(p)) pontos += 3;
+          else if (atende([p], meta)) pontos += 2;
+          if (todos.includes(p)) pontos += 1;
+        }
+        return pontos;
+      };
+      return artigos
+        .filter((d) => atende(palavras, termosDaNorma.get(d.id)))
+        .sort((a, b) => pontuacao(b) - pontuacao(a));
     },
     artigo(sigla, numero) {
       return canonicos.get(sigla + "|" + numero);

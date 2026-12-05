@@ -1,34 +1,70 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import test from "node:test";
 
-// Lê os tokens do sistema visual (seção 6.3 do plano) direto do CSS, para
+// Lê os tokens do sistema visual v2.1 (seção 6.3 do plano) direto do CSS, para
 // que uma troca de cor que derrube o contraste falhe antes da integração.
-const css = readFileSync(
+const baseCss = readFileSync(
   new URL("../src/interface/base.css", import.meta.url),
   "utf8",
 );
-const raiz = css.slice(
-  css.indexOf(":root {"),
-  css.indexOf("}", css.indexOf(":root {")),
+const cadernoScript = readFileSync(
+  new URL("../scripts/caderno-revisao.mjs", import.meta.url),
+  "utf8",
 );
-const tokens = new Map();
-for (const [, nome, valor] of raiz.matchAll(/--([a-z0-9-]+):\s*([^;]+);/g))
-  tokens.set(nome, valor.trim());
+const indexHtml = readFileSync(
+  new URL("../index.html", import.meta.url),
+  "utf8",
+);
+
+function extrairBloco(texto, seletor) {
+  const inicio = texto.indexOf(seletor);
+  assert.ok(inicio >= 0, "bloco ausente: " + seletor);
+  const abre = texto.indexOf("{", inicio);
+  let nivel = 1;
+  let i = abre + 1;
+  while (i < texto.length && nivel > 0) {
+    if (texto[i] === "{") nivel++;
+    else if (texto[i] === "}") nivel--;
+    i++;
+  }
+  assert.equal(nivel, 0, "bloco mal formado: " + seletor);
+  return texto.slice(abre + 1, i - 1);
+}
+
+function extrairTokens(bloco) {
+  const mapa = new Map();
+  for (const [, nome, valor] of bloco.matchAll(/--([a-z0-9-]+):\s*([^;]+);/g))
+    mapa.set(nome, valor.trim());
+  return mapa;
+}
+
+const tokensClaros = extrairTokens(extrairBloco(baseCss, ":root {"));
+const blocoMediaEscuro = extrairBloco(
+  baseCss,
+  "@media (prefers-color-scheme: dark)",
+);
+const tokensMediaEscuro = extrairTokens(
+  extrairBloco(blocoMediaEscuro, ':root:not([data-tema="claro"])'),
+);
+const tokensEscuros = extrairTokens(
+  extrairBloco(baseCss, ':root[data-tema="escuro"]'),
+);
 
 function cor(nome, tema) {
-  const valor = tokens.get(nome);
-  assert.ok(valor, "token ausente: --" + nome);
+  const mapa = tema === "claro" ? tokensClaros : tokensEscuros;
+  const valor = mapa.get(nome) ?? tokensClaros.get(nome);
+  assert.ok(valor, `token ausente (${tema}): --${nome}`);
   const referencia = valor.match(/^var\(--([a-z0-9-]+)\)$/);
   if (referencia) return cor(referencia[1], tema);
-  const par = valor.match(
-    /^light-dark\((#[0-9a-f]{3,6}),\s*(#[0-9a-f]{3,6})\)$/i,
+  const match = valor.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i);
+  assert.ok(
+    match,
+    `token sem hexadecimal explícito (${tema}): --${nome} = ${valor}`,
   );
-  assert.ok(par, "token sem par claro e escuro: --" + nome);
-  const hex = par[tema === "claro" ? 1 : 2];
-  return hex.length === 4
-    ? "#" + [...hex.slice(1)].map((c) => c + c).join("")
-    : hex;
+  return match[1].length === 3
+    ? "#" + [...match[1]].map((c) => c + c).join("")
+    : valor;
 }
 
 function luminancia(hex) {
@@ -43,47 +79,154 @@ function contraste(a, b) {
   return (x + 0.05) / (y + 0.05);
 }
 
-const texto = [
+const paresDeTexto = [
   ["texto", "fundo"],
+  ["texto", "superficie"],
   ["texto", "suave"],
   ["secundario", "fundo"],
   ["secundario", "superficie"],
   ["secundario", "suave"],
+  ["principal", "fundo"],
+  ["principal", "superficie"],
+  ["principal", "suave"],
+  ["principal-forte", "fundo"],
+  ["principal-forte", "superficie"],
+  ["principal-forte", "suave"],
   ["sobre-principal", "principal"],
   ["sobre-principal", "principal-forte"],
+  ["sobre-principal", "acento-lume"],
+  ["acento-lume", "fundo"],
+  ["acento-lume", "superficie"],
+  ["acento-lume", "suave"],
+  ["acento-lume", "acento-lume-fundo"],
   ["foco", "fundo"],
+  ["foco", "superficie"],
   ["erro", "fundo"],
+  ["erro", "superficie"],
   ["erro", "erro-fundo"],
+  ["atencao", "fundo"],
+  ["atencao", "superficie"],
   ["atencao", "atencao-fundo"],
+  ["acerto", "fundo"],
+  ["acerto", "superficie"],
   ["acerto", "acerto-fundo"],
-  ...["cc", "cpc", "cf", "cp", "cdc"].map((d) => [d, "superficie"]),
+  ...["cc", "cpc", "cf", "cp", "cdc"].flatMap((d) => [
+    [d, "superficie"],
+    [d, "suave"],
+  ]),
   ...["regra", "excecao", "prazo", "quem"].map((g) => ["texto", "grifo-" + g]),
 ];
 
+test("sistema visual não usa light-dark() e mantém paridade entre prefers-color-scheme e data-tema", () => {
+  assert.equal(baseCss.includes("light-dark("), false);
+  assert.equal(cadernoScript.includes("light-dark("), false);
+  assert.deepEqual([...tokensMediaEscuro], [...tokensEscuros]);
+  assert.match(indexHtml, /href="\.\/licencas\/inter-OFL\.txt"/);
+  assert.match(indexHtml, /href="\.\/licencas\/source-serif-4-OFL\.txt"/);
+  assert.ok(
+    existsSync(new URL("../public/licencas/inter-OFL.txt", import.meta.url)),
+  );
+  assert.ok(
+    existsSync(
+      new URL("../public/licencas/source-serif-4-OFL.txt", import.meta.url),
+    ),
+  );
+});
+
 for (const tema of ["claro", "escuro"])
-  test(`contraste de texto de ao menos 4,5:1 no tema ${tema}`, () => {
-    for (const [frente, fundo] of texto) {
+  test(`contraste de texto de ao menos 4,5:1 e bordas de 3:1 no tema ${tema}`, () => {
+    for (const [frente, fundo] of paresDeTexto) {
       const razao = contraste(cor(frente, tema), cor(fundo, tema));
       assert.ok(
         razao >= 4.5,
         `--${frente} sobre --${fundo}: ${razao.toFixed(2)}:1`,
       );
     }
-    // Bordas de controle são componentes de interface: 3:1.
-    assert.ok(contraste(cor("borda-controle", tema), cor("fundo", tema)) >= 3);
+    // Bordas de controle são componentes de interface: mínimo 3:1 sobre os fundos da interface.
+    for (const fundo of ["fundo", "superficie", "suave"]) {
+      const razao = contraste(cor("borda-controle", tema), cor(fundo, tema));
+      assert.ok(
+        razao >= 3,
+        `--borda-controle sobre --${fundo}: ${razao.toFixed(2)}:1`,
+      );
+    }
   });
 
-test("a base clara segue os valores da seção 6.3", () => {
+test("a base clara e escura seguem os valores v2.1 da seção 6.3", () => {
   const claro = (nome) => cor(nome, "claro").toLowerCase();
+  const escuro = (nome) => cor(nome, "escuro").toLowerCase();
   assert.deepEqual(
-    ["fundo", "suave", "texto", "secundario", "borda", "principal"].map(claro),
-    ["#ffffff", "#f6f7f9", "#1b1f24", "#59606c", "#e3e6eb", "#1b1f24"],
+    [
+      "fundo",
+      "superficie",
+      "suave",
+      "texto",
+      "secundario",
+      "borda",
+      "borda-controle",
+      "principal",
+      "principal-forte",
+      "sobre-principal",
+      "acento-lume",
+      "acento-lume-fundo",
+    ].map(claro),
+    [
+      "#f7f6f2",
+      "#ffffff",
+      "#efede7",
+      "#141923",
+      "#4f5866",
+      "#ddd9cf",
+      "#7d8592",
+      "#1e3a6e",
+      "#152b54",
+      "#ffffff",
+      "#9a540c",
+      "#fef3e2",
+    ],
   );
   assert.deepEqual(["cc", "cpc", "cf", "cp", "cdc"].map(claro), [
-    "#3d4f8f",
-    "#a85a36",
-    "#3f7d5c",
-    "#8e3b55",
-    "#8a7430",
+    "#23468c",
+    "#a64b2a",
+    "#1f6f50",
+    "#8c2d52",
+    "#7a5e14",
+  ]);
+  assert.deepEqual(
+    [
+      "fundo",
+      "superficie",
+      "suave",
+      "texto",
+      "secundario",
+      "borda",
+      "borda-controle",
+      "principal",
+      "principal-forte",
+      "sobre-principal",
+      "acento-lume",
+      "acento-lume-fundo",
+    ].map(escuro),
+    [
+      "#11141a",
+      "#181d26",
+      "#222834",
+      "#edf0f5",
+      "#9ca6b8",
+      "#2e3646",
+      "#6f7b91",
+      "#8cb4ff",
+      "#b2cdff",
+      "#0f172a",
+      "#f5b856",
+      "#332613",
+    ],
+  );
+  assert.deepEqual(["cc", "cpc", "cf", "cp", "cdc"].map(escuro), [
+    "#93b4ff",
+    "#f2a07b",
+    "#7ad3ad",
+    "#f099b8",
+    "#e2c670",
   ]);
 });

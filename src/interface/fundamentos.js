@@ -21,7 +21,7 @@ export function fundamentos(ids, dispositivos) {
           : "Texto legal integral";
       return `<section class="fundamento"><h4>${titulo}</h4><small>${rotulo}</small>
         <div class="norma-integral">${artigoIntegral(d.contexto || d.texto)}</div>
-        <a href="${html(d.url)}" target="_blank" rel="noopener">Fonte oficial · ${titulo}</a></section>`;
+        <a href="${html(d.url)}" target="_blank" rel="noopener noreferrer">Fonte oficial · ${titulo}</a></section>`;
     });
   return itens.length
     ? `<details class="fundamentos-item"><summary>Ver fundamento</summary>${itens.join("")}</details>`

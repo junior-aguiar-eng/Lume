@@ -88,6 +88,7 @@ main[data-view="sessão"] > :is(.estudo-central, .estudo-grade) {
   background: var(--superficie);
   border: 1px solid var(--borda);
   border-radius: var(--raio);
+  box-shadow: var(--sombra-cartao);
 }
 .estudo-indice summary {
   min-height: 3.35rem;
@@ -185,6 +186,7 @@ main[data-view="sessão"] > :is(.estudo-central, .estudo-grade) {
   border-radius: var(--raio);
   padding: clamp(1.15rem, 2.35vw, 2.2rem);
   background: var(--superficie);
+  box-shadow: var(--sombra-cartao);
 }
 .dispositivo > * + *,
 .solucao > * + *,
@@ -244,7 +246,7 @@ main[data-view="sessão"] > :is(.estudo-central, .estudo-grade) {
   margin-inline-end: 0.35rem;
   padding-inline-start: 0.45rem;
   border-inline-start: 3px solid currentColor;
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: 0.02em;
 }
 .diploma-cc {
@@ -335,9 +337,9 @@ main section a.remissao,
 .lei-diplomas button {
   min-width: 3.25rem;
   padding: 0.35rem 0.6rem;
-  border-color: var(--borda);
+  border-color: var(--borda-controle);
   background: transparent;
-  font-weight: 800;
+  font-weight: 700;
 }
 .lei-diplomas [aria-pressed="true"] {
   border-color: currentColor;
@@ -382,7 +384,7 @@ main section a.remissao,
 .lei-resultados [aria-pressed="true"] {
   background: var(--suave);
   box-shadow: inset 3px 0 0 var(--principal);
-  font-weight: 800;
+  font-weight: 700;
 }
 .lei-capitulos small,
 .lei-temas small {
@@ -410,7 +412,10 @@ main section a.remissao,
 .lei-barra > span {
   display: block;
   height: 100%;
-  background: var(--secundario);
+  background: var(--principal);
+}
+.lei-barra > span[class*="diploma-"] {
+  background: currentColor;
 }
 .lei-texto > * + * {
   margin-top: var(--espaco-3);
@@ -421,6 +426,8 @@ main section a.remissao,
 }
 .lei-capitulo h2 {
   margin-block: 0.25rem var(--espaco-2);
+  font-family: var(--editorial);
+  font-weight: 700;
   font-size: clamp(1.5rem, 2.2vw, 1.9rem);
 }
 .lei-artigo {
@@ -441,7 +448,7 @@ main section a.remissao,
 .lei-artigo[aria-current] .norma-integral {
   padding-inline-start: 0.75rem;
   margin-inline-start: -0.75rem;
-  box-shadow: inset 3px 0 0 var(--principal);
+  box-shadow: inset 3px 0 0 var(--acento-lume);
 }
 .lei-margem {
   grid-column: 2;
@@ -449,7 +456,7 @@ main section a.remissao,
   align-self: start;
   margin: 0;
   padding: 0.4rem 0.55rem;
-  border-color: var(--borda);
+  border-color: var(--borda-controle);
   background: transparent;
   color: var(--texto);
   text-align: left;
@@ -491,6 +498,7 @@ main section a.remissao,
   border: 1px solid var(--borda);
   border-radius: var(--raio);
   background: var(--superficie);
+  box-shadow: var(--sombra-cartao);
 }
 .lei-painel > h2 {
   margin-top: 0.35rem;
@@ -655,6 +663,11 @@ main section a.remissao,
   border-radius: 0.15em;
   background: var(--grifo-regra);
 }
+.grifo a:hover,
+a:has(.grifo):hover {
+  color: var(--texto);
+  text-decoration-thickness: 2px;
+}
 .grifo-regra {
   background: var(--grifo-regra);
 }
@@ -768,6 +781,7 @@ main section a.remissao,
   background: var(--superficie);
   border: 1px solid var(--borda);
   border-radius: var(--raio-grande);
+  box-shadow: var(--sombra-cartao);
 }
 .revisar-item h2 {
   font-size: 1rem;
@@ -805,6 +819,7 @@ main section a.remissao,
   margin: 0;
   font-size: 1.3rem;
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 .revisar-fila ol,
 .motivos {

@@ -25,6 +25,16 @@ function id(valor, campo) {
   exigir(typeof valor === "string" && valor.trim().length > 0, campo);
 }
 
+const chavesReservadas = new Set([
+  "__proto__",
+  ...Object.getOwnPropertyNames(Object.prototype),
+]);
+
+function chaveSegura(valor, campo) {
+  id(valor, campo);
+  exigir(!chavesReservadas.has(valor), campo);
+}
+
 function lista(valor, campo) {
   exigir(Array.isArray(valor), campo);
   return valor;
@@ -122,8 +132,10 @@ function verificarSessao(s, campo, migrar) {
   }
   if (s.rascunhos !== undefined) {
     objeto(s.rascunhos, campo + ".rascunhos");
-    for (const [chave, valor] of Object.entries(s.rascunhos))
+    for (const [chave, valor] of Object.entries(s.rascunhos)) {
+      chaveSegura(chave, campo + ".rascunhos." + chave);
       exigir(typeof valor === "string", campo + ".rascunhos." + chave);
+    }
   }
   for (const chave of ["secoesConcluidas", "secoesRespondidas"])
     if (s[chave] !== undefined)
@@ -139,6 +151,7 @@ function verificarRevisoesArtigos(artigos, migrar, conferirFsrs) {
   objeto(artigos, "revisoesArtigos");
   const cartoes = new Set();
   for (const [chave, item] of Object.entries(artigos)) {
+    chaveSegura(chave, "revisoesArtigos");
     const campo = "revisoesArtigos." + chave;
     const [idArtigo, versaoTexto] = chave.split("@");
     exigir(chaveDoArtigo({ id: idArtigo, versaoTexto }) === chave, campo);
@@ -237,7 +250,7 @@ function verificar(estado, migrar, conferirFsrs) {
   const perguntasPorCartao = new Map();
   for (const [pergunta, cartao] of Object.entries(estado.cards)) {
     const campo = "cards." + pergunta;
-    id(pergunta, "cards");
+    chaveSegura(pergunta, "cards");
     objeto(cartao, campo);
     datasFsrs(cartao, campo, migrar);
     if (conferirFsrs)

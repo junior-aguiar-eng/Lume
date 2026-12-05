@@ -180,3 +180,36 @@ test("pede armazenamento persistente e oferece instalação na tela inicial", as
     .getAttribute("href");
   expect((await page.request.get(toque)).ok()).toBe(true);
 });
+
+test("importação migra percurso legado e alternar tema atualiza theme-color", async ({
+  page,
+  browser,
+}) => {
+  await estudarUmaPergunta(page);
+  const valida = JSON.parse(await exportar(page));
+  // Remove marcação do percurso por seção para simular cópia anterior à F13.
+  delete valida.estado.sessao.percurso;
+  valida.estado.sessao.etapa = "leitura";
+  valida.estado.sessao.secaoId = "aquisicao";
+  delete valida.estado.sessao.i;
+  delete valida.estado.sessao.perguntaId;
+  delete valida.estado.sessao.ids;
+
+  const contexto = await browser.newContext();
+  const limpo = await contexto.newPage();
+  await limpo.goto("/");
+  const metaTema = limpo.locator('meta[name="theme-color"]');
+  await expect(metaTema).toHaveAttribute("content", /^#(f7f6f2|11141a)$/);
+  await limpo.locator("#alternar-tema").click();
+  const corDepois = await metaTema.getAttribute("content");
+  await limpo.locator("#alternar-tema").click();
+  expect(await metaTema.getAttribute("content")).not.toBe(corDepois);
+
+  await botao(limpo, "Progresso").click();
+  await importar(limpo, "legado.json", JSON.stringify(valida));
+  await botao(limpo, "Substituir pelo da cópia").click();
+  await expect(copia(limpo)).toContainText("Progresso restaurado da cópia");
+  const { estado } = await lerBanco(limpo);
+  expect(estado.sessao.percurso).toBe("secao");
+  await contexto.close();
+});

@@ -199,3 +199,31 @@ test("a seção tem um único acesso por teclado e uma barra de quatro cores", (
   // O artigo não traz controles próprios.
   assert.doesNotMatch(textoGrifavel(um, []), /button|textarea/);
 });
+
+test("grifos adjacentes da mesma função se unem em cascata e remoção só atinge sobreposição", () => {
+  const { d, db, catalogo, acao } = preparar("aaabbbcccddd");
+  // Ordem invertida: [6, 9] antes de [0, 3], depois ponte [3, 6] + cadeia até [9, 12].
+  assert.ok(alterarGrifos(db, acao(6, 9), catalogo));
+  assert.ok(alterarGrifos(db, acao(0, 3), catalogo));
+  assert.equal(db.grifos.length, 2);
+  assert.ok(alterarGrifos(db, acao(3, 6), catalogo));
+  assert.deepEqual(
+    grifosDoTexto(db.grifos, d).map((g) => [g.inicio, g.fim, g.trecho]),
+    [[0, 9, "aaabbbccc"]],
+  );
+  // Função distinta adjacente não se funde à existente.
+  assert.ok(alterarGrifos(db, { ...acao(9, 12), funcao: "prazo" }, catalogo));
+  assert.deepEqual(
+    grifosDoTexto(db.grifos, d).map((g) => [g.trecho, g.funcao]),
+    [
+      ["aaabbbccc", "regra"],
+      ["ddd", "prazo"],
+    ],
+  );
+  // Remover exatamente [9, 12] mantém [0, 9] intacto.
+  assert.ok(alterarGrifos(db, acao(9, 12, "remover-grifo"), catalogo));
+  assert.deepEqual(
+    grifosDoTexto(db.grifos, d).map((g) => [g.trecho, g.funcao]),
+    [["aaabbbccc", "regra"]],
+  );
+});
