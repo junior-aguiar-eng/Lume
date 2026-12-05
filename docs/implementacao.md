@@ -1,6 +1,6 @@
 # Lume · Plano de instauração, implementação e manutenção
 
-**Versão 1.9 · 4 de dezembro de 2026 · Documento mestre de implementação**
+**Versão 1.10 · 4 de dezembro de 2026 · Documento mestre de implementação**
 
 | Campo                       | Delimitação                                                                                                                                                     |
 | --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -348,9 +348,9 @@ As fases são entregas verificáveis. Uma fase pode exigir mais de um commit. Ev
 | F04  | Persistência versionada e sessões       | F02                        | Concluída. Migração, retomada e concorrência verificadas em A07 a A09     |
 | F05  | Fluxo pedagógico e FSRS                 | F03 e F04                  | Concluída. Transições, agenda e casos verificados em A10 a A14            |
 | F06  | Interface comum, Hoje e Acervo          | F02, F04 e contrato de F05 | Implementada. A04 e A15 verificados. Comparação com imagens pendente      |
-| F07  | Ambiente completo de estudo             | F05 e F06                  | Implementada. Seleção em aparelho físico e comparação visual pendentes    |
+| F07  | Ambiente completo de estudo             | F05 e F06                  | Implementação concluída e testada pelo usuário. Conferência física em F10 |
 | F08  | Revisões diárias, conclusão e Progresso | F07                        | Implementada. Retorno pessoal em outra data pendente                      |
-| F09  | Segunda unidade e validação de escala   | F08                        | Pendente                                                                  |
+| F09  | Segunda unidade e validação de escala   | F08                        | Preparada e testada. Aceite editorial da segunda unidade pendente         |
 | F10  | Homologação e estabilização             | F09                        | Pendente                                                                  |
 | F11  | Entrega da versão 1                     | F10                        | Pendente                                                                  |
 | F12  | Manutenção e expansão editorial         | F11                        | Sob demanda                                                               |
@@ -395,7 +395,13 @@ As fases são entregas verificáveis. Uma fase pode exigir mais de um commit. Ev
 
 **Evidências A20–A22.** Em Linux com Node 24 e Chromium, passaram 49 testes unitários e 41 cenários de navegador. Um perfil de teste que terminou o piloto na F07 foi reaberto na F08 com cobertura de 1/1, primeira recordação de 15/15 e aplicação de 3/4. Com o relógio avançado, a rodada posterior registrou 14/15, e “Retomar estudo” devolveu o estudante à segunda seção inclusive após recarga. A suíte também verificou histórico vazio, sessão incompleta, carga sem vencimentos futuros e retorno de uma aba oculta através da meia-noite local.
 
-**Continuidade.** O retorno do piloto pessoal em data posterior segue aberto. A F09 é a próxima fase de implementação e prevê uma segunda unidade de Sucessões com conferência editorial.
+**F09 · Segunda unidade.** O commit `a936ea6` acrescenta [Indignidade sucessória](../acervo/civil/sucessoes/indignidade.json) por dados. São três seções, dez perguntas e três casos com seis quesitos. Cinco novos dispositivos do CC se somam ao art. 1.811 já usado pelo piloto. No caso de Bia e Rui, a comparação com o art. 1.816 muda a resposta sobre o chamamento dos descendentes. A pesquisa partiu do [CC consolidado](https://www2.camara.leg.br/legin/fed/lei/2002/lei-10406-10-janeiro-2002-432893-normaatualizada-pl.html), da [publicação original](https://www2.camara.leg.br/legin/fed/lei/2002/lei-10406-10-janeiro-2002-432893-publicacaooriginal-1-pl.html) e das Leis [13.532/2017](https://www2.camara.leg.br/legin/fed/lei/2017/lei-13532-7-dezembro-2017-785891-publicacaooriginal-154440-pl.html) e [14.661/2023](https://www2.camara.leg.br/legin/fed/lei/2023/lei-14661-23-agosto-2023-794586-publicacaooriginal-168938-pl.html).
+
+**Tempo de curadoria assistida.** Em 4 de dezembro de 2026, o trabalho decorreu entre 21h53min39s e 21h57min19s, horário de Fortaleza. Foram 1min08s de pesquisa, 1min33s de redação e transcrição, 36s de conferência e 23s de correção e revalidação. A leitura independente identificou a necessidade de fixar a data do testamento de Alice antes da conduta de Caio. Esses tempos não incluem a revisão humana.
+
+**Evidências de escala e A23.** Em Linux com Node 24 e Chromium, passaram 55 testes unitários e 41 cenários de navegador. Um teste das duas unidades reuniu os 25 cartões com vencimento simultâneo e conferiu a atribuição de cada avaliação. Em uma compilação isolada, a unidade pendente foi tratada como amostra. O navegador concluiu todos os seus casos, revisou uma pergunta vencida de cada unidade na mesma rodada e retomou o piloto na pergunta interrompida após recarga. A correção editorial preservou o cartão. Uma mudança material criou outro ID e outra agenda. Ao retirar uma pergunta revelada, o sistema recusou a nota e manteve o histórico anterior. As distribuições normais de estudo e demonstração excluíram a unidade pendente e suas cinco fontes exclusivas.
+
+**Continuidade.** Indignidade sucessória aguarda revisão humana para publicação no catálogo de estudo. A distribuição continua identificada como piloto, com uma unidade conferida. O retorno pessoal em outra data da F08 e a homologação da F10 permanecem abertos.
 
 ### F00 · Instaurar e reproduzir o projeto
 
@@ -504,11 +510,12 @@ Fontes oficiais usadas para comparar redações: [CC atualizado](https://www2.ca
 
 - [x] Na leitura, substituir navegação geral por andamento, índice e “Salvar e sair”. Exibir texto com hierarquia legislativa, recuos, fonte e correlação. Incluir o caput indispensável a incisos. Restaurar posição após consulta.
 - [x] Implementar grifo discreto, remoção e persistência por versão. Não colorir automaticamente longos blocos.
-- [ ] Conferir o gesto de selecionar e ajustar o trecho pelas alças em aparelho físico. A confirmação e a remoção por toque passaram na emulação.
 - [x] Na recuperação, garantir que gabarito e dispositivos reveladores estejam ausentes da tela e da árvore de acessibilidade antes da revelação. Oferecer escrita opcional recolhida.
 - [x] Após revelar, expor resposta essencial e avaliação com instrução sobre o efeito na agenda. Proteger contra atalhos disparados enquanto o estudante escreve.
 - [x] Na aplicação, apresentar fatos e quesitos. Mostrar solução por quesito e fundamentos somente após a tentativa. Sinalizar o último caso e a ida ao resumo.
 - [x] Testar índice recolhível, teclado, retorno, foco após avanço, rodapé e reabertura em celular. Na leitura final, indicar a passagem para recuperação.
+
+**Homologação em aparelho físico (A17, F10).** A confirmação e a remoção do grifo passaram em emulação móvel. O teste geral informado pelo usuário não detalhou o ajuste das alças no aparelho. Essa conferência permanece no roteiro de Safari real da F10, junto com o teclado virtual.
 
 **Saída.** Uma sessão inteira pode ser concluída mentalmente, sem digitação obrigatória. O usuário sabe onde está e qual é o próximo passo. Nenhuma resposta é revelada por navegação lateral ou atalho acidental.
 
@@ -529,11 +536,12 @@ Fontes oficiais usadas para comparar redações: [CC atualizado](https://www2.ca
 
 **Finalidade.** Verificar se o acervo pode crescer sem duplicar infraestrutura.
 
-- [ ] Escolher uma segunda unidade de Sucessões. Sugestão editorial reversível: indignidade sucessória, com correlações realmente pertinentes após verificação oficial.
-- [ ] Produzi-la segundo o mesmo contrato, com quantidade diferente de seções, perguntas e casos. Registrar tempo de pesquisa, redação, conferência e correção.
-- [ ] Integrar apenas por dados. Se for necessário editar a lógica por causa do nome ou do tamanho do tema, corrigir a generalização e cobrir o defeito.
-- [ ] Alternar entre as duas unidades, programar revisões coincidentes e verificar que os resultados permanecem corretamente atribuídos.
-- [ ] Testar em dados descartáveis uma atualização editorial simples, uma mudança normativa material e a retirada de um item durante sessão aberta.
+- [x] Escolher uma segunda unidade de Sucessões. Sugestão editorial reversível: indignidade sucessória, com correlações realmente pertinentes após verificação oficial.
+- [x] Produzi-la segundo o mesmo contrato, com quantidade diferente de seções, perguntas e casos. Registrar tempo de pesquisa, redação, conferência e correção.
+- [x] Integrar apenas por dados. Se for necessário editar a lógica por causa do nome ou do tamanho do tema, corrigir a generalização e cobrir o defeito.
+- [x] Alternar entre as duas unidades, programar revisões coincidentes e verificar que os resultados permanecem corretamente atribuídos.
+- [x] Testar em dados descartáveis uma atualização editorial simples, uma mudança normativa material e a retirada de um item durante sessão aberta.
+- [ ] Registrar o aceite da revisão humana da unidade de indignidade antes de habilitá-la para estudo.
 
 **Saída.** Duas unidades independentes funcionam e podem ser mantidas pelo mesmo fluxo. Duas unidades conferidas são o alvo proposto para demonstrar a versão 1. Enquanto houver somente uma, identificar a entrega como piloto.
 

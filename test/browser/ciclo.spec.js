@@ -38,13 +38,17 @@ async function visibilidade(page, estado) {
 test("Progresso distingue histórico vazio, falha inicial e unidade incompleta", async ({
   page,
 }) => {
-  await page.goto("/#/progresso");
+  await page.goto("/#/acervo");
+  const temas = page.locator('.arvore-unidades button[data-a^="selecionar/"]');
+  await expect(temas.first()).toBeVisible();
+  const totalTemas = await temas.count();
+  await botao(page, "Progresso").click();
   await expect(h1(page)).toHaveText("Progresso");
   const cobertura = regiao(page, "Cobertura do acervo"),
     primeira = regiao(page, "Primeira recordação"),
     revisoes = regiao(page, "Recordação em revisão"),
     casos = regiao(page, "Aplicação em casos");
-  await expect(cobertura).toContainText("0 de 2");
+  await expect(cobertura).toContainText(`0 de ${totalTemas}`);
   for (const r of [primeira, revisoes, casos]) {
     await expect(r).toBeVisible();
     await expect(r).not.toContainText(/\d\s*%/);
@@ -63,7 +67,7 @@ test("Progresso distingue histórico vazio, falha inicial e unidade incompleta",
   await expect(h1(page)).toHaveText("Pergunta 2 de 3");
   await botao(page, "Salvar e sair").click();
   await botao(page, "Progresso").click();
-  await expect(cobertura).toContainText("0 de 2");
+  await expect(cobertura).toContainText(`0 de ${totalTemas}`);
   await expect(primeira).toContainText("0 de 1");
   await expect(revisoes).toContainText(
     "Ainda sem revisões suficientes para calcular.",

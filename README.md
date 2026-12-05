@@ -27,6 +27,8 @@ Na conclusão, o resumo reúne as avaliações e as dificuldades daquela sessão
 
 `npm run build` gera a distribuição de estudo em `dist/`. Use `npm run preview` para abri-la. O catálogo inclui as unidades conferidas e as referências necessárias que estiverem vigentes na data da compilação. Ao abrir o site, o catálogo confere novamente a vigência dessas unidades e fontes pela data de Brasília. A unidade piloto aprovada, **Aceitação e renúncia da herança**, está disponível para estudo com cinco seções, 15 perguntas e quatro casos.
 
+A segunda unidade, [Indignidade sucessória](acervo/civil/sucessoes/indignidade.json), está em revisão editorial. Ela reúne três seções, dez perguntas e três casos. O catálogo de estudo passará a incluí-la quando o aceite estiver registrado no acervo.
+
 Para conferir a amostra compilada, use `npm run build:demo`. O resultado fica em `dist-demonstracao/`. Execute `npm run preview -- --mode demonstracao --outDir dist-demonstracao --port 4174 --strictPort` para abrir essa distribuição.
 
 ## Verificar

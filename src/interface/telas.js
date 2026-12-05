@@ -301,11 +301,21 @@ export function tela(
     (s.etapa === "leitura" && indiceSecao < 0) ||
     (s.etapa === "aplicação" &&
       !casosPendentes(db, s, unidade).some((item) => item.id === s.casoId))
-  )
+  ) {
+    const idAnterior = s.etapa === "recuperação" && perguntaAtual(s);
+    const temaAtual =
+      idAnterior &&
+      catalogo.unidades.find((u) =>
+        u.perguntas.some((p) => p.substituiPerguntaId === idAnterior),
+      );
     return (
       cabecalho +
       '<div class="estudo-central"><h1 tabindex="-1">Conteúdo indisponível</h1>' +
-      "<p>O item salvo está fora do acervo disponível. Seu histórico foi preservado.</p>" +
+      (temaAtual
+        ? "<p>Esta pergunta foi substituída. A nova versão está no tema “" +
+          html(temaAtual.titulo) +
+          "”. Seu histórico anterior foi preservado.</p>"
+        : "<p>O item salvo está fora do acervo disponível. Seu histórico foi preservado.</p>") +
       (s.revisao || unidade
         ? btn(
             "pular-indisponivel",
@@ -320,6 +330,7 @@ export function tela(
         : btn("Acervo", "Voltar ao acervo")) +
       "</div>"
     );
+  }
   if (s.etapa === "leitura")
     return (
       cabecalho + leitura(db, s, indiceSecao, unidade, catalogo.dispositivos)

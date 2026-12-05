@@ -216,3 +216,74 @@ test("recorte editorial observa a situação e as vigências inclusive nos limit
     dispositivos: [],
   });
 });
+
+test("substituição material exige ID de pergunta distinto e só a definição declara o vínculo", () => {
+  const cc = dispositivo();
+  const u = unidade("tema.lei", "Tema", cc);
+  const p = u.perguntas[0];
+  const validar = () =>
+    validarAcervo([arquivoUnidade(u)], [arquivoDispositivo(cc)]);
+  p.substituiPerguntaId = "versao-retirada.pergunta";
+  validar();
+  for (const id of ["", null, 1, "ID com espaço", "constructor", p.id, cc.id]) {
+    p.substituiPerguntaId = id;
+    assert.throws(validar, /substituiPerguntaId/);
+  }
+  u.perguntas = [
+    { secaoId: p.secaoId, perguntaId: p.id, substituiPerguntaId: "antiga" },
+  ];
+  assert.throws(validar, /aceita apenas perguntaId e secaoId/);
+});
+
+test("recorte bloqueia versões simultâneas e respeita vigência, situação e remissões", () => {
+  const cc = dispositivo();
+  const anterior = unidade("tema.antigo", "Versão anterior", cc);
+  const nova = unidade("tema.novo", "Versão nova", cc);
+  nova.perguntas[0].substituiPerguntaId = anterior.perguntas[0].id;
+  const dependente = unidade("tema.comum", "Uso compartilhado", cc);
+  dependente.perguntas = [
+    { perguntaId: anterior.perguntas[0].id, secaoId: dependente.secoes[0].id },
+  ];
+  const itens = [anterior, nova, dependente];
+  const recorte = (data) =>
+    criarCatalogo(recortarAcervo(itens, [cc], { data }));
+  assert.throws(
+    () => recorte("2026-01-01"),
+    /substituiPerguntaId.*tema\.antigo\.pergunta/,
+  );
+  nova.situacao = "pendente";
+  assert.deepEqual(
+    recorte("2026-01-01").perguntas.map((p) => p.id),
+    [anterior.perguntas[0].id],
+  );
+  nova.situacao = "conferido";
+  anterior.vigenteAte = "2026-01-01";
+  nova.vigenteDesde = "2026-01-02";
+  assert.equal(recorte("2026-01-01").unidades.length, 2);
+  const vigente = recorte("2026-01-02");
+  assert.deepEqual(
+    vigente.unidades.map((u) => u.id),
+    [nova.id],
+  );
+  assert.deepEqual(
+    vigente.perguntas.map((p) => p.substituiPerguntaId),
+    [anterior.perguntas[0].id],
+  );
+});
+
+test("versão intermediária retirada não permite reativar uma antecessora no mesmo recorte", () => {
+  const cc = dispositivo();
+  const [anterior, intermediaria, nova] = ["um", "dois", "tres"].map((id) =>
+    unidade("tema." + id, id, cc),
+  );
+  intermediaria.situacao = "retirado";
+  intermediaria.perguntas[0].substituiPerguntaId = anterior.perguntas[0].id;
+  nova.perguntas[0].substituiPerguntaId = intermediaria.perguntas[0].id;
+  const recortar = () => recortarAcervo([anterior, intermediaria, nova], [cc]);
+  assert.throws(recortar, /substituiPerguntaId.*tema\.um\.pergunta/);
+  anterior.situacao = "retirado";
+  assert.deepEqual(
+    recortar().unidades.map((u) => u.id),
+    [nova.id],
+  );
+});

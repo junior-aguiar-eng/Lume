@@ -35,6 +35,26 @@ function definicoesDePerguntas(unidades) {
   return definicoes;
 }
 
+// Uma publicação pode incluir rascunhos, definições históricas e futuras.
+function conferirSubstituicoes(ativas, unidades) {
+  let todas;
+  for (const pergunta of ativas.values()) {
+    if (!pergunta.substituiPerguntaId) continue;
+    todas ??= definicoesDePerguntas(unidades);
+    const anteriores = new Set();
+    let id = pergunta.substituiPerguntaId;
+    while (id) {
+      const campo = pergunta.id + ".substituiPerguntaId";
+      if (ativas.has(id))
+        throw new Error(campo + ": pergunta substituída ainda ativa: " + id);
+      if (anteriores.has(id))
+        throw new Error(campo + ": ciclo na sucessão de perguntas: " + id);
+      anteriores.add(id);
+      id = todas.get(id)?.substituiPerguntaId;
+    }
+  }
+}
+
 // O mesmo recorte protege a distribuição no build e a abertura de uma cópia antiga.
 export function recortarAcervo(
   unidades,
@@ -61,7 +81,10 @@ export function recortarAcervo(
     const completas = disponiveis.filter((u) =>
       u.perguntas.every((p) => !p.perguntaId || definicoes.has(p.perguntaId)),
     );
-    if (completas.length === disponiveis.length) break;
+    if (completas.length === disponiveis.length) {
+      conferirSubstituicoes(definicoes, unidades);
+      break;
+    }
     disponiveis = completas;
   }
   const fontes = new Set(disponiveis.flatMap((u) => [...fontesDaUnidade(u)]));
