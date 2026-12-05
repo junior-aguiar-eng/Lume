@@ -426,7 +426,8 @@ As fases são entregas verificáveis. Uma fase pode exigir mais de um commit. Ev
 | F13  | Tela Lei e leitura de lei seca                       | F12                        | Concluída. A30 e A31 verificados. Sessão por seção com migração testada   |
 | F13a | Estabilização, modularização e revisão visual (v2.1) | F13                        | Concluída. A35 e A36 verificados; base modular e visual v2.1 aplicados    |
 | F14  | Revisar e novos tipos de item                        | F12                        | Concluída. A32 verificado. Itens novos aguardam conferência               |
-| F15  | Mapa do instituto CC × CPC                           | F13a e F14                 | Pendente. Conteúdo de Sucessões depende de conferência humana             |
+| F14a | Modelo de estudo: conexões, grifos e vocabulário     | F13a e F14                 | Pendente. Grafo entre unidades depende de conferência de mais artigos     |
+| F15  | Mapa do instituto CC × CPC                           | F14a                       | Pendente. Conteúdo de Sucessões depende de conferência humana             |
 | F16  | Hoje e Progresso                                     | F14 e F15                  | Pendente                                                                  |
 | F17  | Lei integral e escala do acervo                      | F13a                       | Pendente. Pode correr em paralelo à F14–F16                               |
 | F18  | Homologação em campo                                 | F16                        | Pendente                                                                  |
@@ -755,6 +756,35 @@ Fontes oficiais usadas para comparar redações: [CC atualizado](https://www2.ca
 
 **Saída.** A revisão do dia se faz inteiramente em Revisar, com a letra da lei visível após cada tentativa.
 
+### F14a · Organizar o modelo de estudo: conexões, grifos e vocabulário
+
+**Finalidade.** Dar ao Lume uma espinha conceitual única, em que o artigo é o objeto central e tudo se liga a ele: as demais normas, as anotações do estudante e as perguntas que o testam. Resolve a queixa de que a Lei carece de microssistema visível e de grifos organizados, e prepara o terreno do mapa do instituto da F15.
+
+**Ciclo e vocabulário.** Fixar o ciclo Decidir (Hoje), Compreender (Lei), Recordar (Revisar) e Enxergar (Progresso), sem alterar a navegação. Adotar um glossário único e usá-lo em interface, testes e documentos: diploma (código ou lei), artigo (dispositivo), unidade (recorte de estudo de um instituto), seção (etapa dentro da unidade). Retirar o uso alternado de tema, instituto, capítulo e sessão para o mesmo objeto. Uniformizar os rótulos de estado (nova, em estudo, para revisar, dominada) em todas as telas.
+
+**Modelo de objetos.**
+
+| Objeto  | Relações                                                                                          |
+| ------- | ------------------------------------------------------------------------------------------------- |
+| Artigo  | Pertence a um diploma e a unidades. Liga-se a outros artigos com papel. Recebe grifos e testes.   |
+| Ligação | Origem, destino e papel (regra, exceção, remissão, procedimento). Vem de `referencias` do acervo. |
+| Grifo   | Artigo, trecho, função (regra, exceção, prazo, quem) e data. Pertence só ao estudante.            |
+| Unidade | Reúne artigos, perguntas e casos de um instituto. É a menor porção revisável.                     |
+
+**Etapas.**
+
+- [ ] Registrar o glossário e o ciclo na seção 6 do plano e em `README.md`, sem criar documento paralelo. Aplicar os termos aos rótulos da interface e aos testes existentes, preservando IDs e a chave de armazenamento.
+- [ ] Mapa de conexões do artigo: grafo no painel da Lei com o artigo ao centro, as ligações por papel e a unidade a que pertencem. Derivar do que já existe em `referencias` e `papel`, sem dado novo. Cada nó abre o artigo, sem alterar a posição de leitura.
+- [ ] Página “Mapa da unidade” como modo da Lei, com as ligações entre os artigos da unidade e o estado de estudo de cada nó. Anunciar nós e ligações em texto para leitores de tela, com alternativa em lista.
+- [ ] “Meus grifos”: visão agrupada por função e por artigo, com filtros, contagem e retorno ao ponto do texto. Preservar os grifos existentes e a união de trechos adjacentes da mesma função.
+- [ ] Lentes da Lei (Texto, Mapa, Grifos, Unidades) sobre o mesmo artigo, mantendo o texto legal como elemento principal e as conexões visíveis sem sair da leitura.
+- [ ] Um esqueleto por tela: cabeçalho com objeto e estado, área de trabalho e coluna de contexto. Revisar com abas contadas e Progresso encerrando em ações.
+- [ ] Testar o grafo com artigo sem ligações, com ligação para artigo ausente do acervo, com ligação circular e com muitas ligações, além de teclado, leitor de tela e contraste dos nós em claro e escuro.
+
+**Limite.** Um grafo que cruze unidades só é significativo com mais artigos cadastrados, e cada cadastro exige conferência na fonte oficial. A fase entrega o mecanismo e o mapa dentro do acervo atual. Nenhum artigo é marcado como conferido sem revisão humana da fonte. Ligações novas entram como pendentes de conferência.
+
+**Saída.** De qualquer artigo se vê o que o liga a outras normas, o que o estudante marcou e o que o testa, com o mesmo vocabulário em todas as telas.
+
 ### F15 · Construir o mapa do instituto CC × CPC
 
 **Finalidade.** Revisar o instituto inteiro com o material e o processual interligados (D09 e seção 5.5).
@@ -907,6 +937,9 @@ Cada linha é um teste de aceitação. Registrar resultado, ambiente, evidência
 | A35 | Auditar contraste v2.1, iOS e distribuição            | Contraste >= 4,5:1 (inclusive CDC/suave, lupa, busca e grifos), fallback sem light-dark(), licenças HTTP 200 no dist/ e novo símbolo               | F13a     |
 | A36 | Validar busca 1.815-A, remissões, painel e importação | Busca exata prioriza 1.815-A, remissão interdiploma não abre código errado, modal fecha ao voltar, contador atualiza na Lei e cópia migra percurso | F13a     |
 | A37 | Abrir o app instalado sem conexão de rede             | Interface, fontes locais e acervo compilado carregam via Service Worker preservando o IndexedDB                                                    | F17, F18 |
+| A38 | Abrir o mapa de conexões de um artigo                 | Artigo ao centro, ligações com papel, nó abre o artigo, alternativa em lista e sem perda da posição de leitura                                     |
+| A39 | Abrir Meus grifos                                     | Grifos por função e artigo, filtros, contagem e retorno ao ponto do texto                                                                          |
+| A40 | Percorrer Hoje, Lei, Revisar e Progresso              | Mesmo glossário e mesmos rótulos de estado nas quatro telas                                                                                        |
 
 #### Roteiro curto de homologação humana
 
