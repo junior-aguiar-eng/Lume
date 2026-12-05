@@ -8,41 +8,47 @@ export function classeDaLinha(texto) {
   return "norma-caput";
 }
 
-function marcarLinhas(texto, grifos) {
+// Monta as linhas da norma com marcas de grifo e "zonas" que envolvem um
+// trecho sem alterar o texto: o número do artigo e as remissões. O texto
+// visível continua idêntico ao do acervo, de onde saem os offsets.
+export function linhasDaNorma(texto, grifos = [], zonas = []) {
   let inicio = 0;
   return texto
     .split(/(\n+)/)
     .map((linha) => {
       const fim = inicio + linha.length;
-      let cursor = inicio;
+      const base = inicio;
       inicio = fim;
-      if (!linha || linha.startsWith("\n")) return linha;
+      // A quebra continua no texto (os offsets dependem dela), mas o recuo
+      // passa a separar incisos e parágrafos, como no código impresso.
+      if (!linha) return linha;
+      if (linha.startsWith("\n"))
+        return '<span class="norma-quebra">' + linha + "</span>";
+      const cortes = new Set([base, fim]);
+      for (const item of [...grifos, ...zonas])
+        for (const ponto of [item.inicio, item.fim])
+          if (ponto > base && ponto < fim) cortes.add(ponto);
+      const pontos = [...cortes].sort((a, b) => a - b);
       let conteudo = "";
-      for (const g of grifos) {
-        if (g.fim <= cursor) continue;
-        if (g.inicio >= fim) break;
-        const de = Math.max(cursor, g.inicio);
-        const ate = Math.min(fim, g.fim);
-        conteudo +=
-          html(texto.slice(cursor, de)) +
-          '<mark class="grifo">' +
-          html(texto.slice(de, ate)) +
-          "</mark>";
-        cursor = ate;
+      for (let i = 0; i + 1 < pontos.length; i++) {
+        const [de, ate] = [pontos[i], pontos[i + 1]];
+        const zona = zonas.find((z) => z.inicio <= de && ate <= z.fim);
+        if (zona?.inicio === de || (zona && de === base))
+          conteudo += zona.abrir;
+        const trecho = html(texto.slice(de, ate));
+        conteudo += grifos.some((g) => g.inicio <= de && ate <= g.fim)
+          ? '<mark class="grifo">' + trecho + "</mark>"
+          : trecho;
+        if (zona?.fim === ate || (zona && ate === fim)) conteudo += zona.fechar;
       }
       return (
-        '<span class="' +
-        classeDaLinha(linha) +
-        '">' +
-        conteudo +
-        html(texto.slice(cursor, fim)) +
-        "</span>"
+        '<span class="' + classeDaLinha(linha) + '">' + conteudo + "</span>"
       );
     })
     .join("");
 }
 
-export function textoGrifavel(d, grifos, aposTexto = "") {
+export function textoGrifavel(d, grifos, aposTexto = "", zonas = []) {
   const texto = textoDoLeitor(d.texto);
   const atuais = grifosDoTexto(grifos, d);
   const lista = atuais
@@ -52,7 +58,7 @@ export function textoGrifavel(d, grifos, aposTexto = "") {
     )
     .join("");
   return `<div data-grifos="${html(d.id)}" data-versao-normativa="${html(d.versaoNormativa)}" data-versao-texto="${html(d.versaoTexto)}">
-    <article class="texto-legal" data-texto-grifavel tabindex="-1" aria-label="${html(d.ref)}">${marcarLinhas(texto, atuais)}</article>
+    <article class="texto-legal" data-texto-grifavel tabindex="-1" aria-label="${html(d.ref)}">${linhasDaNorma(texto, atuais, zonas)}</article>
     ${aposTexto}
     <div class="grifo-controles">
       <details class="grifo-teclado"><summary>Selecionar pelo teclado</summary>

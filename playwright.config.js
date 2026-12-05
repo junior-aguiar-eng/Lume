@@ -13,7 +13,7 @@ export default defineConfig({
   projects: [
     {
       name: "estudo",
-      testMatch: ["distribuicao.spec.js", "sessao.spec.js"],
+      testMatch: ["distribuicao.spec.js", "sessao.spec.js", "lei.spec.js"],
       use: { baseURL: estudo },
     },
     {

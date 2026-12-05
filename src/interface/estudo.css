@@ -225,8 +225,68 @@ main[data-view="sessão"] > :is(.estudo-central, .estudo-grade) {
 }
 .texto-legal > span,
 .norma-integral > span {
-  box-decoration-break: clone;
-  -webkit-box-decoration-break: clone;
+  display: block;
+}
+.texto-legal > span + span:not(.norma-quebra),
+.norma-integral > span + span:not(.norma-quebra) {
+  margin-top: 0.2em;
+}
+.texto-legal > .norma-quebra,
+.norma-integral > .norma-quebra {
+  display: none;
+}
+/* Lei seca (N11): localização, número abrindo o texto e proveniência. */
+.lei-localizacao {
+  color: var(--secundario);
+  font: 500 0.825rem/1.5 var(--interface);
+}
+.diploma {
+  margin-inline-end: 0.35rem;
+  padding-inline-start: 0.45rem;
+  border-inline-start: 3px solid currentColor;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+.diploma-cc {
+  color: var(--cc);
+}
+.diploma-cpc {
+  color: var(--cpc);
+}
+.diploma-cf {
+  color: var(--cf);
+}
+.diploma-cp {
+  color: var(--cp);
+}
+.diploma-cdc {
+  color: var(--cdc);
+}
+.norma-numero {
+  font-weight: 700;
+}
+main section a.remissao,
+.remissao {
+  margin: 0;
+  text-decoration-thickness: 1px;
+  text-decoration-color: var(--borda-controle);
+}
+.remissao:hover {
+  text-decoration-color: currentColor;
+}
+.lei-proveniencia {
+  color: var(--secundario);
+  font: 400 0.825rem/1.55 var(--interface);
+}
+.lei-proveniencia a {
+  margin: 0;
+  color: inherit;
+}
+.remissao-dialogo footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
 }
 .fundamento {
   margin-block: 1rem;

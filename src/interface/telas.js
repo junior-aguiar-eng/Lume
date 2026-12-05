@@ -18,6 +18,8 @@ import {
 import { textoGrifavel } from "./grifos.js";
 import { avaliacaoArtigo } from "./avaliacao-artigo.js";
 import { artigoIntegral, fundamentos } from "./fundamentos.js";
+import { localizacao, proveniencia, zonasDoTexto } from "./lei.js";
+import { textoDoLeitor } from "../dominio/grifos.js";
 export { resultadosAcervo } from "./entrada.js";
 
 const rotulosEtapas = {
@@ -62,7 +64,7 @@ function itemIndice(acao, nome, numero, estado, itemAtual, atual) {
   }</li>`;
 }
 
-function dispositivo(d, papel, conferencia, db, now) {
+function dispositivo(d, papel, conferencia, db, now, catalogo) {
   const tipos = {
     literal: "Texto legal",
     recorte: "Recorte do texto legal",
@@ -80,14 +82,15 @@ function dispositivo(d, papel, conferencia, db, now) {
     <a href="${html(d.url)}" target="_blank" rel="noopener">Abrir fonte oficial</a></div>
     <footer><button type="button" data-contexto-fechar>Voltar à leitura</button></footer></dialog>`
     : "";
-  return `<section class="dispositivo"><header>
+  const zonas = zonasDoTexto(textoDoLeitor(d.texto), d, catalogo);
+  return `<section class="dispositivo"><header>${localizacao(d)}
     <h2>${fonte(d)}</h2><small>${tipos[d.tipo]}${conferencia ? " · Unidade conferida em " + html(conferencia.data.split("-").reverse().join("/")) : ""}</small></header>
     ${incluirCaput ? '<p class="caput-de-apoio">' + html(caput) + "</p>" : ""}
-    ${textoGrifavel(d, db.grifos, avaliacaoArtigo(db, d, now))}${contexto}
+    ${textoGrifavel(d, db.grifos, proveniencia(d) + avaliacaoArtigo(db, d, now), zonas)}${contexto}
     <p class="papel-normativo">${html(papel)}</p></section>`;
 }
 
-function leitura(db, s, indice, unidade, dispositivos, now) {
+function leitura(db, s, indice, unidade, catalogo, now) {
   const secao = unidade.secoes[indice];
   const { concluidas, percentual } = progressoLeitura(s, unidade);
   const total = unidade.secoes.length;
@@ -125,7 +128,14 @@ function leitura(db, s, indice, unidade, dispositivos, now) {
     );
   const referencias = secao.referencias
     .map(({ id, papel }) =>
-      dispositivo(dispositivos.get(id), papel, unidade.conferencia, db, now),
+      dispositivo(
+        catalogo.dispositivos.get(id),
+        papel,
+        unidade.conferencia,
+        db,
+        now,
+        catalogo,
+      ),
     )
     .join("");
   return `<div class="estudo-grade">${indiceEstudo("seções", itens, progresso)}<div class="estudo-corpo">
@@ -325,10 +335,7 @@ export function tela(
     );
   }
   if (s.etapa === "leitura")
-    return (
-      cabecalho +
-      leitura(db, s, indiceSecao, unidade, catalogo.dispositivos, now)
-    );
+    return cabecalho + leitura(db, s, indiceSecao, unidade, catalogo, now);
   if (s.etapa === "aplicação") {
     const casoRegistrado = db.casos.some((c) => c.sessaoId === s.id);
     const perguntaRegistrada = db.historico.some(

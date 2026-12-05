@@ -377,3 +377,57 @@ test("versão intermediária retirada não permite reativar uma antecessora no m
     [nova.id],
   );
 });
+
+test("a lei disponível é buscável pelo texto e ordenada por capítulo", () => {
+  const ler = (padrao) =>
+    globSync(padrao).map((f) => JSON.parse(readFileSync(f, "utf8")));
+  const catalogo = criarCatalogo(
+    recortarAcervo(
+      ler("acervo/*/*/*.json"),
+      ler("acervo/dispositivos/*.json"),
+      { demonstracao: true, data: "2026-12-05" },
+    ),
+  );
+  // Palavra que só aparece no corpo do art. 1.816 do CC.
+  assert.deepEqual(
+    catalogo.buscarArtigos("usufruto").map((d) => d.id),
+    ["cc.1816.v1"],
+  );
+  assert.ok(
+    catalogo
+      .buscar("usufruto")
+      .some((u) => u.id === "civil.sucessoes.indignidade"),
+  );
+  // Número citado no corpo ("art. 1.814") não identifica outro artigo.
+  assert.deepEqual(
+    catalogo.buscarArtigos("1814").map((d) => d.id),
+    ["cc.1814.v1"],
+  );
+  // A transcrição integral prevalece sobre a síntese da amostra.
+  assert.equal(catalogo.artigo("CC", "1.813").id, "cc.1813.v1");
+  const ordem = catalogo.artigos
+    .filter((d) => d.sigla === "CC")
+    .map((d) => d.artigo);
+  assert.deepEqual(ordem.slice(-6), [
+    "1.814",
+    "1.815",
+    "1.815-A",
+    "1.816",
+    "1.817",
+    "1.818",
+  ]);
+  const { anterior, seguinte } = catalogo.vizinhos(
+    catalogo.artigo("CC", "1.815"),
+  );
+  assert.equal(anterior.artigo, "1.814");
+  assert.equal(seguinte.artigo, "1.815-A");
+  // O capítulo IV termina no 1.813; o 1.814 abre o capítulo V.
+  assert.equal(
+    catalogo.vizinhos(catalogo.artigo("CC", "1.814")).anterior,
+    undefined,
+  );
+  assert.equal(
+    catalogo.vizinhos(catalogo.artigo("CC", "1.813")).seguinte,
+    undefined,
+  );
+});

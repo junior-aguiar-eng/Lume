@@ -1,15 +1,11 @@
 import { html } from "./elementos.js";
-import { classeDaLinha } from "./grifos.js";
+import { linhasDaNorma } from "./grifos.js";
+import { zonasDoTexto } from "./lei.js";
+import { textoDoLeitor } from "../dominio/grifos.js";
 
 export function artigoIntegral(texto) {
-  return texto
-    .split(/(\r?\n)/)
-    .map((linha) =>
-      !linha || linha.endsWith("\n")
-        ? linha
-        : `<span class="${classeDaLinha(linha)}">${html(linha)}</span>`,
-    )
-    .join("");
+  const normal = textoDoLeitor(texto);
+  return linhasDaNorma(normal, [], zonasDoTexto(normal, {}));
 }
 
 export function fundamentos(ids, dispositivos) {

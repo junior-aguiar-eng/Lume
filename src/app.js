@@ -29,6 +29,7 @@ import { data } from "./interface/elementos.js";
 import { alterarGrifos } from "./dominio/grifos.js";
 import { criarControleGrifos } from "./interface/grifos.js";
 import { instalarContexto, usarAtalhoDeNota } from "./interface/estudo.js";
+import { instalarRemissoes } from "./interface/lei.js";
 
 const main = document.querySelector("main");
 const formBusca = document.querySelector("[data-busca-lei]");
@@ -44,6 +45,7 @@ const sincronizarContexto = instalarContexto(
     !falha,
 );
 const controleGrifos = criarControleGrifos(main);
+instalarRemissoes(document, catalogo);
 const aviso = document.createElement("aside");
 aviso.setAttribute("role", "alert");
 aviso.hidden = true;
