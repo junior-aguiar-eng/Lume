@@ -8,7 +8,7 @@ export function artigoIntegral(texto) {
   return linhasDaNorma(normal, [], zonasDoTexto(normal, {}));
 }
 
-export function fundamentos(ids, dispositivos) {
+export function fundamentos(ids, dispositivos, aberto = false) {
   const itens = (Array.isArray(ids) ? ids : [])
     .filter((id) => typeof id === "string")
     .map((id) => {
@@ -24,6 +24,6 @@ export function fundamentos(ids, dispositivos) {
         <a href="${html(d.url)}" target="_blank" rel="noopener noreferrer">Fonte oficial · ${titulo}</a></section>`;
     });
   return itens.length
-    ? `<details class="fundamentos-item"><summary>Ver fundamento</summary>${itens.join("")}</details>`
+    ? `<details class="fundamentos-item"${aberto ? " open" : ""}><summary>Ver fundamento</summary>${itens.join("")}</details>`
     : "";
 }

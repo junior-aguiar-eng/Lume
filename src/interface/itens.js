@@ -71,14 +71,16 @@ export function letraDoItem(p, dispositivos, abrirNaLei = true) {
 }
 
 // Com trecho decisivo (lacuna, certo ou errado), a letra da lei fica aberta.
+// Nos casos, o fundamento legal também já aparece aberto após a tentativa.
 export function solucao(
   item,
   dispositivos,
   titulo = "Resposta essencial",
   abrirNaLei = false,
+  fundamentoAberto = false,
 ) {
   return `<section class="solucao"><h2 data-resposta tabindex="-1">${html(titulo)}</h2><p>${html(item.resposta)}</p><h3>Elementos para conferir</h3><ul>${item.essenciais.map((criterio) => "<li>" + html(criterio) + "</li>").join("")}</ul>
-    ${item.trecho || abrirNaLei ? letraDoItem(item, dispositivos, abrirNaLei) : fundamentos(item.fontes, dispositivos)}</section>`;
+    ${item.trecho || abrirNaLei ? letraDoItem(item, dispositivos, abrirNaLei) : fundamentos(item.fontes, dispositivos, fundamentoAberto)}</section>`;
 }
 
 export function editor(s, id) {

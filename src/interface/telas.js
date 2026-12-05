@@ -1,4 +1,4 @@
-import { proximoVencimento } from "../dominio/revisao.js";
+import { notas, proximoVencimento } from "../dominio/revisao.js";
 import {
   fila,
   filaDeRevisao,
@@ -11,7 +11,7 @@ import {
   secaoSeguinte,
 } from "../dominio/sessao.js";
 
-import { html, btn, fonte } from "./elementos.js";
+import { html, btn, data, fonte } from "./elementos.js";
 import { entrada } from "./entrada.js";
 import {
   painelProgresso,
@@ -42,6 +42,18 @@ function proximaRevisao(db, catalogo, proxima, now) {
     .map((d) => estadoDoArtigo(db, d).card.dueAt)
     .find((vencimento) => vencimento > now);
   return [proxima, artigo].filter(Boolean).sort((a, b) => a - b)[0];
+}
+
+// Depois da nota, confirma o cartão salvo e o vencimento calculado. Some se
+// uma avaliação posterior, em outra rodada, já tiver mudado o cartão.
+function confirmacaoDoCartao(db, s) {
+  const id = s.ids?.[s.i - 1];
+  const evento =
+    id && db.historico.findLast((h) => (h.perguntaId ?? h.id) === id);
+  const cartao = db.cards[id];
+  if (!evento || evento.sessaoId !== s.id || !cartao?.dueAt) return "";
+  const nota = notas.get(evento.registro?.rating);
+  return `<p class="meta-estudo" data-cartao-salvo="${html(id)}" role="status"><strong>Cartão salvo para revisão.</strong> ${nota ? "Você marcou “" + html(nota) + "”. " : ""}Volta em <time datetime="${cartao.dueAt.toISOString()}">${html(data(cartao.dueAt))}</time>.</p>`;
 }
 
 const rotulosEtapas = {
@@ -233,7 +245,13 @@ function pratica(db, s, posicao, unidade, dispositivos, confirmacao) {
   const acoes = s.aberta
     ? caso.quesitos
         .map((item, i) =>
-          solucao(item, dispositivos, "Resposta ao quesito " + (i + 1)),
+          solucao(
+            item,
+            dispositivos,
+            "Resposta ao quesito " + (i + 1),
+            false,
+            true,
+          ),
         )
         .join("") +
       rodape(
@@ -425,7 +443,8 @@ export function tela(
         : "") +
     `<h1 tabindex="-1">Pergunta ${s.i + 1} de ${s.ids.length}</h1></header>` +
     (confirmada
-      ? '<p class="meta-estudo">Avaliação anterior registrada.</p>'
+      ? confirmacaoDoCartao(db, s) ||
+        '<p class="meta-estudo">Avaliação anterior registrada.</p>'
       : "") +
     (consultando
       ? '<p class="meta-estudo">Consulta · a agenda será preservada.</p>'

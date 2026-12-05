@@ -34,12 +34,12 @@ function artigo(id) {
   );
 }
 
-async function conferirFundamentos(solucao, fontes) {
+async function conferirFundamentos(solucao, fontes, aberto = false) {
   const detalhes = solucao
     .locator("details")
     .filter({ hasText: "Ver fundamento" });
-  await expect(detalhes).toHaveJSProperty("open", false);
-  await detalhes.locator("summary").click();
+  await expect(detalhes).toHaveJSProperty("open", aberto);
+  if (!aberto) await detalhes.locator("summary").click();
   const artigos = fontes.map(artigo);
   for (const a of artigos) {
     const inteiro = a.contexto ?? a.texto;
@@ -212,9 +212,21 @@ test("percurso mental do piloto revela cada solução e encerra somente depois d
     await expect(
       page.locator('.etapas-estudo li[aria-current="step"]'),
     ).toContainText("Seções");
-    for (const p of perguntasDa(indice)) {
+    for (const [ordem, p] of perguntasDa(indice).entries()) {
       respondidas.push(p.id);
       await expect(page.getByText(p.texto, { exact: true })).toBeVisible();
+      if (ordem > 0) {
+        // A nota anterior gravou o cartão e informa quando ele volta.
+        const salvo = page.locator(
+          `[data-cartao-salvo="${respondidas.at(-2)}"]`,
+        );
+        await expect(salvo).toContainText("Cartão salvo para revisão.");
+        await expect(salvo).toContainText("“Acertei”");
+        await expect(salvo.locator("time")).toHaveAttribute(
+          "datetime",
+          /^\d{4}-\d{2}-\d{2}T/,
+        );
+      }
       await expect(page.getByText(p.resposta, { exact: true })).toHaveCount(0);
       if (p.fontes.includes(idRecorte)) {
         await expect(page.locator("main .solucao")).toHaveCount(0);
@@ -260,7 +272,7 @@ test("percurso mental do piloto revela cada solução e encerra somente depois d
             exact: true,
           }),
         });
-        await conferirFundamentos(solucao, q.fontes);
+        await conferirFundamentos(solucao, q.fontes, true);
       }
     }
     if (ultimo)
