@@ -272,7 +272,9 @@ test("Voltar distingue duas sessões com a mesma rota e conserva as posições",
   await selecionar(piloto);
   expect(await page.evaluate(() => globalThis.history.length)).toBe(tamanho);
   await botao(page, "Iniciar leitura").click();
-  await botao(page, "Próxima seção").click();
+  await botao(page, "Perguntas da seção").click();
+  await botao(page, "Revelar resposta").click();
+  await botao(page, "Acertei").click();
   await expect(
     page.getByRole("heading", { name: "Como o herdeiro manifesta a escolha" }),
   ).toBeVisible();

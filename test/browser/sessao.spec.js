@@ -74,13 +74,24 @@ async function focarPorTab(page, item, tecla = "Tab") {
   await expect(item).toBeFocused();
 }
 
+const perguntasDa = (indice) =>
+  unidade.perguntas.filter((p) => p.secaoId === unidade.secoes[indice].id);
+
+// A leitura de cada seção leva às suas perguntas (percurso por seção).
 async function lerAteRecuperacao(page) {
-  for (let i = 1; i < unidade.secoes.length; i++)
-    await botao(page, "Próxima seção").click();
-  await botao(page, "Iniciar recuperação ativa").click();
+  await botao(page, "Perguntas da seção").click();
   await expect(titulo(page)).toHaveText(
-    "Pergunta 1 de " + unidade.perguntas.length,
+    "Pergunta 1 de " + perguntasDa(0).length,
   );
+}
+
+async function responderSecao(page, indice) {
+  await botao(page, "Perguntas da seção").click();
+  for (const p of perguntasDa(indice)) {
+    await expect(page.getByText(p.texto, { exact: true })).toBeVisible();
+    await botao(page, "Revelar resposta").click();
+    await botao(page, "Acertei").click();
+  }
 }
 
 test("o índice visita seções sem concluí-las e quatro das cinco correspondem a 80%", async ({
@@ -97,23 +108,30 @@ test("o índice visita seções sem concluí-las e quatro das cinco correspondem
   expect(await percentual()).toBe(0);
   await irParaSecao(page, 4);
   expect(await percentual()).toBe(0);
-  await expect(botao(page, "Iniciar recuperação ativa")).toHaveCount(0);
+  // Saltar pelo índice não confirma a leitura; a seção ainda oferece as
+  // suas perguntas.
+  await expect(botao(page, "Perguntas da seção")).toBeVisible();
   await irParaSecao(page, 0);
   for (let i = 1; i <= 4; i++) {
-    await botao(page, "Próxima seção").click();
+    await responderSecao(page, i - 1);
     await expect(titulo(page)).toHaveText(unidade.secoes[i].titulo);
     expect(await percentual()).toBe(i * 20);
   }
   await expect(page.locator("main")).toContainText("80%");
+  // Uma seção concluída, revisitada pelo índice, segue para a pendente.
   await irParaSecao(page, 2);
   await botao(page, "Próxima seção").click();
+  await expect(titulo(page)).toHaveText(unidade.secoes[4].titulo);
   expect(await percentual()).toBe(80);
-  await irParaSecao(page, 4);
   await botao(page, "Salvar e sair").click();
   await botao(page, "Continuar de onde parei").click();
   await expect(titulo(page)).toHaveText(unidade.secoes[4].titulo);
   expect(await percentual()).toBe(80);
-  await expect(botao(page, "Iniciar recuperação ativa")).toBeVisible();
+  await expect(botao(page, "Perguntas da seção")).toBeVisible();
+  const { estado } = await lerBanco(page);
+  expect(estado.historico.map((h) => h.id)).toEqual(
+    [0, 1, 2, 3].flatMap((i) => perguntasDa(i).map((p) => p.id)),
+  );
 });
 
 test("atalhos respeitam tentativa, escrita, modificadores e foco após revelar e avançar", async ({
@@ -156,9 +174,8 @@ test("atalhos respeitam tentativa, escrita, modificadores e foco após revelar e
   await resposta.dispatchEvent("keydown", { key: "3", repeat: true });
   expect((await lerBanco(page)).estado.historico).toHaveLength(0);
   await page.keyboard.press("3");
-  await expect(titulo(page)).toHaveText(
-    "Pergunta 2 de " + unidade.perguntas.length,
-  );
+  // A seção 1 tem uma pergunta: a nota leva à leitura da seção 2.
+  await expect(titulo(page)).toHaveText(unidade.secoes[1].titulo);
   await expect(titulo(page)).toBeFocused();
   const { estado } = await lerBanco(page);
   expect(estado.historico).toHaveLength(1);
@@ -172,20 +189,29 @@ test("percurso mental do piloto revela cada solução e encerra somente depois d
   page,
 }) => {
   await iniciar(page);
-  await lerAteRecuperacao(page);
-  for (const p of unidade.perguntas) {
-    await expect(page.getByText(p.texto, { exact: true })).toBeVisible();
-    await expect(page.getByText(p.resposta, { exact: true })).toHaveCount(0);
-    if (p.fontes.includes(idRecorte)) {
-      await expect(page.locator("main .solucao")).toHaveCount(0);
-      await expect(
-        page.getByText("Ver fundamento", { exact: true }),
-      ).toHaveCount(0);
+  const respondidas = [];
+  for (const [indice, secao] of unidade.secoes.entries()) {
+    await expect(titulo(page)).toHaveText(secao.titulo);
+    // A leitura da seção mostra a lei; as perguntas vêm depois dela.
+    await expect(
+      page.locator("main [data-texto-grifavel]").first(),
+    ).toBeVisible();
+    await botao(page, "Perguntas da seção").click();
+    for (const p of perguntasDa(indice)) {
+      respondidas.push(p.id);
+      await expect(page.getByText(p.texto, { exact: true })).toBeVisible();
+      await expect(page.getByText(p.resposta, { exact: true })).toHaveCount(0);
+      if (p.fontes.includes(idRecorte)) {
+        await expect(page.locator("main .solucao")).toHaveCount(0);
+        await expect(
+          page.getByText("Ver fundamento", { exact: true }),
+        ).toHaveCount(0);
+      }
+      await botao(page, "Revelar resposta").click();
+      if (p.fontes.includes(idRecorte))
+        await conferirFundamentos(page.locator(".solucao"), p.fontes);
+      await botao(page, "Acertei").click();
     }
-    await botao(page, "Revelar resposta").click();
-    if (p.fontes.includes(idRecorte))
-      await conferirFundamentos(page.locator(".solucao"), p.fontes);
-    await botao(page, "Acertei").click();
   }
   await expect(titulo(page)).toHaveText("Aplicação prática");
   const quarto = page.locator(
@@ -227,8 +253,9 @@ test("percurso mental do piloto revela cada solução e encerra somente depois d
   }
   await expect(titulo(page)).toHaveText("Rodada concluída");
   const { estado } = await lerBanco(page);
-  expect(estado.historico.map((h) => h.id)).toEqual(
-    unidade.perguntas.map((q) => q.id),
+  expect(estado.historico.map((h) => h.id)).toEqual(respondidas);
+  expect(respondidas.toSorted()).toEqual(
+    unidade.perguntas.map((q) => q.id).toSorted(),
   );
   expect(estado.casos).toHaveLength(4);
   expect(estado.casos.at(-1).acerto).toBe(false);
@@ -434,7 +461,7 @@ test.describe("leitura em celular", () => {
     await iniciar(page);
     const indice = page.locator("details[data-indice]");
     await expect(indice).toHaveJSProperty("open", false);
-    const proxima = botao(page, "Próxima seção");
+    const proxima = botao(page, "Perguntas da seção");
     await expect(proxima).toBeInViewport();
     const documento = await page.evaluate(() => ({
       largura: globalThis.document.documentElement.clientWidth,
@@ -442,13 +469,13 @@ test.describe("leitura em celular", () => {
     }));
     expect(documento.conteudo).toBeLessThanOrEqual(documento.largura + 1);
     await proxima.tap();
-    await expect(titulo(page)).toHaveText(unidade.secoes[1].titulo);
+    await expect(titulo(page)).toHaveText("Pergunta 1 de 1");
     await expect(titulo(page)).toBeFocused();
     await expect(titulo(page)).toBeInViewport();
     expect(await page.evaluate(() => globalThis.scrollY)).toBe(0);
     await botao(page, "Salvar e sair").tap();
     await botao(page, "Continuar de onde parei").tap();
-    await expect(titulo(page)).toHaveText(unidade.secoes[1].titulo);
+    await expect(titulo(page)).toHaveText("Pergunta 1 de 1");
   });
 
   test("o toque confirma e remove o grifo selecionado, preservado na retomada", async ({

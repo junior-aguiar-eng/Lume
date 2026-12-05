@@ -178,7 +178,7 @@ test("reler uma pergunta já avaliada permite conferir sem alterar o histórico 
     .getByRole("searchbox")
     .fill("Proteção dos credores na renúncia à herança");
   await botao(page, "Reler unidade").click();
-  await botao(page, "Iniciar recuperação ativa").click();
+  await botao(page, "Perguntas da seção").click();
   await botao(page, "Revelar resposta").click();
   for (const rotulo of notas) await expect(botao(page, rotulo)).toHaveCount(0);
   await botao(page, "Continuar consulta").click();

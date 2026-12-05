@@ -22,7 +22,12 @@ import {
   estadoDoArtigo,
 } from "./dominio/revisao-artigos.js";
 import { avaliacaoArtigo } from "./interface/avaliacao-artigo.js";
-import { agir, fila, unidadeDaSessao } from "./dominio/sessao.js";
+import {
+  agir,
+  fila,
+  migrarPercursos,
+  unidadeDaSessao,
+} from "./dominio/sessao.js";
 import { tela, lei } from "./interface/telas.js";
 import { areas, endereco, lerEndereco } from "./interface/navegacao.js";
 import { data } from "./interface/elementos.js";
@@ -473,7 +478,13 @@ function confirmarRascunho() {
 }
 
 async function abrir(preservarTexto = false) {
-  const { estado, revisao: atual } = await carregar();
+  let { estado, revisao: atual } = await carregar();
+  // Sessões abertas antes da F13 passam ao percurso por seção (sessao.js).
+  const migrado = globalThis.structuredClone(estado);
+  if (migrarPercursos(migrado, catalogo.unidades)) {
+    atual = await salvar(migrado, atual);
+    estado = migrado;
+  }
   // Quando uma aba avançou o mesmo item, o texto desta aba pode divergir
   // mesmo que já tenha sido confirmado em uma revisão anterior do banco.
   if (preservarTexto) {

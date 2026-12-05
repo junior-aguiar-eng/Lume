@@ -1,3 +1,4 @@
+import { perguntasDaSecao } from "./sessao.js";
 function contempla(itens, ids) {
   return itens.every(({ id }) => ids.has(id));
 }
@@ -11,8 +12,7 @@ function sessaoCompativel(db, s, unidade) {
     s.unidadeId !== unidade.id ||
     !Number.isSafeInteger(s.revisaoEditorial) ||
     s.revisaoEditorial !== unidade.revisaoEditorial ||
-    !s.ids ||
-    s.i !== s.ids.length
+    (s.percurso !== "secao" && (!s.ids || s.i !== s.ids.length))
   )
     return false;
   const casos = db.casos.filter(
@@ -23,7 +23,15 @@ function sessaoCompativel(db, s, unidade) {
   );
   return (
     contempla(unidade.secoes, new Set(s.secoesConcluidas)) &&
-    contempla(unidade.perguntas, new Set(s.ids)) &&
+    // No percurso por seção, cada seção com perguntas teve a sua rodada.
+    (s.percurso === "secao"
+      ? contempla(
+          unidade.secoes.filter(
+            (secao) => perguntasDaSecao(unidade, secao.id).length,
+          ),
+          new Set(s.secoesRespondidas),
+        )
+      : contempla(unidade.perguntas, new Set(s.ids))) &&
     unidade.perguntas.every((p) => Object.hasOwn(db.cards, p.id)) &&
     contempla(unidade.casos, new Set(casos.map((c) => c.casoId)))
   );

@@ -48,7 +48,10 @@ test("voltar à seção anterior do piloto preserva a agenda", async ({
   await botao("Iniciar leitura").click();
   const titulo = page.getByRole("heading", { level: 1 });
   await expect(titulo).toHaveText("Transmissão e abertura da sucessão");
-  await botao("Próxima seção").click();
+  // A seção 1 tem uma pergunta, respondida logo após a leitura.
+  await botao("Perguntas da seção").click();
+  await botao("Revelar resposta").click();
+  await botao("Acertei").click();
   await expect(titulo).toHaveText("Como o herdeiro manifesta a escolha");
   const antes = (await lerBanco(page)).estado;
   await botao("Seção anterior").click();

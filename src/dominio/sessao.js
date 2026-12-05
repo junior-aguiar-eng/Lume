@@ -31,14 +31,142 @@ function novaSessao(now) {
   };
 }
 
+// Percurso por seção (F13): cada seção tem a leitura e, em seguida, as
+// suas perguntas; os casos vêm depois da última seção. Uma pergunta sem
+// seção conhecida acompanha a última seção.
+export function perguntasDaSecao(unidade, secaoId) {
+  const secoes = new Set(unidade.secoes.map((secao) => secao.id));
+  const ultima = unidade.secoes.at(-1)?.id === secaoId;
+  return unidade.perguntas
+    .filter((p) => p.secaoId === secaoId || (ultima && !secoes.has(p.secaoId)))
+    .map((p) => p.id);
+}
+
+function perguntasPendentes(s, unidade, secaoId) {
+  if (s.secoesRespondidas?.includes(secaoId)) return [];
+  return perguntasDaSecao(unidade, secaoId);
+}
+
+function secaoCompleta(s, unidade, secao) {
+  return (
+    s.secoesConcluidas?.includes(secao.id) &&
+    !perguntasPendentes(s, unidade, secao.id).length
+  );
+}
+
+// Próxima seção incompleta: primeiro adiante, depois as que ficaram para trás.
+export function secaoSeguinte(s, unidade) {
+  const indice = posicaoSalva(unidade.secoes, s.secaoId);
+  const incompleta = (secao) =>
+    secao.id !== s.secaoId && !secaoCompleta(s, unidade, secao);
+  return (
+    unidade.secoes.slice(indice + 1).find(incompleta) ??
+    unidade.secoes.slice(0, Math.max(indice, 0)).find(incompleta)
+  );
+}
+
+// O que "continuar" faz na leitura: perguntas da seção, outra seção ou casos.
+export function destinoDaLeitura(s, unidade) {
+  if (perguntasPendentes(s, unidade, s.secaoId).length) return "perguntas";
+  const seguinte = secaoSeguinte(s, unidade);
+  if (!seguinte) return "aplicação";
+  return posicaoSalva(unidade.secoes, seguinte.id) >
+    posicaoSalva(unidade.secoes, s.secaoId)
+    ? "seção"
+    : "pendente";
+}
+
+function iniciarPerguntas(s, ids) {
+  Object.assign(s, {
+    etapa: "recuperação",
+    ids,
+    i: 0,
+    perguntaId: ids[0],
+    aberta: false,
+  });
+}
+
+function irAplicacao(s, unidade) {
+  for (const chave of ["ids", "i", "perguntaId"]) delete s[chave];
+  s.aberta = false;
+  s.etapa = "aplicação";
+  s.casoId = unidade.casos[0].id;
+}
+
+// Depois das perguntas de uma seção, segue a primeira seção incompleta. Se
+// ela já foi lida, vai direto às suas perguntas.
+function seguirSecao(s, unidade) {
+  const seguinte = secaoSeguinte(s, unidade);
+  if (!seguinte) return irAplicacao(s, unidade);
+  s.secaoId = seguinte.id;
+  s.aberta = false;
+  const pendentes = perguntasPendentes(s, unidade, seguinte.id);
+  if (s.secoesConcluidas?.includes(seguinte.id) && pendentes.length)
+    return iniciarPerguntas(s, pendentes);
+  for (const chave of ["ids", "i", "perguntaId"]) delete s[chave];
+  s.etapa = "leitura";
+}
+
 function avancarPergunta(s, unidade) {
   s.aberta = false;
   s.i += 1;
   s.perguntaId = s.ids[s.i];
   if (s.perguntaId !== undefined) return;
   delete s.perguntaId;
-  s.etapa = s.revisao ? "conclusão" : "aplicação";
-  if (!s.revisao) s.casoId = unidade.casos[0].id;
+  if (s.revisao) {
+    s.etapa = "conclusão";
+    return;
+  }
+  if (s.percurso !== "secao") {
+    s.etapa = "aplicação";
+    s.casoId = unidade.casos[0].id;
+    return;
+  }
+  const respondidas = (s.secoesRespondidas ??= []);
+  if (!respondidas.includes(s.secaoId)) respondidas.push(s.secaoId);
+  seguirSecao(s, unidade);
+}
+
+// Sessão aberta no percurso anterior (todas as leituras e depois todas as
+// perguntas). Na leitura, basta marcar o percurso. Na recuperação, a rodada
+// passa à seção da pergunta atual, na mesma posição; as seções cujas
+// perguntas já foram avaliadas ficam respondidas. Cartões e histórico não
+// mudam. Sem a pergunta atual na unidade, a sessão segue no percurso antigo.
+export function migrarPercurso(s, unidade) {
+  if (!s || s.revisao || s.percurso || s.unidadeId !== unidade?.id)
+    return false;
+  if (s.etapa === "recuperação") {
+    const atual = perguntaAtual(s);
+    const secaoId = unidade.secoes.find((secao) =>
+      perguntasDaSecao(unidade, secao.id).includes(atual),
+    )?.id;
+    if (!secaoId) return false;
+    const avaliadas = new Set(s.ids.slice(0, s.i));
+    const daSecao = new Set(perguntasDaSecao(unidade, secaoId));
+    const ids = s.ids.filter((id) => daSecao.has(id));
+    s.secoesRespondidas = unidade.secoes
+      .filter((secao) => {
+        const lista = perguntasDaSecao(unidade, secao.id);
+        return (
+          secao.id !== secaoId &&
+          lista.length &&
+          lista.every((id) => avaliadas.has(id))
+        );
+      })
+      .map((secao) => secao.id);
+    Object.assign(s, { secaoId, ids, i: ids.indexOf(atual) });
+  } else if (s.etapa !== "leitura") return false;
+  s.percurso = "secao";
+  return true;
+}
+
+export function migrarPercursos(db, unidades) {
+  let mudou = false;
+  for (const s of [db.sessao, db.pausa, ...(db.sessoesGuardadas ?? [])]) {
+    const unidade = unidades.find((u) => u.id === s?.unidadeId);
+    if (migrarPercurso(s, unidade)) mudou = true;
+  }
+  return mudou;
 }
 
 function registrarLeitura(s) {
@@ -107,6 +235,17 @@ function leitura(s, a, unidade) {
     s.secaoId = unidade.secoes[indice - 1].id;
     return true;
   }
+  if (a !== "proxima-secao" && a !== "perguntas") return false;
+  if (s.percurso !== "secao") return leituraAntiga(s, a, unidade, indice);
+  registrarLeitura(s);
+  const pendentes = perguntasPendentes(s, unidade, s.secaoId);
+  if (pendentes.length) iniciarPerguntas(s, pendentes);
+  else seguirSecao(s, unidade);
+  return true;
+}
+
+// Percurso anterior à F13, para a sessão que não pôde ser convertida.
+function leituraAntiga(s, a, unidade, indice) {
   const proxima = unidade.secoes[indice + 1];
   if (a === "proxima-secao") {
     const destino = proxima ?? secaoAnteriorPendente(s, unidade);
@@ -115,17 +254,12 @@ function leitura(s, a, unidade) {
     s.secaoId = destino.id;
     return true;
   }
-  if (a !== "perguntas" || proxima || secaoAnteriorPendente(s, unidade))
-    return false;
+  if (proxima || secaoAnteriorPendente(s, unidade)) return false;
   registrarLeitura(s);
-  const ids = unidade.perguntas.map((p) => p.id);
-  Object.assign(s, {
-    etapa: "recuperação",
-    ids,
-    i: 0,
-    perguntaId: ids[0],
-    aberta: false,
-  });
+  iniciarPerguntas(
+    s,
+    unidade.perguntas.map((p) => p.id),
+  );
   return true;
 }
 
@@ -262,6 +396,7 @@ export async function agir(
       unidadeId: unidade.id,
       revisaoEditorial: unidade.revisaoEditorial,
       etapa: "leitura",
+      percurso: "secao",
       secaoId: unidade.secoes[0].id,
     };
     db.sessoesGuardadas = guardadas.filter((s) => s !== db.sessao);

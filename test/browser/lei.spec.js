@@ -6,7 +6,12 @@ const titulo = (page) => page.getByRole("heading", { level: 1 });
 async function abrirExclusao(page) {
   await page.goto("/#/lei/civil.sucessoes.indignidade");
   await botao(page, "Iniciar leitura").click();
-  await botao(page, "Próxima seção").click();
+  // A seção 1 leva às suas três perguntas antes da seção 2.
+  await botao(page, "Perguntas da seção").click();
+  for (let i = 0; i < 3; i++) {
+    await botao(page, "Revelar resposta").click();
+    await botao(page, "Acertei").click();
+  }
   await expect(titulo(page)).toHaveText("Como se produz a exclusão");
 }
 
@@ -162,8 +167,7 @@ test("domínio aparece após a primeira recordação, nunca como 0%", async ({
   await expect(capituloV).toContainText("Não estudado");
   await expect(page.locator(".lei")).not.toContainText(/\b0%/);
   await botao(page, "Iniciar leitura").click();
-  for (let i = 0; i < 3; i++) await botao(page, "Próxima seção").click();
-  await page.getByRole("button", { name: /^Iniciar recuperação/ }).click();
+  await botao(page, "Perguntas da seção").click();
   await botao(page, "Revelar resposta").click();
   await botao(page, "Acertei").click();
   await botao(page, "Salvar e sair").click();

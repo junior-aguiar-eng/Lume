@@ -17,7 +17,7 @@ test("estudo, retomada e revisão sem revelar a solução", async ({ page }) => 
     page.locator('[data-unidade="civil.sucessoes.credores"]'),
   ).toBeVisible();
   await click("Iniciar leitura");
-  await click("Iniciar recuperação");
+  await click("Perguntas da seção");
   await expect(page.getByText("De autorização judicial.")).toHaveCount(0);
   await expect(page.locator("main a")).toHaveCount(0);
   const antesDeRevelar = await page.locator("main").ariaSnapshot();
