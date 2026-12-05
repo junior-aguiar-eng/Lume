@@ -33,6 +33,9 @@
             window.matchMedia("(prefers-color-scheme: dark)").matches);
         if (tema === "claro" || tema === "escuro")
           document.documentElement.dataset.tema = tema;
+        const fonte = localStorage.getItem("lume.fonte");
+        if (fonte === "p" || fonte === "g")
+          document.documentElement.dataset.fonte = fonte;
         document
           .querySelector('meta[name="theme-color"]')
           ?.setAttribute("content", escuro ? "#1c1a19" : "#ffffff");
@@ -226,6 +229,14 @@
           </button>
           <button type="button" data-a="Hoje" class="shell-saida">
             Salvar e sair
+          </button>
+          <button
+            type="button"
+            id="alternar-fonte"
+            hidden
+            aria-label="Tamanho do texto da lei"
+          >
+            <span aria-hidden="true" class="fonte-letra">M</span>
           </button>
           <button
             type="button"

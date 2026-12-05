@@ -2,6 +2,7 @@ import { html, btn, data } from "./elementos.js";
 import { perguntaAtual } from "../dominio/sessao.js";
 import { artigosAgendados } from "../dominio/revisao-artigos.js";
 import { cabecalhoDaPagina } from "./esqueleto.js";
+import { degustacaoHtml } from "./degustacao.js";
 import { telaLei } from "./tela-lei.js";
 import {
   cargaUnificada,
@@ -66,7 +67,8 @@ function previa(db, u) {
     <p>${html(u.objetivo)}</p>
     <ul class="unidade-meta" aria-label="Extensão da unidade"><li>${quantidade(u.secoes.length, "seção", "seções")}</li><li>${quantidade(u.perguntas.length, "pergunta", "perguntas")}</li><li>${quantidade(u.casos.length, "caso", "casos")}</li></ul>
     ${u.situacao === "amostra" ? "<p><small>Unidade demonstrativa com sínteses editoriais.</small></p>" : ""}
-    ${acao}</section>`;
+    ${acao}
+    <div class="acoes-unidade" role="group" aria-label="Caderno da unidade">${btn("caderno/imprimir", "Imprimir caderno", false, u.id)}${btn("caderno/baixar", "Baixar caderno", false, u.id)}</div></section>`;
 }
 
 function lateral(artigos, unidades) {
@@ -164,7 +166,10 @@ function cartaoDeRevisao(db, filaDoDia, unidades, seguinte) {
   );
 }
 
-function hoje(db, { catalogo, filaDoDia, proxima, primeiroAcesso, now }) {
+function hoje(
+  db,
+  { catalogo, filaDoDia, proxima, primeiroAcesso, now, degustacao },
+) {
   const artigos = artigosAgendados(db, catalogo);
   const unidades = catalogo.unidades;
   const sessoes = sessoesDeEstudo(db);
@@ -215,7 +220,14 @@ function hoje(db, { catalogo, filaDoDia, proxima, primeiroAcesso, now }) {
         "<p>Escolha uma unidade para ler a legislação, testar o que lembra e aplicar a regra.</p>",
         btn("Lei", "Escolher minha primeira unidade"),
         true,
-      ) + metodo();
+      ) +
+      degustacaoHtml(
+        catalogo.perguntas[0],
+        catalogo.dispositivos,
+        degustacao ?? { etapa: "pergunta" },
+        now,
+      ) +
+      metodo();
   } else if (!destaque) {
     resumo = {
       objeto: artigos.length ? "Perguntas em dia" : "Tudo em dia",

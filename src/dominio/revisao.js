@@ -6,7 +6,36 @@ const dia = 86400000;
 // durante a preparação para a prova.
 export const primeiroIntervaloDias = 1;
 export const intervaloMaximoDias = 60;
-const motor = await DefaultScheduler({ maximumInterval: intervaloMaximoDias });
+// Retenção-alvo (F16): a probabilidade de lembrar que o estudante quer ter
+// quando a revisão chegar. É preferência do aparelho, entre 85% e 95%; o
+// padrão do FSRS é 90%. Vale só para as próximas avaliações: cartões já
+// agendados e o histórico não mudam, e cada evento guarda os parâmetros com
+// que foi calculado.
+export const retencaoPadrao = 0.9;
+export const retencaoMinima = 0.85;
+export const retencaoMaxima = 0.95;
+const criarMotor = (alvo) =>
+  DefaultScheduler({
+    maximumInterval: intervaloMaximoDias,
+    desiredRetention: alvo,
+  });
+let alvoDeRetencao = retencaoPadrao;
+let motor = await criarMotor(alvoDeRetencao);
+
+export const retencaoAlvo = () => alvoDeRetencao;
+export const retencaoValida = (valor) =>
+  Number.isFinite(valor) &&
+  valor >= retencaoMinima - 1e-9 &&
+  valor <= retencaoMaxima + 1e-9;
+
+// Aceita o alvo arredondado a 1%; devolve falso se estiver fora dos limites.
+export async function definirRetencaoAlvo(valor) {
+  if (!retencaoValida(valor)) return false;
+  const alvo = Math.round(valor * 100) / 100;
+  motor = await criarMotor(alvo);
+  alvoDeRetencao = alvo;
+  return true;
+}
 
 function limitar(card, novo, desde) {
   const limite = novo ? primeiroIntervaloDias : intervaloMaximoDias;

@@ -1,6 +1,6 @@
 import { carregar, salvar } from "./dados/progresso.js";
 import { catalogo, demonstracao } from "./dados/unidade.js";
-import { ajustarAgenda } from "./dominio/revisao.js";
+import { ajustarAgenda, definirRetencaoAlvo } from "./dominio/revisao.js";
 import { avaliarArtigo } from "./dominio/revisao-artigos.js";
 import { avaliarCaso, casosIntegrados } from "./dominio/revisao-casos.js";
 import { avaliacaoArtigo } from "./interface/avaliacao-artigo.js";
@@ -14,6 +14,9 @@ import { instalarContexto, usarAtalhoDeNota } from "./interface/estudo.js";
 import { instalarRemissoes } from "./interface/lei.js";
 import { instalarTesteRapido, temaDoArtigo } from "./interface/tela-lei.js";
 import { instalarAbas } from "./interface/tela-revisar.js";
+import { caderno } from "./interface/caderno.js";
+import { comandos, criarPaleta } from "./interface/paleta.js";
+import { filaDeRevisao } from "./dominio/sessao.js";
 import { criarAgenda } from "./app/agenda.js";
 import { criarCopia } from "./app/copia.js";
 import { criarFalhas } from "./app/falhas.js";
@@ -37,6 +40,7 @@ let db,
   etapaDoMapa,
   filtrosDeGrifos = filtrosIniciaisDeGrifos,
   primeiroAcesso = false,
+  degustacao = { etapa: "pergunta" },
   entrouEmHoje = false,
   retornoPendente = false;
 let pendente,
@@ -87,6 +91,7 @@ function conteudo(now) {
     lente: lenteLei,
     filtrosDeGrifos,
     etapaDoMapa,
+    degustacao,
     primeiroAcesso:
       primeiroAcesso &&
       !db.sessao &&
@@ -499,7 +504,22 @@ campoBusca.addEventListener("input", () => {
   globalThis.history.replaceState({ acervo }, "", endereco("Lei"));
   atualizarBusca();
 });
+// Retenção-alvo: preferência do aparelho, aplicada às próximas avaliações.
+async function mudarRetencao(percentual) {
+  if (!(await definirRetencaoAlvo(percentual / 100))) return;
+  try {
+    globalThis.localStorage.setItem("lume.retencao", String(percentual));
+  } catch {
+    // Sem armazenamento local, o valor vale só nesta aba.
+  }
+  render();
+  main.querySelector("#campo-retencao")?.focus({ preventScroll: true });
+}
 main.addEventListener("change", async (e) => {
+  if (e.target.name === "retencao-alvo") {
+    await mudarRetencao(Number(e.target.value));
+    return;
+  }
   if (e.target.name === "lei-diploma") {
     const d = catalogo.dispositivos.get(e.target.value);
     if (!d || interagindo || falhas.ativa()) return;
@@ -557,6 +577,29 @@ document.addEventListener("click", async (e) => {
     campoBusca.value = "";
     atualizarBusca();
     campoBusca.focus();
+    return;
+  }
+  // A degustação só mexe no estado da tela: nada vai ao banco.
+  if (nome.startsWith("degustar/")) {
+    const passo = nome.slice("degustar/".length);
+    if (passo === "revelar") degustacao = { etapa: "resposta" };
+    else if (passo === "nota")
+      degustacao = { etapa: "fim", nota: Number(alvo.dataset.item) };
+    else if (passo === "reiniciar") degustacao = { etapa: "pergunta" };
+    else return;
+    render();
+    main.querySelector("[data-degustacao] h2")?.setAttribute("tabindex", "-1");
+    main.querySelector("[data-degustacao] h2")?.focus({ preventScroll: true });
+    return;
+  }
+  if (nome === "retencao-padrao") {
+    await mudarRetencao(90);
+    return;
+  }
+  const acaoDeCaderno = /^caderno\/(imprimir|baixar)$/.exec(nome);
+  if (acaoDeCaderno) {
+    const unidade = catalogo.unidades.find((u) => u.id === alvo.dataset.item);
+    if (unidade) entregarCaderno(unidade, acaoDeCaderno[1]);
     return;
   }
   if (nome.startsWith("lei-modo/")) {
@@ -735,6 +778,49 @@ async function aplicarRetorno() {
   }
 }
 
+// O caderno sai do acervo disponível, sem rede: a impressão usa um quadro
+// invisível e o arquivo é gerado no navegador.
+function entregarCaderno(unidade, como) {
+  const documento = caderno(unidade, catalogo.dispositivos);
+  if (como === "baixar") {
+    const link = document.createElement("a");
+    const url = globalThis.URL.createObjectURL(
+      new globalThis.Blob([documento], { type: "text/html" }),
+    );
+    link.href = url;
+    link.download = "caderno-" + unidade.id + ".html";
+    link.click();
+    globalThis.setTimeout(() => globalThis.URL.revokeObjectURL(url), 1000);
+    return;
+  }
+  const quadro = document.createElement("iframe");
+  quadro.setAttribute("aria-hidden", "true");
+  quadro.style.cssText = "position:fixed;width:0;height:0;border:0;";
+  quadro.srcdoc = documento;
+  quadro.addEventListener("load", () => {
+    const janela = quadro.contentWindow;
+    janela.addEventListener("afterprint", () => quadro.remove());
+    janela.focus();
+    janela.print();
+  });
+  document.body.append(quadro);
+}
+
+const paleta = criarPaleta(() =>
+  comandos(
+    catalogo,
+    db
+      ? filaDeRevisao(
+          db,
+          perguntas,
+          dispositivos,
+          new Date(),
+          casosIntegrados(catalogo),
+        ).length
+      : 0,
+  ),
+);
+
 // popstate também cobre navegação entre fragmentos na mesma página.
 globalThis.addEventListener("popstate", () => {
   remissoes.fechar();
@@ -749,6 +835,19 @@ globalThis.addEventListener("popstate", () => {
 });
 
 document.addEventListener("keydown", (e) => {
+  // Ctrl/Cmd+K abre a paleta de comandos, também dentro de campos.
+  if (
+    (e.ctrlKey || e.metaKey) &&
+    !e.altKey &&
+    e.key.toLowerCase() === "k" &&
+    db &&
+    !falhas.ativa() &&
+    !paleta.aberta()
+  ) {
+    e.preventDefault();
+    paleta.abrir();
+    return;
+  }
   const buscaVisivel =
     campoBusca.checkVisibility?.() ?? campoBusca.getClientRects().length > 0;
   // "/" leva à busca, fora de campos de escrita e sem modificadores.
@@ -780,6 +879,13 @@ globalThis.addEventListener("beforeunload", (e) => {
   if (pendente || document.querySelector("[data-copia-pendente]"))
     e.preventDefault();
 });
+
+try {
+  const salvo = Number(globalThis.localStorage.getItem("lume.retencao"));
+  if (salvo) await definirRetencaoAlvo(salvo / 100);
+} catch {
+  // Sem preferência legível, vale o padrão do FSRS.
+}
 
 interagindo = true;
 try {

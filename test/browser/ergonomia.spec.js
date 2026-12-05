@@ -1,0 +1,121 @@
+import { expect, test } from "@playwright/test";
+import { lerBanco } from "./banco.js";
+
+test.use({ timezoneId: "America/Fortaleza" });
+const botao = (page, nome) =>
+  page.getByRole("button", { name: nome, exact: true });
+
+test("a degustação do primeiro acesso não grava nada no histórico (A35)", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const caixa = page.locator("[data-degustacao]");
+  await expect(caixa).toContainText("nada do que você marcar aqui é salvo");
+  await botao(page, "Revelar resposta na amostra").click();
+  await expect(caixa.getByRole("heading", { name: "Como foi?" })).toBeVisible();
+  await botao(page, "Acertei").click();
+  await expect(caixa.getByRole("status")).toContainText("voltaria em");
+  await expect(caixa).toContainText("Nada foi salvo");
+  const { estado } = await lerBanco(page);
+  expect(estado.historico).toEqual([]);
+  expect(estado.cards).toEqual({});
+  await botao(page, "Ver de novo").click();
+  await expect(botao(page, "Revelar resposta na amostra")).toBeVisible();
+});
+
+test("o botão de tamanho alterna P, M e G e guarda a escolha (A35)", async ({
+  page,
+}) => {
+  await page.goto(
+    "/#/lei/civil.sucessoes.aceitacao-renuncia?artigo=cc.1796.v1",
+  );
+  await expect(page.locator("main")).toHaveAttribute("aria-busy", "false");
+  const alternar = page.getByRole("button", {
+    name: /^Tamanho do texto da lei/,
+  });
+  const texto = page.locator(".norma-integral, .texto-legal").first();
+  const tamanho = async () =>
+    parseFloat(
+      await texto.evaluate((el) => globalThis.getComputedStyle(el).fontSize),
+    );
+  const medio = await tamanho();
+  await alternar.click();
+  await expect(alternar).toHaveAttribute("aria-label", /grande/);
+  expect(await tamanho()).toBeGreaterThan(medio);
+  await alternar.click();
+  await expect(alternar).toHaveAttribute("aria-label", /pequeno/);
+  expect(await tamanho()).toBeLessThan(medio);
+  await page.reload();
+  await expect(
+    page.getByRole("button", { name: /Tamanho do texto da lei: pequeno/ }),
+  ).toBeVisible();
+  // De pequeno, um toque volta ao médio.
+  await alternar.click();
+  await expect(alternar).toHaveAttribute("aria-label", /médio/);
+  expect(await tamanho()).toBeCloseTo(medio, 1);
+});
+
+test("Ctrl+K abre a paleta, filtra sem acento e leva à área escolhida (A35)", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await expect(page.locator("main")).toHaveAttribute("aria-busy", "false");
+  await page.keyboard.press("Control+K");
+  const paleta = page.getByRole("dialog", { name: "Paleta de comandos" });
+  await expect(paleta).toBeVisible();
+  await expect(paleta.getByRole("searchbox")).toBeFocused();
+  await paleta.getByRole("searchbox").fill("progresso");
+  await page.keyboard.press("Enter");
+  await expect(paleta).toBeHidden();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Progresso");
+  // Abre uma unidade pelo teclado, com a seta para baixo.
+  await page.keyboard.press("Control+K");
+  await paleta.getByRole("searchbox").fill("renuncia");
+  await page.keyboard.press("ArrowDown");
+  await expect(paleta.getByRole("button").first()).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Lei");
+  await expect(page.locator("[data-unidade]")).toBeVisible();
+  await page.keyboard.press("Control+K");
+  await page.keyboard.press("Escape");
+  await expect(paleta).toBeHidden();
+});
+
+test("o caderno da unidade baixa como documento completo (A35)", async ({
+  page,
+}) => {
+  await page.goto("/#/lei/civil.sucessoes.credores");
+  const download = page.waitForEvent("download");
+  await botao(page, "Baixar caderno").click();
+  const arquivo = await download;
+  expect(arquivo.suggestedFilename()).toBe(
+    "caderno-civil.sucessoes.credores.html",
+  );
+  const caminho = await arquivo.path();
+  const { readFileSync } = await import("node:fs");
+  const conteudo = readFileSync(caminho, "utf8");
+  expect(conteudo).toContain("Caderno de revisão");
+  expect(conteudo).toContain("Gabarito");
+});
+
+test("a retenção-alvo é preferência do aparelho e não reescreve o histórico (A35)", async ({
+  page,
+}) => {
+  await page.goto("/#/progresso");
+  const controle = page.getByRole("slider", { name: "Retenção-alvo" });
+  await expect(controle).toHaveValue("90");
+  await controle.fill("95");
+  await expect(page.locator("output")).toContainText("95%");
+  await expect(botao(page, "Voltar para 90%")).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("slider", { name: "Retenção-alvo" })).toHaveValue(
+    "95",
+  );
+  // A preferência não entra no progresso salvo.
+  const { estado } = await lerBanco(page);
+  expect(JSON.stringify(estado)).not.toContain("retencao-alvo");
+  await botao(page, "Voltar para 90%").click();
+  await expect(page.getByRole("slider", { name: "Retenção-alvo" })).toHaveValue(
+    "90",
+  );
+});

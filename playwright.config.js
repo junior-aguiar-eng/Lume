@@ -28,6 +28,7 @@ export default defineConfig({
         "itens.spec.js",
         "mapa.spec.js",
         "painel.spec.js",
+        "ergonomia.spec.js",
       ],
       use: { baseURL: demo },
     },

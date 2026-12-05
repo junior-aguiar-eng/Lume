@@ -459,6 +459,7 @@ body > aside,
 .shell-saida {
   display: none;
 }
+#alternar-fonte,
 #alternar-tema {
   display: grid;
   place-items: center;
