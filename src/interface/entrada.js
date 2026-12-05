@@ -43,9 +43,11 @@ function previa(db, u, dispositivos) {
   const sessao = sessoesDeEstudo(db).find((s) => s.unidadeId === u.id);
   const estudada = u.perguntas.every((p) => Object.hasOwn(db.cards, p.id));
   const docs = referencias(u, dispositivos);
-  const diplomas = [
-    ...new Map(docs.map((d) => [d.sigla, d.diploma])).entries(),
-  ];
+  // Um link por documento oficial, com os artigos usados de cada um.
+  const fontes = [...Map.groupBy(docs, (d) => d.url.split("#")[0])].map(
+    ([url, artigos]) =>
+      `<li><a href="${html(url)}" target="_blank" rel="noopener noreferrer">${html(artigos[0].diploma)} (${html(artigos[0].sigla)})</a> · ${artigos.length === 1 ? "art." : "arts."} ${artigos.map((d) => html(d.artigo)).join(", ")}</li>`,
+  );
   let acao;
   if (db.sessao?.revisao) {
     acao =
@@ -67,7 +69,8 @@ function previa(db, u, dispositivos) {
     <small>${html(u.ramo)} / ${html(u.instituto)}</small><h2 id="titulo-unidade" tabindex="-1">${html(u.titulo)}</h2>
     <p>${html(u.objetivo)}</p>
     <ul class="unidade-meta" aria-label="Extensão da unidade"><li>${quantidade(u.secoes.length, "seção", "seções")}</li><li>${quantidade(u.perguntas.length, "pergunta", "perguntas")}</li><li>${quantidade(u.casos.length, "caso", "casos")}</li></ul>
-    <h3>Diplomas</h3><p>${diplomas.map(([sigla, nome]) => html(nome) + " (" + html(sigla) + ")").join(" · ")}</p>
+    <h3>Fontes oficiais</h3><ul class="fontes-unidade">${fontes.join("")}</ul>
+    ${u.conferencia ? "<p><small>Unidade conferida em " + html(u.conferencia.data.split("-").reverse().join("/")) + ".</small></p>" : ""}
     <details><summary>Dispositivos e fontes</summary><ul>${docs.map((d) => "<li>" + fonte(d) + "</li>").join("")}</ul></details>
     ${u.situacao === "amostra" ? "<p><small>Unidade demonstrativa com sínteses editoriais.</small></p>" : ""}
     ${acao}</section>`;
