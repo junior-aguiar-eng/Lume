@@ -2,6 +2,10 @@
 
 Lume é um ambiente de estudo temático da legislação. A unidade piloto integra Código Civil e Código de Processo Civil em um percurso de leitura, recuperação de memória, aplicação e revisão por pergunta.
 
+## Piloto público
+
+O [piloto do Lume](https://junior-aguiar-eng.github.io/Lume/) usa a distribuição de estudo. Para publicar uma atualização, execute o workflow `Publicar piloto no GitHub Pages` a partir da branch `main`.
+
 ## Começar
 
 Com Node 24, abra o terminal na raiz e execute os comandos a seguir.
