@@ -12,6 +12,8 @@ function catalogoEditorial() {
   const mapas = [];
   for (const arquivo of globSync("acervo/**/*.json", { cwd: raiz }).sort()) {
     const caminho = arquivo.replaceAll("\\", "/");
+    // A lei integral importada (F17) não é conteúdo editorial.
+    if (caminho.startsWith("acervo/lei-integral/")) continue;
     const dado = JSON.parse(readFileSync(join(raiz, arquivo), "utf8"));
     const lista = caminho.startsWith("acervo/dispositivos/")
       ? dispositivos

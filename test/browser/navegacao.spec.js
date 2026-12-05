@@ -126,9 +126,9 @@ test("estrutura troca diploma e capítulo, e URL inválida permite voltar à Lei
     page.getByRole("complementary", { name: "CPC, art. 642" }),
   ).toBeVisible();
   await page.goBack();
-  // O CPC abre no seu primeiro artigo disponível, o art. 48.
+  // O CPC abre no seu primeiro artigo, o art. 1º, agora que o código vem inteiro.
   await expect(
-    page.getByRole("complementary", { name: "CPC, art. 48" }),
+    page.getByRole("complementary", { name: "CPC, art. 1º" }),
   ).toBeVisible();
   await page.goBack();
   await expect(capitulo("Disposições Gerais")).toBeVisible();
@@ -270,7 +270,7 @@ test("Hoje e Lei cabem de 320 a 1920 px com controles alcançáveis", async ({
           .getByLabel("Diploma")
           .selectOption({ label: "CPC · Código de Processo Civil" });
         await expect(
-          page.getByRole("complementary", { name: "CPC, art. 48" }),
+          page.getByRole("complementary", { name: "CPC, art. 1º" }),
         ).toBeVisible();
         await botao(page, "Progresso").click();
         await expect(

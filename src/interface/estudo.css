@@ -549,6 +549,23 @@ main section a.remissao,
   color: var(--secundario);
   font-weight: 500;
 }
+.lei-margem .lei-conferencia {
+  font-weight: 600;
+}
+.lei-situacao .lei-conferencia {
+  margin-inline-start: 0.5rem;
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+.lei-capitulos .lei-livro h3 {
+  margin: var(--espaco-3) 0 var(--espaco-1);
+  color: var(--secundario);
+  font-size: 0.8rem;
+  letter-spacing: 0.02em;
+}
+.lei-importado {
+  margin-block: var(--espaco-2);
+}
 .lei-margem .lei-ligacoes {
   color: var(--acento-lume);
   font-weight: 700;

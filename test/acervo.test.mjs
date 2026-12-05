@@ -17,6 +17,7 @@ test("integridade de todos os arquivos do acervo recebido", () => {
   const mapas = [];
   for (const arquivo of globSync("acervo/**/*.json")) {
     const caminho = arquivo.replaceAll("\\", "/");
+    if (caminho.startsWith("acervo/lei-integral/")) continue;
     const grupo = caminho.startsWith("acervo/dispositivos/")
       ? dispositivos
       : caminho.startsWith("acervo/mapas/")

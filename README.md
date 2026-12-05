@@ -53,6 +53,15 @@ Para gerar o caderno de revisão com a lei em cada seção e os fundamentos junt
 node scripts/caderno-revisao.mjs civil.sucessoes.indignidade > ../Lume-F09-revisao.html
 ```
 
+Para ler os códigos inteiros, o acervo traz a lei integral do CC e do CPC em `acervo/lei-integral/`, com situação "importado" (conferência pendente). Os comandos abaixo rodam apenas por decisão sua, nunca por agendamento. O primeiro regrava o arquivo a partir da Câmara dos Deputados; o segundo lista divergências entre o texto guardado e a fonte, sem marcar nada como conferido.
+
+```sh
+node scripts/importar-lei.mjs CC
+node scripts/conferir-lei.mjs CC
+```
+
+Depois de `npm run build`, o Service Worker permite abrir o app sem rede: abra a distribuição por HTTP uma vez com conexão e use `npm run preview`.
+
 Para conferir a amostra compilada, use `npm run build:demo`. O resultado fica em `dist-demonstracao/`. Execute `npm run preview -- --mode demonstracao --outDir dist-demonstracao --port 4174 --strictPort` para abrir essa distribuição.
 
 ## Verificar
@@ -67,16 +76,16 @@ O primeiro comando confere estilo, regras de código, testes e compilação. Ins
 
 ## Onde trabalhar
 
-| Local                 | Responsabilidade                                                                                      |
-| --------------------- | ----------------------------------------------------------------------------------------------------- |
-| acervo/               | Unidades jurídicas por ramo e instituto, dispositivos e mapas de instituto (`acervo/mapas/`), em JSON |
-| src/dominio/          | Transições da sessão e revisão por pergunta                                                           |
-| src/dados/            | Seleção da unidade e persistência local                                                               |
-| src/interface/        | Apresentação, instruções e estilos                                                                    |
-| src/app.js e src/app/ | Ligação entre eventos, agenda, cópia, falhas e tela                                                   |
-| test/                 | Contratos editoriais, testes de comportamento e fluxo em navegador                                    |
-| docs/                 | Decisões e governança                                                                                 |
-| .github/              | Verificação de mudanças e modelo de revisão                                                           |
+| Local                 | Responsabilidade                                                                                                                          |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| acervo/               | Unidades jurídicas por ramo e instituto, dispositivos, mapas (`acervo/mapas/`) e lei integral importada (`acervo/lei-integral/`), em JSON |
+| src/dominio/          | Transições da sessão e revisão por pergunta                                                                                               |
+| src/dados/            | Seleção da unidade e persistência local                                                                                                   |
+| src/interface/        | Apresentação, instruções e estilos                                                                                                        |
+| src/app.js e src/app/ | Ligação entre eventos, agenda, cópia, falhas e tela                                                                                       |
+| test/                 | Contratos editoriais, testes de comportamento e fluxo em navegador                                                                        |
+| docs/                 | Decisões e governança                                                                                                                     |
+| .github/              | Verificação de mudanças e modelo de revisão                                                                                               |
 
 Consulte a [governança](docs/governanca.md) antes de alterar a estrutura. As [instruções de desenvolvimento](AGENTS.md) resumem as regras para agentes. Use o npm e mantenha o lockfile. O build produz dist/ localmente. Nada é publicado pelo fluxo de qualidade.
 

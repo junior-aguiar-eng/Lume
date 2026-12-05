@@ -90,10 +90,11 @@ test("palavra do texto legal encontra o artigo com o diploma (A31)", async ({
   ]) {
     await busca(page).fill(termo);
     const resultados = page.getByRole("region", { name: /^Na lei/ });
-    await expect(resultados.getByRole("button")).toHaveCount(1);
+    // Com o código inteiro, outros artigos também trazem a palavra.
     const achado = resultados.getByRole("button", {
       name: new RegExp(`^${sigla} Art\\. ${artigo.replace(".", "\\.")} `),
     });
+    await expect(achado).toHaveCount(1);
     await expect(achado.locator(".diploma")).toHaveText(sigla);
     await expect(achado).toContainText(termo);
     await achado.click();
@@ -130,7 +131,7 @@ test("painel do artigo mostra situação, teste rápido e histórico sem sair da
   await expect(
     capitulo.locator('[data-lei-artigo="cc.1815.v1"] .lei-proveniencia'),
   ).toContainText("pela Lei nº 13.532");
-  await expect(p.locator(".lei-situacao")).toHaveText("Nova");
+  await expect(p.locator(".lei-situacao")).toHaveText(/^Nova\s*Conferido$/);
   const teste = p.getByRole("region", { name: "Teste rápido" });
   await expect(teste.getByText("Pergunta 1 de 3")).toBeVisible();
   const resposta = teste.locator("[data-teste]:not([hidden]) details p");
@@ -176,7 +177,7 @@ test("domínio aparece após a primeira recordação, nunca como 0%", async ({
   await expect(capituloV).toContainText(/Domínio \d+%/);
   await expect(
     painel(page, "CC, art. 1.814").locator(".lei-situacao"),
-  ).toHaveText(/^Em estudo · Domínio \d+%$/);
+  ).toHaveText(/^Em estudo · Domínio \d+%\s*Conferido$/);
   await expect(
     painel(page, "CC, art. 1.814").getByRole("region", {
       name: "Seu histórico neste artigo",
@@ -334,10 +335,12 @@ test("o painel mostra o mapa de conexões e a lista abre o artigo sem mudar a le
   await expect(mapa).toBeVisible();
   // O desenho é apoio visual: seus nós ficam fora da acessibilidade e do Tab.
   const nos = p.locator("a.mapa-no");
-  expect(await nos.count()).toBe(2);
+  // O código inteiro chega depois da primeira tela: então as remissões do art.
+  // 1.814 também alcançam o 1.962 e o 1.963.
+  await expect(nos).toHaveCount(4);
   for (const no of await nos.all())
     await expect(no).toHaveAttribute("tabindex", "-1");
-  await expect(p.locator('g[aria-hidden="true"] a.mapa-no')).toHaveCount(2);
+  await expect(p.locator('g[aria-hidden="true"] a.mapa-no')).toHaveCount(4);
   const lista = p.locator(".lei-conexoes.mapa-lista");
   await expect(
     lista.getByRole("link", { name: "CC, art. 1.815", exact: true }),

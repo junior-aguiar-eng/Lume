@@ -1,16 +1,21 @@
 import { createHash } from "node:crypto";
-import { globSync, readFileSync } from "node:fs";
+import { globSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import { defineConfig, normalizePath } from "vite";
-import { validarAcervo } from "./src/dados/contrato.js";
+import { validarAcervo, validarLeiIntegral } from "./src/dados/contrato.js";
+import { hashDoTexto } from "./src/dados/importacao-lei.js";
+import { resumoDaLei } from "./src/dados/lei-integral.js";
 import { recortarAcervo } from "./src/dados/catalogo.js";
 
 const modulo = "virtual:lume-acervo";
 const virtual = "\0" + modulo;
+// Cada código da lei integral vira um módulo próprio, carregado sob demanda.
+const prefixoLei = "virtual:lume-lei/";
 
 function pluginAcervo(demonstracao) {
   let raiz;
   let compilacao;
+  const leis = new Map();
   return {
     name: "lume-acervo",
     configResolved(config) {
@@ -19,9 +24,16 @@ function pluginAcervo(demonstracao) {
     },
     resolveId(id) {
       if (id === modulo) return virtual;
+      if (id.startsWith(prefixoLei)) return "\0" + id;
     },
     load(id) {
+      if (id.startsWith("\0" + prefixoLei)) {
+        const lei = leis.get(id.slice(prefixoLei.length + 1));
+        if (!lei) throw new Error(id + ": código ausente da lei integral");
+        return "export default " + JSON.stringify(lei) + ";";
+      }
       if (id !== virtual) return;
+      leis.clear();
       const unidades = [];
       const dispositivos = [];
       const mapas = [];
@@ -32,6 +44,24 @@ function pluginAcervo(demonstracao) {
         const caminho = normalizePath(arquivo);
         const partes = caminho.split("/");
         let destino;
+        if (partes[1] === "lei-integral" && partes.length === 3) {
+          const absoluto = resolve(raiz, arquivo);
+          if (compilacao) this.addWatchFile(absoluto);
+          const lei = JSON.parse(readFileSync(absoluto, "utf8"));
+          validarLeiIntegral(lei, caminho);
+          if (partes[2] !== lei.sigla.toLowerCase() + ".json")
+            throw new Error(caminho + ": o nome do arquivo deve ser a sigla");
+          for (const trecho of lei.capitulos)
+            for (const a of trecho.artigos)
+              if (hashDoTexto(a.texto) !== a.versaoTexto)
+                throw new Error(
+                  caminho +
+                    ": versaoTexto não confere com o texto do art. " +
+                    a.artigo,
+                );
+          leis.set(lei.sigla, lei);
+          continue;
+        }
         if (partes[1] === "dispositivos" && partes.length === 3)
           destino = dispositivos;
         else if (partes[1] === "mapas" && partes.length === 3) destino = mapas;
@@ -71,7 +101,18 @@ function pluginAcervo(demonstracao) {
         demonstracao +
         ";\nexport const acervo = " +
         JSON.stringify(acervo) +
-        ";"
+        ";\nexport const leis = [" +
+        [...leis.values()]
+          .map(
+            (lei) =>
+              "{ ...(" +
+              JSON.stringify(resumoDaLei(lei)) +
+              "), carregar: () => import(" +
+              JSON.stringify(prefixoLei + lei.sigla) +
+              ") }",
+          )
+          .join(", ") +
+        "];"
       );
     },
     configureServer(server) {
@@ -89,6 +130,44 @@ function pluginAcervo(demonstracao) {
   };
 }
 
+// Publica sw.js com a lista dos arquivos compilados (D15). A versão vem do
+// conteúdo, então qualquer mudança no build troca o cache.
+function pluginServiceWorker() {
+  let saida;
+  let raiz;
+  return {
+    name: "lume-service-worker",
+    // Só o aplicativo ganha worker; um build de biblioteca (testes) não.
+    apply: (config, { command }) => command === "build" && !config.build?.lib,
+    configResolved(config) {
+      raiz = config.root;
+      saida = resolve(config.root, config.build.outDir);
+    },
+    closeBundle() {
+      const ativos = globSync("**/*", { cwd: saida })
+        .map((arquivo) => normalizePath(arquivo))
+        .filter(
+          (arquivo) =>
+            arquivo !== "sw.js" && statSync(join(saida, arquivo)).isFile(),
+        )
+        .sort();
+      const resumo = createHash("sha256");
+      for (const arquivo of ativos)
+        resumo.update(arquivo).update(readFileSync(join(saida, arquivo)));
+      const modelo = readFileSync(join(raiz, "src/sw.js"), "utf8");
+      writeFileSync(
+        join(saida, "sw.js"),
+        modelo
+          .replace("__VERSAO__", resumo.digest("hex").slice(0, 16))
+          .replace('"__ATIVOS__"', JSON.stringify(["./", ...ativos])),
+      );
+    },
+  };
+}
+
 export default defineConfig(({ mode }) => ({
-  plugins: [pluginAcervo(mode === "demonstracao")],
+  // O texto integral de cada código é um módulo próprio, carregado sob
+  // demanda e guardado pelo Service Worker; o aviso de tamanho não se aplica.
+  build: { chunkSizeWarningLimit: 1200 },
+  plugins: [pluginAcervo(mode === "demonstracao"), pluginServiceWorker()],
 }));

@@ -109,11 +109,14 @@ export function valeMecumHtml(diplomas) {
     return "<p>Nenhum artigo disponível no acervo atual.</p>";
   return diplomas
     .map((g) => {
-      const total = g.artigos.length;
+      const total = g.artigos.length + (g.importados ?? 0);
       const resumo = [...Object.entries(g.contagem)]
         .filter(([, n]) => n)
         .map(([estado, n]) => `${n} ${rotuloContado(estado, n)}`)
         .join(", ");
+      const importados = g.importados
+        ? ` ${plural(g.importados, "artigo importado ainda sem estudo, com conferência pendente, está", "artigos importados ainda sem estudo, com conferência pendente, estão")} só na Lei.`
+        : "";
       const quadrados = g.artigos
         .map(
           ({ artigo, estado }) =>
@@ -121,7 +124,7 @@ export function valeMecumHtml(diplomas) {
         )
         .join("");
       return `<div class="vm-diploma" data-diploma="${html(g.sigla.toLowerCase())}"><h3>${html(g.diploma)} <small>${html(g.sigla)} · ${plural(total, "artigo", "artigos")}</small></h3>
-        <ul class="vm-grade">${quadrados}</ul><p class="lei-nota">${html(resumo)}.</p></div>`;
+        <ul class="vm-grade">${quadrados}</ul><p class="lei-nota">${html(resumo ? resumo + "." : "")}${html(importados)}</p></div>`;
     })
     .join("");
 }

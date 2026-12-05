@@ -121,7 +121,25 @@ function validarDispositivo(item, local) {
   vigencia(item, local);
 }
 
+// Tags opcionais de perfil de prova (D17). Sem tag, o conteúdo serve a todos;
+// a lei seca nunca é filtrada por perfil (D07).
+export function validarPerfis(item, local) {
+  if (item.perfis === undefined) return;
+  const campo = local + ".perfis";
+  if (!Array.isArray(item.perfis) || !item.perfis.length)
+    falhar(campo, "lista não vazia ou campo ausente");
+  for (const [i, perfil] of item.perfis.entries())
+    if (
+      typeof perfil !== "string" ||
+      !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(perfil)
+    )
+      falhar(campo + "[" + i + "]", "esperado identificador em minúsculas");
+  if (new Set(item.perfis).size !== item.perfis.length)
+    falhar(campo, "perfil repetido");
+}
+
 function validarMetadados(unidade, local) {
+  validarPerfis(unidade, local);
   textos(unidade, ["ramo", "instituto", "titulo", "objetivo"], local);
   if (unidade.versaoFormato !== 2)
     falhar(local + ".versaoFormato", "versão de formato incompatível");
@@ -361,6 +379,7 @@ function validarReferenciasDoLado(lado, campo, dispositivos, siglaEsperada) {
 }
 
 function validarMapa(mapa, local, ids, dispositivos) {
+  validarPerfis(mapa, local);
   textos(mapa, ["ramo", "instituto", "titulo", "objetivo"], local);
   if (mapa.versaoFormato !== 1)
     falhar(local + ".versaoFormato", "versão de formato incompatível");
@@ -438,6 +457,44 @@ function validarMapa(mapa, local, ids, dispositivos) {
       );
   }
   return referencias;
+}
+
+// Camada de lei integral (D12): cada código guarda a estrutura e os artigos
+// importados, ainda sem conferência humana. O hash de cada texto é conferido
+// no build (vite.config.js), onde há acesso ao módulo de criptografia.
+export function validarLeiIntegral(lei, local) {
+  objeto(lei, local);
+  if (lei.formato !== 1) falhar(local + ".formato", "formato incompatível");
+  textos(lei, ["sigla", "diploma", "versaoNormativa"], local);
+  if (lei.situacao !== "importado")
+    falhar(local + ".situacao", "a camada integral só guarda texto importado");
+  objeto(lei.fonte, local + ".fonte");
+  textos(lei.fonte, ["orgao", "url"], local + ".fonte");
+  if (!/^https:\/\/[^/\s"'<>\\]/i.test(lei.fonte.url))
+    falhar(local + ".fonte.url", "esperado endereço HTTPS absoluto");
+  data(lei.fonte.importadoEm, local + ".fonte.importadoEm");
+  lista(lei.capitulos, local + ".capitulos");
+  const vistos = new Set();
+  for (const [i, trecho] of lei.capitulos.entries()) {
+    const campo = local + ".capitulos[" + i + "]";
+    objeto(trecho, campo);
+    validarLocalizacao(trecho.localizacao, campo + ".localizacao");
+    // Um trecho pode guardar só faixas revogadas, que a fonte funde.
+    if (!Array.isArray(trecho.artigos))
+      falhar(campo + ".artigos", "lista obrigatória");
+    if (!trecho.artigos.length) lista(trecho.revogados, campo + ".revogados");
+    for (const [j, a] of trecho.artigos.entries()) {
+      const c = campo + ".artigos[" + j + "]";
+      objeto(a, c);
+      textos(a, ["artigo", "texto"], c);
+      if (!/^[a-f0-9]{64}$/.test(a.versaoTexto))
+        falhar(c + ".versaoTexto", "esperado SHA-256 em hexadecimal");
+      if (vistos.has(a.artigo)) falhar(c + ".artigo", "artigo repetido");
+      vistos.add(a.artigo);
+      if (a.notasRedacao !== undefined)
+        validarNotas(a.notasRedacao, c + ".notasRedacao");
+    }
+  }
 }
 
 export function validarAcervo(unidades, dispositivos, mapas = []) {

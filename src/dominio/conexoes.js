@@ -16,7 +16,8 @@ const indices = new WeakMap();
 
 function indiceDeRemissoes(catalogo) {
   const existente = indices.get(catalogo);
-  if (existente) return existente;
+  const versao = catalogo.versao?.();
+  if (existente && existente.versao === versao) return existente;
   const cita = new Map();
   const citadoPor = new Map();
   for (const d of catalogo.artigos) {
@@ -32,7 +33,7 @@ function indiceDeRemissoes(catalogo) {
     for (const alvo of alvos.values())
       citadoPor.set(alvo.id, [...(citadoPor.get(alvo.id) ?? []), d]);
   }
-  const indice = { cita, citadoPor };
+  const indice = { cita, citadoPor, versao };
   indices.set(catalogo, indice);
   return indice;
 }

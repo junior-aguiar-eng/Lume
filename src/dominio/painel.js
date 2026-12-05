@@ -135,7 +135,9 @@ export function desempenhoPorTipo(db) {
   return { perguntas, artigos, casos };
 }
 
-// Mapa do vade-mécum: cada artigo cadastrado, por diploma, no seu estado.
+// Mapa do vade-mécum: cada artigo em estudo, por diploma, no seu estado. O
+// texto importado que ainda não entrou em estudo (D12) só entra na contagem
+// `importados`, para o mapa não virar uma grade do código inteiro.
 export function mapaDoValeMecum(db, catalogo, now) {
   const porDiploma = new Map();
   for (const artigo of catalogo.artigos) {
@@ -149,11 +151,16 @@ export function mapaDoValeMecum(db, catalogo, now) {
       sigla: artigo.sigla,
       diploma: artigo.diploma,
       artigos: [],
+      importados: 0,
       contagem: Object.fromEntries(estados.map((e) => [e, 0])),
     };
+    porDiploma.set(artigo.sigla, grupo);
+    if (artigo.situacao === "importado" && situacao.estado === "nova") {
+      grupo.importados++;
+      continue;
+    }
     grupo.artigos.push({ artigo, estado: situacao.estado });
     grupo.contagem[situacao.estado]++;
-    porDiploma.set(artigo.sigla, grupo);
   }
   return [...porDiploma.values()];
 }
