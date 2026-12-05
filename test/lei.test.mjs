@@ -4,7 +4,8 @@ import { globSync, readFileSync } from "node:fs";
 import { Rating } from "ts-fsrs";
 import { criarCatalogo, recortarAcervo } from "../src/dados/catalogo.js";
 import { dominio, situacaoDoArtigo } from "../src/dominio/lei.js";
-import { avaliar, retencao } from "../src/dominio/revisao.js";
+import { avaliar, previsoes, retencao } from "../src/dominio/revisao.js";
+import { intervalo } from "../src/interface/elementos.js";
 import { avaliarArtigo } from "../src/dominio/revisao-artigos.js";
 import { resolverLei, temaDoArtigo } from "../src/interface/tela-lei.js";
 
@@ -106,4 +107,29 @@ test("a Lei resolve tema e artigo pela busca e pela escolha", () => {
     temaDoArtigo(catalogo, catalogo.artigo("CPC", "642"), undefined),
     "civil.sucessoes.aceitacao-renuncia",
   );
+});
+
+test("o intervalo de cada nota é o que a avaliação agenda", async () => {
+  const now = new Date("2026-12-05T12:00:00Z");
+  const primeira = await avaliar(undefined, 3, now);
+  const depois = new Date("2026-12-12T12:00:00Z");
+  const vencimentos = previsoes(primeira.card, depois);
+  assert.deepEqual([...vencimentos.keys()], [1, 2, 3, 4]);
+  for (const nota of [1, 2, 3, 4]) {
+    const { card } = await avaliar(primeira.card, nota, depois);
+    assert.equal(+vencimentos.get(nota), +card.dueAt, "nota " + nota);
+  }
+  assert.ok(previsoes(undefined, now).get(1) > now);
+  const minuto = 6e4;
+  const casos = [
+    [0, "1 min"],
+    [10 * minuto, "10 min"],
+    [14 * 60 * minuto, "14 h"],
+    [1.2 * 864e5, "1 dia"],
+    [26 * 864e5, "26 dias"],
+    [60 * 864e5, "2 meses"],
+    [400 * 864e5, "1 ano"],
+  ];
+  for (const [ms, texto] of casos)
+    assert.equal(intervalo(now, new Date(+now + ms)), texto);
 });

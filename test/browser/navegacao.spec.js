@@ -57,7 +57,8 @@ test("busca de Hoje encontra os diplomas e preserva consulta e seleção no hist
   await expect(busca(page)).toHaveValue("1813");
   await page.locator('[data-a="selecionar/' + piloto + '"]').click();
   await expect(page).toHaveURL(/#\/lei\/civil\.sucessoes\.aceitacao-renuncia$/);
-  for (const texto of ["5 seções", "15 perguntas", "4 casos"]) {
+  // A demonstração inclui os 4 itens pendentes de conferência.
+  for (const texto of ["5 seções", "19 perguntas", "4 casos"]) {
     await expect(previa(page, piloto)).toContainText(texto);
   }
   await previa(page, piloto)
@@ -184,9 +185,13 @@ test("Hoje prioriza a rodada interrompida e informa posição e temas reais", as
   await botao(page, "Revelar resposta").click();
   await botao(page, "Acertei").click();
   await expect(
-    page.getByRole("heading", { name: "Pergunta 2 de 2" }),
+    page.getByRole("heading", { name: "Item 2 de 2" }),
   ).toBeVisible();
-  await botao(page, "Salvar e sair").click();
+  // A rodada fica em Revisar; a navegação principal continua disponível.
+  await page
+    .getByRole("navigation", { name: "Navegação principal" })
+    .getByRole("button", { name: "Hoje" })
+    .click();
   await expect(botao(page, "Retomar revisão")).toBeVisible();
   await expect(page.locator("main")).toContainText(/2 de 2/);
   await expect(botao(page, "Iniciar revisões")).toHaveCount(0);
@@ -365,14 +370,18 @@ test("cabeçalho conta vencidos, oferece Revisar agora e leva a busca à Lei", a
   await botao(page, "Lei").click();
   await botao(page, "Revisar agora").click();
   await expect(
-    page.getByRole("heading", { name: "Pergunta 1 de 2" }),
+    page.getByRole("heading", { name: "Item 1 de 2" }),
   ).toBeVisible();
-  // A sessão conserva só os próprios controles no cabeçalho.
-  await expect(cabecalho.getByRole("search")).toBeHidden();
+  await expect(page).toHaveURL(/#\/revisar$/);
+  // A rodada acontece em Revisar, com a navegação e a busca do cabeçalho.
+  await expect(cabecalho.getByRole("search")).toBeVisible();
   await expect(botao(page, "Revisar agora")).toBeHidden();
   await botao(page, "Revelar resposta").click();
   await botao(page, "Acertei").click();
-  await botao(page, "Salvar e sair").click();
+  await page
+    .getByRole("navigation", { name: "Navegação principal" })
+    .getByRole("button", { name: "Hoje" })
+    .click();
   await expect(
     cabecalho.getByRole("button", { name: "Revisar 1 vencido" }),
   ).toBeVisible();

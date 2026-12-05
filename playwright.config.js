@@ -25,6 +25,7 @@ export default defineConfig({
         "revisao.spec.js",
         "navegacao.spec.js",
         "copia.spec.js",
+        "itens.spec.js",
       ],
       use: { baseURL: demo },
     },

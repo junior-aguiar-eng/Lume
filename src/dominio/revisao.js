@@ -1,5 +1,22 @@
 import { DefaultScheduler, FSRSVersion, Rating } from "ts-fsrs";
-const motor = await DefaultScheduler();
+const dia = 86400000;
+// Limites do Lume sobre a proposta do FSRS. A primeira nota vem minutos
+// depois da leitura e mede sobretudo a memória de curto prazo; por isso a
+// primeira volta ocorre em até um dia. O teto mantém todo item em circulação
+// durante a preparação para a prova.
+export const primeiroIntervaloDias = 1;
+export const intervaloMaximoDias = 60;
+const motor = await DefaultScheduler({ maximumInterval: intervaloMaximoDias });
+
+function limitar(card, novo, desde) {
+  const limite = novo ? primeiroIntervaloDias : intervaloMaximoDias;
+  if (card.dueAt - desde <= limite * dia) return card;
+  return {
+    ...card,
+    dueAt: new Date(+desde + limite * dia),
+    scheduledDays: limite,
+  };
+}
 export const esquemasFsrs = motor.schema;
 export const notas = new Map([
   [Rating.Again, "Errei ou faltou algo essencial"],
@@ -13,13 +30,11 @@ export function criarCartao(now) {
 
 export async function avaliar(anterior, grade, now = new Date()) {
   if (!notas.has(grade)) throw Error("Avaliação inválida");
-  const resultado = motor.review({
-    card: anterior ?? criarCartao(now),
-    grade,
-    now,
-  });
+  const card = anterior ?? criarCartao(now);
+  const resultado = motor.review({ card, grade, now });
   return {
     ...resultado,
+    card: limitar(resultado.card, card.reps === 0, now),
     motor: {
       biblioteca: "ts-fsrs",
       versao: FSRSVersion,
@@ -28,6 +43,33 @@ export async function avaliar(anterior, grade, now = new Date()) {
     },
   };
 }
+// Próximo vencimento de cada nota, calculado pelo mesmo motor que agenda
+// (sem fuzz), para mostrar o intervalo antes da escolha.
+export function previsoes(anterior, now = new Date()) {
+  const vencimentos = new Map();
+  const base = anterior ?? criarCartao(now);
+  for (const { card, revlog } of motor.preview({ card: base, now }))
+    vencimentos.set(revlog.rating, limitar(card, base.reps === 0, now).dueAt);
+  return vencimentos;
+}
+
+// Cartões agendados antes dos limites: o vencimento passa a respeitá-los,
+// contado da última avaliação. Estabilidade, dificuldade e histórico ficam
+// como estão. Devolve quantos cartões mudaram; repetir não altera nada.
+export function ajustarAgenda(db) {
+  let ajustados = 0;
+  const ajustar = (card) => {
+    if (!card?.lastReviewAt) return card;
+    const novo = limitar(card, card.reps === 1, card.lastReviewAt);
+    if (novo !== card) ajustados += 1;
+    return novo;
+  };
+  for (const id of Object.keys(db.cards)) db.cards[id] = ajustar(db.cards[id]);
+  for (const registro of Object.values(db.revisoesArtigos ?? {}))
+    registro.card = ajustar(registro.card);
+  return ajustados;
+}
+
 export function vencidas(cards, now = new Date()) {
   return Object.keys(cards)
     .filter((id) => cards[id].dueAt <= now)
