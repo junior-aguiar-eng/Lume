@@ -1,17 +1,10 @@
-import { html, btn, data, fonte } from "./elementos.js";
+import { html, btn, data } from "./elementos.js";
 import { perguntaAtual } from "../dominio/sessao.js";
 import { artigosAgendados } from "../dominio/revisao-artigos.js";
 import { telaLei } from "./tela-lei.js";
 
 function quantidade(total, singular, plural) {
   return total + " " + (total === 1 ? singular : plural);
-}
-
-function referencias(unidade, dispositivos) {
-  const ids = new Set(
-    unidade.secoes.flatMap((s) => s.referencias.map((r) => r.id)),
-  );
-  return [...ids].map((id) => dispositivos.get(id));
 }
 
 function sessoesDeEstudo(db) {
@@ -39,15 +32,9 @@ function posicao(s, u) {
   return (leitura ? "Seção " : "Caso ") + (i + 1) + " de " + itens.length;
 }
 
-function previa(db, u, dispositivos) {
+function previa(db, u) {
   const sessao = sessoesDeEstudo(db).find((s) => s.unidadeId === u.id);
   const estudada = u.perguntas.every((p) => Object.hasOwn(db.cards, p.id));
-  const docs = referencias(u, dispositivos);
-  // Um link por documento oficial, com os artigos usados de cada um.
-  const fontes = [...Map.groupBy(docs, (d) => d.url.split("#")[0])].map(
-    ([url, artigos]) =>
-      `<li><a href="${html(url)}" target="_blank" rel="noopener noreferrer">${html(artigos[0].diploma)} (${html(artigos[0].sigla)})</a> · ${artigos.length === 1 ? "art." : "arts."} ${artigos.map((d) => html(d.artigo)).join(", ")}</li>`,
-  );
   let acao;
   if (db.sessao?.revisao) {
     acao =
@@ -69,9 +56,6 @@ function previa(db, u, dispositivos) {
     <small>${html(u.ramo)} / ${html(u.instituto)}</small><h2 id="titulo-unidade" tabindex="-1">${html(u.titulo)}</h2>
     <p>${html(u.objetivo)}</p>
     <ul class="unidade-meta" aria-label="Extensão da unidade"><li>${quantidade(u.secoes.length, "seção", "seções")}</li><li>${quantidade(u.perguntas.length, "pergunta", "perguntas")}</li><li>${quantidade(u.casos.length, "caso", "casos")}</li></ul>
-    <h3>Fontes oficiais</h3><ul class="fontes-unidade">${fontes.join("")}</ul>
-    ${u.conferencia ? "<p><small>Unidade conferida em " + html(u.conferencia.data.split("-").reverse().join("/")) + ".</small></p>" : ""}
-    <details><summary>Dispositivos e fontes</summary><ul>${docs.map((d) => "<li>" + fonte(d) + "</li>").join("")}</ul></details>
     ${u.situacao === "amostra" ? "<p><small>Unidade demonstrativa com sínteses editoriais.</small></p>" : ""}
     ${acao}</section>`;
 }
@@ -217,7 +201,7 @@ export function lei(db, contexto) {
     db,
     catalogo,
     { consulta, selecao, artigo, modo },
-    (u) => previa(db, u, catalogo.dispositivos),
+    (u) => previa(db, u),
     now,
   );
 }

@@ -18,7 +18,15 @@ function dataCurta(iso) {
   return iso.split("-").reverse().join("/");
 }
 
-export function proveniencia(d) {
+// `fonte: false` (tela Lei) omite a conferência e o link da fonte oficial e
+// mantém só o que muda o sentido do texto: síntese editorial e alterações.
+export function proveniencia(d, { fonte = true } = {}) {
+  if (!fonte)
+    return d.tipo === "sintese"
+      ? '<p class="lei-proveniencia">Síntese editorial.</p>'
+      : d.notasRedacao.length
+        ? `<p class="lei-proveniencia">${d.notasRedacao.map(html).join(" ")}</p>`
+        : "";
   if (d.tipo === "sintese")
     return `<p class="lei-proveniencia">Síntese editorial. ${html(d.versaoNormativa)}. <a href="${html(d.url)}" target="_blank" rel="noopener noreferrer">Fonte oficial</a></p>`;
   // As notas da fonte oficial dizem qual lei deu a redação de cada parte;
