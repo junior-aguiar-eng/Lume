@@ -31,13 +31,17 @@ function localDoArquivo({ caminho, dado }) {
   return local;
 }
 
+function identificador(id, campo) {
+  if (typeof id !== "string" || !/^[a-z0-9]+(?:[.-][a-z0-9]+)*$/.test(id))
+    falhar(campo, "identificador inválido");
+  if (Object.hasOwn(Object.prototype, id))
+    falhar(campo, "identificador reservado: " + id);
+}
+
 function registrar(item, local, ids) {
   objeto(item, local);
   const { id } = item;
-  if (typeof id !== "string" || !/^[a-z0-9]+(?:[.-][a-z0-9]+)*$/.test(id))
-    falhar(local + ".id", "identificador inválido");
-  if (Object.hasOwn(Object.prototype, id))
-    falhar(local + ".id", "identificador reservado: " + id);
+  identificador(id, local + ".id");
   if (ids.has(id))
     falhar(
       local + ".id",
@@ -227,6 +231,15 @@ export function validarAcervo(unidades, dispositivos) {
     const local = localDoArquivo(arquivo);
     registrar(arquivo.dado, local, ids);
     validarUnidade(arquivo.dado, local, ids, normas, definicoes, remissoes);
+  }
+  for (const p of definicoes.values()) {
+    if (!Object.hasOwn(p, "substituiPerguntaId")) continue;
+    const local = ids.get(p.id) + ".substituiPerguntaId";
+    const anterior = p.substituiPerguntaId;
+    identificador(anterior, local);
+    if (anterior === p.id) falhar(local, "a substituição requer um novo ID");
+    if (ids.has(anterior) && !definicoes.has(anterior))
+      falhar(local, "o ID anterior pertence a outro tipo de item: " + anterior);
   }
   for (const { id, campo, fontes } of remissoes) {
     const pergunta = definicoes.get(id);

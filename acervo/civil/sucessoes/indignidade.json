@@ -1,0 +1,257 @@
+{
+  "id": "civil.sucessoes.indignidade",
+  "versaoFormato": 2,
+  "revisaoEditorial": 1,
+  "situacao": "pendente",
+  "conferencia": null,
+  "ramo": "Direito Civil",
+  "instituto": "Sucessões",
+  "titulo": "Indignidade sucessória",
+  "objetivo": "Identificar as causas legais de indignidade, o modo de exclusão e os efeitos para o herdeiro, seus descendentes e o beneficiário reabilitado. O recorte considera sucessões abertas e fatos ocorridos sob a redação vigente desde agosto de 2023.",
+  "secoes": [
+    {
+      "id": "civil.sucessoes.indignidade.causas",
+      "titulo": "Condutas que dão causa à exclusão",
+      "orientacao": "Identifique a conduta atribuída ao herdeiro ou legatário e a pessoa atingida.",
+      "conexao": "A lista de pessoas protegidas muda conforme a conduta. O inciso III protege a liberdade do autor da herança de dispor de seus bens por ato de última vontade.",
+      "referencias": [
+        {
+          "id": "cc.1814.v1",
+          "papel": "Define as condutas e as pessoas protegidas em cada uma das três hipóteses de indignidade."
+        }
+      ]
+    },
+    {
+      "id": "civil.sucessoes.indignidade.declaracao",
+      "titulo": "Como se produz a exclusão",
+      "orientacao": "Verifique se existe condenação penal definitiva e, se houver demanda de exclusão, observe o fundamento e o prazo.",
+      "conexao": "A lei prevê a declaração da indignidade por sentença. Nas hipóteses do art. 1.814, a condenação penal transitada em julgado já produz a exclusão. A hipótese alegada também determina quando o Ministério Público tem a legitimidade prevista no Código Civil.",
+      "referencias": [
+        {
+          "id": "cc.1814.v1",
+          "papel": "Identifica a hipótese de homicídio doloso ou tentativa a que se refere a regra de legitimidade do Ministério Público."
+        },
+        {
+          "id": "cc.1815.v1",
+          "papel": "Disciplina a declaração por sentença, o prazo para demandar e a legitimidade do Ministério Público."
+        },
+        {
+          "id": "cc.1815-a.v1",
+          "papel": "Determina o efeito sucessório da sentença penal condenatória transitada em julgado em qualquer das hipóteses do art. 1.814."
+        }
+      ]
+    },
+    {
+      "id": "civil.sucessoes.indignidade.efeitos",
+      "titulo": "Descendentes e reabilitação",
+      "orientacao": "Observe quem foi excluído e se o ofendido praticou algum ato que permita ao indigno suceder.",
+      "conexao": "Os efeitos pessoais da indignidade determinam como os descendentes do herdeiro excluído são chamados. A renúncia segue outra regra. Na reabilitação, a forma do ato e o conhecimento do testador definem o alcance do benefício.",
+      "referencias": [
+        {
+          "id": "cc.1816.v1",
+          "papel": "Define a posição dos descendentes e os direitos que o excluído perde sobre os bens por eles recebidos."
+        },
+        {
+          "id": "cc.1811.v1",
+          "papel": "Permite comparar o chamamento dos descendentes do excluído com o dos filhos de quem renunciou à herança."
+        },
+        {
+          "id": "cc.1818.v1",
+          "papel": "Prevê a reabilitação expressa e a eficácia limitada da disposição testamentária feita com conhecimento da causa de indignidade."
+        }
+      ]
+    }
+  ],
+  "perguntas": [
+    {
+      "id": "civil.sucessoes.indignidade.homicidio",
+      "secaoId": "civil.sucessoes.indignidade.causas",
+      "texto": "No inciso I do art. 1.814, quais condutas e formas de participação podem excluir o herdeiro ou legatário, e contra quem?",
+      "resposta": "A autoria, a coautoria ou a participação em homicídio doloso, consumado ou tentado, contra o autor da herança, seu cônjuge, companheiro, ascendente ou descendente.",
+      "essenciais": [
+        "Homicídio doloso consumado ou tentado.",
+        "Autoria, coautoria ou participação.",
+        "Autor da herança, seu cônjuge, companheiro, ascendente ou descendente."
+      ],
+      "fontes": ["cc.1814.v1"]
+    },
+    {
+      "id": "civil.sucessoes.indignidade.honra",
+      "secaoId": "civil.sucessoes.indignidade.causas",
+      "texto": "Como o inciso II do art. 1.814 delimita as pessoas protegidas em cada uma das duas condutas que descreve?",
+      "resposta": "A acusação caluniosa em juízo deve atingir o autor da herança. O crime contra a honra pode atingir o autor da herança, seu cônjuge ou seu companheiro.",
+      "essenciais": [
+        "Acusação caluniosa em juízo contra o autor da herança.",
+        "Crime contra a honra do autor da herança, de seu cônjuge ou de seu companheiro."
+      ],
+      "fontes": ["cc.1814.v1"]
+    },
+    {
+      "id": "civil.sucessoes.indignidade.liberdade",
+      "secaoId": "civil.sucessoes.indignidade.causas",
+      "texto": "Qual interferência na vontade do autor da herança caracteriza a causa de indignidade do inciso III do art. 1.814?",
+      "resposta": "Inibir ou obstar, por violência ou meios fraudulentos, que o autor da herança disponha livremente de seus bens por ato de última vontade.",
+      "essenciais": [
+        "Violência ou meios fraudulentos.",
+        "Inibição ou impedimento da livre disposição por ato de última vontade."
+      ],
+      "fontes": ["cc.1814.v1"]
+    },
+    {
+      "id": "civil.sucessoes.indignidade.prazo",
+      "secaoId": "civil.sucessoes.indignidade.declaracao",
+      "texto": "Em quanto tempo se extingue o direito de demandar a exclusão por indignidade e de qual fato se conta o prazo?",
+      "resposta": "Quatro anos, contados da abertura da sucessão.",
+      "essenciais": [
+        "Quatro anos.",
+        "Abertura da sucessão como termo inicial."
+      ],
+      "fontes": ["cc.1815.v1"]
+    },
+    {
+      "id": "civil.sucessoes.indignidade.ministerio-publico",
+      "secaoId": "civil.sucessoes.indignidade.declaracao",
+      "texto": "Em que hipótese o art. 1.815, § 2º, legitima o Ministério Público a pedir a exclusão por indignidade?",
+      "resposta": "Na hipótese do art. 1.814, I, relativa ao homicídio doloso ou à tentativa contra uma das pessoas indicadas nesse inciso.",
+      "essenciais": [
+        "Hipótese do inciso I do art. 1.814.",
+        "Homicídio doloso ou tentativa contra pessoa protegida pelo inciso."
+      ],
+      "fontes": ["cc.1814.v1", "cc.1815.v1"]
+    },
+    {
+      "id": "civil.sucessoes.indignidade.condenacao-definitiva",
+      "secaoId": "civil.sucessoes.indignidade.declaracao",
+      "texto": "Que decisão penal produz diretamente a exclusão sucessória prevista no art. 1.815-A?",
+      "resposta": "A sentença penal condenatória transitada em julgado, em qualquer caso de indignidade do art. 1.814. A exclusão é imediata e independe da sentença do art. 1.815, caput.",
+      "essenciais": [
+        "Condenação penal por hipótese do art. 1.814.",
+        "Trânsito em julgado.",
+        "Exclusão imediata, independentemente da sentença declaratória do art. 1.815."
+      ],
+      "fontes": ["cc.1814.v1", "cc.1815.v1", "cc.1815-a.v1"]
+    },
+    {
+      "id": "civil.sucessoes.indignidade.descendentes",
+      "secaoId": "civil.sucessoes.indignidade.efeitos",
+      "texto": "Como a exclusão por indignidade de um herdeiro afeta a vocação sucessória dos seus descendentes?",
+      "resposta": "Os efeitos são pessoais. Seus descendentes sucedem como se o excluído tivesse morrido antes da abertura da sucessão.",
+      "essenciais": [
+        "Efeito pessoal da exclusão.",
+        "Descendentes sucedem como se o excluído tivesse falecido antes da abertura da sucessão."
+      ],
+      "fontes": ["cc.1816.v1"]
+    },
+    {
+      "id": "civil.sucessoes.indignidade.bens-dos-sucessores",
+      "secaoId": "civil.sucessoes.indignidade.efeitos",
+      "texto": "Quais direitos do excluído sobre os bens hereditários recebidos por seus sucessores são afastados pelo art. 1.816?",
+      "resposta": "O excluído não tem direito ao usufruto, à administração desses bens nem à sucessão eventual deles.",
+      "essenciais": [
+        "Usufruto e administração dos bens.",
+        "Sucessão eventual desses mesmos bens."
+      ],
+      "fontes": ["cc.1816.v1"]
+    },
+    {
+      "id": "civil.sucessoes.indignidade.reabilitacao-expressa",
+      "secaoId": "civil.sucessoes.indignidade.efeitos",
+      "texto": "Quem pode reabilitar expressamente aquele que incorreu em causa de indignidade, e por quais formas?",
+      "resposta": "O próprio ofendido pode reabilitá-lo expressamente em testamento ou em outro ato autêntico.",
+      "essenciais": [
+        "Manifestação expressa do ofendido.",
+        "Testamento ou outro ato autêntico."
+      ],
+      "fontes": ["cc.1818.v1"]
+    },
+    {
+      "id": "civil.sucessoes.indignidade.limite-testamento",
+      "secaoId": "civil.sucessoes.indignidade.efeitos",
+      "texto": "Sem reabilitação expressa, qual é o alcance do testamento que contempla quem incorreu em causa de indignidade?",
+      "resposta": "Quando o testador conhecia a causa ao fazer o testamento, o contemplado pode suceder no limite da disposição testamentária.",
+      "essenciais": [
+        "Conhecimento da causa pelo testador ao testar.",
+        "Benefício limitado à disposição testamentária."
+      ],
+      "fontes": ["cc.1818.v1"]
+    }
+  ],
+  "casos": [
+    {
+      "id": "civil.sucessoes.indignidade.caso-alice",
+      "fatos": "Em dezembro de 2023, Alice deixou um legado a Caio em testamento. Em 2024, ele participou da tentativa de homicídio doloso contra uma filha dela. Alice morreu em 2025 sem fazer novo testamento. O Ministério Público ajuizou a ação de exclusão oito meses após a abertura da sucessão. Há condenação penal pelos fatos, ainda sujeita a recurso. Alice nunca reabilitou Caio.",
+      "quesitos": [
+        {
+          "texto": "O Ministério Público tem legitimidade para a demanda descrita e o prazo foi observado?",
+          "resposta": "Sim. Caio é legatário e participou de tentativa de homicídio doloso contra descendente de Alice. É a hipótese do inciso I, na qual o Ministério Público tem legitimidade. Oito meses desde a abertura da sucessão estão dentro do prazo de quatro anos.",
+          "essenciais": [
+            "Participação na tentativa dolosa contra descendente da autora da herança.",
+            "Legitimidade do Ministério Público nessa hipótese.",
+            "Demanda em menos de quatro anos desde a abertura."
+          ],
+          "fontes": ["cc.1814.v1", "cc.1815.v1"]
+        },
+        {
+          "texto": "A decisão penal já produziu a exclusão imediata de Caio?",
+          "resposta": "Ainda não. A condenação está sujeita a recurso. O efeito imediato do art. 1.815-A exige trânsito em julgado. A declaração por sentença pode ser buscada na demanda do art. 1.815.",
+          "essenciais": [
+            "A condenação ainda não é definitiva.",
+            "O efeito imediato exige trânsito em julgado.",
+            "A via declaratória do art. 1.815 permanece prevista."
+          ],
+          "fontes": ["cc.1815.v1", "cc.1815-a.v1"]
+        }
+      ]
+    },
+    {
+      "id": "civil.sucessoes.indignidade.caso-bia",
+      "fatos": "Marta morreu em 2025 sem testamento e sem cônjuge ou companheiro. Deixou duas filhas, Bia e Lia. Bia tem um filho, Rui. Em 2026, transitou em julgado condenação de Bia pela tentativa de homicídio doloso praticada contra Marta em 2024. Marta nunca a reabilitou. Lia aceitou a herança.",
+      "quesitos": [
+        {
+          "texto": "É preciso obter nova sentença declaratória para excluir Bia?",
+          "resposta": "Não. A condenação penal transitou em julgado por tentativa de homicídio doloso contra a própria autora da herança. O art. 1.815-A determina a exclusão imediata de Bia, independentemente da sentença do art. 1.815.",
+          "essenciais": [
+            "Tentativa dolosa contra Marta e condenação penal definitiva.",
+            "Exclusão imediata sem nova sentença declaratória."
+          ],
+          "fontes": ["cc.1814.v1", "cc.1815.v1", "cc.1815-a.v1"]
+        },
+        {
+          "texto": "Rui participa da sucessão de Marta? O resultado seria igual se Bia, sem causa de indignidade, tivesse renunciado validamente por escritura pública, mantendo-se a aceitação de Lia?",
+          "resposta": "Com a exclusão de Bia, Rui sucede como se a mãe tivesse falecido antes de Marta. Na hipótese alternativa, Rui não pode representar a renunciante. Lia aceitou e pertence à mesma classe de Bia, o que afasta também a exceção de chamamento dos filhos por direito próprio.",
+          "essenciais": [
+            "Na indignidade, os efeitos são pessoais e Rui pode ocupar a posição sucessória de Bia.",
+            "Na renúncia, não há representação da renunciante.",
+            "A aceitação por Lia afasta as exceções do art. 1.811."
+          ],
+          "fontes": ["cc.1816.v1", "cc.1811.v1"]
+        }
+      ]
+    },
+    {
+      "id": "civil.sucessoes.indignidade.caso-luisa",
+      "fatos": "Em 2024, uma fraude de Nara impediu sua mãe Luísa de dispor por testamento de um imóvel. Em 2025, já conhecendo a fraude e livre de sua influência, Luísa fez testamento válido. A única disposição em favor de Nara foi o legado de um automóvel, integralmente compreendido na parte disponível. Não houve reabilitação expressa em testamento ou em outro ato autêntico. Luísa morreu em 2026. A indignidade foi reconhecida por sentença e Nara pede também a parte da herança que receberia como filha.",
+      "quesitos": [
+        {
+          "texto": "Qual causa de indignidade a fraude de Nara caracteriza?",
+          "resposta": "Nara impediu por meio fraudulento que Luísa dispusesse livremente de um bem por ato de última vontade, conduta abrangida pelo inciso III do art. 1.814.",
+          "essenciais": [
+            "Meio fraudulento.",
+            "Impedimento da livre disposição por ato de última vontade."
+          ],
+          "fontes": ["cc.1814.v1"]
+        },
+        {
+          "texto": "O testamento permite a Nara receber o automóvel e também a parte que pede como filha?",
+          "resposta": "Nara pode receber o automóvel, pois Luísa conhecia a fraude ao fazer o testamento. Sem reabilitação expressa, o benefício se limita à disposição testamentária e não restabelece o direito à parte reclamada como filha.",
+          "essenciais": [
+            "Conhecimento da causa ao testar.",
+            "Recebimento do automóvel nos limites do legado.",
+            "Ausência de reabilitação expressa que permita a pretensão mais ampla."
+          ],
+          "fontes": ["cc.1818.v1"]
+        }
+      ]
+    }
+  ]
+}

@@ -7,6 +7,9 @@ test("estudo, retomada e revisão sem revelar a solução", async ({ page }) => 
   const titulo = page.getByRole("heading", { level: 1 });
   await page.goto("/");
   await page.getByRole("button", { name: "Acervo", exact: true }).click();
+  const temas = page.locator('.arvore-unidades button[data-a^="selecionar/"]');
+  await expect(temas.first()).toBeVisible();
+  const totalTemas = await temas.count();
   await page
     .getByRole("searchbox")
     .fill("Proteção dos credores na renúncia à herança");
@@ -75,7 +78,9 @@ test("estudo, retomada e revisão sem revelar a solução", async ({ page }) => 
     page.getByText(/Perguntas já avaliadas no acervo disponível · 3 de \d+/),
   ).toBeVisible();
   const indicador = (name) => page.getByRole("region", { name, exact: true });
-  await expect(indicador("Cobertura do acervo")).toContainText("1 de 2");
+  await expect(indicador("Cobertura do acervo")).toContainText(
+    `1 de ${totalTemas}`,
+  );
   await expect(indicador("Primeira recordação")).toContainText("3 de 3");
   await expect(indicador("Aplicação em casos")).toContainText("0 de 1");
   await expect(indicador("Recordação em revisão")).toContainText(
