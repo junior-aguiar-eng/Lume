@@ -16,6 +16,7 @@ import {
   agendaDeRevisoes,
 } from "./progresso.js";
 import { textoGrifavel } from "./grifos.js";
+import { avaliacaoArtigo } from "./avaliacao-artigo.js";
 import { artigoIntegral, fundamentos } from "./fundamentos.js";
 export { resultadosAcervo } from "./entrada.js";
 
@@ -61,7 +62,7 @@ function itemIndice(acao, nome, numero, estado, itemAtual, atual) {
   }</li>`;
 }
 
-function dispositivo(d, papel, conferencia, grifos) {
+function dispositivo(d, papel, conferencia, db, now) {
   const tipos = {
     literal: "Texto legal",
     recorte: "Recorte do texto legal",
@@ -82,11 +83,11 @@ function dispositivo(d, papel, conferencia, grifos) {
   return `<section class="dispositivo"><header>
     <h2>${fonte(d)}</h2><small>${tipos[d.tipo]}${conferencia ? " · Unidade conferida em " + html(conferencia.data.split("-").reverse().join("/")) : ""}</small></header>
     ${incluirCaput ? '<p class="caput-de-apoio">' + html(caput) + "</p>" : ""}
-    ${textoGrifavel(d, grifos)}${contexto}
+    ${textoGrifavel(d, db.grifos, avaliacaoArtigo(db, d, now))}${contexto}
     <p class="papel-normativo">${html(papel)}</p></section>`;
 }
 
-function leitura(db, s, indice, unidade, dispositivos) {
+function leitura(db, s, indice, unidade, dispositivos, now) {
   const secao = unidade.secoes[indice];
   const { concluidas, percentual } = progressoLeitura(s, unidade);
   const total = unidade.secoes.length;
@@ -124,7 +125,7 @@ function leitura(db, s, indice, unidade, dispositivos) {
     );
   const referencias = secao.referencias
     .map(({ id, papel }) =>
-      dispositivo(dispositivos.get(id), papel, unidade.conferencia, db.grifos),
+      dispositivo(dispositivos.get(id), papel, unidade.conferencia, db, now),
     )
     .join("");
   return `<div class="estudo-grade">${indiceEstudo("seções", itens, progresso)}<div class="estudo-corpo">
@@ -257,6 +258,7 @@ export function tela(
       ramo,
       instituto,
       primeiroAcesso,
+      now,
       vencidas,
       proxima,
     });
@@ -324,7 +326,8 @@ export function tela(
   }
   if (s.etapa === "leitura")
     return (
-      cabecalho + leitura(db, s, indiceSecao, unidade, catalogo.dispositivos)
+      cabecalho +
+      leitura(db, s, indiceSecao, unidade, catalogo.dispositivos, now)
     );
   if (s.etapa === "aplicação") {
     const casoRegistrado = db.casos.some((c) => c.sessaoId === s.id);

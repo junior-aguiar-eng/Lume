@@ -106,9 +106,13 @@ export function resumirProgresso(estado) {
     (estado.sessao ? 1 : 0) +
     (estado.pausa ? 1 : 0) +
     estado.sessoesGuardadas.length;
+  const artigos = Object.values(estado.revisoesArtigos ?? {});
   return {
-    avaliacoes: estado.historico.length + estado.casos.length,
-    cartoes: Object.keys(estado.cards).length,
+    avaliacoes:
+      estado.historico.length +
+      estado.casos.length +
+      artigos.reduce((total, a) => total + a.historico.length, 0),
+    cartoes: Object.keys(estado.cards).length + artigos.length,
     sessoes,
     grifos: estado.grifos?.length ?? 0,
   };

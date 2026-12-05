@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { avaliar } from "../src/dominio/revisao.js";
+import { avaliarArtigo } from "../src/dominio/revisao-artigos.js";
 import {
   CopiaInvalida,
   exportarCopia,
@@ -119,6 +120,21 @@ test("a exportação recusa um progresso inválido", () => {
   assert.throws(() =>
     exportarCopia({ cards: {}, historico: "x", casos: [] }, { agora }),
   );
+});
+
+test("a cópia leva as avaliações dos artigos lidos", async () => {
+  const estado = await progresso();
+  const artigo = { id: "cc.art-1815", versaoTexto: "a".repeat(64) };
+  assert.ok(await avaliarArtigo(estado, artigo, "revisar", tempo));
+  assert.ok(await avaliarArtigo(estado, artigo, "entendi", agora));
+  const original = structuredClone(estado);
+  assert.deepEqual(lerCopia(exportarCopia(estado, { agora })).estado, original);
+  assert.deepEqual(resumirProgresso(estado), {
+    avaliacoes: 5,
+    cartoes: 2,
+    sessoes: 1,
+    grifos: 0,
+  });
 });
 
 test("resume e nomeia a cópia", async () => {

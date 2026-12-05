@@ -186,7 +186,7 @@ export function painelProgresso(db, catalogo, demonstracao, now, copia) {
     <div class="progresso-memoria">${secao("primeira", "Primeira recordação", primeira)}${secao("revisao", "Recordação em revisão", revisao, true)}</div>
     ${secao("aplicacao", "Aplicação em casos", aplicacao)}
     ${secao("dificuldades", "Dificuldades recentes", dificuldadesRecentes(m.dificuldades, catalogo), true)}</div>
-    <div class="progresso-lateral">${copia ? blocoCopia(copia, now, Boolean(db.historico.length || db.casos.length || Object.keys(db.cards).length)) : ""}${secao("carga", "Carga de revisões", cargaDeRevisoes(m.carga) + agendamentos(db, perguntas, now), true)}</div></div>`
+    <div class="progresso-lateral">${copia ? blocoCopia(copia, now, Boolean(db.historico.length || db.casos.length || Object.keys(db.cards).length || Object.keys(db.revisoesArtigos ?? {}).length)) : ""}${secao("carga", "Carga de revisões", cargaDeRevisoes(m.carga) + agendamentos(db, perguntas, now), true)}</div></div>`
   );
 }
 

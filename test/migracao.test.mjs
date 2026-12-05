@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { avaliar } from "../src/dominio/revisao.js";
+import {
+  avaliarArtigo,
+  estadoDoArtigo,
+} from "../src/dominio/revisao-artigos.js";
 import { migrarLegado, validarEstado } from "../src/dados/migracao.js";
 
 const amostra = "civil.sucessoes.credores";
@@ -227,4 +231,50 @@ test("conclusões opcionais do esquema 2 validam sessão única e edição conhe
       /conclusoes/,
     );
   }
+});
+
+test("artigos são opcionais no v2; migração restaura as datas das avaliações e recusa vínculos corrompidos", async () => {
+  const db = migrarLegado(undefined),
+    d = { id: "cc.1817.v1", versaoTexto: "a".repeat(64) };
+  assert.equal(db.revisoesArtigos, undefined);
+  await avaliarArtigo(db, d, "revisar", tempo);
+  await avaliarArtigo(db, d, "entendi", estadoDoArtigo(db, d).card.dueAt);
+  const serializado = JSON.parse(JSON.stringify(db));
+  assert.deepEqual(migrarLegado(serializado), db);
+  validarEstado(db, { conferirFsrs: true });
+  for (const alterar of [
+    (r) => {
+      r.escolha = "não se aplica";
+    },
+    (r) => {
+      r.base.cardId = "outro-artigo";
+    },
+    (r) => {
+      r.card.reps++;
+    },
+    (r) => {
+      r.card.lastReviewAt = new Date(0);
+    },
+    (r) => {
+      r.historico.pop();
+    },
+    (r) => {
+      r.historico[0].registro.rating = 2;
+    },
+    (r) => {
+      r.historico[1].registro.reviewTime = "amanhã";
+    },
+    (r) => {
+      r.historico[1].motor = null;
+    },
+  ]) {
+    const adulterado = structuredClone(db);
+    alterar(estadoDoArtigo(adulterado, d));
+    assert.throws(() => validarEstado(adulterado), /revisoesArtigos/);
+  }
+  const chaveInvalida = {
+    ...db,
+    revisoesArtigos: { ["cc.1817@versao"]: estadoDoArtigo(db, d) },
+  };
+  assert.throws(() => validarEstado(chaveInvalida), /revisoesArtigos/);
 });

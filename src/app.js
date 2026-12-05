@@ -16,6 +16,12 @@ import {
 } from "./dados/copia.js";
 import { catalogo, demonstracao } from "./dados/unidade.js";
 import { proximoVencimento } from "./dominio/revisao.js";
+import {
+  artigosAgendados,
+  avaliarArtigo,
+  estadoDoArtigo,
+} from "./dominio/revisao-artigos.js";
+import { avaliacaoArtigo } from "./interface/avaliacao-artigo.js";
 import { agir, unidadeDaSessao } from "./dominio/sessao.js";
 import { tela, resultadosAcervo } from "./interface/telas.js";
 import { endereco, lerEndereco } from "./interface/navegacao.js";
@@ -130,6 +136,14 @@ function atualizarVencimento(now) {
     meiaNoite.setHours(24, 0, 0, 0);
     proximaAtualizacao =
       vencimento && vencimento < meiaNoite ? vencimento : meiaNoite;
+    if (view === "Hoje") {
+      const artigo = artigosAgendados(db, catalogo).find(
+        (d) => estadoDoArtigo(db, d).card.dueAt > now,
+      );
+      const dataArtigo = artigo && estadoDoArtigo(db, artigo).card.dueAt;
+      if (dataArtigo && dataArtigo < proximaAtualizacao)
+        proximaAtualizacao = dataArtigo;
+    }
   }
   programarAgenda();
 }
@@ -163,6 +177,10 @@ function atualizarAgenda() {
     programarAgenda();
     return;
   }
+  atualizarRegioesDaAgenda(agora);
+}
+
+function atualizarRegioesDaAgenda(agora) {
   const ativo = document.activeElement;
   // Uma mudança de data não deve fechar a fundamentação que está em leitura
   // nem interferir na busca de Hoje. Atualize só as regiões com dados de tempo.
@@ -174,6 +192,13 @@ function atualizarAgenda() {
     const detalhes = anterior.querySelector(".agenda-perguntas");
     const novosDetalhes = nova.querySelector(".agenda-perguntas");
     if (detalhes && novosDetalhes) novosDetalhes.open = detalhes.open;
+    for (const aberto of anterior.querySelectorAll(
+      "details[data-lei-artigo][open]",
+    )) {
+      const seletor = `details[data-lei-artigo="${globalThis.CSS.escape(aberto.dataset.leiArtigo)}"]`;
+      const consulta = nova.querySelector(seletor);
+      if (consulta) consulta.open = true;
+    }
     if (anterior.isEqualNode(nova)) continue;
     anterior.replaceWith(nova);
     if (!anterior.contains(ativo)) continue;
@@ -183,11 +208,16 @@ function atualizarAgenda() {
       (el) =>
         el.tagName === ativo.tagName &&
         el.dataset.a === ativo.dataset.a &&
+        el.dataset.item === ativo.dataset.item &&
+        el.closest("[data-lei-artigo]")?.dataset.leiArtigo ===
+          ativo.closest("[data-lei-artigo]")?.dataset.leiArtigo &&
         el.getAttribute("href") === ativo.getAttribute("href") &&
         el.closest("[data-unidade]")?.dataset.unidade ===
           ativo.closest("[data-unidade]")?.dataset.unidade,
     );
-    (correspondente ?? main).focus({ preventScroll: true });
+    (correspondente ?? nova.querySelector("h2[tabindex]") ?? main).focus({
+      preventScroll: true,
+    });
   }
   atualizarVencimento(agora);
 }
@@ -500,8 +530,47 @@ async function acaoDeCopia(nome) {
   mostrarCopia("[data-status-copia]");
 }
 
+async function registrarLeituraDoArtigo(acao) {
+  const d = catalogo.dispositivos.get(acao.itemId);
+  if (!d || d.versaoTexto !== acao.versaoTexto) return;
+  const agora = new Date();
+  if (view === "Hoje") {
+    const registro = estadoDoArtigo(db, d);
+    if (!registro || registro.card.dueAt > agora) return;
+  } else {
+    const s = db.sessao;
+    if (view !== "sessão" || s?.etapa !== "leitura") return;
+    const unidade = unidadeDaSessao(s, catalogo.unidades);
+    const secao = unidade?.secoes.find((item) => item.id === s.secaoId);
+    if (!secao?.referencias.some((ref) => ref.id === d.id)) return;
+  }
+
+  const proximo = globalThis.structuredClone(db);
+  const escolha = acao.nome === "artigo-entendi" ? "entendi" : "revisar";
+  if (!(await avaliarArtigo(proximo, d, escolha, agora))) return;
+  await confirmar(proximo);
+  if (retornoPendente) return;
+  if (view === "Hoje") {
+    atualizarRegioesDaAgenda(new Date());
+    return;
+  }
+  // Troque apenas os controles deste artigo. A posição de leitura, o índice
+  // e a seleção nativa do texto pertencem ao documento que já está na tela.
+  const seletor = `[data-avaliacao-artigo="${globalThis.CSS.escape(d.id)}"]`;
+  const grupo = main.querySelector(seletor);
+  if (!grupo) return;
+  const recuperarFoco = grupo.contains(document.activeElement) || !aviso.hidden;
+  grupo.outerHTML = avaliacaoArtigo(db, d, agora);
+  if (recuperarFoco)
+    main
+      .querySelector(`${seletor} [data-a="${acao.nome}"]`)
+      ?.focus({ preventScroll: true });
+}
+
 async function executar(acao) {
   const { nome, unidadeId } = acao;
+  if (nome === "artigo-entendi" || nome === "artigo-revisar")
+    return registrarLeituraDoArtigo(acao);
   if (nome === "grifar" || nome === "remover-grifo") {
     const proximo = globalThis.structuredClone(db);
     if (view === "sessão" && alterarGrifos(proximo, acao, catalogo)) {
@@ -634,7 +703,8 @@ main.addEventListener("input", (e) => {
 document.addEventListener("click", async (e) => {
   const alvo = e.target.closest("button");
   const nome = alvo?.dataset.a;
-  if (!nome || interagindo || e.detail > 1) return;
+  if (!nome || interagindo) return;
+  if (e.detail > 1 && !nome.startsWith("artigo-")) return;
   if (falha && nome !== "tentar" && nome !== "carregar-versao") return;
   if (nome === "limpar-busca") {
     acervo = { ...acervo, consulta: "", selecao: undefined };
@@ -685,6 +755,7 @@ document.addEventListener("click", async (e) => {
             nome,
             unidadeId: alvo.closest("[data-unidade]")?.dataset.unidade,
             itemId: alvo.dataset.item,
+            versaoTexto: alvo.dataset.versao,
           };
   interagindo = true;
   const campo = main.querySelector('[name="rascunho"]');

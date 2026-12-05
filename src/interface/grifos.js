@@ -42,7 +42,7 @@ function marcarLinhas(texto, grifos) {
     .join("");
 }
 
-export function textoGrifavel(d, grifos) {
+export function textoGrifavel(d, grifos, aposTexto = "") {
   const texto = textoDoLeitor(d.texto);
   const atuais = grifosDoTexto(grifos, d);
   const lista = atuais
@@ -53,6 +53,7 @@ export function textoGrifavel(d, grifos) {
     .join("");
   return `<div data-grifos="${html(d.id)}" data-versao-normativa="${html(d.versaoNormativa)}" data-versao-texto="${html(d.versaoTexto)}">
     <article class="texto-legal" data-texto-grifavel tabindex="-1" aria-label="${html(d.ref)}">${marcarLinhas(texto, atuais)}</article>
+    ${aposTexto}
     <div class="grifo-controles">
       <details class="grifo-teclado"><summary>Selecionar pelo teclado</summary>
         <label>Texto de ${html(d.ref)} para selecionar<textarea aria-readonly="true" inputmode="none" data-selecao-grifo>

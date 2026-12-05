@@ -1,3 +1,4 @@
+import { chaveDoArtigo, notasDoArtigo } from "../dominio/revisao-artigos.js";
 import { validarGrifos } from "../dominio/grifos.js";
 import { esquemasFsrs } from "../dominio/revisao.js";
 
@@ -121,8 +122,86 @@ function verificarSessao(s, campo, migrar) {
     );
 }
 
+function verificarRevisoesArtigos(artigos, migrar, conferirFsrs) {
+  objeto(artigos, "revisoesArtigos");
+  const cartoes = new Set();
+  for (const [chave, item] of Object.entries(artigos)) {
+    const campo = "revisoesArtigos." + chave;
+    const [idArtigo, versaoTexto] = chave.split("@");
+    exigir(chaveDoArtigo({ id: idArtigo, versaoTexto }) === chave, campo);
+    objeto(item, campo);
+    exigir(notasDoArtigo.has(item.escolha), campo + ".escolha");
+    const historico = lista(item.historico, campo + ".historico");
+    exigir(historico.length > 0, campo + ".historico");
+    for (const nome of ["base", "card"]) {
+      const card = item[nome],
+        local = campo + "." + nome;
+      objeto(card, local);
+      id(card.cardId, local + ".cardId");
+      datasFsrs(card, local, migrar);
+      if (conferirFsrs)
+        exigir(esquemasFsrs.card.safeParse(card).success, local);
+    }
+    const { base, card } = item;
+    exigir(
+      !cartoes.has(card.cardId) && base.cardId === card.cardId,
+      campo + ".card.cardId",
+    );
+    cartoes.add(card.cardId);
+    exigir(
+      card.reps === historico.length && base.reps === card.reps - 1,
+      campo + ".card.reps",
+    );
+    let anterior = null;
+    for (const [i, evento] of historico.entries()) {
+      const local = campo + ".historico[" + i + "]";
+      objeto(evento, local);
+      const r = evento.registro;
+      objeto(r, local + ".registro");
+      datasFsrs(r, local + ".registro", migrar);
+      instante(r, "reviewTime", local + ".registro", migrar);
+      exigir(
+        r.cardId === card.cardId && [1, 3].includes(r.rating),
+        local + ".registro",
+      );
+      exigir(
+        (r.lastReviewAt?.getTime() ?? null) === (anterior?.getTime() ?? null),
+        local + ".registro.lastReviewAt",
+      );
+      exigir(
+        !anterior || r.reviewTime >= anterior,
+        local + ".registro.reviewTime",
+      );
+      if (conferirFsrs)
+        exigir(esquemasFsrs.revlog.safeParse(r).success, local + ".registro");
+      objeto(evento.motor, local + ".motor");
+      exigir(
+        evento.motor.biblioteca === "ts-fsrs",
+        local + ".motor.biblioteca",
+      );
+      id(evento.motor.modelo, local + ".motor.modelo");
+      id(evento.motor.versao, local + ".motor.versao");
+      objeto(evento.motor.parametros, local + ".motor.parametros");
+      anterior = r.reviewTime;
+    }
+    const ultimo = historico.at(-1).registro;
+    exigir(
+      ultimo.reviewTime.getTime() === card.lastReviewAt?.getTime() &&
+        ultimo.rating === notasDoArtigo.get(item.escolha),
+      campo + ".card",
+    );
+    exigir(
+      +ultimo.dueAt === +base.dueAt &&
+        ultimo.lastReviewAt?.getTime() === base.lastReviewAt?.getTime(),
+      campo + ".base",
+    );
+  }
+}
+
 function verificar(estado, migrar, conferirFsrs) {
   objeto(estado, "raiz");
+  if (estado.revisoesArtigos !== undefined)
+    verificarRevisoesArtigos(estado.revisoesArtigos, migrar, conferirFsrs);
   if (estado.grifos !== undefined) validarGrifos(estado.grifos);
   if (estado.conclusoes !== undefined) {
     const sessoes = new Set();
