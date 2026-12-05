@@ -8,9 +8,11 @@ import { tela, lei } from "./interface/telas.js";
 import { areas, endereco, lerEndereco } from "./interface/navegacao.js";
 import { alterarGrifos } from "./dominio/grifos.js";
 import { criarControleGrifos } from "./interface/grifos.js";
+import { filtrosIniciaisDeGrifos } from "./interface/meus-grifos.js";
 import { instalarContexto, usarAtalhoDeNota } from "./interface/estudo.js";
 import { instalarRemissoes } from "./interface/lei.js";
 import { instalarTesteRapido, temaDoArtigo } from "./interface/tela-lei.js";
+import { instalarAbas } from "./interface/tela-revisar.js";
 import { criarAgenda } from "./app/agenda.js";
 import { criarCopia } from "./app/copia.js";
 import { criarFalhas } from "./app/falhas.js";
@@ -29,7 +31,9 @@ let db,
   revisao,
   view = "Hoje",
   acervo = { consulta: "", selecao: undefined, artigo: undefined },
-  modoLei = "tema",
+  modoLei = "unidade",
+  lenteLei = "texto",
+  filtrosDeGrifos = filtrosIniciaisDeGrifos,
   primeiroAcesso = false,
   entrouEmHoje = false,
   retornoPendente = false;
@@ -54,6 +58,7 @@ const sincronizarContexto = instalarContexto(
 const controleGrifos = criarControleGrifos(main);
 const remissoes = instalarRemissoes(document, catalogo);
 instalarTesteRapido(main);
+instalarAbas(main);
 
 const agenda = criarAgenda({
   main,
@@ -77,6 +82,8 @@ function conteudo(now) {
     demonstracao,
     ...acervo,
     modo: modoLei,
+    lente: lenteLei,
+    filtrosDeGrifos,
     primeiroAcesso:
       primeiroAcesso &&
       !db.sessao &&
@@ -147,6 +154,9 @@ function atualizarBusca() {
   main.querySelector("#resultados").innerHTML = lei(db, {
     ...acervo,
     modo: modoLei,
+    lente: lenteLei,
+    filtrosDeGrifos,
+    demonstracao,
     catalogo,
     now: new Date(),
   });
@@ -546,10 +556,32 @@ document.addEventListener("click", async (e) => {
   }
   if (nome.startsWith("lei-modo/")) {
     const modo = nome.slice("lei-modo/".length);
-    if (!["tema", "diploma"].includes(modo)) return;
+    if (!["unidade", "diploma"].includes(modo)) return;
     modoLei = modo;
     render();
     main.querySelector(`[data-a="lei-modo/${modo}"]`)?.focus({
+      preventScroll: true,
+    });
+    return;
+  }
+  if (nome.startsWith("lei-lente/")) {
+    const lente = nome.slice("lei-lente/".length);
+    if (!["texto", "mapa", "grifos", "unidades"].includes(lente)) return;
+    lenteLei = lente;
+    render();
+    main.querySelector(`[data-a="lei-lente/${lente}"]`)?.focus({
+      preventScroll: true,
+    });
+    return;
+  }
+  const filtro = /^grifos-(funcao|agrupar|diploma)\/(.+)$/.exec(nome);
+  if (filtro) {
+    const chave = { funcao: "funcao", agrupar: "agrupar", diploma: "sigla" }[
+      filtro[1]
+    ];
+    filtrosDeGrifos = { ...filtrosDeGrifos, [chave]: filtro[2] };
+    render();
+    main.querySelector(`[data-a="${globalThis.CSS.escape(nome)}"]`)?.focus({
       preventScroll: true,
     });
     return;
@@ -573,6 +605,8 @@ document.addEventListener("click", async (e) => {
     if (!d) return;
     const naLei = view === "Lei";
     const consulta = naLei ? acervo.consulta : "";
+    // Os mapas e os grifos devolvem ao texto, no ponto do artigo ou do grifo.
+    if (alvo.dataset.lente === "texto") lenteLei = "texto";
     const estrutura = alvo.closest(".lei-estrutura");
     navegar(
       "Lei",
@@ -584,6 +618,17 @@ document.addEventListener("click", async (e) => {
       !naLei,
     );
     if (!naLei) return;
+    const grifo = alvo.dataset.grifo
+      ? main.querySelector(
+          `mark[data-grifo="${globalThis.CSS.escape(alvo.dataset.grifo)}"]`,
+        )
+      : undefined;
+    if (grifo) {
+      grifo.tabIndex = -1;
+      grifo.focus({ preventScroll: true });
+      grifo.scrollIntoView({ block: "center" });
+      return;
+    }
     // Na estrutura, o foco vai ao capítulo; no texto e na busca, ao painel.
     const destino = main.querySelector(
       estrutura ? "#titulo-capitulo" : "#painel-titulo",

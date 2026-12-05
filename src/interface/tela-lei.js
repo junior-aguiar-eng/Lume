@@ -3,20 +3,28 @@ import {
   grifosDoTexto,
   textoDoLeitor,
 } from "../dominio/grifos.js";
-import { dominio, situacaoDoArtigo } from "../dominio/lei.js";
+import { unidadesDoArtigo, conexoesDoArtigo } from "../dominio/conexoes.js";
+import { dominio, rotulosDeEstado, situacaoDoArtigo } from "../dominio/lei.js";
 import { notas } from "../dominio/revisao.js";
 import { estadoDoArtigo, notasDoArtigo } from "../dominio/revisao-artigos.js";
 import { avaliacaoArtigo } from "./avaliacao-artigo.js";
 import { btn, data, html } from "./elementos.js";
 import { linhasDaNorma, rotulosDeGrifo } from "./grifos.js";
+import { cabecalhoDaPagina } from "./esqueleto.js";
 import { localizacao, proveniencia, zonasDoTexto } from "./lei.js";
+import {
+  conexoesDoPainel,
+  etiquetaDeEstado,
+  mapaDaUnidadeHtml,
+} from "./mapa.js";
+import { meusGrifosHtml } from "./meus-grifos.js";
 
 // Tela Lei (seção 6.2): estrutura do código com domínio por capítulo,
 // texto contínuo com o estado de cada artigo na margem e painel do artigo.
 
 const porcento = (valor) => Math.round(valor * 100) + "%";
 const rotuloDominio = (valor) =>
-  valor === undefined ? "Não estudado" : "Domínio " + porcento(valor);
+  valor === undefined ? "Nova" : "Domínio " + porcento(valor);
 const quantidade = (n, um, varios) => n + " " + (n === 1 ? um : varios);
 
 function canonico(catalogo, d) {
@@ -76,9 +84,28 @@ function barra(valor, sigla) {
 }
 
 const modosDaLei = [
-  ["tema", "Por tema"],
+  ["unidade", "Por unidade"],
   ["diploma", "Por diploma"],
 ];
+
+// Lentes sobre o mesmo artigo: o texto legal, o mapa da unidade, os grifos
+// do estudante e as unidades que estudam o artigo.
+export const lentesDaLei = [
+  ["texto", "Texto"],
+  ["mapa", "Mapa"],
+  ["grifos", "Grifos"],
+  ["unidades", "Unidades"],
+];
+
+function seletorDeLentes(lente) {
+  const botoes = lentesDaLei
+    .map(
+      ([id, rotulo]) =>
+        `<button type="button" data-a="lei-lente/${id}" aria-pressed="${id === lente}">${rotulo}</button>`,
+    )
+    .join("");
+  return `<div class="lei-diplomas lei-lentes" role="group" aria-label="Lentes da Lei">${botoes}</div>`;
+}
 
 function seletorDeModo(modo) {
   const botoes = modosDaLei
@@ -161,16 +188,9 @@ function estrutura(db, catalogo, d, temas, tema, modo, now) {
   return `<nav class="lei-estrutura" aria-label="Estrutura da lei">${seletorDeModo(modo)}${corpo}</nav>`;
 }
 
-function estadoNaMargem(s) {
-  if (!s.estudado) return "Não estudado";
-  if (s.vencido) return "Para revisar";
-  return s.dominio === undefined
-    ? "Leitura avaliada"
-    : rotuloDominio(s.dominio);
-}
-
 function projetarGrifosNoContexto(lista, artigo, contexto) {
-  if (!artigo.contexto) return lista;
+  if (!artigo.contexto)
+    return lista.map((g) => ({ ...g, chave: g.referenciaId + ":" + g.inicio }));
   const recorte = textoDoLeitor(artigo.texto);
   const projetados = [];
   const indiceUnico = (trecho) => {
@@ -189,7 +209,12 @@ function projetarGrifosNoContexto(lista, artigo, contexto) {
     if (inicio < 0) continue;
     const fim = inicio + g.trecho.length;
     if (projetados.some((x) => x.inicio < fim && x.fim > inicio)) continue;
-    projetados.push({ ...g, inicio, fim });
+    projetados.push({
+      ...g,
+      inicio,
+      fim,
+      chave: g.referenciaId + ":" + g.inicio,
+    });
   }
   return projetados;
 }
@@ -212,10 +237,10 @@ function capitulo(db, catalogo, d, now) {
       const perguntas = catalogo.perguntasDoArtigo(artigo);
       const s = situacaoDoArtigo(db, perguntas, artigo, now);
       const atual = artigo.id === d.id;
-      const ligados = ligacoes(catalogo, artigo).size;
+      const ligados = conexoesDoArtigo(catalogo, artigo).ligacoes.length;
       return `<article class="lei-artigo" data-lei-artigo="${html(artigo.id)}"${atual ? ' aria-current="true"' : ""}>
         <div class="norma-integral">${textoNoCapitulo(db, catalogo, artigo)}</div>
-        <button type="button" class="lei-margem" data-a="artigo/${html(artigo.id)}" data-lei-estado="${html(artigo.id)}" aria-pressed="${atual}"><span class="oculto">Art. ${html(artigo.artigo)}: </span><span class="estado-${s.vencido ? "vencido" : s.estudado ? "estudado" : "novo"}">${estadoNaMargem(s)}</span><small>${quantidade(perguntas.length, "pergunta", "perguntas")}</small>${ligados ? `<small class="lei-ligacoes">${quantidade(ligados, "conexão", "conexões")}</small>` : ""}</button>
+        <button type="button" class="lei-margem" data-a="artigo/${html(artigo.id)}" data-lei-estado="${html(artigo.id)}" aria-pressed="${atual}"><span class="oculto">Art. ${html(artigo.artigo)}: </span>${etiquetaDeEstado(s.estado)}${s.dominio === undefined ? "" : `<small>${rotuloDominio(s.dominio)}</small>`}<small>${quantidade(perguntas.length, "pergunta", "perguntas")}</small>${ligados ? `<small class="lei-ligacoes">${quantidade(ligados, "conexão", "conexões")}</small>` : ""}</button>
         ${proveniencia(artigo, { fonte: false })}</article>`;
     })
     .join("");
@@ -244,32 +269,6 @@ function resultados(achados, d, busca) {
     .join("");
   return `<section class="lei-resultados" aria-labelledby="titulo-resultados">
     <h2 id="titulo-resultados">Na lei · ${quantidade(achados.length, "artigo", "artigos")}</h2><ol>${itens}</ol></section>`;
-}
-
-// Artigos ligados a este nos temas do acervo, sem repetir o próprio.
-function ligacoes(catalogo, d) {
-  const mesma = (a) => a.sigla === d.sigla && a.artigo === d.artigo;
-  const itens = new Map();
-  for (const { secao } of catalogo.referenciasDoArtigo(d))
-    for (const referencia of secao.referencias) {
-      const alvo = catalogo.dispositivos.get(referencia.id);
-      if (!alvo || mesma(alvo)) continue;
-      const canon = canonico(catalogo, alvo);
-      if (!itens.has(canon.id)) itens.set(canon.id, { canon, referencia });
-    }
-  return itens;
-}
-
-function conexoes(catalogo, d) {
-  const itens = ligacoes(catalogo, d);
-  if (!itens.size) return "";
-  const lista = [...itens.values()]
-    .map(
-      ({ canon, referencia }) =>
-        `<li><a class="remissao" href="#" data-remissao="${html(canon.id)}" aria-haspopup="dialog">${html(canon.ref)}</a><span>${html(referencia.papel)}</span></li>`,
-    )
-    .join("");
-  return `<section class="lei-conexoes-bloco" aria-labelledby="painel-conexoes"><h3 id="painel-conexoes">Conexões <span class="lei-contador">${itens.size}</span></h3><ul class="lei-conexoes">${lista}</ul></section>`;
 }
 
 function testeRapido(db, d, perguntas, now) {
@@ -301,7 +300,7 @@ function caso(catalogo, d) {
   if (!primeiro) return "";
   return `<section aria-labelledby="painel-caso"><h3 id="painel-caso">Aplique</h3>
     <p class="lei-caso">${html(primeiro.caso.fatos)}</p>
-    <p class="lei-nota">Caso do tema “${html(primeiro.unidade.titulo)}”, resolvido ao final da sessão.</p></section>`;
+    <p class="lei-nota">Caso da unidade “${html(primeiro.unidade.titulo)}”, resolvido ao final da sessão.</p></section>`;
 }
 
 const escolhaDaNota = new Map(
@@ -343,29 +342,76 @@ function grifos(db, d) {
   const lista = grifosDoTexto(db.grifos, d);
   const nota =
     lista.length && d.contexto
-      ? '<p class="lei-nota">Grifos feitos no recorte do tema.</p>'
+      ? '<p class="lei-nota">Grifos feitos no recorte da unidade.</p>'
       : "";
+  const todos = db.grifos?.length
+    ? '<button type="button" data-a="lei-lente/grifos">Ver todos os meus grifos</button>'
+    : "";
   return `<section aria-labelledby="painel-grifos"><h3 id="painel-grifos">Grifos</h3>
-    ${lista.length ? '<ul class="lei-grifos">' + lista.map((g) => `<li><mark class="grifo grifo-${funcaoDoGrifo(g)}">${html(g.trecho)}</mark> <small>${rotulosDeGrifo.get(funcaoDoGrifo(g))}</small></li>`).join("") + "</ul>" + nota : "<p>Nenhum grifo neste artigo.</p>"}</section>`;
+    ${lista.length ? '<ul class="lei-grifos">' + lista.map((g) => `<li><mark class="grifo grifo-${funcaoDoGrifo(g)}">${html(g.trecho)}</mark> <small>${rotulosDeGrifo.get(funcaoDoGrifo(g))}</small></li>`).join("") + "</ul>" + nota : "<p>Nenhum grifo neste artigo.</p>"}${todos}</section>`;
 }
 
 function painel(db, catalogo, d, modo, now) {
   const perguntas = catalogo.perguntasDoArtigo(d);
   const s = situacaoDoArtigo(db, perguntas, d, now);
-  return `<aside class="lei-painel" id="lei-painel" aria-labelledby="painel-titulo">
-    ${localizacao(d)}${modo === "tema" ? `<button type="button" class="lei-ver-codigo" data-a="lei-modo/diploma">Ver na estrutura do ${html(d.sigla)}</button>` : ""}
+  return `<aside class="lei-painel" id="lei-painel" data-regiao="contexto" aria-labelledby="painel-titulo">
+    ${localizacao(d)}${modo === "unidade" ? `<button type="button" class="lei-ver-codigo" data-a="lei-modo/diploma">Ver na estrutura do ${html(d.sigla)}</button>` : ""}
     <h2 id="painel-titulo" tabindex="-1">${html(d.ref)}</h2>
-    <p class="lei-situacao" data-lei-estado="${html(d.id)}">${s.vencido ? '<span class="estado-vencido">Para revisar</span> · ' : ""}${rotuloDominio(s.dominio)}</p>
-    ${conexoes(catalogo, d)}${testeRapido(db, d, perguntas, now)}${caso(catalogo, d)}${historico(db, d, perguntas)}${grifos(db, d)}</aside>`;
+    <p class="lei-situacao" data-lei-estado="${html(d.id)}">${etiquetaDeEstado(s.estado)}${s.dominio === undefined ? "" : " · " + rotuloDominio(s.dominio)}</p>
+    ${conexoesDoPainel(db, catalogo, d, now)}${testeRapido(db, d, perguntas, now)}${caso(catalogo, d)}${historico(db, d, perguntas)}${grifos(db, d)}</aside>`;
 }
 
-export function telaLei(db, catalogo, estado, cartaoDoTema, now) {
+// Centro da tela, conforme a lente: o texto da lei continua sendo o padrão e
+// as conexões ficam no painel em todas elas.
+function centro(
+  db,
+  catalogo,
+  { lente, filtrosDeGrifos },
+  tema,
+  d,
+  cartaoDoTema,
+  now,
+) {
+  if (lente === "mapa") {
+    const unidade = tema ?? unidadesDoArtigo(catalogo, d)[0];
+    return unidade
+      ? mapaDaUnidadeHtml(db, catalogo, unidade, now)
+      : '<section class="lei-mapa"><h2 id="titulo-mapa" tabindex="-1">Mapa da unidade</h2><p>Este artigo não pertence a nenhuma unidade do acervo atual.</p></section>';
+  }
+  if (lente === "grifos") return meusGrifosHtml(db, catalogo, filtrosDeGrifos);
+  if (lente === "unidades") {
+    const unidades = unidadesDoArtigo(catalogo, d);
+    return `<section class="lei-unidades" aria-labelledby="titulo-unidades">
+      <h2 id="titulo-unidades" tabindex="-1">Unidades que estudam ${html(d.ref)}</h2>
+      ${unidades.length ? unidades.map(cartaoDoTema).join("") : "<p>Este artigo não pertence a nenhuma unidade do acervo atual.</p>"}</section>`;
+  }
+  return (tema ? cartaoDoTema(tema) : "") + capitulo(db, catalogo, d, now);
+}
+
+// Objeto e estado do cabeçalho da Lei: o artigo escolhido e o que o
+// estudante já sabe dele.
+function resumoDoCabecalho(db, catalogo, d, now) {
+  const s = situacaoDoArtigo(db, catalogo.perguntasDoArtigo(d), d, now);
+  return {
+    objeto: html(d.ref),
+    estado:
+      rotulosDeEstado.get(s.estado) +
+      (s.dominio === undefined ? "" : " · " + rotuloDominio(s.dominio)),
+  };
+}
+
+export function telaLei(db, catalogo, estado, cartaoDoTema, now, demonstracao) {
   const { busca, temas, achados, tema, d } = resolverLei(catalogo, estado);
-  const modo = estado.modo === "diploma" ? "diploma" : "tema";
+  const modo = estado.modo === "diploma" ? "diploma" : "unidade";
+  const lente = lentesDaLei.some(([id]) => id === estado.lente)
+    ? estado.lente
+    : "texto";
+  const cabecalho = (resumo) =>
+    cabecalhoDaPagina("Lei", { ...resumo, demonstracao });
   if (busca && !temas.length && !achados.length)
-    return `<div class="estado-vazio"><h2>Nada encontrado na lei.</h2><p>Confira a grafia ou busque pelo número do artigo.</p>${btn("limpar-busca", "Limpar busca")}</div>`;
-  return `<div class="lei">${estrutura(db, catalogo, d, temas, tema, modo, now)}
-    <div class="lei-texto">${resultados(achados, d, busca)}${tema ? cartaoDoTema(tema) : ""}${capitulo(db, catalogo, d, now)}</div>
+    return `${cabecalho({})}<div class="estado-vazio"><h2>Nada encontrado na lei.</h2><p>Confira a grafia ou busque pelo número do artigo.</p>${btn("limpar-busca", "Limpar busca")}</div>`;
+  return `${cabecalho(resumoDoCabecalho(db, catalogo, d, now))}<div class="lei">${estrutura(db, catalogo, d, temas, tema, modo, now)}
+    <div class="lei-texto" data-regiao="trabalho">${seletorDeLentes(lente)}${resultados(achados, d, busca)}${centro(db, catalogo, { lente, filtrosDeGrifos: estado.filtrosDeGrifos }, tema, d, cartaoDoTema, now)}</div>
     ${painel(db, catalogo, d, modo, now)}</div>`;
 }
 

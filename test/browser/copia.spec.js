@@ -83,7 +83,9 @@ test("exporta e restaura o progresso em um perfil limpo", async ({
   await botao(limpo, "Progresso").click();
   await expect(regiao(limpo, "Primeira recordação")).toContainText("0 de 1");
   await botao(limpo, "Hoje").click();
-  await expect(limpo.getByText("Escolher meu primeiro tema")).toHaveCount(0);
+  await expect(limpo.getByText("Escolher minha primeira unidade")).toHaveCount(
+    0,
+  );
   await contexto.close();
 });
 

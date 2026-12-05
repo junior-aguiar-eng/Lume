@@ -875,7 +875,7 @@ a:has(.grifo):hover {
   align-items: start;
 }
 .revisar-vazia {
-  grid-template-columns: minmax(0, 40rem);
+  grid-template-columns: minmax(0, 40rem) minmax(15rem, 20rem);
   justify-content: start;
 }
 .revisar-vazia .revisar-item {
@@ -921,29 +921,6 @@ a:has(.grifo):hover {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
-}
-.revisar-contagem {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.5rem;
-  margin: 0;
-  text-align: center;
-}
-.revisar-contagem div {
-  display: flex;
-  flex-direction: column-reverse;
-  padding: 0.55rem 0.25rem;
-  background: var(--suave);
-  border-radius: var(--raio-controle);
-}
-.revisar-contagem dt {
-  font-size: 0.8rem;
-}
-.revisar-contagem dd {
-  margin: 0;
-  font-size: 1.3rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
 }
 .revisar-fila ol,
 .motivos {
@@ -1214,4 +1191,208 @@ a:has(.grifo):hover {
 .estudo-corpo:has(textarea:focus) .estudo-rodape,
 .estudo-central:has(textarea:focus) .estudo-rodape {
   position: static;
+}
+
+/* Modelo de estudo (F14a): lentes, mapas de conexões, grifos e abas. */
+.lei-lentes,
+.lei-filtros {
+  margin-bottom: var(--espaco-2);
+}
+.lei-lentes button {
+  min-width: 0;
+  padding-inline: 0.3rem;
+  font-size: 0.8rem;
+  word-break: keep-all;
+}
+.lei-filtros button {
+  flex: 0 1 auto;
+}
+.lei-mapa,
+.lei-meus-grifos,
+.lei-unidades {
+  padding: clamp(1.25rem, 2.6vw, 2rem);
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+  background: var(--superficie);
+  box-shadow: var(--sombra-cartao);
+}
+.lei-mapa > * + *,
+.lei-meus-grifos > * + *,
+.lei-unidades > * + * {
+  margin-top: var(--espaco-2);
+}
+.lei-mapa h3 {
+  font-size: 1rem;
+}
+.mapa-svg {
+  display: block;
+  width: 100%;
+  max-width: 24rem;
+  height: auto;
+  margin-inline: auto;
+}
+.mapa-svg-unidade {
+  max-width: 34rem;
+}
+.mapa-no rect {
+  fill: var(--superficie);
+  stroke: var(--borda-controle);
+  stroke-width: 1.5;
+}
+.mapa-no[data-estado="nova"] rect {
+  stroke-dasharray: 4 3;
+}
+.mapa-no[data-estado="em estudo"] rect {
+  fill: var(--suave);
+}
+.mapa-no[data-estado="para revisar"] rect {
+  fill: var(--atencao-fundo);
+  stroke: var(--atencao);
+}
+.mapa-no[data-estado="dominada"] rect {
+  fill: var(--acerto-fundo);
+  stroke: var(--acerto);
+}
+.mapa-no-atual rect {
+  stroke: var(--principal);
+  stroke-width: 2.5;
+}
+a.mapa-no {
+  cursor: pointer;
+}
+a.mapa-no:hover rect {
+  stroke-width: 2.5;
+}
+.mapa-no text {
+  text-anchor: middle;
+  fill: var(--texto);
+}
+.mapa-no-nome {
+  font: 700 12px var(--interface);
+}
+.mapa-no-estado {
+  font: 500 10.5px var(--interface);
+}
+.mapa-secao-titulo {
+  fill: var(--secundario);
+  font: 600 11px var(--interface);
+}
+.mapa-liga {
+  stroke: var(--secundario);
+  stroke-width: 1.4;
+}
+.mapa-liga-pontilhada {
+  stroke-dasharray: 3 3;
+}
+.mapa-seta {
+  fill: var(--secundario);
+}
+.mapa-legenda {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--secundario);
+  font-size: 0.8rem;
+}
+.mapa-legenda li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.mapa-legenda-linha {
+  flex: none;
+  width: 1.5rem;
+  border-top: 2px solid var(--secundario);
+}
+.mapa-legenda-pontilhada {
+  border-top-style: dashed;
+}
+.mapa-lista,
+.mapa-relacoes,
+.mapa-secoes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mapa-lista > li {
+  padding-block: 0.4rem;
+}
+.mapa-lista > li + li {
+  border-top: 1px solid var(--borda);
+}
+.mapa-relacoes {
+  margin-top: 0.2rem;
+}
+.mapa-relacoes li,
+.mapa-unidade,
+.mapa-lista small {
+  display: block;
+  color: var(--secundario);
+  font-size: 0.85rem;
+}
+.mapa-secoes > li + li {
+  margin-top: var(--espaco-2);
+}
+.mapa-secoes h4 {
+  font-size: 0.95rem;
+}
+.mapa-lista button {
+  margin-top: 0.35rem;
+  font-size: 0.85rem;
+}
+.mapa-estado {
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+.estado-estudado {
+  color: var(--texto);
+}
+.estado-dominado {
+  color: var(--acerto);
+}
+.lei-grifos-grupo h3 {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.lei-meus-grifos .lei-grifos li {
+  display: grid;
+  gap: 0.25rem;
+  justify-items: start;
+}
+.lei-meus-grifos .lei-grifos li + li {
+  border-top: 1px solid var(--borda);
+}
+mark[data-grifo]:focus-visible {
+  outline: 3px solid var(--foco);
+  outline-offset: 2px;
+}
+.revisar-abas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+.revisar-abas [role="tab"] {
+  min-height: 2.5rem;
+  padding: 0.3rem 0.7rem;
+  border: 1px solid var(--borda-controle);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--texto);
+  font: 600 0.85rem/1.2 var(--interface);
+}
+.revisar-abas [aria-selected="true"] {
+  border-color: var(--principal);
+  background: var(--acento-lume-fundo);
+  color: var(--acento-lume);
+}
+.revisar-aba-total {
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+}
+.pagina-objeto {
+  color: var(--texto);
+  font-weight: 600;
 }

@@ -3,6 +3,7 @@ import { notas, previsoes, retencao } from "../dominio/revisao.js";
 import { estadoDoArtigo } from "../dominio/revisao-artigos.js";
 import { artigoDaChave, ehArtigo } from "../dominio/sessao.js";
 import { btn, data, html, intervalo } from "./elementos.js";
+import { cabecalhoDaPagina } from "./esqueleto.js";
 import { artigoIntegral } from "./fundamentos.js";
 import {
   avaliacoes,
@@ -50,24 +51,86 @@ function referencia({ d }) {
     : "Item indisponível";
 }
 
-// Contagem do que resta: atrasado (venceu antes de hoje), de hoje e artigos.
-function contagem(itens, now) {
+// Grupo de cada item da fila: artigo, pergunta atrasada (venceu antes de
+// hoje) ou pergunta de hoje.
+function grupoDoItem(item, inicio) {
+  if (ehArtigo(item.id)) return "artigos";
+  return item.card && item.card.dueAt < inicio ? "atrasadas" : "hoje";
+}
+
+const abasDaFila = [
+  ["todos", "Todos"],
+  ["atrasadas", "Atrasadas"],
+  ["hoje", "De hoje"],
+  ["artigos", "Artigos"],
+];
+
+// Abas contadas: cada uma mostra quantos itens restam no grupo e filtra a
+// fila exibida, sem alterar a rodada.
+function abas(itens, atual, now) {
   const inicio = inicioDoDia(now);
-  const restantes = itens.filter((item) => item.card && item.card.dueAt <= now);
-  const artigos = restantes.filter((item) => item.d && ehArtigo(item.id));
-  const perguntas = restantes.filter((item) => !ehArtigo(item.id));
-  const atrasados = perguntas.filter((item) => item.card.dueAt < inicio).length;
-  const valores = [
-    ["atrasadas", atrasados],
-    ["de hoje", perguntas.length - atrasados],
-    ["artigos", artigos.length],
-  ];
-  return `<dl class="revisar-contagem">${valores
-    .map(([nome, total]) => `<div><dt>${nome}</dt><dd>${total}</dd></div>`)
-    .join("")}</dl>`;
+  const restantes = (atual < 0 ? itens : itens.slice(atual)).filter(
+    (item) =>
+      item.card && item.card.dueAt <= now && (!ehArtigo(item.id) || item.d),
+  );
+  const total = (aba) =>
+    aba === "todos"
+      ? restantes.length
+      : restantes.filter((item) => grupoDoItem(item, inicio) === aba).length;
+  return `<div class="revisar-abas" role="tablist" aria-label="Grupos da fila">${abasDaFila
+    .map(
+      ([aba, rotulo], i) =>
+        `<button type="button" role="tab" id="aba-fila-${aba}" data-aba="${aba}" aria-selected="${i === 0}" aria-controls="painel-fila" tabindex="${i === 0 ? 0 : -1}">${rotulo} <span class="revisar-aba-total">${total(aba)}</span></button>`,
+    )
+    .join("")}</div>`;
+}
+
+// Mostra só os itens do grupo escolhido e move o foco entre as abas pelas
+// setas, como em qualquer lista de abas.
+export function instalarAbas(main) {
+  function selecionar(aba) {
+    const lista = aba.closest(".revisar-fila");
+    for (const outra of lista.querySelectorAll('[role="tab"]')) {
+      outra.setAttribute("aria-selected", String(outra === aba));
+      outra.tabIndex = outra === aba ? 0 : -1;
+    }
+    let visiveis = 0;
+    for (const item of lista.querySelectorAll("[data-grupo]")) {
+      item.hidden =
+        aba.dataset.aba !== "todos" && item.dataset.grupo !== aba.dataset.aba;
+      if (!item.hidden) visiveis += 1;
+    }
+    lista.querySelector("[data-fila-vazia]").hidden = visiveis > 0;
+  }
+  main.addEventListener("click", (evento) => {
+    const aba = evento.target.closest?.('.revisar-abas [role="tab"]');
+    if (aba) selecionar(aba);
+  });
+  main.addEventListener("keydown", (evento) => {
+    const aba = evento.target.closest?.('.revisar-abas [role="tab"]');
+    const deslocamento = {
+      ArrowRight: 1,
+      ArrowLeft: -1,
+      Home: "inicio",
+      End: "fim",
+    }[evento.key];
+    if (!aba || deslocamento === undefined) return;
+    const todas = [...aba.parentElement.querySelectorAll('[role="tab"]')];
+    const i = todas.indexOf(aba);
+    const destino =
+      deslocamento === "inicio"
+        ? todas[0]
+        : deslocamento === "fim"
+          ? todas.at(-1)
+          : todas[(i + deslocamento + todas.length) % todas.length];
+    evento.preventDefault();
+    destino.focus();
+    selecionar(destino);
+  });
 }
 
 function fila(itens, atual, now, congelada) {
+  const inicio = inicioDoDia(now);
   const linhas = itens
     .map((item, i) => {
       const estado =
@@ -78,14 +141,15 @@ function fila(itens, atual, now, congelada) {
             : i === atual
               ? "Agora"
               : "Na fila";
-      return `<li data-fila-item="${html(item.id)}"${i === atual ? ' aria-current="step"' : ""} class="fila-${estado === "Feito" ? "feito" : estado === "Agora" ? "agora" : "espera"}">
+      return `<li data-fila-item="${html(item.id)}" data-grupo="${grupoDoItem(item, inicio)}"${i === atual ? ' aria-current="step"' : ""} class="fila-${estado === "Feito" ? "feito" : estado === "Agora" ? "agora" : "espera"}">
         <span class="fila-ref">${referencia(item)}<small>${html(item.rotulo)}</small></span>
         <span class="fila-estado">${estado}</span></li>`;
     })
     .join("");
-  return `<aside class="revisar-fila" aria-labelledby="titulo-fila"><h2 id="titulo-fila">Fila de hoje</h2>
-    ${contagem(atual < 0 ? itens : itens.slice(atual), now)}
-    <ol>${linhas}</ol>
+  return `<aside class="revisar-fila" data-regiao="contexto" aria-labelledby="titulo-fila"><h2 id="titulo-fila">Fila de hoje</h2>
+    ${abas(itens, atual, now)}
+    <div role="tabpanel" id="painel-fila" aria-label="Itens da fila"><ol>${linhas}</ol>
+    <p class="revisar-nota" data-fila-vazia hidden>Nenhum item neste grupo.</p></div>
     <p class="revisar-nota">${congelada ? "A fila foi fixada no início da rodada. O que vencer agora entra na próxima." : "Perguntas e artigos vencidos, pela ordem de vencimento."}</p></aside>`;
 }
 
@@ -125,7 +189,7 @@ function motivos(db, item, now) {
   const erros = eventos.filter(([, nota]) =>
     [notas.get(Rating.Again), "Preciso revisar"].includes(nota),
   ).length;
-  return `<aside class="revisar-motivo" aria-labelledby="titulo-motivo"><h2 id="titulo-motivo">Por que voltou hoje</h2>
+  return `<aside class="revisar-motivo" data-regiao="contexto" aria-labelledby="titulo-motivo"><h2 id="titulo-motivo">Por que voltou hoje</h2>
     ${erros ? `<p class="revisar-nota">${erros === 1 ? "Uma falha registrada" : erros + " falhas registradas"} neste item.</p>` : ""}
     <ol class="motivos">${linhas.join("")}</ol></aside>`;
 }
@@ -170,11 +234,29 @@ function unidadeDoItem(item, catalogo) {
   );
 }
 
-export function cabecalhoRevisar(s, demonstracao) {
+export function cabecalhoRevisar(s, demonstracao, total = 0) {
+  const feitos = s ? Math.min(s.i ?? s.ids.length, s.ids.length) : 0;
+  const resumo = s
+    ? {
+        objeto: "Rodada em andamento",
+        estado: `${feitos} de ${s.ids.length} feitos`,
+      }
+    : {
+        objeto: "Fila do dia",
+        estado: total
+          ? total === 1
+            ? "1 item vencido"
+            : total + " itens vencidos"
+          : "Nada vencido agora",
+      };
   const progresso = s
-    ? `<p class="revisar-progresso"><strong>${Math.min(s.i ?? s.ids.length, s.ids.length)} de ${s.ids.length}</strong> feitos<progress max="${s.ids.length}" value="${Math.min(s.i ?? s.ids.length, s.ids.length)}" aria-label="Itens feitos nesta rodada"></progress></p>`
+    ? `<p class="revisar-progresso"><strong>${feitos} de ${s.ids.length}</strong> feitos<progress max="${s.ids.length}" value="${feitos}" aria-label="Itens feitos nesta rodada"></progress></p>`
     : "";
-  return `<div class="pagina-cabecalho"><h1>Revisar</h1>${demonstracao ? "<small>Demonstração</small>" : ""}${progresso}</div>`;
+  return cabecalhoDaPagina("Revisar", {
+    ...resumo,
+    demonstracao,
+    extra: progresso,
+  });
 }
 
 // Rodada em andamento.
@@ -194,7 +276,7 @@ export function revisarSessao(db, s, catalogo, now) {
     : perguntaAtualHtml(s, item, catalogo, now);
   const restantes = s.ids.length - s.i - 1;
   return `<div class="revisar">${fila(itens, s.i, now, true)}
-    <section class="revisar-item" aria-labelledby="titulo-item">
+    <section class="revisar-item" data-regiao="trabalho" aria-labelledby="titulo-item">
       <p class="revisar-meta">${meta}</p>
       <h2 id="titulo-item" tabindex="-1" data-foco>Item ${s.i + 1} de ${s.ids.length}</h2>
       ${centro}
@@ -205,10 +287,12 @@ export function revisarSessao(db, s, catalogo, now) {
 // Fora da rodada: o que está vencido, o próximo vencimento e o início.
 export function revisarVisao(db, catalogo, filaDoDia, proximo, now) {
   if (!filaDoDia.length)
-    return `<div class="revisar revisar-vazia"><section class="revisar-item" id="agenda-revisar" data-agenda aria-labelledby="titulo-vazio">
+    return `<div class="revisar revisar-vazia"><section class="revisar-item" data-regiao="trabalho" id="agenda-revisar" data-agenda aria-labelledby="titulo-vazio">
       <h2 id="titulo-vazio" tabindex="-1">Nada para revisar agora</h2>
       ${proximo ? `<p>Próxima revisão: <time datetime="${proximo.toISOString()}">${data(proximo)}</time>.</p>` : "<p>Perguntas e artigos entram aqui depois da primeira leitura.</p>"}
-      <div class="revisar-acoes">${btn("Lei", "Abrir a Lei")}</div></section></div>`;
+      <div class="revisar-acoes">${btn("Lei", "Abrir a Lei")}</div></section>
+      <aside class="revisar-fila" data-regiao="contexto" aria-labelledby="titulo-fila"><h2 id="titulo-fila">Fila de hoje</h2>
+      <p class="revisar-nota">Nenhuma pergunta ou artigo vencido.</p></aside></div>`;
   const itens = filaDoDia.map((id) => descreverItem(id, db, catalogo));
   const artigos = itens.filter((item) => ehArtigo(item.id)).length;
   const perguntas = itens.length - artigos;
@@ -217,7 +301,7 @@ export function revisarVisao(db, catalogo, filaDoDia, proximo, now) {
     artigos && (artigos === 1 ? "1 artigo" : artigos + " artigos"),
   ].filter(Boolean);
   return `<div class="revisar" id="agenda-revisar" data-agenda>${fila(itens, -1, now, false)}
-    <section class="revisar-item" aria-labelledby="titulo-inicio">
+    <section class="revisar-item" data-regiao="trabalho" aria-labelledby="titulo-inicio">
       <h2 id="titulo-inicio" tabindex="-1">${partes.join(" e ")} para revisar agora</h2>
       <p>Cada item começa pela tentativa de lembrar. Depois de revelar, a letra da lei fica aberta.</p>
       <div class="revisar-acoes">${btn("revisar", "Iniciar revisões")}</div></section></div>`;

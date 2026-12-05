@@ -2,6 +2,7 @@ import { indicadores } from "../dominio/indicadores.js";
 import { notas } from "../dominio/revisao.js";
 import { html, btn, data } from "./elementos.js";
 
+import { cabecalhoDaPagina } from "./esqueleto.js";
 import { fundamentos } from "./fundamentos.js";
 
 const diaLocal = new Intl.DateTimeFormat("pt-BR", {
@@ -26,7 +27,7 @@ function abrirTema(unidade) {
   return unidade
     ? btn(
         "selecionar/" + unidade.id,
-        "Consultar tema · " + unidade.titulo,
+        "Consultar unidade · " + unidade.titulo,
         false,
       )
     : "";
@@ -64,11 +65,9 @@ export function agendaDeRevisoes(quantidade, proxima) {
 
 function cargaDeRevisoes(carga) {
   const agenda = agendaDeRevisoes(carga.agora, carga.proximo);
-  const atalho = carga.agora ? btn("Revisar", "Abrir revisões", false) : "";
-  if (!carga.dias.length) return agenda + atalho;
+  if (!carga.dias.length) return agenda;
   return (
     agenda +
-    atalho +
     '<h3>Por dia de vencimento</h3><p>Próximos vencimentos no seu horário local. A previsão muda a cada avaliação.</p><ul class="carga-diaria">' +
     carga.dias
       .map(
@@ -149,6 +148,21 @@ export function blocoCopia(copia, now, temHistorico) {
   );
 }
 
+// O Progresso termina em ações: o que fazer com o que os números mostram.
+function acoes(m) {
+  const revisar = m.carga.agora ? btn("revisar", "Iniciar revisões") : "";
+  const lei = btn(
+    "Lei",
+    m.cobertura.total ? "Explorar a Lei" : "Abrir a Lei",
+    !revisar,
+  );
+  return secao(
+    "acoes",
+    "Próximas ações",
+    `<div class="acoes-copia">${revisar}${lei}</div>`,
+  );
+}
+
 export function painelProgresso(db, catalogo, demonstracao, now, copia) {
   const m = indicadores(db, catalogo, now);
   const { perguntas } = catalogo;
@@ -176,15 +190,22 @@ export function painelProgresso(db, catalogo, demonstracao, now, copia) {
   const aplicacao =
     observar(m.aplicacao, "Ainda sem casos avaliados para calcular.") +
     "<p>Casos que você avaliou como corretos entre os casos respondidos.</p>";
-  const cabecalho = `<header class="pagina-cabecalho"><h1>Progresso</h1>${demonstracao ? "<small>Demonstração</small>" : ""}</header>`;
+  const cabecalho = cabecalhoDaPagina("Progresso", {
+    objeto: "Seu histórico neste navegador",
+    estado: copia?.ultima
+      ? `Última cópia de segurança em ${data(copia.ultima)}`
+      : "Nenhuma cópia de segurança exportada",
+    demonstracao,
+  });
   return (
     cabecalho +
-    `<div class="progresso-grade"><div class="progresso-principal">
-    ${secao("cobertura", "Cobertura do acervo", cobertura + alcance + (m.cobertura.total ? btn("Lei", "Explorar a Lei", false) : ""))}
+    `<div class="progresso-grade"><div class="progresso-principal" data-regiao="trabalho">
+    ${secao("cobertura", "Cobertura do acervo", cobertura + alcance)}
     <div class="progresso-memoria">${secao("primeira", "Primeira recordação", primeira)}${secao("revisao", "Recordação em revisão", revisao, true)}</div>
     ${secao("aplicacao", "Aplicação em casos", aplicacao)}
-    ${secao("dificuldades", "Dificuldades recentes", dificuldadesRecentes(m.dificuldades, catalogo), true)}</div>
-    <div class="progresso-lateral">${copia ? blocoCopia(copia, now, Boolean(db.historico.length || db.casos.length || Object.keys(db.cards).length || Object.keys(db.revisoesArtigos ?? {}).length || (db.grifos?.length ?? 0) || (db.conclusoes?.length ?? 0) || db.sessao || db.pausa || (db.sessoesGuardadas?.length ?? 0))) : ""}${secao("carga", "Carga de revisões", cargaDeRevisoes(m.carga) + agendamentos(db, perguntas, now), true)}</div></div>`
+    ${secao("dificuldades", "Dificuldades recentes", dificuldadesRecentes(m.dificuldades, catalogo), true)}
+    ${acoes(m)}</div>
+    <div class="progresso-lateral" data-regiao="contexto">${copia ? blocoCopia(copia, now, Boolean(db.historico.length || db.casos.length || Object.keys(db.cards).length || Object.keys(db.revisoesArtigos ?? {}).length || (db.grifos?.length ?? 0) || (db.conclusoes?.length ?? 0) || db.sessao || db.pausa || (db.sessoesGuardadas?.length ?? 0))) : ""}${secao("carga", "Carga de revisões", cargaDeRevisoes(m.carga) + agendamentos(db, perguntas, now), true)}</div></div>`
   );
 }
 
