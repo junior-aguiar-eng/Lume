@@ -65,6 +65,19 @@ function itemDaEtapa(s) {
   if (s.etapa === "aplicação") return s.casoId;
 }
 
+export function progressoLeitura(s, unidade) {
+  const salvas = new Set(s.secoesConcluidas);
+  const concluidas = new Set(
+    unidade.secoes
+      .filter((secao) => salvas.has(secao.id))
+      .map((secao) => secao.id),
+  );
+  return {
+    concluidas,
+    percentual: Math.floor((100 * concluidas.size) / unidade.secoes.length),
+  };
+}
+
 export function secaoAnteriorPendente(s, unidade) {
   const indice = posicaoSalva(unidade.secoes, s.secaoId);
   return unidade.secoes.find(
@@ -82,14 +95,23 @@ function leitura(s, a, unidade) {
     ).id;
     return true;
   }
+  if (a.startsWith("ir-secao/")) {
+    const id = a.slice("ir-secao/".length);
+    if (id === s.secaoId || !unidade.secoes.some((secao) => secao.id === id))
+      return false;
+    s.secaoId = id;
+    return true;
+  }
   if (a === "secao-anterior" && indice > 0) {
     s.secaoId = unidade.secoes[indice - 1].id;
     return true;
   }
   const proxima = unidade.secoes[indice + 1];
-  if (a === "proxima-secao" && proxima) {
+  if (a === "proxima-secao") {
+    const destino = proxima ?? secaoAnteriorPendente(s, unidade);
+    if (!destino) return false;
     registrarLeitura(s);
-    s.secaoId = proxima.id;
+    s.secaoId = destino.id;
     return true;
   }
   if (a !== "perguntas" || proxima || secaoAnteriorPendente(s, unidade))
@@ -156,22 +178,47 @@ async function recuperacao(db, s, a, unidade, perguntasAtivas, itemId, now) {
   return true;
 }
 
+// A migração identifica assim as sessões que só guardavam o cursor linear.
+export function percursoLinearLegado(s) {
+  return s.id?.startsWith("legado.") === true;
+}
+
+export function casosPendentes(db, s, unidade) {
+  const respondidos = new Set(
+    db.casos
+      .filter((evento) => evento.sessaoId === s.id)
+      .map((evento) => evento.casoId),
+  );
+  const inicio = percursoLinearLegado(s)
+    ? posicaoSalva(unidade.casos, s.casoId)
+    : 0;
+  return unidade.casos.filter(
+    (caso, i) => i >= inicio && !respondidos.has(caso.id),
+  );
+}
+
 function aplicacao(db, s, a, unidade, now) {
-  const indice = posicaoSalva(unidade.casos, s.casoId);
+  const pendentes = casosPendentes(db, s, unidade);
+  const indice = posicaoSalva(pendentes, s.casoId);
   if (indice < 0) {
     if (a !== "pular-indisponivel") return false;
-    const respondidos = new Set(
-      db.casos.filter((c) => c.sessaoId === s.id).map((c) => c.casoId),
-    );
-    const proximo = unidade.casos.find((c) => !respondidos.has(c.id));
     s.aberta = false;
-    if (proximo) s.casoId = proximo.id;
+    if (pendentes.length) s.casoId = pendentes[0].id;
     else s.etapa = "conclusão";
+    return true;
+  }
+  if (a.startsWith("ir-caso/")) {
+    if (percursoLinearLegado(s)) return false;
+    const id = a.slice("ir-caso/".length);
+    if (id === s.casoId || !pendentes.some((caso) => caso.id === id))
+      return false;
+    s.casoId = id;
+    s.aberta = false;
     return true;
   }
   if (a === "abrir") return revelar(s);
   if (!s.aberta || (a !== "acerto" && a !== "erro")) return false;
-  const caso = unidade.casos[indice];
+  const caso = pendentes[indice];
   db.casos.push({
     ...tentativa(s, unidade, caso.id, now),
     casoId: caso.id,
@@ -179,7 +226,8 @@ function aplicacao(db, s, a, unidade, now) {
     fundamentacaoEsperada: globalThis.structuredClone(caso.quesitos),
   });
   s.aberta = false;
-  const proximo = unidade.casos[indice + 1];
+  const proximo =
+    pendentes[indice + 1] ?? pendentes.find((c) => c.id !== caso.id);
   if (proximo) s.casoId = proximo.id;
   else {
     s.resultado =
@@ -199,6 +247,7 @@ export async function agir(
   now = new Date(),
   itemId,
 ) {
+  if (typeof a !== "string") return false;
   if (["Hoje", "Acervo", "Progresso"].includes(a)) return a;
   if (a === "voltar") return db.sessao ? undefined : "Hoje";
 

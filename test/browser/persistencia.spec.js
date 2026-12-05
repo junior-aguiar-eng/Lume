@@ -54,7 +54,7 @@ test("reabre leitura, pergunta, caso e conclusão com posição e rascunhos conf
   const tentativa = "O texto <em>permanece literal</em> & legível.";
   await escrever(page, tentativa);
   // Ao navegar imediatamente, a aplicação precisa concluir a escrita pendente.
-  await botao(page, "Hoje").click();
+  await botao(page, "Salvar e sair").click();
   await expect(
     page.getByRole("heading", { name: "Hoje", exact: true }),
   ).toBeVisible();
@@ -179,7 +179,7 @@ test("abortar a avaliação preserva o cartão e a pergunta até repetir a grava
   ).toBeVisible();
   expect(await lerBanco(page)).toEqual(antes);
 
-  await botao(page, "Hoje").click();
+  await botao(page, "Salvar e sair").click();
   await expect(page.getByRole("alert")).toBeVisible();
   await definirFalha(page, null);
   await botao(page, "Tentar novamente").click();

@@ -1,6 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { agir, posicaoSalva, unidadeDaSessao } from "../src/dominio/sessao.js";
+import { migrarLegado } from "../src/dados/migracao.js";
+import {
+  agir,
+  casosPendentes,
+  posicaoSalva,
+  progressoLeitura,
+  unidadeDaSessao,
+} from "../src/dominio/sessao.js";
 const questaoCaso = {
   texto: "O que se aplica?",
   resposta: "A regra.",
@@ -173,6 +180,47 @@ const tema = {
   casos: [caso("c")],
 };
 
+test("casos de sessão legada continuam na posição linear sem atribuir resultados antigos", async () => {
+  const unidade = { ...tema, casos: ["c1", "c2", "c3", "c4"].map(caso) };
+  for (const inicio of [1, 3]) {
+    const anteriores = unidade.casos.slice(0, inicio).map(({ id }, i) => ({
+      unidadeId: unidade.id,
+      casoId: id,
+      acerto: i % 2 === 0,
+      data: hoje,
+    }));
+    const restantes = unidade.casos.slice(inicio).map(({ id }) => id);
+    const db = migrarLegado({
+      cards: {},
+      historico: [],
+      casos: anteriores,
+      sessao: {
+        unidadeId: unidade.id,
+        etapa: "aplicação",
+        casoId: restantes[0],
+      },
+    });
+    const acao = (nome) => clicar(db, nome, unidade, unidade.perguntas, hoje);
+    assert.deepEqual(
+      casosPendentes(db, db.sessao, unidade).map(({ id }) => id),
+      restantes,
+    );
+    assert.equal(await acao("ir-caso/c1"), false);
+    assert.equal(await acao("ir-caso/c4"), false);
+    for (const id of restantes) {
+      assert.equal(db.sessao.casoId, id);
+      await acao("abrir");
+      await acao("erro");
+    }
+    assert.equal(db.sessao.etapa, "conclusão");
+    assert.deepEqual(db.casos.slice(0, anteriores.length), anteriores);
+    assert.deepEqual(
+      db.casos.filter((c) => c.sessaoId === db.sessao.id).map((c) => c.casoId),
+      restantes,
+    );
+  }
+});
+
 test("eventos exigem etapa e identidade corretas e rejeições preservam todo o estado", async () => {
   const db = { cards: {}, historico: [], casos: [] };
   const acao = (nome, itemId) =>
@@ -342,4 +390,103 @@ test("retomada na última seção exige confirmar seção inserida em revisão e
     "nova-secao",
     "s2",
   ]);
+});
+
+test("o índice abre a seção sem confirmar leitura e a recuperação exige todas as confirmações", async () => {
+  const unidade = {
+    ...tema,
+    secoes: ["s1", "s2", "s3", "s4", "s5"].map((id) => ({ id })),
+  };
+  let db = { cards: {}, historico: [], casos: [] };
+  const acao = (nome) => clicar(db, nome, unidade, unidade.perguntas, hoje);
+  await acao("ler");
+  await acao("ir-secao/s5");
+  assert.equal(db.sessao.secaoId, "s5");
+  assert.equal(progressoLeitura(db.sessao, unidade).percentual, 0);
+  const antes = structuredClone(db);
+  for (const nome of [
+    "perguntas",
+    "ir-secao/retirada",
+    "ir-secao/s5",
+    "ir-caso/c",
+  ])
+    assert.equal(await acao(nome), false);
+  assert.equal(
+    await agir(db, "ir-secao/s2", unidade, unidade.perguntas, hoje, "s1"),
+    false,
+  );
+  assert.deepEqual(db, antes);
+  await acao("proxima-secao");
+  assert.deepEqual(db.sessao.secoesConcluidas, ["s5"]);
+  assert.equal(db.sessao.secaoId, "s1");
+  db = structuredClone(db);
+  await acao("ir-secao/s2");
+  assert.equal(db.sessao.secaoId, "s2");
+  for (let i = 0; i < 3; i++) await acao("proxima-secao");
+  assert.equal(db.sessao.secaoId, "s5");
+  assert.equal(progressoLeitura(db.sessao, unidade).percentual, 80);
+  assert.equal(await acao("perguntas"), false);
+  await acao("proxima-secao");
+  assert.equal(db.sessao.secaoId, "s1");
+  await acao("proxima-secao");
+  await acao("ir-secao/s5");
+  await acao("perguntas");
+  assert.equal(db.sessao.etapa, "recuperação");
+  assert.deepEqual(
+    progressoLeitura(db.sessao, unidade).concluidas,
+    new Set(unidade.secoes.map((s) => s.id)),
+  );
+  assert.equal(db.sessao.secoesConcluidas.length, 5);
+});
+
+test("barra de leitura considera somente os IDs confirmados que ainda estão na unidade", () => {
+  const s = { secaoId: "s2", secoesConcluidas: ["retirada", "s1", "s1"] };
+  assert.equal(progressoLeitura({ secaoId: "s2" }, tema).percentual, 0);
+  const progresso = progressoLeitura(s, tema);
+  assert.deepEqual(progresso.concluidas, new Set(["s1"]));
+  assert.equal(progresso.percentual, 50);
+});
+
+test("índice de casos preserva o rascunho, oculta a solução e não permite concluir ou avaliar duas vezes por salto", async () => {
+  const unidade = { ...tema, casos: [caso("c1"), caso("c2"), caso("c3")] };
+  let db = { cards: {}, historico: [], casos: [] };
+  const acao = (nome) => clicar(db, nome, unidade, unidade.perguntas, hoje);
+  for (const nome of [
+    "ler",
+    "proxima-secao",
+    "perguntas",
+    "abrir",
+    "3",
+    "abrir",
+  ])
+    await acao(nome);
+  db.sessao.rascunhos = { c1: "Tentativa do primeiro caso." };
+  assert.equal(await acao("ir-caso/desconhecido"), false);
+  await acao("ir-caso/c3");
+  assert.equal(db.sessao.casoId, "c3");
+  assert.equal(db.sessao.aberta, false);
+  assert.equal(await acao("acerto"), false);
+  assert.equal(
+    await agir(db, "abrir", unidade, unidade.perguntas, hoje, "c1"),
+    false,
+  );
+  await acao("abrir");
+  await acao("erro");
+  assert.equal(db.sessao.etapa, "aplicação");
+  assert.deepEqual(
+    casosPendentes(db, db.sessao, unidade).map((c) => c.id),
+    ["c1", "c2"],
+  );
+  assert.equal(db.sessao.casoId, "c1");
+  assert.equal(db.sessao.rascunhos.c1, "Tentativa do primeiro caso.");
+  assert.equal(await acao("ir-caso/c3"), false);
+  db = structuredClone(db);
+  for (const nome of ["ir-caso/c2", "abrir", "acerto", "abrir", "acerto"])
+    await acao(nome);
+  assert.equal(db.sessao.etapa, "conclusão");
+  assert.deepEqual(
+    db.casos.map((c) => c.casoId),
+    ["c3", "c2", "c1"],
+  );
+  assert.equal(db.casos[2].rascunho, "Tentativa do primeiro caso.");
 });

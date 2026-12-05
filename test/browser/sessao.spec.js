@@ -1,0 +1,354 @@
+import { expect, test } from "@playwright/test";
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { chaveAtual, lerBanco, semearBanco } from "./banco.js";
+
+const unidade = JSON.parse(
+  readFileSync(
+    new globalThis.URL(
+      "../../acervo/civil/sucessoes/aceitacao-renuncia.json",
+      import.meta.url,
+    ),
+    "utf8",
+  ),
+);
+const botao = (page, name) => page.getByRole("button", { name, exact: true });
+const titulo = (page) => page.getByRole("heading", { level: 1 });
+
+async function iniciar(page) {
+  await page.goto("/#/acervo/" + unidade.id);
+  await botao(page, "Iniciar leitura").click();
+  await expect(titulo(page)).toHaveText(unidade.secoes[0].titulo);
+}
+
+async function irParaSecao(page, indice) {
+  const item = page.locator(
+    '[data-a="ir-secao/' + unidade.secoes[indice].id + '"]',
+  );
+  if (!(await item.isVisible()))
+    await page.getByText("Índice de seções", { exact: true }).click();
+  await item.click();
+  await expect(titulo(page)).toHaveText(unidade.secoes[indice].titulo);
+}
+
+async function focarPorTab(page, item, tecla = "Tab") {
+  for (let i = 0; i < 24; i++) {
+    if (await item.evaluate((el) => el.ownerDocument.activeElement === el))
+      return;
+    await page.keyboard.press(tecla);
+  }
+  await expect(item).toBeFocused();
+}
+
+async function lerAteRecuperacao(page) {
+  for (let i = 1; i < unidade.secoes.length; i++)
+    await botao(page, "Próxima seção").click();
+  await botao(page, "Iniciar recuperação ativa").click();
+  await expect(titulo(page)).toHaveText(
+    "Pergunta 1 de " + unidade.perguntas.length,
+  );
+}
+
+test("o índice visita seções sem concluí-las e quatro das cinco correspondem a 80%", async ({
+  page,
+}) => {
+  await iniciar(page);
+  await expect(
+    page.getByRole("navigation", { name: "Navegação principal" }),
+  ).toHaveCount(0);
+  const progresso = page.getByRole("progressbar", {
+    name: "Seções concluídas",
+  });
+  const percentual = () => progresso.evaluate((p) => (100 * p.value) / p.max);
+  expect(await percentual()).toBe(0);
+  await irParaSecao(page, 4);
+  expect(await percentual()).toBe(0);
+  await expect(botao(page, "Iniciar recuperação ativa")).toHaveCount(0);
+  await irParaSecao(page, 0);
+  for (let i = 1; i <= 4; i++) {
+    await botao(page, "Próxima seção").click();
+    await expect(titulo(page)).toHaveText(unidade.secoes[i].titulo);
+    expect(await percentual()).toBe(i * 20);
+  }
+  await expect(page.locator("main")).toContainText("80%");
+  await irParaSecao(page, 2);
+  await botao(page, "Próxima seção").click();
+  expect(await percentual()).toBe(80);
+  await irParaSecao(page, 4);
+  await botao(page, "Salvar e sair").click();
+  await botao(page, "Continuar de onde parei").click();
+  await expect(titulo(page)).toHaveText(unidade.secoes[4].titulo);
+  expect(await percentual()).toBe(80);
+  await expect(botao(page, "Iniciar recuperação ativa")).toBeVisible();
+});
+
+test("atalhos respeitam tentativa, escrita, modificadores e foco após revelar e avançar", async ({
+  page,
+}) => {
+  await iniciar(page);
+  await lerAteRecuperacao(page);
+  const primeira = unidade.perguntas[0];
+  await expect(titulo(page)).toBeFocused();
+  await page.keyboard.press("3");
+  const antes = await page.getByRole("main").ariaSnapshot();
+  expect(antes).not.toContain(primeira.resposta);
+  expect(antes).not.toContain(unidade.secoes[0].titulo);
+  await expect(
+    page.locator("main a, main mark, main [data-contexto-abrir]"),
+  ).toHaveCount(0);
+  await expect(page.getByRole("textbox")).toHaveCount(0);
+  await focarPorTab(page, botao(page, "Revelar resposta"));
+  await page.keyboard.press("Enter");
+  const resposta = page.locator("h2[data-resposta]").first();
+  await expect(resposta).toBeFocused();
+  await expect(
+    page.getByText(primeira.resposta, { exact: true }),
+  ).toBeVisible();
+  await focarPorTab(
+    page,
+    page.getByText("Escrever resposta", { exact: true }),
+    "Shift+Tab",
+  );
+  await page.keyboard.press("Enter");
+  const rascunho = page.getByRole("textbox", { name: "Seu rascunho" });
+  await page.keyboard.press("Tab");
+  await expect(rascunho).toBeFocused();
+  await page.keyboard.type("1234");
+  await expect(rascunho).toHaveValue("1234");
+  await page.keyboard.press("Tab");
+  await expect(rascunho).not.toBeFocused();
+  await page.keyboard.press("Alt+3");
+  await resposta.dispatchEvent("keydown", { key: "3", isComposing: true });
+  await resposta.dispatchEvent("keydown", { key: "3", repeat: true });
+  expect((await lerBanco(page)).estado.historico).toHaveLength(0);
+  await page.keyboard.press("3");
+  await expect(titulo(page)).toHaveText(
+    "Pergunta 2 de " + unidade.perguntas.length,
+  );
+  await expect(titulo(page)).toBeFocused();
+  const { estado } = await lerBanco(page);
+  expect(estado.historico).toHaveLength(1);
+  expect(estado.historico[0]).toMatchObject({
+    id: primeira.id,
+    registro: { rating: 3 },
+  });
+});
+
+test("percurso mental do piloto revela cada solução e encerra somente depois do último caso", async ({
+  page,
+}) => {
+  await iniciar(page);
+  await lerAteRecuperacao(page);
+  for (const p of unidade.perguntas) {
+    await expect(page.getByText(p.texto, { exact: true })).toBeVisible();
+    await expect(page.getByText(p.resposta, { exact: true })).toHaveCount(0);
+    await botao(page, "Revelar resposta").click();
+    await botao(page, "Acertei").click();
+  }
+  await expect(titulo(page)).toHaveText("Aplicação prática");
+  const quarto = page.locator(
+    '[data-a="ir-caso/' + unidade.casos.at(-1).id + '"]',
+  );
+  if (!(await quarto.isVisible()))
+    await page.getByText("Índice de casos", { exact: true }).click();
+  await quarto.click();
+  // Resolver primeiro o caso de número quatro ainda deixa outros três pendentes.
+  const ordem = [unidade.casos.at(-1), ...unidade.casos.slice(0, -1)];
+  for (const [i, caso] of ordem.entries()) {
+    await expect(page.getByText(caso.fatos, { exact: true })).toBeVisible();
+    const ultimo = i === unidade.casos.length - 1;
+    for (const q of caso.quesitos) {
+      await expect(page.getByText(q.texto, { exact: true })).toBeVisible();
+      await expect(page.getByText(q.resposta, { exact: true })).toHaveCount(0);
+    }
+    await expect(page.locator("main a")).toHaveCount(0);
+    await botao(page, "Conferir solução").click();
+    for (const q of caso.quesitos)
+      await expect(page.getByText(q.resposta, { exact: true })).toBeVisible();
+    if (ultimo)
+      await expect(page.locator("main")).toContainText(/último caso|resumo/i);
+    await botao(
+      page,
+      ultimo ? "Preciso rever · concluir" : "Acertei · próximo caso",
+    ).click();
+  }
+  await expect(titulo(page)).toHaveText("Rodada concluída");
+  const { estado } = await lerBanco(page);
+  expect(estado.historico.map((h) => h.id)).toEqual(
+    unidade.perguntas.map((q) => q.id),
+  );
+  expect(estado.casos).toHaveLength(4);
+  expect(estado.casos.at(-1).acerto).toBe(false);
+  expect(
+    estado.historico
+      .concat(estado.casos)
+      .some((x) => Object.hasOwn(x, "rascunho")),
+  ).toBe(false);
+});
+
+test("uma redação alterada no mesmo artigo impede reaplicar o grifo guardado", async ({
+  page,
+}) => {
+  await iniciar(page);
+  const id = "cc.1784.v1";
+  const bloco = page.locator('[data-grifos="' + id + '"]');
+  const texto = await bloco.locator("[data-texto-grifavel]").textContent();
+  const trecho = "herança";
+  // O trecho e os deslocamentos continuam iguais nas duas redações.
+  const anterior = texto.replace("legítimos e testamentários", "legítimos");
+  expect(anterior).not.toBe(texto);
+  const inicio = anterior.indexOf(trecho);
+  expect(inicio).toBeGreaterThan(0);
+  expect(texto.indexOf(trecho)).toBe(inicio);
+  const hash = (valor) => createHash("sha256").update(valor).digest("hex");
+  await expect(bloco).toHaveAttribute("data-versao-texto", hash(texto));
+  const envelope = await lerBanco(page);
+  envelope.estado.grifos = [
+    {
+      referenciaId: id,
+      versaoNormativa: await bloco.getAttribute("data-versao-normativa"),
+      versaoTexto: hash(anterior),
+      inicio,
+      fim: inicio + trecho.length,
+      trecho,
+    },
+  ];
+  await semearBanco(page, chaveAtual, envelope);
+  await page.goto("/#/sessao");
+  await expect(titulo(page)).toHaveText(unidade.secoes[0].titulo);
+  await expect(bloco.locator("mark")).toHaveCount(0);
+  expect((await lerBanco(page)).estado.grifos).toEqual(envelope.estado.grifos);
+});
+
+test.describe("leitura em celular", () => {
+  test.use({
+    viewport: { width: 390, height: 690 },
+    isMobile: true,
+    hasTouch: true,
+  });
+
+  test("a 320 px o rodapé permite avançar por toque e o título recebe foco no topo", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 680 });
+    await iniciar(page);
+    const indice = page.locator("details[data-indice]");
+    await expect(indice).toHaveJSProperty("open", false);
+    const proxima = botao(page, "Próxima seção");
+    await expect(proxima).toBeInViewport();
+    const documento = await page.evaluate(() => ({
+      largura: globalThis.document.documentElement.clientWidth,
+      conteudo: globalThis.document.documentElement.scrollWidth,
+    }));
+    expect(documento.conteudo).toBeLessThanOrEqual(documento.largura + 1);
+    await proxima.tap();
+    await expect(titulo(page)).toHaveText(unidade.secoes[1].titulo);
+    await expect(titulo(page)).toBeFocused();
+    await expect(titulo(page)).toBeInViewport();
+    expect(await page.evaluate(() => globalThis.scrollY)).toBe(0);
+    await botao(page, "Salvar e sair").tap();
+    await botao(page, "Continuar de onde parei").tap();
+    await expect(titulo(page)).toHaveText(unidade.secoes[1].titulo);
+  });
+
+  test("o toque confirma e remove o grifo selecionado, preservado na retomada", async ({
+    page,
+  }) => {
+    await iniciar(page);
+    const bloco = page.locator("[data-grifos]").first();
+    const texto = bloco.locator("[data-texto-grifavel]");
+
+    // As alças pertencem ao sistema móvel. Reproduza a seleção resultante e
+    // confirme com um toque, que no navegador pode desfazer a seleção original.
+    await texto.evaluate((el) => {
+      const documento = el.ownerDocument;
+      const arvore = documento.createTreeWalker(
+        el,
+        globalThis.NodeFilter.SHOW_TEXT,
+      );
+      const palavra = "herança";
+      for (let no = arvore.nextNode(); no; no = arvore.nextNode()) {
+        const inicio = no.textContent.indexOf(palavra);
+        if (inicio < 0) continue;
+        const intervalo = documento.createRange();
+        intervalo.setStart(no, inicio);
+        intervalo.setEnd(no, inicio + palavra.length);
+        const selecao = documento.getSelection();
+        selecao.removeAllRanges();
+        selecao.addRange(intervalo);
+        return;
+      }
+      throw Error("Palavra ausente na referência");
+    });
+    const confirmar = bloco.locator('[data-a="grifar"]');
+    await expect(confirmar).toBeEnabled();
+    await confirmar.tap();
+    await expect(texto.locator("mark.grifo")).toHaveText("herança");
+    await page.reload();
+    await expect(texto.locator("mark.grifo")).toHaveText("herança");
+    const registro = (await lerBanco(page)).estado.grifos[0];
+    expect(registro).toMatchObject({
+      referenciaId: "cc.1784.v1",
+      trecho: "herança",
+    });
+    await bloco.getByText("Grifos (1)", { exact: true }).tap();
+    await bloco.locator('[data-a="remover-grifo"]').tap();
+    await expect(bloco.getByRole("status")).toHaveText("Grifo removido.");
+    await page.reload();
+    await expect(titulo(page)).toHaveText(unidade.secoes[0].titulo);
+    await expect(texto.locator("mark.grifo")).toHaveCount(0);
+    expect((await lerBanco(page)).estado.grifos).toEqual([]);
+    await bloco.locator(".grifo-teclado > summary").tap();
+    const campo = bloco.locator("[data-selecao-grifo]");
+    await campo.tap();
+    await page.keyboard.press("Control+Home");
+    for (let i = 0; i < 3; i++) await page.keyboard.press("Shift+ArrowRight");
+    await page.keyboard.press("Tab");
+    await expect(confirmar).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(texto.locator("mark.grifo")).toHaveText("Art");
+    await lerAteRecuperacao(page);
+    await expect(
+      page.locator("main mark,main [data-grifos],main [data-contexto-abrir]"),
+    ).toHaveCount(0);
+    expect((await lerBanco(page)).estado.grifos.map((g) => g.trecho)).toEqual([
+      "Art",
+    ]);
+  });
+
+  test("o contexto integral do recorte mantém a seção, a rolagem e o foco de origem", async ({
+    page,
+  }) => {
+    await iniciar(page);
+    await irParaSecao(page, 4);
+    const abrir = page.locator(
+      '[data-contexto-abrir][data-dispositivo="cpc.616.v1"]',
+    );
+    await abrir.evaluate((b) => b.scrollIntoView({ block: "center" }));
+    const y = await page.evaluate(() => globalThis.scrollY);
+    expect(y).toBeGreaterThan(100);
+    const main = page.getByRole("main");
+    const arvore = await main.ariaSnapshot();
+    expect(arvore).toContain("Têm, contudo, legitimidade concorrente");
+    expect(arvore).toContain("VI - o credor do herdeiro");
+    expect(arvore).toMatch(/recorte/i);
+    expect(arvore).not.toContain("VII - o Ministério Público");
+    for (const sair of ["botão", "Escape", "Voltar"]) {
+      await abrir.tap();
+      const dialogo = page.getByRole("dialog");
+      await expect(dialogo).toBeVisible();
+      await expect(dialogo).toContainText("VII - o Ministério Público");
+      await expect(dialogo).toContainText("IX - o administrador judicial");
+      if (sair === "Escape") await page.keyboard.press("Escape");
+      else if (sair === "Voltar") await page.goBack();
+      else await dialogo.locator("[data-contexto-fechar]").tap();
+      await expect(dialogo).toHaveCount(0);
+      await expect(abrir).toBeFocused();
+      await expect(titulo(page)).toHaveText(unidade.secoes[4].titulo);
+      expect(
+        Math.abs((await page.evaluate(() => globalThis.scrollY)) - y),
+      ).toBeLessThanOrEqual(2);
+    }
+    await expect(botao(page, "Salvar e sair")).toBeVisible();
+  });
+});

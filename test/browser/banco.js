@@ -2,7 +2,11 @@ const chaveLegada = "lume.amostra.1";
 export const chaveAtual = "lume.progresso.2";
 
 // Uma página vazia na origem do teste permite preparar o banco antes de o Lume iniciar.
-export async function semearLegado(page, estado) {
+export function semearLegado(page, estado) {
+  return semearBanco(page, chaveLegada, estado);
+}
+
+export async function semearBanco(page, chave, estado) {
   await page.route("**/__preparar_banco__", (rota) =>
     rota.fulfill({
       contentType: "text/html",
@@ -30,7 +34,7 @@ export async function semearLegado(page, estado) {
           };
         };
       }),
-    { chave: chaveLegada, estado },
+    { chave, estado },
   );
 }
 

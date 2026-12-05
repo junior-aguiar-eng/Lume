@@ -4,8 +4,20 @@ import { proximoVencimento } from "./dominio/revisao.js";
 import { agir, unidadeDaSessao } from "./dominio/sessao.js";
 import { tela, resultadosAcervo } from "./interface/telas.js";
 import { endereco, lerEndereco } from "./interface/navegacao.js";
+import { alterarGrifos } from "./dominio/grifos.js";
+import { criarControleGrifos } from "./interface/grifos.js";
+import { instalarContexto, usarAtalhoDeNota } from "./interface/estudo.js";
 
 const main = document.querySelector("main");
+const sincronizarContexto = instalarContexto(
+  main,
+  () =>
+    view === "sessão" &&
+    db?.sessao?.etapa === "leitura" &&
+    !interagindo &&
+    !falha,
+);
+const controleGrifos = criarControleGrifos(main);
 const aviso = document.createElement("aside");
 aviso.setAttribute("role", "alert");
 aviso.hidden = true;
@@ -48,9 +60,23 @@ function conteudo(now) {
   });
 }
 
-function render() {
+function render(recolherIndice = false) {
   const now = new Date();
+  const indiceAnterior = main.querySelector("[data-indice]");
+  const etapaAtual = view === "sessão" ? db.sessao.etapa : "";
+  const manterIndice =
+    indiceAnterior && main.dataset.etapaSessao === etapaAtual;
   main.innerHTML = conteudo(now);
+  main.dataset.etapaSessao = etapaAtual;
+  if (etapaAtual === "leitura") main.dataset.secao = db.sessao.secaoId ?? "";
+  else delete main.dataset.secao;
+  const indice = main.querySelector("[data-indice]");
+  if (indice) {
+    const desktop = globalThis.matchMedia("(min-width: 64rem)").matches;
+    indice.open =
+      (desktop || !recolherIndice) &&
+      (manterIndice ? indiceAnterior.open : desktop);
+  }
   main.dataset.view = view;
   const etapa = document.querySelector("[data-etapa]");
   etapa.hidden = view !== "sessão";
@@ -162,10 +188,17 @@ function mostrarPagina(destino, focar = true) {
   if (destino === "Hoje") entrarEmHoje();
   view = destino;
   render();
-  if (focar) {
-    main.focus({ preventScroll: true });
-    globalThis.scrollTo(0, 0);
-  }
+  if (focar) focarDestino();
+}
+
+function focarDestino(acao) {
+  const solucao = acao === "abrir" && main.querySelector("[data-resposta]");
+  const destino =
+    solucao || (view === "sessão" && main.querySelector("h1")) || main;
+  destino.tabIndex = -1;
+  destino.focus({ preventScroll: true });
+  if (solucao) solucao.scrollIntoView({ block: "nearest" });
+  else globalThis.scrollTo(0, 0);
 }
 
 function navegar(destino, filtros = acervo) {
@@ -239,6 +272,8 @@ async function restaurarPagina(focar = true) {
     rota.view === "sessão" && !db.sessao ? "indisponível" : rota.view,
     focar,
   );
+  if (view === "sessão" && historica?.artigo)
+    sincronizarContexto(historica.artigo, true);
 }
 
 function statusRascunho(texto) {
@@ -349,6 +384,19 @@ async function abrir(preservarTexto = false) {
 
 async function executar(acao) {
   const { nome, unidadeId } = acao;
+  if (nome === "grifar" || nome === "remover-grifo") {
+    const proximo = globalThis.structuredClone(db);
+    if (view === "sessão" && alterarGrifos(proximo, acao, catalogo)) {
+      await confirmar(proximo);
+      if (!retornoPendente) {
+        const y = globalThis.scrollY;
+        render();
+        controleGrifos.confirmar(acao);
+        globalThis.scrollTo(0, y);
+      }
+    }
+    return;
+  }
   if (["Hoje", "Acervo", "Progresso"].includes(nome)) {
     navegar(nome);
   } else if (nome === "voltar") {
@@ -361,7 +409,7 @@ async function executar(acao) {
         : unidadeDaSessao(proximo.sessao, catalogo.unidades);
     const destino = await agir(
       proximo,
-      nome,
+      nome === "fim-acervo" ? "fim" : nome,
       unidade,
       perguntas,
       new Date(),
@@ -369,16 +417,15 @@ async function executar(acao) {
     );
     if (destino === false) return render();
     await confirmar(proximo);
-    const novaView = destino ?? "sessão";
+    const novaView = nome === "fim-acervo" ? "Acervo" : (destino ?? "sessão");
     if (novaView !== view) {
       navegar(
         novaView,
         nome === "ler" ? { ...acervo, selecao: unidadeId } : acervo,
       );
     } else if (!retornoPendente) {
-      render();
-      main.focus({ preventScroll: true });
-      globalThis.scrollTo(0, 0);
+      render(nome.startsWith("ir-secao/") || nome.startsWith("ir-caso/"));
+      focarDestino(nome);
     }
   }
 }
@@ -461,11 +508,13 @@ document.addEventListener("click", async (e) => {
   const acao =
     nome === "tentar"
       ? acaoParaRepetir
-      : {
-          nome,
-          unidadeId: alvo.closest("[data-unidade]")?.dataset.unidade,
-          itemId: alvo.dataset.item,
-        };
+      : nome === "grifar" || nome === "remover-grifo"
+        ? controleGrifos.acao(alvo, db.sessao)
+        : {
+            nome,
+            unidadeId: alvo.closest("[data-unidade]")?.dataset.unidade,
+            itemId: alvo.dataset.item,
+          };
   interagindo = true;
   const campo = main.querySelector('[name="rascunho"]');
   if (campo) campo.readOnly = true;
@@ -507,8 +556,25 @@ async function aplicarRetorno() {
 
 // popstate também cobre navegação entre fragmentos na mesma página.
 globalThis.addEventListener("popstate", () => {
+  const historico = globalThis.history.state;
+  const mesmaSessao =
+    view === "sessão" &&
+    historico?.sessaoId === db?.sessao?.id &&
+    lerEndereco(globalThis.location, catalogo.unidades).view === "sessão";
+  if (sincronizarContexto(historico?.artigo, mesmaSessao)) return;
   retornoPendente = true;
   void aplicarRetorno();
+});
+
+document.addEventListener("keydown", (e) => {
+  if (
+    view === "sessão" &&
+    db?.sessao?.etapa === "recuperação" &&
+    db.sessao.aberta &&
+    !interagindo &&
+    !falha
+  )
+    usarAtalhoDeNota(e, main);
 });
 
 globalThis.addEventListener("beforeunload", (e) => {
