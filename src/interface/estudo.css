@@ -406,6 +406,18 @@ main[data-view="sessão"] > :is(.estudo-central, .estudo-grade) {
   }
 }
 @media (max-width: 40rem) {
+  body[data-sessao="true"] .cabecalho-conteudo {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+  }
+  body[data-sessao="true"] .identidade {
+    flex: 1 1 auto;
+  }
+  body[data-sessao="true"] .acoes-globais {
+    max-width: 100%;
+  }
+
   .etapas-estudo {
     justify-content: space-between;
     gap: 0.2rem;

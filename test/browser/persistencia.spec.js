@@ -44,14 +44,21 @@ async function definirFalha(page, tipo) {
   }, tipo);
 }
 
-test("reabre leitura, pergunta, caso e conclusão com posição e rascunhos confirmados", async ({
+test("reabre as etapas com posição e marcação HTML literal nos rascunhos da pergunta e do caso", async ({
   page,
 }) => {
   await abrirLeitura(page);
   await page.reload();
   await botao(page, "Iniciar recuperação ativa").click();
 
-  const tentativa = "O texto <em>permanece literal</em> & legível.";
+  const tentativa =
+    'O texto <em data-exemplo="pergunta">permanece literal</em> & legível.';
+  const tentativaCaso =
+    'Minha leitura do caso:\n<strong data-exemplo="caso">prova & prazo</strong>.';
+  async function conferirTextoLiteral(valor) {
+    await expect(rascunho(page)).toHaveValue(valor);
+    await expect(page.locator("main [data-exemplo]")).toHaveCount(0);
+  }
   await escrever(page, tentativa);
   // Ao navegar imediatamente, a aplicação precisa concluir a escrita pendente.
   await botao(page, "Salvar e sair").click();
@@ -60,7 +67,7 @@ test("reabre leitura, pergunta, caso e conclusão com posição e rascunhos conf
   ).toBeVisible();
   await page.reload();
   await botao(page, "Continuar de onde parei").click();
-  await expect(rascunho(page)).toHaveValue(tentativa);
+  await conferirTextoLiteral(tentativa);
   await expect(botao(page, "Revelar resposta")).toBeVisible();
   await botao(page, "Revelar resposta").click();
   await expect(botao(page, "Acertei")).toBeVisible();
@@ -68,6 +75,7 @@ test("reabre leitura, pergunta, caso e conclusão com posição e rascunhos conf
   await expect(
     page.getByText("De autorização judicial.", { exact: true }),
   ).toBeVisible();
+  await conferirTextoLiteral(tentativa);
   await botao(page, "Acertei").click();
 
   for (let i = 2; i <= 3; i++) {
@@ -77,15 +85,16 @@ test("reabre leitura, pergunta, caso e conclusão com posição e rascunhos conf
     await botao(page, "Revelar resposta").click();
     await botao(page, "Acertei").click();
   }
-  await escrever(page, "Minha tentativa para o caso.");
+  await escrever(page, tentativaCaso);
   await expect(
     page.getByText("Rascunho salvo.", { exact: true }),
   ).toBeVisible();
   await page.reload();
-  await expect(rascunho(page)).toHaveValue("Minha tentativa para o caso.");
+  await conferirTextoLiteral(tentativaCaso);
   await botao(page, "Conferir solução").click();
   await expect(botao(page, "Preciso rever · concluir")).toBeVisible();
   await page.reload();
+  await conferirTextoLiteral(tentativaCaso);
   await botao(page, "Preciso rever · concluir").click();
   await expect(
     page.getByRole("heading", { name: "Rodada concluída" }),
@@ -97,6 +106,8 @@ test("reabre leitura, pergunta, caso e conclusão com posição e rascunhos conf
   const { estado } = await lerBanco(page);
   expect(estado.casos).toHaveLength(1);
   expect(estado.historico).toHaveLength(3);
+  expect(estado.historico[0].rascunho).toBe(tentativa);
+  expect(estado.casos[0].rascunho).toBe(tentativaCaso);
 });
 
 test("duas abas e clique duplicado registram apenas uma avaliação", async ({

@@ -107,3 +107,26 @@ test("permite tentar novamente se o módulo da aplicação falhar ao carregar", 
     page.getByRole("heading", { name: "Hoje", exact: true }),
   ).toBeVisible();
 });
+
+test("busca e controles da sessão cabem a 320 px com texto a 200%", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto("/");
+  await page.addStyleTag({ content: ":root { font-size: 200%; }" });
+  const botao = (name) => page.getByRole("button", { name, exact: true });
+  const largura = () =>
+    page.evaluate(() => globalThis.document.documentElement.scrollWidth);
+  await expect(botao("Buscar no acervo")).toBeVisible();
+  expect(await largura()).toBe(320);
+
+  await botao("Escolher meu primeiro tema").click();
+  await botao("Iniciar leitura").click();
+  await expect(botao("Salvar e sair")).toBeVisible();
+  expect(await largura()).toBe(320);
+  await botao("Salvar e sair").focus();
+  await page.keyboard.press("Enter");
+  await expect(
+    page.getByRole("heading", { name: "Hoje", exact: true }),
+  ).toBeVisible();
+});

@@ -459,6 +459,7 @@ main > button + button {
 }
 .busca button {
   flex: none;
+  max-width: 100%;
 }
 .metodo,
 .hoje-lateral,
