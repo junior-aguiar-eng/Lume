@@ -97,7 +97,61 @@ function agendamentos(db, perguntas, now) {
   );
 }
 
-export function painelProgresso(db, catalogo, demonstracao, now) {
+const seteDias = 7 * 24 * 60 * 60 * 1000;
+
+function contagem(r) {
+  const n = (q, um, varios) => q + " " + (q === 1 ? um : varios);
+  return [
+    n(r.avaliacoes, "avaliação", "avaliações"),
+    n(r.cartoes, "cartão", "cartões"),
+    n(r.sessoes, "sessão salva", "sessões salvas"),
+    n(r.grifos, "grifo", "grifos"),
+  ].join(", ");
+}
+
+function confirmarImportacao(pendente) {
+  return `<div class="copia-confirmacao" role="group" aria-labelledby="copia-confirmar-titulo">
+    <h3 id="copia-confirmar-titulo">Substituir o progresso atual?</h3>
+    <p>Cópia de <time datetime="${pendente.exportadaEm.toISOString()}">${data(pendente.exportadaEm)}</time>: ${contagem(pendente.resumo)}.</p>
+    <p>Progresso atual neste navegador: ${contagem(pendente.atual)}.</p>
+    <p>O progresso atual será trocado pelo da cópia. Exporte-o antes se quiser guardá-lo.</p>
+    <div class="acoes-copia">${btn("confirmar-importacao", "Substituir pelo da cópia")}${btn("cancelar-importacao", "Cancelar", false)}</div>
+  </div>`;
+}
+
+export function blocoCopia(copia, now, temHistorico) {
+  const ultima = copia.ultima
+    ? `<p>Última cópia exportada neste navegador: <time datetime="${copia.ultima.toISOString()}">${data(copia.ultima)}</time>.</p>`
+    : "<p>Nenhuma cópia exportada neste navegador.</p>";
+  const atrasada =
+    temHistorico && (!copia.ultima || now - copia.ultima > seteDias);
+  const aviso = atrasada
+    ? '<p class="copia-alerta">Exporte uma cópia. O histórico existe só neste navegador e pode ser apagado com os dados do site.</p>'
+    : "";
+  const persistencia =
+    copia.persistencia === "concedida"
+      ? "<p>O navegador mantém os dados deste site guardados.</p>"
+      : copia.persistencia === "pendente"
+        ? "<p>O navegador ainda pode apagar os dados deste site se faltar espaço ou após um período sem uso.</p>" +
+          btn("pedir-persistencia", "Pedir para manter os dados", false)
+        : "<p>Este navegador não informa se mantém os dados deste site.</p>";
+  const mensagem = copia.mensagem
+    ? `<p class="${copia.mensagem.erro ? "copia-alerta" : "copia-sucesso"}">${html(copia.mensagem.texto)}</p>`
+    : "";
+  return secao(
+    "copia",
+    "Cópia de segurança",
+    `<p>Guarde o progresso em um arquivo e restaure-o em outro navegador ou aparelho.</p>
+    ${ultima}${aviso}
+    <div class="acoes-copia">${btn("exportar-copia", "Exportar cópia")}
+    <label class="importar-copia">Importar cópia<input type="file" name="importar-copia" accept="application/json,.json"></label></div>
+    <div role="status" data-status-copia>${mensagem}</div>
+    ${copia.pendente ? confirmarImportacao(copia.pendente) : ""}
+    ${persistencia}`,
+  );
+}
+
+export function painelProgresso(db, catalogo, demonstracao, now, copia) {
   const m = indicadores(db, catalogo, now);
   const { perguntas } = catalogo;
   const avaliadas = perguntas.filter((p) =>
@@ -132,7 +186,7 @@ export function painelProgresso(db, catalogo, demonstracao, now) {
     <div class="progresso-memoria">${secao("primeira", "Primeira recordação", primeira)}${secao("revisao", "Recordação em revisão", revisao, true)}</div>
     ${secao("aplicacao", "Aplicação em casos", aplicacao)}
     ${secao("dificuldades", "Dificuldades recentes", dificuldadesRecentes(m.dificuldades, catalogo), true)}</div>
-    <div class="progresso-lateral">${secao("carga", "Carga de revisões", cargaDeRevisoes(m.carga) + agendamentos(db, perguntas, now), true)}</div></div>`
+    <div class="progresso-lateral">${copia ? blocoCopia(copia, now, Boolean(db.historico.length || db.casos.length || Object.keys(db.cards).length || Object.keys(db.revisoesArtigos ?? {}).length)) : ""}${secao("carga", "Carga de revisões", cargaDeRevisoes(m.carga) + agendamentos(db, perguntas, now), true)}</div></div>`
   );
 }
 

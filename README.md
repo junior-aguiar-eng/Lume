@@ -11,7 +11,7 @@ npm ci
 npm run dev
 ```
 
-Abra o endereço indicado pelo Vite. Use uma aba e mantenha o mesmo navegador, endereço e porta para retomar o estudo. O histórico fica no IndexedDB e pode ser perdido ao limpar os dados do site. O comando abre o modo de demonstração, identificado na tela. Na recuperação ou no caso, “Escrever resposta” permite salvar um rascunho. Ao sair pelos controles da aplicação, o Lume conclui as gravações pendentes. Em caso de conflito com outra aba, carregue a versão salva e confira o texto local antes de fechar a cópia. No Acervo, busque pelo título, diploma ou dispositivo, por exemplo `art. 1.813 CC`, ou escolha uma disciplina e um instituto. A prévia mostra as seções, perguntas, casos e fontes. Os comandos Voltar e Avançar do navegador recuperam a seleção. Recarregar a página da sessão reabre o último item salvo.
+Abra o endereço indicado pelo Vite. Use uma aba e mantenha o mesmo navegador, endereço e porta para retomar o estudo. O histórico fica no IndexedDB e pode ser perdido ao limpar os dados do site. Por isso, guarde cópias de segurança. O comando abre o modo de demonstração, identificado na tela. Na recuperação ou no caso, “Escrever resposta” permite salvar um rascunho. Ao sair pelos controles da aplicação, o Lume conclui as gravações pendentes. Em caso de conflito com outra aba, carregue a versão salva e confira o texto local antes de fechar a cópia. No Acervo, busque pelo título, diploma ou dispositivo, por exemplo `art. 1.813 CC`, ou escolha uma disciplina e um instituto. A prévia mostra as seções, perguntas, casos e fontes. Os comandos Voltar e Avançar do navegador recuperam a seleção. Recarregar a página da sessão reabre o último item salvo.
 
 Em **Leitura**, cada artigo tem os botões **Entendi** e **Preciso revisar**. O segundo antecipa a revisão daquele artigo. A marcação pode ser alterada e fica salva ao sair. Quando o artigo vencer, abra **Artigos para revisar**, em **Hoje**, para reler e avaliar de novo.
 
@@ -22,6 +22,8 @@ Durante a leitura, o índice mostra quais seções estão pendentes. Use “Pró
 Depois de revelar a resposta, você também pode avaliá-la com as teclas de 1 a 4. Durante a escrita do rascunho, essas teclas inserem os números normalmente.
 
 Ao revelar uma resposta pela primeira vez, escolha uma das quatro notas para criar o cartão da pergunta. Você pode reler a unidade e conferir as respostas já estudadas sem alterar os vencimentos. Em Hoje, “Iniciar revisões” reúne as perguntas que já venceram. Se outra vencer durante a rodada, ela fica disponível na seguinte. A autoavaliação de um caso fica registrada separadamente das notas das perguntas.
+
+Em Progresso, “Exportar cópia” salva todo o histórico em um arquivo JSON. Em outro navegador ou aparelho, “Importar cópia” mostra o conteúdo do arquivo e só substitui o progresso depois da sua confirmação. Exporte uma cópia ao menos uma vez por semana. O Lume pode ser instalado na tela inicial pelo menu de compartilhamento do navegador. No iPhone, o app instalado guarda dados separados do Safari: exporte a cópia no Safari e importe-a no app instalado.
 
 Na conclusão, o resumo reúne as avaliações e as dificuldades daquela sessão. Se uma rodada de revisão interrompeu um estudo, “Retomar estudo” volta ao ponto salvo. Em Progresso, a cobertura conta unidades concluídas na revisão editorial compatível. A primeira recordação e a aplicação em casos têm contagens próprias. A recordação em revisão considera a primeira tentativa de cada pergunta por dia local nos últimos 30 dias e exclui o dia da primeira exposição.
 

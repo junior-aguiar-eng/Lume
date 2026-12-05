@@ -1,20 +1,22 @@
 # Lume · Plano de instauração, implementação e manutenção
 
-**Versão 1.13 · 4 de dezembro de 2026 · Documento mestre de implementação**
+**Versão 2.0 · 5 de dezembro de 2026 · Documento mestre de implementação**
 
-| Campo                       | Delimitação                                                                                                                                                     |
-| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Responsável pelo produto    | Boni                                                                                                                                                            |
-| Nome de trabalho            | Lume                                                                                                                                                            |
-| Finalidade                  | Estudo temático e integrado da legislação brasileira para o ENAM e a magistratura                                                                               |
-| Ponto de partida            | [Lume-organizado.zip](https://chatgpt.com/library?file_id=libfile_fde3_f-a1a914727f38819184099e62fc5d2834_f86d0efcf8b08191acd581a7d6a9c141&account_id=personal) |
-| Destino sugerido no projeto | `docs/implementacao.md`, em uma única cópia mantida no Git                                                                                                      |
-| Resultado esperado          | Site individual utilizável diariamente, com estudo guiado, revisão por pergunta e acervo juridicamente rastreável                                               |
-| Situação                    | F00 a F04 concluídas. Unidade piloto aprovada e progresso local com migração versionada.                                                                        |
+| Campo                       | Delimitação                                                                                                                     |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| Responsável pelo produto    | Boni                                                                                                                            |
+| Nome de trabalho            | Lume                                                                                                                            |
+| Finalidade                  | Estudo de alto desempenho da lei seca brasileira, integrado entre diplomas e independente de um concurso específico             |
+| Ponto de partida            | Pacote local `Lume-organizado.zip`, identificado pelo SHA-256 registrado na seção 13                                            |
+| Destino sugerido no projeto | `docs/implementacao.md`, em uma única cópia mantida no Git                                                                      |
+| Resultado esperado          | Site individual de uso diário, com a lei como centro, revisão espaçada própria, mapa CC × CPC por instituto e acervo rastreável |
+| Situação                    | F00 a F09 concluídas. F10 com homologação técnica feita. Versão 2.0 aprovada: redesenho e novas fases F11 a F20.                |
 
 ## Como usar este documento
 
 Boni pode acompanhar a execução pela parte IV e conferir a entrega pela parte V. O agente implementador deve ler primeiro os limites da parte I, identificar a fase em andamento e consultar o contrato correspondente antes de editar. As expressões **definido**, **proposto** e **condicional** distinguem decisões já tomadas, escolhas técnicas deste plano e ações que dependem de uma decisão ou autorização posterior.
+
+**Versão 2.0.** Esta revisão incorpora a auditoria de 5 de dezembro de 2026 e o [protótipo de redesenho aprovado](https://claude.ai/artifact/UPETL65SQYbw1Mok5Tnp5Q) no mesmo dia. As decisões novas estão na seção 3.1. O registro das fases F00 a F10 foi preservado. As fases F11 em diante foram reescritas. Não há outro plano: alterações futuras continuam neste arquivo.
 
 - [I. Mandato, escopo e responsabilidades](#parte-i)
 - [II. Método, acervo e experiência de uso](#parte-ii)
@@ -31,7 +33,7 @@ Boni pode acompanhar a execução pela parte IV e conferir a entrega pela parte 
 
 Uma pessoa que nunca utilizou o Lume deve conseguir escolher um instituto, ler a legislação pertinente, recordar a regra sem pistas, conferir a resposta, aplicar a norma a um caso e saber quando retornar. Ao voltar, deve encontrar a revisão devida ou retomar o ponto salvo com uma ação evidente.
 
-A unidade de organização é o **instituto jurídico**. A unidade de revisão é o **conhecimento exigido por uma pergunta**. O caso concreto verifica se o estudante consegue mobilizar mais de uma regra diante de um problema. Essa distinção determina a estrutura de dados, as métricas e a interface.
+A unidade de leitura é o **dispositivo no seu lugar do código**. A unidade de organização didática é o **instituto jurídico**. A unidade de revisão é o **conhecimento exigido por uma pergunta**. O caso concreto verifica se o estudante consegue mobilizar mais de uma regra diante de um problema. O mapa do instituto mostra, etapa por etapa, onde o direito material e o processual se encontram. Essa distinção determina a estrutura de dados, as métricas e a interface.
 
 Há três marcos de entrega independentes.
 
@@ -48,21 +50,25 @@ A conclusão técnica da versão 1 independe de preencher todo o edital. A publi
 | Regra                     | Aplicação obrigatória                                                                                                                |
 | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
 | N01 · Finalidade          | Cada mudança deve servir à leitura, recuperação, aplicação, revisão ou sustentação dessas funções.                                   |
-| N02 · Navegação           | Manter Hoje, Acervo e Progresso. A sessão é um ambiente contextual.                                                                  |
+| N02 · Navegação           | Manter Hoje, Lei, Revisar e Progresso. A sessão de estudo e o mapa do instituto são modos contextuais da Lei.                        |
 | N03 · Orientação          | Mostrar onde o usuário está, o que fazer e o que acontecerá ao avançar. Uma ação principal por estado, exceto escolhas equivalentes. |
 | N04 · Integração jurídica | Reunir normas materiais, processuais e especiais quando a conexão alterar a solução, os requisitos, o procedimento ou os efeitos.    |
+| N04a · Mapa do instituto  | Mostrar as pontes entre diplomas em etapas, com a lei de cada lado inalterada. A ponte é dado do acervo, não texto da interface.     |
 | N05 · Recuperação         | Ocultar a resposta e suas pistas até manifestação deliberada. A escrita é opcional.                                                  |
 | N06 · Fidelidade          | Distinguir literalidade, recorte e explicação editorial. Toda resposta deve apontar fundamento verificável.                          |
 | N07 · Continuidade        | Preservar o trabalho e o histórico individual. Uma mudança visual não pode zerar a aprendizagem.                                     |
 | N08 · Simplicidade        | Reaproveitar módulos existentes. Justificar dependências adicionais e evitar infraestrutura sem necessidade comprovada.              |
 | N09 · Verificação         | Cada regra crítica deve ter teste ou procedimento manual reproduzível.                                                               |
 | N10 · Confiabilidade      | Explicitar falha de salvamento, conteúdo pendente e ausência de dados. Proibir indicadores fictícios.                                |
+| N11 · Lei seca            | Mostrar número, localização, redação dada por lei posterior e data de conferência junto ao artigo. Não recolher o texto legal.       |
+| N12 · Contenção visual    | Interface em grafite e branco. Cor só identifica diploma, marca-texto e estado de erro ou atraso. Sem faixas de cor sem conteúdo.    |
+| N13 · Ocupação da tela    | No computador, usar colunas lado a lado: estrutura, texto e painel do artigo. Evitar a página única e estreita de livro.             |
 
-**Dentro do escopo definido.** Busca por tema ou artigo, leitura guiada com correlações e contexto integral, grifos discretos, perguntas abertas, resposta mental ou digitada, autoavaliação, casos concretos, conclusão, revisões espaçadas, histórico local, progresso essencial, retomada, modos claro e escuro, teclado e telas responsivas.
+**Dentro do escopo definido.** Busca por tema, artigo e texto da lei, leitura guiada com correlações e contexto integral, lei integral por código, mapa do instituto entre diplomas, grifos discretos, perguntas abertas, lacunas e itens de certo ou errado redigidos pelo curador, resposta mental ou digitada, autoavaliação, casos concretos e casos integrados, conclusão, revisões espaçadas, histórico local com cópia de segurança, progresso essencial, retomada, modos claro e escuro, teclado e telas responsivas.
 
-**Fora do escopo.** Chat, agentes de IA em execução, correção generativa, RAG, banco vetorial, editor de cursos, gerador de questões na interface, importação de PDFs pelo aluno, painel administrativo, notícias, rede social, rankings, gamificação, monetização, notificações, calendário independente, integrações com outros projetos e simulador de provas. A correlação entre diplomas pertence ao próprio conteúdo. Não criar uma área separada para ela.
+**Fora do escopo.** Chat, agentes de IA em execução, correção generativa, RAG, banco vetorial, editor de cursos, gerador de questões na interface, importação de PDFs pelo aluno, painel administrativo, notícias, rede social, rankings, gamificação, monetização, notificações, calendário independente, integrações com outros projetos e simulador de provas. A contagem de dias com estudo é informação, sem pontos, medalhas ou metas punitivas. A correlação entre diplomas pertence ao próprio conteúdo. O mapa do instituto é um modo da tela Lei, nunca uma área própria de navegação.
 
-**Decisões propostas para execução imediata.** Uso individual, browser com armazenamento local, uma aba de escrita, JSON como fonte canônica do conteúdo, primeiro módulo em Sucessões e publicação inicial limitada às unidades conferidas. O nome Lume permanece provisório. Os exemplos numéricos e nomes mostrados nos protótipos são ilustrativos.
+**Decisões propostas para execução imediata.** Uso individual, browser com armazenamento local e cópia de segurança em arquivo, uma aba de escrita, JSON como fonte canônica do conteúdo, primeiro módulo em Sucessões e publicação inicial limitada às unidades conferidas. O nome Lume permanece provisório. Os exemplos numéricos e nomes mostrados nos protótipos são ilustrativos.
 
 **Decisões condicionais.** Sincronização entre computador e celular mudaria o modelo de persistência. Acesso público, criação de remoto, hospedagem, domínio, permissões, custos e divulgação exigem instrução específica quando ainda ausente. A responsividade do site independe da sincronização. Nenhuma dessas decisões impede concluir e testar a versão local.
 
@@ -79,6 +85,21 @@ As funções podem ser acumuladas no projeto individual. Um segundo colaborador 
 
 Uma alteração ordinária documenta motivo, arquivos, teste e resultado. Mudança de escopo, persistência, arquitetura, método ou identidade aprovada exige explicitar impacto e decisão antes da parte dependente. Continue o trabalho independente. Não solicite nova aprovação para cumprir decisões já tomadas.
 
+#### 3.1 Decisões de produto da versão 2.0
+
+Em 5 de dezembro de 2026, Boni aprovou o protótipo de redesenho e autorizou revisar este plano e iniciar os ajustes. As decisões abaixo substituem as anteriores no que divergirem. A seção 17 mantém as decisões de partida que continuam válidas.
+
+| ID  | Decisão                                                                                                                                       | Motivo                                                                                      | Alternativa rejeitada                                      |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| D07 | O produto é de lei seca, para qualquer concurso ou estudo, e não específico do ENAM.                                                          | Pedido expresso do responsável                                                              | Recorte por edital de uma prova                            |
+| D08 | A navegação passa a Hoje, Lei, Revisar e Progresso. O Acervo vira a coluna de estrutura da tela Lei.                                          | A revisão precisa de porta própria e a lei deve ser o centro                                | Manter Acervo como área separada da leitura                |
+| D09 | O mapa do instituto CC × CPC é um modo da tela Lei, com a lei de cada diploma inalterada e etapas ligadas por função.                         | Integra material e processual sem criar área separada                                       | Tela independente de correlações                           |
+| D10 | A sessão alterna leitura e recuperação em ciclos curtos: cada seção termina com suas perguntas. Os casos ficam ao final.                      | A recuperação próxima da leitura funciona melhor em blocos pequenos e cria pontos de parada | Todas as perguntas só depois de todas as seções            |
+| D11 | Além da pergunta aberta, o curador pode redigir lacunas e itens de certo ou errado com alteração literal.                                     | A prova cobra a literalidade e a troca de termos                                            | Gerar itens automaticamente na interface                   |
+| D12 | O acervo ganha a camada de lei integral por código, importada da fonte oficial e marcada como não conferida até a conferência.                | O estudante precisa ler o código todo enquanto a curadoria avança                           | Ler apenas o que já virou unidade temática                 |
+| D13 | O progresso tem cópia de segurança exportável e importável, pedido de armazenamento persistente e instalação na tela inicial.                 | O Safari pode apagar dados locais de sites não instalados                                   | Sincronização com servidor                                 |
+| D14 | A identidade visual passa ao sistema da seção 6.3: grafite e branco, cor apenas para diploma, marca-texto e alerta. Tipografia local mantida. | O responsável rejeitou o visual monótono e, depois, o excesso de cor                        | Paleta verde da versão 1 e paleta saturada do 1º protótipo |
+
 <a id="parte-ii"></a>
 
 ## II. Método, acervo e experiência de uso
@@ -88,24 +109,26 @@ Uma alteração ordinária documenta motivo, arquivos, teste e resultado. Mudan�
 | Etapa       | O estudante vê                                                            | Condição para avançar                                                                        |
 | ----------- | ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
 | Leitura     | Uma seção com texto legal, ligação normativa e acesso ao contexto         | Avanço explícito registra seção concluída. Rolagem e simples abertura não comprovam leitura. |
-| Recuperação | Uma pergunta direta sem alternativa, dica ou fundamento revelador         | Revelar, conferir elementos essenciais e registrar uma das quatro avaliações.                |
+| Recuperação | As perguntas da seção lida, sem alternativa, dica ou fundamento revelador | Revelar, conferir com a letra da lei e registrar uma das quatro avaliações. Volta à leitura. |
 | Aplicação   | Fatos suficientes e pergunta jurídica sem indicação antecipada da solução | Conferir solução e declarar se resolveu corretamente ou precisa rever.                       |
 | Conclusão   | Desempenho daquela sessão, dificuldades e próxima revisão real            | Voltar para Hoje ou escolher outro tema. A gravação já ocorreu.                              |
 
-A revisão posterior abre a pergunta vencida com a resposta escondida. O estudante pode consultar o dispositivo depois da tentativa. A sessão de revisão termina com um resumo próprio, sem exigir nova leitura integral ou repetição de todos os casos.
+Leitura e recuperação alternam por seção (D10). Depois da última seção vêm os casos e a conclusão. Uma sessão salva antes da D10 retoma na posição gravada e segue a nova ordem a partir dali, sem perder avaliações.
+
+A revisão posterior, na área Revisar, abre a pergunta vencida com a resposta escondida. Depois da tentativa, mostra a resposta essencial e o trecho literal do dispositivo, com a expressão decisiva destacada. A sessão de revisão termina com um resumo próprio, sem exigir nova leitura integral ou repetição de todos os casos.
 
 Na leitura, cada dispositivo oferece **Entendi** e **Preciso revisar** junto ao texto. A escolha agenda a revisão da redação lida pelo FSRS. Antes do vencimento, mudar a escolha corrige a avaliação. Quando o artigo vence, ele fica disponível em Hoje para releitura e nova avaliação. Os cartões dos artigos e os das perguntas têm históricos próprios.
 
 #### 4.1 Avaliação e agendamento
 
-| Botão proposto                 | Critério apresentado ao estudante                       | FSRS  |
-| ------------------------------ | ------------------------------------------------------- | ----- |
-| Errei ou faltou algo essencial | Esqueci, confundi ou omiti requisito que muda a solução | Again |
-| Acertei com dificuldade        | Recuperei tudo o que era essencial, com grande esforço  | Hard  |
-| Acertei                        | Recuperei a resposta essencial com esforço normal       | Good  |
-| Acertei com facilidade         | Respondi de imediato e com segurança                    | Easy  |
+| Botão   | Critério, exibido no primeiro uso e sob demanda         | FSRS  |
+| ------- | ------------------------------------------------------- | ----- |
+| Errei   | Esqueci, confundi ou omiti requisito que muda a solução | Again |
+| Difícil | Recuperei tudo o que era essencial, com grande esforço  | Hard  |
+| Bom     | Recuperei a resposta essencial com esforço normal       | Good  |
+| Fácil   | Respondi de imediato e com segurança                    | Easy  |
 
-Os quatro botões explicitam uma adaptação técnica da antiga opção “parcialmente”. Uma omissão acessória não transforma automaticamente o acerto em erro. O gabarito distingue o essencial do complementar. Exibir a solução, digitar ou apenas consultar o texto não atribui nota.
+Cada botão mostra o próximo intervalo calculado pelo motor. Os quatro botões explicitam uma adaptação técnica da antiga opção “parcialmente”. Uma omissão acessória não transforma automaticamente o acerto em erro. O gabarito distingue o essencial do complementar. Exibir a solução, digitar ou apenas consultar o texto não atribui nota.
 
 1. Buscar o estado anterior pela identidade estável da pergunta. Criar cartão apenas na primeira avaliação efetiva.
 2. Entregar ao adaptador de `ts-fsrs` o estado, a nota e o instante real. Preservar o resultado nativo, o registro de revisão, a versão do motor e os parâmetros efetivamente usados.
@@ -116,6 +139,8 @@ Os quatro botões explicitam uma adaptação técnica da antiga opção “parci
 7. Manter a configuração padrão validada como ponto de partida. Não sobrepor uma esteira fixa de dias ao cálculo do FSRS. Avaliar mudanças em cópias de teste antes de alterar o motor.
 
 **Resultado dos casos.** Registrar separadamente o acerto autodeclarado e a fundamentação esperada. Um erro em caso integrado pode decorrer da escolha da norma ou de sua interpretação. Evitar aplicar automaticamente uma penalidade a todos os cartões relacionados.
+
+**Tipos de item (D11).** A pergunta aberta continua sendo o padrão. A lacuna oculta a expressão decisiva de um dispositivo literal e revela o trecho completo. O item de certo ou errado apresenta uma afirmação, literal ou com uma alteração deliberada, e o gabarito aponta a troca. Os três tipos usam o mesmo cartão FSRS, as mesmas quatro notas e a mesma regra de revelação. O caso integrado do mapa do instituto entra na fila de Revisar como caso, com avaliação própria (seção 5.5).
 
 ### 5. Política normativa e editorial do acervo
 
@@ -162,58 +187,79 @@ Essa tabela é uma pauta de pesquisa. Conferir cada dispositivo na implementaç�
 | Dúvida relevante, revogação ou suspensão     | Retirar o item das novas rodadas, explicar a indisponibilidade em sessão interrompida e preservar registros.                            |
 | Lei publicada com vigência futura            | Registrar as datas. Não apresentar como vigente antes do início aplicável. Bloquear conteúdo incompatível na transição até conferência. |
 
-O site estático conhece a versão instalada. Não prometer atualização legal em tempo real. Mostrar a data de conferência junto à fonte, com detalhes sob demanda.
+O site estático conhece a versão instalada. Não prometer atualização legal em tempo real. Mostrar junto ao artigo a redação dada por lei posterior e a data de conferência (N11).
+
+**Lista de conferência por unidade.** Antes do aceite, conferir e registrar: todos os dispositivos do capítulo estudado, ou a justificativa do recorte; redações incluídas ou alteradas e a lei correspondente; prazos e termos iniciais; legitimados; exceções introduzidas por “salvo”, “exceto” ou “independentemente”; e perguntas cujo enunciado entrega o número do artigo. Parte das perguntas deve pedir o conteúdo sem citar o dispositivo. No gabarito, conservar o verbo e os termos da lei sempre que possível.
+
+#### 5.4 Lei integral
+
+A camada de lei integral (D12) guarda cada código com sua estrutura de Livro, Título, Capítulo e Seção. Cada artigo é um dispositivo do contrato da seção 11 e reutiliza o mesmo ID quando já existir no acervo. Um script local converte a página oficial em JSON e um comando manual compara o texto guardado com a fonte, listando divergências. Ambos rodam por decisão de quem mantém o acervo, nunca por agendamento.
+
+O texto importado fica com a situação **importado**. Ele pode ser lido, buscado e grifado, mas a interface informa que a conferência está pendente e nenhuma pergunta nasce dele sem conferência humana. Uma unidade temática só cita artigos conferidos. A conferência de um artigo para uma unidade atualiza sua situação na lei integral.
+
+#### 5.5 Mapa do instituto
+
+O mapa organiza um instituto em etapas, na ordem em que o problema acontece. No exemplo aprovado, Sucessões vai da abertura e do foro até a partilha e sua anulação. Cada etapa reúne referências do direito material, referências do processual e uma função de ponte: foro, prazo, quem age, legitimidade, momento, procedimento, via, exceção ou consequência. A ponte passa pelo teste da seção 5.2.
+
+Quando os diplomas divergem, a etapa registra a divergência como **interpretação** ou **jurisprudência**, em nota separada da lei e com fonte. A pergunta ou o caso que dela depender cobra a letra da lei e traz a ressalva no gabarito, ou fica suspenso até revisão. Cada mapa tem ao menos um caso integrado, com quesitos que exigem os dois diplomas e fundamentos de cada lado. Mapa e caso seguem o mesmo ciclo de conferência das unidades.
 
 ### 6. Contrato de interface
 
-As sete composições visuais aprovadas são referências. Usar as versões corrigidas de Hoje, Leitura e Aplicação. Progresso, revisão, estados vazios e variações móveis seguem a mesma linguagem. Se as imagens não estiverem disponíveis ao agente, esta seção fornece o comportamento mínimo. Registrar a comparação visual como pendente até acesso às referências. Não transformar capturas em fundos ou elementos clicáveis.
+A referência visual da versão 2.0 é o [protótipo aprovado em 5/12/2026](https://claude.ai/artifact/UPETL65SQYbw1Mok5Tnp5Q), com seis telas: Hoje, Lei (texto), Lei (mapa CC × CPC), Revisar, Progresso e Lei no celular. As sete composições da versão 1 deixam de ser referência. Dados, nomes e números do protótipo são ilustrativos: a implementação mostra apenas dados reais (N10). Estados vazios, sessão, aplicação e conclusão seguem a mesma linguagem. Se o protótipo estiver indisponível ao agente, esta seção fornece o comportamento mínimo.
 
 #### 6.1 O que aparece ao entrar
 
-| Estado                         | Destaque principal                                         | Alternativas visíveis                                                  |
-| ------------------------------ | ---------------------------------------------------------- | ---------------------------------------------------------------------- |
-| Primeiro acesso                | “Estude a lei por temas” e “Escolher meu primeiro tema”    | Método em quatro linhas e acesso ao acervo                             |
-| Revisões vencidas              | Quantidade disponível, número de temas, “Iniciar revisões” | Retomar estudo e explorar o acervo                                     |
-| Rodada interrompida            | “Retomar revisão”, com posição real                        | Estudos em andamento                                                   |
-| Sem pendências, sessão aberta  | “Continuar de onde parei”                                  | Próxima revisão e acervo                                               |
-| Tudo em dia                    | “Escolher novo tema” e próxima data, se existir            | Temas disponíveis                                                      |
-| Acervo sem unidades conferidas | Explicar a indisponibilidade, sem botão inoperante         | Acesso a progresso preservado e nova tentativa se houve falha de carga |
+| Estado                         | Destaque principal                                             | Alternativas visíveis                                                  |
+| ------------------------------ | -------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| Primeiro acesso                | “Estude a lei por temas” e “Escolher meu primeiro tema”        | Método em quatro linhas e acesso à Lei                                 |
+| Revisões vencidas              | Atrasadas, vencidas hoje e casos integrados, “Começar revisão” | Continuar a leitura e etapa fraca do mapa                              |
+| Rodada interrompida            | “Retomar revisão”, com posição real                            | Estudos em andamento                                                   |
+| Sem pendências, sessão aberta  | “Continuar de onde parei”                                      | Próxima revisão e Lei                                                  |
+| Tudo em dia                    | “Escolher novo tema” e próxima data, se existir                | Temas disponíveis                                                      |
+| Acervo sem unidades conferidas | Explicar a indisponibilidade, sem botão inoperante             | Acesso a progresso preservado e nova tentativa se houve falha de carga |
 
 A revisão ativa tem prioridade sobre iniciar outra. Exibir apenas dados reais. O nome pessoal é opcional. Na ausência dele, usar saudação neutra. Não criar cadastro. Tempo estimado só aparece quando a estimativa tem base identificável.
 
 #### 6.2 Telas e textos mínimos
 
-| Tela                           | Organização                                                                                                                               | Próxima ação                                                           |
-| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| Hoje                           | Cabeçalho horizontal, destaque e retomadas à esquerda, busca e disciplinas à direita                                                      | Uma ação prioritária conforme estado                                   |
-| Acervo                         | Busca, árvore de disciplinas e institutos, prévia ao lado com objetivo, diplomas, quantidades reais e duração opcional                    | “Iniciar leitura” ou “Retomar sessão”                                  |
-| Leitura                        | Etapas no topo, índice recolhível, seção atual, lei e correlação no fluxo, rodapé estável                                                 | “Próxima seção” e, na última, “Iniciar recuperação ativa”              |
-| Recuperação antes da tentativa | Posição, pergunta e “Responda de memória antes de conferir”. Escrita recolhida. Ocultar inclusive títulos laterais que revelem o gabarito | “Revelar resposta”                                                     |
-| Recuperação após revelar       | Resposta essencial, complemento breve e fundamento expansível                                                                             | Quatro notas. Avisar se a escolha leva à aplicação ou encerra a rodada |
-| Aplicação                      | Índice de casos, fatos, perguntas e escrita opcional                                                                                      | “Conferir solução”, avaliar e seguir ao próximo caso ou concluir       |
-| Conclusão                      | Resultado da sessão, dificuldades, próxima data real e explicação de onde retornar                                                        | “Voltar para Hoje” e opção secundária de outro tema                    |
-| Revisão                        | Mesmo componente de recuperação, identificação de rodada e quantidade restante                                                            | Avaliar, avançar e retornar ao resumo                                  |
-| Progresso                      | Cobertura, recordação em revisões, dificuldades e carga prevista                                                                          | Consultar os temas correspondentes dentro do fluxo existente           |
+| Tela                           | Organização                                                                                                                                    | Próxima ação                                                            |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| Cabeçalho comum                | Marca, Hoje, Lei, Revisar com a contagem vencida, Progresso, busca no texto da lei e “Revisar agora”. Área atual sublinhada                    | Atalho “/” para a busca                                                 |
+| Hoje                           | Título com a tarefa do dia. Coluna larga com a fila de revisão; ao lado, continuar a leitura, etapa fraca do mapa e carga de 7 dias            | Uma ação prioritária conforme estado                                    |
+| Lei · texto                    | Três colunas: diplomas e estrutura com domínio por capítulo; texto contínuo com estado na margem; painel do artigo selecionado                 | “Revisar agora”, teste rápido do artigo e entrada no mapa               |
+| Painel do artigo               | Domínio, teste rápido com revelação, conexões com função, caso para aplicar, histórico próprio e grifos                                        | Revelar e avaliar sem sair da leitura                                   |
+| Lei · mapa CC × CPC            | Etapas em linha, CC acima e CPC abaixo, função no meio e domínio de cada lado; abaixo, a etapa com a lei lado a lado e o caso integrado        | “Ver solução” e avaliação do caso                                       |
+| Sessão de estudo               | Modo da Lei: andamento, índice, seção atual com a lei e correlação no fluxo, rodapé estável                                                    | “Próxima seção”, perguntas da seção e, ao final, casos                  |
+| Recuperação antes da tentativa | Posição, pergunta e “Responda de memória antes de conferir”. Escrita recolhida. Ocultar inclusive títulos laterais que revelem o gabarito      | “Revelar resposta”                                                      |
+| Recuperação após revelar       | Resposta essencial, complemento breve e fundamento expansível                                                                                  | Quatro notas. Avisar se a escolha leva à aplicação ou encerra a rodada  |
+| Aplicação                      | Índice de casos, fatos, perguntas e escrita opcional                                                                                           | “Conferir solução”, avaliar e seguir ao próximo caso ou concluir        |
+| Conclusão                      | Resultado da sessão, dificuldades, próxima data real e explicação de onde retornar                                                             | “Voltar para Hoje” e opção secundária de outro tema                     |
+| Revisar                        | Fila do dia à esquerda, item ao centro, motivo do retorno à direita. Após revelar, trecho literal aberto e “pegadinha” quando houver           | Avaliar com os intervalos visíveis, avançar e retornar ao resumo        |
+| Progresso                      | Indicadores com denominador, mapa do vade-mécum por código, retenção, carga de 14 dias, desempenho por tipo de item e integração por instituto | Abrir o capítulo ou a etapa correspondente; exportar cópia de segurança |
 
-Busca local por título, instituto, diploma, sigla, número e subdivisão. Normalizar caixa, acentos, pontuação e abreviações. Buscar “1813”, “1.813” ou “art. 1.813 CC” deve localizar a unidade pertinente. Se houver mais de um diploma, distingui-los no resultado. Sem correspondências, oferecer limpar a busca. Preservar a seleção ao retornar.
+Busca local por título, instituto, diploma, sigla, número, subdivisão e texto dos dispositivos disponíveis. Normalizar caixa, acentos, pontuação e abreviações. Buscar “1813”, “1.813” ou “art. 1.813 CC” deve localizar a unidade pertinente. Buscar “usufruto” deve localizar o art. 1.816 do CC. Se houver mais de um diploma, distingui-los no resultado. Sem correspondências, oferecer limpar a busca. Preservar a seleção ao retornar.
 
 **Regras transversais.** Exibir instrução de uma ou duas linhas. Não deslocar o botão principal sem motivo. Permitir salvar e sair de qualquer etapa. Manter o foco na mudança de pergunta, anunciar erros e progresso sem repetir toda a tela. Uma seção aberta ainda não concluída não conta na barra. Na quinta seção de cinco, com quatro concluídas, a barra indica 80%. Se o usuário saltar pelo índice, manter pendências visíveis.
 
-**Grifos.** Seleção discreta apenas na leitura. Permitir remover. Guardar referência, versão e trecho localmente. Não exibir durante a tentativa. Se o texto mudou e a âncora ficou ambígua, não aplicar a marca ao trecho errado. Não criar caderno ou área de anotações.
+**Grifos.** Seleção discreta apenas na leitura. A barra de marca-texto aparece só quando há seleção, com quatro cores de função (regra, exceção, prazo, quem) e remoção. O acesso por teclado é um por seção, não um campo por artigo. Guardar referência, versão e trecho localmente. Não exibir durante a tentativa. Se o texto mudou e a âncora ficou ambígua, não aplicar a marca ao trecho errado. Não criar caderno ou área de anotações.
+
+**Lei seca na tela (N11).** O número do artigo abre o texto, como no código impresso. Incisos e parágrafos ficam compactos, separados pelo recuo. A localização (Livro, Título, Capítulo, Seção) fica acima do texto. Abaixo do artigo, uma linha discreta informa a redação dada por lei posterior e a data de conferência. Remissões a dispositivos do acervo abrem o artigo citado no diálogo de contexto, com anterior e seguinte do mesmo capítulo.
 
 #### 6.3 Sistema visual
 
-| Elemento     | Referência de implementação                                                                                                                                                     |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Estilo       | Minimalismo editorial. Livro em traço simples e nome provisório. Contornos decorativos discretos apenas no destaque inicial.                                                    |
-| Paleta clara | Fundo #F7F8F8, superfície #FFFFFF, texto #20282C, secundário #68747A, principal #176B65, relação normativa #E6F1EF, borda #E1E6E5. Ajustar contraste por contexto.              |
-| Estado       | Âmbar #A36B19 e vermelho #B44545 com texto ou símbolo. Nunca depender só de cor.                                                                                                |
-| Tipografia   | Inter na interface, Source Serif 4 nos títulos editoriais, legislação e casos. Preferir fontes locais licenciadas com alternativas do sistema.                                  |
-| Proporção    | Conteúdo de entrada até 1.320 px, duas colunas próximas de 65/35. Índice de estudo de 260–300 px. Texto principal com largura confortável, em geral 65–80 caracteres por linha. |
-| Leitura      | Texto de 18–20 px, entrelinha próxima de 1,7. Títulos proporcionais. Preservar parágrafos, incisos, alíneas e recuos sem prejudicar o celular.                                  |
-| Componentes  | Bordas finas, raios discretos, pouco relevo, espaçamento regular. Sem painéis decorativos ou excesso de cartões.                                                                |
-| Escuro       | Fundo grafite, superfícies distinguíveis e contraste testado. Respeitar preferência do sistema na primeira visita e salvar escolha explícita.                                   |
-| Celular      | Uma coluna, índice recolhível, navegação inferior fora da sessão, notas em grade e comandos acessíveis ao polegar. Rodapé respeita teclado virtual e área segura.               |
+| Elemento    | Referência de implementação                                                                                                                                                                                     |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Estilo      | Editorial e contido (N12). Separar áreas por linhas finas, não por blocos de cor. Nenhum fundo colorido se estende além do conteúdo.                                                                            |
+| Base clara  | Fundo e superfície #FFFFFF, superfície secundária #F6F7F9, texto #1B1F24, secundário #59606C, linha #E3E6EB. Botão principal em grafite. Área atual da navegação sublinhada, sem pílula colorida.               |
+| Diplomas    | CC #3D4F8F, CPC #A85A36, CF #3F7D5C, CP #8E3B55, CDC #8A7430. Usar só em marcadores pequenos: sigla, filete, barra de domínio e referência. Novos diplomas recebem tom igualmente apagado.                      |
+| Estado      | Erro e atraso #B5432F sobre #FBECEA. Atenção #8A5A12 sobre #FAF3E3. Acerto #2F6B4A sobre #E9F4EE. Sempre com texto ou símbolo. Nunca depender só de cor.                                                        |
+| Marca-texto | Regra #FBEFA0, exceção #F6D3E3, prazo #CFEEDB, quem age #D6E4FA. Os mesmos tons, escurecidos, no tema escuro.                                                                                                   |
+| Tipografia  | Inter na interface. Source Serif 4 na legislação, nos enunciados e nos casos. Fontes locais licenciadas com alternativas do sistema. Títulos em peso 800 com leve aperto de espaçamento.                        |
+| Proporção   | No computador, Lei em três colunas: estrutura de 260–300 px, texto flexível e painel de 340–390 px. Revisar em três colunas com item central de até 760 px. Hoje e Progresso em grade de duas a quatro colunas. |
+| Leitura     | Texto de 18–20 px, entrelinha próxima de 1,6. Incisos e parágrafos compactos, separados pelo recuo. Preservar a hierarquia sem prejudicar o celular.                                                            |
+| Componentes | Bordas de 1 px, raios de 8–16 px, sem sombras decorativas. Cartão só quando agrupa uma ação. Sem cartão dentro de cartão.                                                                                       |
+| Escuro      | Fundo grafite, superfícies distinguíveis e contraste testado. As cores de diploma e estado clareiam para manter 4,5:1. Respeitar preferência do sistema na primeira visita e salvar escolha explícita.          |
+| Celular     | Uma coluna, cabeçalho compacto com diploma e localização, navegação inferior com as quatro áreas, painel do artigo como folha inferior e comandos ao alcance do polegar. Respeitar teclado e área segura.       |
 
 Usar [WCAG 2.2](https://www.w3.org/TR/WCAG22/) nível AA como referência de aceitação. Verificar contraste de texto normal de ao menos 4,5:1, foco visível, navegação por teclado, zoom, redução de movimento e rótulos acessíveis. Preferir alvos de toque de 44 px ou maiores. Atalhos de 1 a 4 somente após revelar e fora de campos de escrita. Testar larguras de 320, 390, 768, 1.366 e 1.920 px, sem rolagem horizontal do conteúdo. Não declarar conformidade integral sem auditoria.
 
@@ -226,7 +272,10 @@ Usar [WCAG 2.2](https://www.w3.org/TR/WCAG22/) nível AA como referência de ace
 | Primeira recordação   | Primeiras avaliações completas, de Hard a Easy, divididas pelas primeiras avaliações válidas.                                                                                                                                               |
 | Recordação em revisão | Proposta de janela de 30 dias corridos. Usar a primeira tentativa de revisão de cada pergunta por dia local, excluindo reaprendizagem no dia da primeira exposição. Exibir acertos, total e janela. É uma medida observada e autodeclarada. |
 | Aplicação             | Casos autoavaliados como corretos sobre casos avaliados. Separar da memória.                                                                                                                                                                |
-| Dificuldades          | Perguntas com falhas recentes, com contagem e fundamento. Evitar classificar domínio definitivo por um único acerto.                                                                                                                        |
+| Dificuldades          | Perguntas com falhas recentes, com contagem e o artigo correspondente. Evitar classificar domínio definitivo por um único acerto.                                                                                                           |
+| Domínio do artigo     | Média da retenção estimada pelo FSRS nas perguntas do artigo ou capítulo, só para itens com cartão. Sem cartão, mostrar “não estudado”, nunca 0%.                                                                                           |
+| Por tipo de item      | Recordação em revisão separada por pergunta aberta, lacuna, certo ou errado e caso integrado, com denominador.                                                                                                                              |
+| Integração            | Etapas do mapa com domínio nos dois lados sobre o total de etapas do instituto. Uma etapa sem itens avaliados aparece como não iniciada.                                                                                                    |
 | Carga futura          | Próximo vencimento de cada item ativo agrupado por dia. A previsão muda com novas respostas.                                                                                                                                                |
 | Duração               | Se exibida, somar períodos ativos da sessão, descontando pausa explícita e aba oculta. Omitir se a medição for incerta.                                                                                                                     |
 
@@ -258,9 +307,10 @@ No instantâneo inicial, a aplicação importava diretamente a unidade em `src/d
 | Entrega          | Site estático, [Vite](https://github.com/vitejs/vite), HTML semântico, CSS, JS modular | Node participa do desenvolvimento e da compilação                              |
 | Fluxo            | Transições explícitas no domínio                                                       | Sem biblioteca de estado ou framework adicional                                |
 | Agendamento      | [ts-fsrs](https://github.com/open-spaced-repetition/ts-fsrs), encapsulado em revisão   | Não reproduzir fórmulas nem treinar parâmetros no piloto                       |
-| Persistência     | IndexedDB e [idb-keyval](https://github.com/jakearchibald/idb-keyval)                  | Dados vinculados à origem e ao navegador                                       |
+| Persistência     | IndexedDB e [idb-keyval](https://github.com/jakearchibald/idb-keyval)                  | Dados vinculados à origem e ao navegador. Cópia de segurança em arquivo JSON.  |
+| Instalação       | Manifesto web e ícones para instalar na tela inicial                                   | Sem service worker enquanto o uso offline não for requisito                    |
 | Conteúdo         | JSON versionado e leitura pelo catálogo gerado a partir dos arquivos                   | Markdown para documentação e rascunhos externos. Uma única fonte de execução.  |
-| Busca            | Índice simples de metadados em memória                                                 | Sem servidor ou busca vetorial                                                 |
+| Busca            | Índice em memória de metadados e do texto dos dispositivos disponíveis                 | Sem servidor ou busca vetorial. Medir antes de dividir o índice por código.    |
 | Qualidade        | ESLint, Prettier, node:test, Playwright e GitHub Actions                               | Ferramentas de desenvolvimento. Não enviar dependências de teste ao estudante. |
 
 Manter o lockfile recebido e verificar versões ao iniciar. Não atualizar por reflexo. Para qualquer substituição, documentar necessidade, alternativa simples, custo, impacto nos dados e reversibilidade. Só reabrir a decisão de framework se houver problema concreto e medido.
@@ -274,6 +324,10 @@ Manter o lockfile recebido e verificar versões ao iniciar. Não atualizar por r
 | `docs/governanca.md`                    | Regras de contribuição, segurança, revisão e limpeza                                    |
 | `docs/implementacao.md`                 | Este plano e o quadro de andamento. Atualizar no mesmo lugar.                           |
 | `acervo/<ramo>/<instituto>/<tema>.json` | Unidades canônicas. Arquivos de teste inválidos ficam fora do acervo.                   |
+| `acervo/<ramo>/<instituto>/mapa.json`   | Mapa do instituto, com etapas, pontes e casos integrados                                |
+| `acervo/dispositivos/`                  | Dispositivos canônicos por versão, inclusive os importados da lei integral              |
+| `acervo/leis/<sigla>.json`              | Estrutura de cada código: Livro, Título, Capítulo, Seção e IDs dos dispositivos         |
+| `scripts/`                              | Comandos manuais: caderno de revisão, importação e conferência da lei integral          |
 | `src/dominio/`                          | Sessão, revisão, métricas e regras independentes de DOM e IndexedDB                     |
 | `src/dados/`                            | Catálogo, leitura e gravação, compatibilidade e migração                                |
 | `src/interface/`                        | Apresentação, estados visuais, acessibilidade e estilos                                 |
@@ -288,18 +342,21 @@ Criar módulos ao surgir responsabilidade real. Evitar pastas vazias, cópias de
 
 Separar **versão do formato**, **revisão editorial** e **versão do conhecimento avaliado**. Alterar a primeira exige compatibilidade de leitura. Alterar a segunda pode preservar o ID. A terceira pode exigir uma nova pergunta. Os nomes abaixo orientam a evolução do formato existente.
 
-| Entidade              | Campos mínimos e invariantes                                                                                                                                     |
-| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Unidade               | ID estável, ramo, instituto, título, objetivo, versão de formato, revisão editorial, situação, conferência, seções ordenadas, perguntas e casos                  |
-| Dispositivo           | ID canônico por diploma e subdivisão, referência legível, transcrição ou recorte, contexto integral disponível, URL oficial, versão normativa, datas pertinentes |
-| Seção                 | ID, título, orientação curta, referências em ordem, papel de cada uma e conexão editorial                                                                        |
-| Pergunta              | ID global permanente, enunciado, resposta essencial, critérios de completude, fontes e vínculo com seção                                                         |
-| Caso                  | ID, fatos, quesitos, solução por quesito, pontos essenciais e fontes                                                                                             |
-| Conferência           | Situação, data, responsável e observação de alteração relevante. Amostra permanece identificada.                                                                 |
-| Sessão                | ID, tipo, unidade e versão quando aplicáveis, etapa, ordem de IDs, concluídos, posição, revelação, rascunho e instantes                                          |
-| Avaliação             | ID de evento, sessão, pergunta ou caso, versão, instante, tipo de tentativa e resultado                                                                          |
-| Cartão                | ID de pergunta, estado nativo FSRS, vencimento e versão da configuração                                                                                          |
-| Preferências e grifos | Tema visual e marcas associadas à versão textual. Sem perfil obrigatório.                                                                                        |
+| Entidade              | Campos mínimos e invariantes                                                                                                                                                                                            |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Unidade               | ID estável, ramo, instituto, título, objetivo, versão de formato, revisão editorial, situação, conferência, seções ordenadas, perguntas e casos                                                                         |
+| Dispositivo           | ID canônico por diploma e subdivisão, referência legível, transcrição ou recorte, contexto integral disponível, URL oficial, versão normativa, datas pertinentes, localização e notas de redação (“incluído pela Lei…”) |
+| Lei integral          | Sigla, nome, URL oficial, data de importação, árvore de Livro a Seção e IDs dos dispositivos em ordem. Situação por dispositivo: importado ou conferido                                                                 |
+| Mapa do instituto     | ID, instituto, etapas ordenadas com título, referências de cada diploma, função da ponte, notas de interpretação ou jurisprudência e casos integrados                                                                   |
+| Seção                 | ID, título, orientação curta, referências em ordem, papel de cada uma e conexão editorial                                                                                                                               |
+| Pergunta              | ID global permanente, tipo (aberta, lacuna ou certo ou errado), enunciado, resposta essencial, trecho decisivo, critérios de completude, fontes e vínculo com seção                                                     |
+| Caso                  | ID, fatos, quesitos, solução por quesito, pontos essenciais e fontes                                                                                                                                                    |
+| Conferência           | Situação, data, responsável e observação de alteração relevante. Amostra permanece identificada.                                                                                                                        |
+| Sessão                | ID, tipo, unidade e versão quando aplicáveis, etapa, ordem de IDs, concluídos, posição, revelação, rascunho e instantes                                                                                                 |
+| Avaliação             | ID de evento, sessão, pergunta ou caso, versão, instante, tipo de tentativa e resultado                                                                                                                                 |
+| Cartão                | ID de pergunta, estado nativo FSRS, vencimento e versão da configuração                                                                                                                                                 |
+| Preferências e grifos | Tema visual e marcas associadas à versão textual, com a cor de função. Sem perfil obrigatório.                                                                                                                          |
+| Cópia de segurança    | Arquivo JSON com identificação do Lume, versão do esquema, instante da exportação e o registro de progresso completo, inclusive a marca de primeiro acesso                                                              |
 
 **Referência única.** Quando o mesmo artigo for usado por várias unidades, guardar uma transcrição canônica por versão e referenciá-la. Antes da primeira reutilização, definir a resolução dos IDs no catálogo. Uma referência canônica pode compor vários temas. Uma mesma pergunta reutilizada conserva agenda única. Perguntas distintas sobre o mesmo artigo podem ter agendas diferentes.
 
@@ -316,7 +373,9 @@ Separar **versão do formato**, **revisão editorial** e **versão do conhecimen
 5. Manter a cópia anterior durante a validação. Em falha, preservar o original e impedir sobrescrita. Preparar uma via compatível para eventos criados após a migração antes de reverter código. Evitar regressão silenciosa de dados.
 6. Tratar armazenamento indisponível, quota, transação abortada e conflito entre abas. Na hipótese de uma aba gravadora, bloquear a escrita concorrente ou rejeitar atualização obsoleta por versão. Mostrar como recuperar a sessão. Não confirmar uma gravação que falhou.
 
-O histórico permanece local. Mudança de navegador, protocolo, domínio ou porta pode tornar o estado anterior inacessível. Estabelecer uma origem estável antes do uso diário. Não confundir a reversão do código por Git com recuperação de dados pessoais. Limpar o navegador pode destruir o histórico. Uma solução de cópia ou sincronização exigirá decisão própria se essa limitação for inaceitável.
+O histórico permanece local. Mudança de navegador, protocolo, domínio ou porta pode tornar o estado anterior inacessível. Estabelecer uma origem estável antes do uso diário. Não confundir a reversão do código por Git com recuperação de dados pessoais. Limpar o navegador pode destruir o histórico.
+
+**Cópia de segurança (D13).** Progresso permite exportar o registro completo em JSON e importá-lo. A importação valida o arquivo pelo mesmo contrato da leitura e aplica as migrações existentes. Ela substitui o progresso atual somente após confirmação explícita, depois de mostrar a data da cópia e as contagens de avaliações, cartões e sessões dos dois lados. Arquivo inválido ou de esquema mais novo é recusado sem tocar no registro atual. A importação respeita o controle de revisão entre abas. O site pede armazenamento persistente ao navegador e mostra se foi concedido. Progresso exibe a data da última exportação e avisa quando passar de 7 dias. Sincronização entre aparelhos continua condicional (seção 2).
 
 ### 12. Governança da execução
 
@@ -350,15 +409,25 @@ As fases são entregas verificáveis. Uma fase pode exigir mais de um commit. Ev
 | F03  | Unidade piloto conferida                | F02 para integração        | Concluída. Unidade aprovada por junior-aguiar-eng em 04/12/2026           |
 | F04  | Persistência versionada e sessões       | F02                        | Concluída. Migração, retomada e concorrência verificadas em A07 a A09     |
 | F05  | Fluxo pedagógico e FSRS                 | F03 e F04                  | Concluída. Transições, agenda e casos verificados em A10 a A14            |
-| F06  | Interface comum, Hoje e Acervo          | F02, F04 e contrato de F05 | Implementada. A04 e A15 verificados. Comparação com imagens pendente      |
-| F07  | Ambiente completo de estudo             | F05 e F06                  | Implementação concluída e testada pelo usuário. Conferência física em F10 |
-| F08  | Revisões diárias, conclusão e Progresso | F07                        | Implementada. Retorno pessoal em outra data pendente                      |
+| F06  | Interface comum, Hoje e Acervo          | F02, F04 e contrato de F05 | Implementada e verificada (A04, A15). Interface substituída em F12 e F16  |
+| F07  | Ambiente completo de estudo             | F05 e F06                  | Concluída e testada pelo usuário. Interface refeita em F13; iPhone na F18 |
+| F08  | Revisões diárias, conclusão e Progresso | F07                        | Implementada. Telas refeitas em F14 e F16. Retorno real na F18            |
 | F09  | Segunda unidade e validação de escala   | F08                        | Concluída. Edição 2 aprovada para estudo                                  |
-| F10  | Homologação e estabilização             | F09                        | Verificação técnica realizada. Validação em campo pendente                |
-| F11  | Entrega da versão 1                     | F10                        | Pendente                                                                  |
-| F12  | Manutenção e expansão editorial         | F11                        | Sob demanda                                                               |
+| F10  | Homologação técnica e estabilização     | F09                        | Concluída na parte técnica. Itens de campo transferidos para a F18        |
+| F11  | Proteção do histórico                   | F10                        | Concluída. A27 e A28 verificados. Instalação no iPhone físico na F18      |
+| F12  | Identidade visual e navegação           | F11                        | Pendente                                                                  |
+| F13  | Tela Lei e leitura de lei seca          | F12                        | Pendente                                                                  |
+| F14  | Revisar e novos tipos de item           | F12                        | Pendente                                                                  |
+| F15  | Mapa do instituto CC × CPC              | F13 e F14                  | Pendente. Conteúdo de Sucessões depende de conferência humana             |
+| F16  | Hoje e Progresso                        | F14 e F15                  | Pendente                                                                  |
+| F17  | Lei integral e escala do acervo         | F13                        | Pendente. Pode correr em paralelo à F14–F16                               |
+| F18  | Homologação em campo                    | F16                        | Pendente                                                                  |
+| F19  | Entrega da versão 1                     | F18                        | Pendente                                                                  |
+| F20  | Manutenção e expansão editorial         | F19                        | Sob demanda                                                               |
 
-**Marcos.** F01 encerra a instauração. F05 comprova o núcleo independentemente do acabamento. F08 encerra o piloto utilizável. F09 comprova que o site aceita crescimento do conteúdo. F11 encerra a versão 1. O tempo de curadoria é variável. Medir a primeira unidade antes de estimar as demais. Não impor prazos artificiais.
+**O que a versão 2.0 aproveita.** As marcas de F00 a F09 registram entregas verificadas e continuam válidas. Domínio, dados, acervo e testes permanecem como base das fases seguintes. A apresentação entregue em F06, F07 e F08 será substituída nas fases F12 a F16, sem alterar regras, IDs ou histórico. Itens não realizados ficam desmarcados, com o destino indicado.
+
+**Marcos.** F01 encerra a instauração. F05 comprova o núcleo independentemente do acabamento. F08 encerra o piloto utilizável. F09 comprova que o site aceita crescimento do conteúdo. F11 permite o uso pessoal diário sem risco de perder o histórico. F16 entrega o redesenho. F19 encerra a versão 1. O tempo de curadoria é variável. Medir a primeira unidade antes de estimar as demais. Não impor prazos artificiais.
 
 **Registro da instauração em 4 de dezembro de 2026.** O repositório privado começou com o plano no commit `9feb912`. O commit `915b288` incorporou a raiz de `Lume-organizado.zip` (SHA-256 `4cbdefdfada184abffa80647f5e28e1727747b7b770a0a52f66fb5a443ca5af1`). A comparação com `Lume-base.zip` confirmou a versão organizada como origem do acervo JSON, da separação por camadas e da governança. Os dois pacotes foram preservados. As sete referências visuais não acompanham os ZIPs.
 
@@ -419,6 +488,12 @@ Em Linux com Node 24, passaram 58 testes e 43 cenários de navegador em Chromium
 A inspeção visual cobriu os temas claro e escuro em cinco larguras entre 320 e 1.920 px. O menor contraste de texto medido foi de aproximadamente 5,10:1. O ensaio com zoom nativo a 200% e 400% também verificou a leitura da unidade de indignidade. Com a fonte padrão, os controles do cabeçalho conservaram a posição e as dimensões nas cinco larguras.
 
 A homologação integral aguarda a comparação com as sete composições aprovadas, o uso em iPhone físico e o roteiro humano sem orientação com retorno em outra data.
+
+**Revisão 2.0 do plano.** Em 5 de dezembro de 2026, a auditoria de plano e código concluiu que a engenharia é sólida e que os problemas estavam no produto: risco de perda do histórico, lei seca tratada como cartão, revisão sem porta própria, interface vertical e monótona e acervo pequeno. O responsável aprovou o protótipo de redesenho e as decisões D07 a D14 da seção 3.1. A comparação com as sete composições da versão 1 foi substituída pela comparação com o novo protótipo. O iPhone físico, o roteiro sem orientação e o retorno em outra data passaram à F18, para serem feitos sobre a interface redesenhada. O uso pessoal diário pode começar após a F11.
+
+**F11 · Proteção do histórico.** Progresso ganhou o bloco “Cópia de segurança”. A exportação grava o registro `lume.progresso.2` inteiro em `lume-progresso-AAAA-MM-DD.json`, no formato `lume.copia` de esquema 2, com cada instante marcado para voltar como data e não como texto. A importação valida o arquivo pelo mesmo contrato da leitura, inclusive os esquemas do FSRS. Antes de substituir, mostra a data da cópia e as avaliações, cartões, sessões e grifos dos dois lados. A gravação usa o controle de revisão entre abas. O bloco informa a última exportação neste navegador e pede nova cópia quando há histórico e ela falta ou tem mais de 7 dias. Também mostra se o navegador mantém os dados e oferece o pedido de armazenamento persistente. Manifesto e ícones permitem instalar o Lume na tela inicial. O pedido de guarda fica num botão para não abrir permissão sem ação do estudante. A cópia não leva a data da última exportação nem a guarda persistente, que pertencem ao navegador. A cópia inclui as avaliações dos artigos feitas na leitura, integradas à main durante a F11. Não houve mudança de chave, esquema ou IDs.
+
+**Evidências A27 e A28.** Em Linux com Node 24 e Chromium, `npm run verify` passou em 67 testes e 48 cenários de navegador, já com a avaliação dos artigos vinda da main. Os testes novos exportaram o progresso depois de uma avaliação, restauraram o arquivo em outro perfil e compararam o registro gravado com o original, inclusive datas. A restauração sobreviveu à recarga. Foram recusados, sem alterar o banco, texto que não é JSON, cópia de esquema futuro, cópia com nota fora da escala e cópia sem histórico. Cancelar devolveu o foco ao campo de importação. Uma avaliação feita em outra aba durante a confirmação gerou o aviso de conflito e preservou a gravação mais recente. Com a API de armazenamento simulada, o pedido de guarda foi atendido e o botão saiu da tela. O manifesto e os três ícones responderam pela distribuição.
 
 | Matriz  | Evidência                                                                                                                                                                                                                                                                                                              |
 | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -553,7 +628,7 @@ Fontes oficiais usadas para comparar redações: [CC atualizado](https://www2.ca
 - [x] Implementar Progresso com as definições da seção 7. Distinguir cobertura, desempenho imediato e recordação posterior. Mostrar numeradores e denominadores.
 - [x] Testar histórico vazio, apenas primeiras avaliações, acertos e erros mistos, sessão incompleta, caso incorreto com pergunta correta e ausência de revisões futuras.
 - [x] Simular a passagem do tempo nos testes.
-- [ ] No piloto pessoal, conferir pelo menos um retorno real em data posterior.
+- [ ] No piloto pessoal, conferir pelo menos um retorno real em data posterior. Transferido para a F18 na revisão 2.0.
 
 **Saída.** O estudante conclui, retorna e revisa o item devido sem procurar artigos manualmente. O resumo e os indicadores podem ser reconstruídos a partir dos registros.
 
@@ -577,32 +652,124 @@ Fontes oficiais usadas para comparar redações: [CC atualizado](https://www2.ca
 
 - [x] Executar instalação limpa, verificação completa, auditoria de dependências e inspeção dos arquivos distribuídos. Conferir ausência de amostras, credenciais e dados pessoais.
 - [x] Executar a parte automatizável da matriz em Chromium e WebKit, com teclado e variações móveis.
-- [ ] Conferir alças de seleção, toque e teclado virtual no Safari de um iPhone físico.
-- [ ] Conferir os sete protótipos, as variações móveis e Progresso. Registrar diferenças intencionais. Corrigir regressões sem redesenhar o produto.
-- [ ] Realizar o roteiro de uso sem instruções externas. Localizar pontos de hesitação, ambiguidade ou falsa impressão de salvamento.
+- [ ] Conferir alças de seleção, toque e teclado virtual no Safari de um iPhone físico. Não realizado. Transferido para a F18 na revisão 2.0.
+- [ ] Conferir os sete protótipos, as variações móveis e Progresso. Não realizado. Substituído pela comparação com o protótipo da versão 2.0, nas fases F12 a F16 e F18.
+- [ ] Realizar o roteiro de uso sem instruções externas. Não realizado. Transferido para a F18 na revisão 2.0.
 - [x] Classificar os achados técnicos desta rodada, corrigir e reexecutar o fluxo afetado e testar a reversão em cópia isolada.
 
 **Saída.** Evidência por requisito crítico, conteúdo conferido e riscos residuais identificados. Se faltar teste essencial, registrar entrega condicionada em vez de declarar homologação integral.
 
-### F11 · Entregar e colocar em uso
+### F11 · Proteger o histórico
+
+**Finalidade.** Permitir o uso diário sem risco de perder o progresso (D13).
+
+- [x] Exportar o registro de progresso completo em JSON a partir de Progresso, com nome de arquivo datado. Levar na cópia a marca de primeiro acesso.
+- [x] Importar uma cópia: validar pelo contrato, migrar se for de esquema anterior, mostrar data e contagens dos dois lados e substituir só após confirmação. Recusar arquivo inválido, de outro aplicativo ou de esquema mais novo sem alterar o registro atual.
+- [x] Pedir armazenamento persistente ao navegador e mostrar o resultado. Registrar a data da última exportação e avisar após 7 dias.
+- [x] Publicar manifesto web, ícones e metadados para instalação na tela inicial do iPhone e do Android.
+- [x] Testar exportação e restauração em perfil limpo, importação recusada, conflito com outra aba durante a importação e reabertura após restaurar.
+
+**Saída.** Uma cópia exportada restaura o estudo em outro perfil com as mesmas datas de vencimento. Nenhuma importação falha deixa o registro alterado.
+
+### F12 · Aplicar a identidade visual e a nova navegação
+
+**Finalidade.** Trocar a casca da aplicação pela linguagem aprovada sem perder funções nem dados (D08 e D14).
+
+- [ ] Substituir as variáveis de cor, espaçamento e raio pelo sistema da seção 6.3, nos temas claro e escuro. Conferir contraste mínimo de 4,5:1.
+- [ ] Construir o cabeçalho comum com Hoje, Lei, Revisar e Progresso, busca no texto da lei, contagem de vencidos e “Revisar agora”. No celular, navegação inferior com as quatro áreas.
+- [ ] Redirecionar as rotas antigas do Acervo para a Lei, preservando a seleção e o retorno do navegador.
+- [ ] Atualizar os testes de navegador que dependem de rótulos e rotas, sem enfraquecer o que verificam.
+
+**Saída.** Todas as funções da F10 continuam acessíveis pela nova navegação e os testes passam com a nova casca.
+
+### F13 · Construir a tela Lei
+
+**Finalidade.** Fazer a lei seca ser o centro da leitura (N11, N13 e D10).
+
+- [ ] Acrescentar ao contrato a localização e as notas de redação dos dispositivos. Preencher os 20 dispositivos atuais a partir da fonte oficial e validar no build.
+- [ ] Montar as três colunas: diplomas e estrutura com domínio por capítulo; texto contínuo com estado na margem; painel do artigo com teste rápido, conexões, caso, histórico e grifos.
+- [ ] Exibir o artigo como no código: número abrindo o texto, incisos compactos, localização e linha de proveniência. Tornar navegáveis as remissões a dispositivos do acervo, com anterior e seguinte.
+- [ ] Substituir os controles de grifo por artigo pela barra contextual de quatro cores e um acesso por teclado por seção.
+- [ ] Incluir o texto dos dispositivos no índice de busca.
+- [ ] Alternar leitura e perguntas por seção na sessão de estudo, com casos ao final. Migrar sessões abertas sem perder avaliações.
+
+**Saída.** Um artigo lido mostra onde está no código, de onde vem sua redação e o que o estudante já sabe dele, sem abrir nada recolhido.
+
+### F14 · Construir Revisar e os novos tipos de item
+
+**Finalidade.** Dar à revisão espaçada uma tela própria e mais fiel à prova (D11).
+
+- [ ] Criar a área Revisar com a fila do dia, o item atual e o motivo do retorno, a partir do histórico real.
+- [ ] Trazer para a fila de Revisar os artigos vencidos avaliados na leitura com “Entendi” ou “Preciso revisar”, mantendo seus cartões separados dos das perguntas.
+- [ ] Após revelar, mostrar a resposta essencial e o trecho literal aberto, com a expressão decisiva destacada. Mostrar o intervalo de cada nota.
+- [ ] Acrescentar ao contrato os tipos lacuna e certo ou errado, com validação no build, e redigir itens desses tipos nas duas unidades. Mantê-los fora do estudo até a conferência humana.
+- [ ] Testar revelação, atalhos, intervalos, fila congelada e retomada nos três tipos de item.
+
+**Saída.** A revisão do dia se faz inteiramente em Revisar, com a letra da lei visível após cada tentativa.
+
+### F15 · Construir o mapa do instituto CC × CPC
+
+**Finalidade.** Revisar o instituto inteiro com o material e o processual interligados (D09 e seção 5.5).
+
+- [ ] Definir o contrato do mapa e validá-lo no build: etapas, referências, função da ponte, notas e casos integrados.
+- [ ] Preparar o mapa de Sucessões com as oito etapas do protótipo. Cadastrar e conferir na fonte oficial os dispositivos ainda ausentes (CC, arts. 1.785, 1.796, 1.797 e outros; CPC, arts. 48, 610, 611 e outros). Manter o mapa fora do estudo até a conferência humana.
+- [ ] Exibir o mapa como modo da tela Lei e a etapa com a lei lado a lado. Marcar no texto da lei os artigos que têm ponte.
+- [ ] Levar o caso integrado à fila de Revisar, com fundamentos de cada diploma, e registrar seu resultado como caso.
+
+**Saída.** Uma etapa do mapa abre a lei dos dois códigos sem alteração, e o caso integrado volta na revisão com a fonte de cada erro.
+
+### F16 · Refazer Hoje e Progresso
+
+**Finalidade.** Mostrar a tarefa do dia e o domínio real em uma tela larga, sem dados fictícios.
+
+- [ ] Hoje: título com a tarefa do dia, fila de revisão, continuar a leitura, etapa fraca do mapa e carga de 7 dias.
+- [ ] Progresso: indicadores da seção 7 com denominador, mapa do vade-mécum, retenção, carga de 14 dias, desempenho por tipo de item, integração por instituto e cópia de segurança.
+- [ ] Ligar cada elemento ao capítulo, artigo ou etapa correspondente.
+- [ ] Testar histórico vazio, só primeiras avaliações e cada indicador sem dados suficientes.
+
+**Saída.** O protótipo aprovado está implementado com dados reais. Diferenças intencionais ficam registradas na seção 13.
+
+### F17 · Ler a lei integral e escalar o acervo
+
+**Finalidade.** Permitir a leitura dos códigos inteiros enquanto a curadoria avança (D12 e seção 5.4).
+
+- [ ] Escrever o script manual de importação para o CC e o CPC, gerando a estrutura e os dispositivos com situação “importado”.
+- [ ] Escrever o comando manual de conferência que compara o texto guardado com a fonte oficial e lista divergências.
+- [ ] Exibir na tela Lei os códigos inteiros com a situação de conferência de cada artigo. Medir o tamanho do pacote e o tempo de busca antes de dividir o carregamento.
+- [ ] Definir com o responsável uma meta de produção editorial, por exemplo um instituto por semana na ordem de incidência em provas.
+
+**Saída.** O CC e o CPC podem ser lidos e buscados inteiros, e cada artigo informa se foi conferido.
+
+### F18 · Homologar em campo
+
+**Finalidade.** Verificar o produto redesenhado no uso real, inclusive o retorno em outra data.
+
+- [ ] Executar a verificação completa, a auditoria de dependências e a inspeção dos arquivos distribuídos.
+- [ ] Conferir alças de seleção, toque, teclado virtual e instalação na tela inicial no Safari de um iPhone físico.
+- [ ] Realizar o roteiro de uso sem instruções externas e ao menos duas semanas de uso pessoal com retornos em dias diferentes.
+- [ ] Comparar as telas com o protótipo aprovado e registrar diferenças intencionais.
+
+**Saída.** Evidência de campo por requisito crítico, ou entrega condicionada com os riscos identificados.
+
+### F19 · Entregar e colocar em uso
 
 **Finalidade.** Disponibilizar uma versão rastreável e reproduzível com operação simples.
 
-- [ ] Conferir árvore limpa, versão do acervo, esquema persistido, comandos documentados e hash final. Identificar a versão no Git após aceite. Sugestão de marcos locais: v0.1.0 para piloto e v1.0.0 para a primeira entrega homologada.
-- [ ] Gerar `dist/` a partir de instalação limpa. Servir o resultado por HTTP para homologação. Não abrir diretamente pelo protocolo de arquivo. O servidor de desenvolvimento é destinado a desenvolvimento.
+- [ ] Conferir árvore limpa, versão do acervo, esquema persistido, comandos documentados e hash final. Identificar a versão no Git após aceite. Sugestão de marcos: v0.1.0 para piloto e v1.0.0 para a primeira entrega homologada.
+- [ ] Gerar `dist/` a partir de instalação limpa. Servir o resultado por HTTP para homologação. Não abrir diretamente pelo protocolo de arquivo.
 - [ ] Para uso local, documentar endereço estável e modo de iniciar. Se houver autorização específica para hospedar, configurar HTTPS, caminho base, ativos, atualização de cache e retorno das rotas. Verificar se a hospedagem tornará o acervo acessível a terceiros.
-- [ ] Antes de substituir versão em uso, verificar compatibilidade do histórico. Preservar o artefato anterior e testar recuperação. Validar leitura, resposta, gravação e reabertura na origem escolhida.
+- [ ] Antes de substituir versão em uso, exportar uma cópia de segurança, verificar compatibilidade do histórico e testar a restauração na origem escolhida.
 - [ ] Entregar referência do código, instruções mínimas, versão e alcance do acervo, testes executados, limitações e forma de voltar à versão anterior.
 
-**Saída.** Boni consegue abrir, iniciar, interromper, continuar e revisar na instalação de destino. Publicação externa não integra o aceite obrigatório da versão local.
+**Saída.** Boni consegue abrir, estudar, interromper, continuar, revisar e restaurar uma cópia na instalação de destino. Publicação externa não integra o aceite obrigatório da versão local.
 
-### F12 · Manter e ampliar com controle
+### F20 · Manter e ampliar com controle
 
 **Finalidade.** Sustentar o uso cotidiano com baixo custo de manutenção.
 
 - [ ] Corrigir falhas com reprodução e teste. Revisar dependências por necessidade, em mudanças isoladas.
-- [ ] Rever conteúdos afetados quando houver alteração normativa conhecida. Priorizar itens que modificam o gabarito ou atingem sessões abertas.
-- [ ] Medir o esforço da segunda unidade antes de definir novos lotes. Prioridade editorial sugerida após Sucessões: Contratos, Processo Civil e Empresarial, ajustada às dificuldades observadas.
+- [ ] Rever conteúdos afetados quando houver alteração normativa conhecida, com o comando de conferência da F17. Priorizar itens que modificam o gabarito ou atingem sessões abertas.
+- [ ] Seguir a meta de produção editorial. Prioridade sugerida após Sucessões: Contratos, Processo Civil e Empresarial, ajustada às dificuldades observadas. Cada instituto com unidades e, quando houver ponte material e processual, mapa.
 - [ ] Conferir se cada nova unidade representa ganho pedagógico. Evitar multiplicar perguntas equivalentes. Não criar novas telas apenas para acomodar uma disciplina.
 - [ ] Em cada entrega, atualizar apenas documentação e testes efetivamente afetados. Limpar resíduos do trabalho integrado e preservar uma principal reproduzível.
 
@@ -674,11 +841,19 @@ Cada linha é um teste de aceitação. Registrar resultado, ambiente, evidência
 | A23 | Retirar item vencido após mudança material      | Item antigo fora da fila, histórico preservado e nova versão identificável | F09      |
 | A24 | Digitar marcação HTML como resposta             | Texto inerte após gravação e reabertura                                    | F10      |
 | A25 | Alternar contraste, zoom e largura              | Conteúdo legível, espaço útil e estado compreensível sem cor               | F10      |
-| A26 | Abrir distribuição limpa e retornar à anterior  | Sem conteúdo impróprio no pacote nem perda silenciosa de progresso         | F11      |
+| A26 | Abrir distribuição limpa e retornar à anterior  | Sem conteúdo impróprio no pacote nem perda silenciosa de progresso         | F10, F19 |
+| A27 | Exportar e restaurar em perfil limpo            | Mesmas avaliações, cartões, vencimentos, sessões e grifos                  | F11      |
+| A28 | Importar arquivo inválido ou de esquema futuro  | Recusa explicada e registro atual intacto                                  | F11      |
+| A29 | Abrir rota antiga do Acervo                     | Chega à Lei com a seleção preservada                                       | F12      |
+| A30 | Ler artigo com redação alterada                 | Localização, lei de origem da redação e data de conferência visíveis       | F13      |
+| A31 | Buscar palavra do texto legal                   | Artigo correto, com diploma identificável                                  | F13      |
+| A32 | Revelar lacuna e item de certo ou errado        | Nada revelado antes; após revelar, trecho literal com a parte decisiva     | F14      |
+| A33 | Abrir etapa do mapa e avaliar o caso integrado  | Lei dos dois diplomas inalterada; caso na fila com resultado próprio       | F15      |
+| A34 | Abrir Hoje e Progresso sem histórico            | Sem números fictícios; mensagens de ausência de dados                      | F16      |
 
 #### Roteiro curto de homologação humana
 
-Pedir ao participante, sem explicar a interface, que encontre o tema pelo art. 1.813, descubra quais diplomas serão estudados, leia a correlação processual, responda mentalmente, avalie uma omissão essencial, interrompa a sessão, retome e resolva o caso. Ao final, pedir que indique onde e quando revisará. Repetir a retomada em outra data no mesmo navegador.
+Pedir ao participante, sem explicar a interface, que encontre o tema pelo art. 1.813, descubra quais diplomas serão estudados, leia a correlação processual, abra a etapa correspondente no mapa CC × CPC, responda mentalmente, avalie uma omissão essencial, interrompa a sessão, retome e resolva o caso. Ao final, pedir que indique onde e quando revisará e que exporte uma cópia de segurança. Repetir a retomada em outra data no mesmo navegador.
 
 Considerar falha de orientação se houver necessidade de instrução externa para descobrir a ação principal, se a pessoa não distinguir a lei da explicação ou se interpretar a agenda como tarefa que precisa configurar. Ajustar primeiro hierarquia, rótulo ou posição. Acrescentar texto apenas se persistir a dúvida.
 
@@ -717,7 +892,7 @@ Referência Git disponível
 Próxima ação concreta
 ```
 
-**Decisões de partida a preservar.** D01 mantém site individual e local. D02 usa o FSRS por pergunta. D03 separa o resultado dos casos. D04 adota JSON canônico no site e Markdown na documentação. D05 mantém três áreas de navegação. D06 condiciona disponibilidade para estudo à conferência editorial. Uma revisão dessas decisões deve indicar motivo, impacto e data.
+**Decisões de partida a preservar.** D01 mantém site individual e local. D02 usa o FSRS por pergunta. D03 separa o resultado dos casos. D04 adota JSON canônico no site e Markdown na documentação. D05 mantinha três áreas de navegação e foi substituída pela D08 em 5/12/2026. D06 condiciona disponibilidade para estudo à conferência editorial. As decisões D07 a D14 estão na seção 3.1. Uma revisão dessas decisões deve indicar motivo, impacto e data.
 
 ### 18. Riscos que mais ameaçam o projeto
 
@@ -730,6 +905,8 @@ Próxima ação concreta
 | Divergência entre agentes                     | Padrões duplicados, documentos contraditórios              | Ler normas, trabalhar por fase e atualizar fonte única              |
 | Perda de progresso local                      | Troca de endereço, aba concorrente ou limpeza do navegador | Origem estável, escrita protegida e comunicação explícita do limite |
 | Site visualmente agradável e pouco orientador | Usuário não sabe qual ação tomar                           | Aplicar o roteiro humano e simplificar a tela                       |
+| Redesenho atrasar o conteúdo                  | Fases visuais longas com o acervo parado                   | Correr a F17 em paralelo e medir dispositivos conferidos por semana |
+| Lei importada tomada por conferida            | Pergunta criada sobre artigo importado                     | Situação visível por artigo e bloqueio no build                     |
 
 <a id="parte-vi"></a>
 
@@ -743,7 +920,7 @@ Ao instaurar o projeto, conciliar o trecho a seguir com as regras já existentes
 >
 > Antes de editar, confirme a árvore, o estado Git, a fase e o critério de aceite. Trabalhe na menor mudança coerente. Execute autonomamente escolhas reversíveis dentro do escopo. Identifique a razão concreta de qualquer impedimento.
 >
-> Preserve Hoje, Acervo e Progresso. A sessão combina leitura, recuperação, aplicação e conclusão. A revisão começa pela pergunta. Integre dispositivos correlatos no próprio tema. Mostre a próxima ação com instruções breves.
+> Preserve Hoje, Lei, Revisar e Progresso. A sessão e o mapa do instituto são modos da Lei. A sessão alterna leitura e recuperação por seção, depois aplicação e conclusão. A revisão começa pela tentativa de recordar. Integre dispositivos correlatos no próprio tema. Mostre a próxima ação com instruções breves.
 >
 > Preserve IDs, histórico, rascunhos e compatibilidade. Centralize a lógica de agendamento no adaptador FSRS. Não crie tecnologias, telas, serviços ou automações sem necessidade do escopo. Separe conteúdo, domínio, dados e apresentação.
 >
@@ -767,4 +944,4 @@ Ao instaurar o projeto, conciliar o trecho a seguir com as regras já existentes
 
 ### 23. Critério final de sucesso
 
-A primeira versão cumpre sua finalidade quando Boni consegue estudar duas unidades reais, interromper e retomar com segurança, retornar no vencimento, recuperar a regra antes de consultá-la, aplicar a correlação jurídica e saber o que ainda precisa revisar. A inclusão da unidade seguinte deve exigir predominantemente trabalho editorial. Se exigir reconstruir telas, criar outro motor ou reorganizar novamente o repositório, revisar a arquitetura antes de expandir o acervo.
+A primeira versão cumpre sua finalidade quando Boni consegue ler a lei com sua localização e redação, estudar as unidades reais, interromper e retomar com segurança, retornar no vencimento, recuperar a regra antes de consultá-la, percorrer um instituto pelo mapa CC × CPC, aplicar a correlação jurídica, guardar uma cópia do histórico e saber o que ainda precisa revisar. A inclusão da unidade seguinte deve exigir predominantemente trabalho editorial. Se exigir reconstruir telas, criar outro motor ou reorganizar novamente o repositório, revisar a arquitetura antes de expandir o acervo.

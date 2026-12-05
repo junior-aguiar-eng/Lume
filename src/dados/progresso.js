@@ -94,3 +94,45 @@ export async function salvar(estado, revisaoEsperada) {
   );
   return revisao;
 }
+
+// A guarda persistente e a data da última cópia pertencem ao navegador, não
+// ao histórico: uma cópia restaurada em outro aparelho não as transporta.
+const chaveUltimaCopia = "lume.copia.exportadaEm";
+
+export async function persistencia() {
+  const armazenamento = globalThis.navigator?.storage;
+  if (typeof armazenamento?.persisted !== "function") return "indisponivel";
+  try {
+    return (await armazenamento.persisted()) ? "concedida" : "pendente";
+  } catch {
+    return "indisponivel";
+  }
+}
+
+export async function pedirPersistencia() {
+  const armazenamento = globalThis.navigator?.storage;
+  if (typeof armazenamento?.persist !== "function") return "indisponivel";
+  try {
+    return (await armazenamento.persist()) ? "concedida" : "pendente";
+  } catch {
+    return "pendente";
+  }
+}
+
+export function ultimaCopia() {
+  try {
+    const valor = globalThis.localStorage.getItem(chaveUltimaCopia);
+    const instante = valor ? new Date(valor) : null;
+    return instante && Number.isFinite(instante.getTime()) ? instante : null;
+  } catch {
+    return null;
+  }
+}
+
+export function registrarCopia(instante) {
+  try {
+    globalThis.localStorage.setItem(chaveUltimaCopia, instante.toISOString());
+  } catch {
+    // Sem preferências locais, o aviso de cópia continua visível.
+  }
+}

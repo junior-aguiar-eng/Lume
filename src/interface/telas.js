@@ -241,11 +241,12 @@ export function tela(
     instituto = "",
     primeiroAcesso = false,
     now = new Date(),
+    copia,
   },
 ) {
   const s = db.sessao;
   if (view === "Progresso")
-    return painelProgresso(db, catalogo, demonstracao, now);
+    return painelProgresso(db, catalogo, demonstracao, now, copia);
   const vencidas = fila(db, perguntas, now);
   const proxima = proximoVencimento(db.cards, perguntas, now);
   if (view === "Hoje" || view === "Acervo" || view === "indisponível")
