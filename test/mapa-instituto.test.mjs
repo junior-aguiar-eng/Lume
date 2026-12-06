@@ -7,11 +7,17 @@ import { criarCatalogo, recortarAcervo } from "../src/dados/catalogo.js";
 import { validarAcervo } from "../src/dados/contrato.js";
 import { migrarLegado, validarEstado } from "../src/dados/migracao.js";
 import {
+  agirNoContraste,
+  estadoDoContraste,
   etapaFraca,
   etapasDoMapa,
+  etapaSugerida,
   integracao,
   pontesDoArtigo,
+  praticasDoMapa,
+  unidadeLigadaDaEtapa,
 } from "../src/dominio/mapa-instituto.js";
+import { mapaDoInstitutoHtml } from "../src/interface/mapa-instituto.js";
 import { avaliar } from "../src/dominio/revisao.js";
 import {
   avaliarCaso,
@@ -506,4 +512,215 @@ test("Revisar descreve o caso vencido sem revelar a solução antes da hora", as
   assert.match(aberta, /CPC, art\. 611/);
   assert.match(aberta, /data-a="caso-acerto"/);
   assert.match(aberta, /data-a="caso-erro"/);
+});
+
+test("contrato valida unidadeLigadaId e contrastes orientados por dados (D21, D22, A42)", () => {
+  assert.throws(
+    invalidar((m) => (m.etapas[0].unidadeLigadaId = "unidade.inexistente")),
+    /unidadeLigadaId: unidade ausente/,
+  );
+  assert.throws(
+    invalidar((m) => (m.contrastes[0].etapas = ["etapa.inexistente"])),
+    /contrastes\[0\]\.etapas\[0\]: etapa ausente/,
+  );
+  assert.throws(
+    invalidar(
+      (m) => (m.contrastes[0].opcoes = m.contrastes[0].opcoes.slice(0, 1)),
+    ),
+    /contrastes\[0\]\.opcoes: o contraste exige ao menos duas opções/,
+  );
+  assert.throws(
+    invalidar(
+      (m) =>
+        (m.contrastes[0].hipoteses = m.contrastes[0].hipoteses.slice(0, 1)),
+    ),
+    /contrastes\[0\]\.hipoteses: o contraste exige ao menos duas hipóteses/,
+  );
+  assert.throws(
+    invalidar((m) => (m.contrastes[0].hipoteses[0].gabarito = "opcao-falsa")),
+    /gabarito: opção de gabarito ausente/,
+  );
+  assert.throws(
+    invalidar((m) => (m.contrastes[0].hipoteses[0].fontes = ["cc.9999.v1"])),
+    /fontes\[0\]: Referência ausente/,
+  );
+});
+
+test("Consulta livre, etapa Sugerida, unidadeLigadaId e marco de conclusão N/N (D19, D21, A42)", async () => {
+  const db = vazio();
+  const etapas = etapasDoMapa(db, catalogo, mapa, agora);
+  const sugerida = etapaSugerida(etapas);
+  assert.equal(sugerida.etapa.id, "civil.sucessoes.mapa.foro");
+  const etapaLigada = mapa.etapas.find(
+    (e) => e.id === "civil.sucessoes.mapa.aceitacao-credores",
+  );
+  assert.equal(
+    unidadeLigadaDaEtapa(etapaLigada, catalogo)?.id,
+    "civil.sucessoes.aceitacao-renuncia",
+  );
+  assert.equal(unidadeLigadaDaEtapa(mapa.etapas[0], catalogo), undefined);
+
+  const html = mapaDoInstitutoHtml(db, catalogo, mapa, etapaLigada.id, agora);
+  assert.match(html, /Consulta livre/);
+  assert.match(html, /Sugerida/);
+  assert.match(html, /data-unidade="civil\.sucessoes\.aceitacao-renuncia"/);
+  assert.match(html, /Estudar unidade →/);
+  assert.doesNotMatch(html, /data-mapa-conclusao/);
+
+  // Marco de conclusão N/N aparece quando todas as etapas ficam integradas,
+  // independentemente do instituto (ex.: mapa sintético de 2 etapas).
+  const etapaB = {
+    ...structuredClone(mapa.etapas[4]),
+    id: "civil.prescricao.mapa.efeitos",
+    titulo: "Efeitos da interrupção",
+  };
+  const mapaDois = {
+    ...structuredClone(mapa),
+    id: "civil.prescricao.mapa",
+    instituto: "Prescrição",
+    titulo: "Prescrição em duas etapas",
+    etapas: [mapa.etapas[4], etapaB],
+    casos: [
+      {
+        ...structuredClone(mapa.casos[0]),
+        id: "civil.prescricao.mapa.caso-a",
+        versao: "a".repeat(64),
+        etapas: [mapa.etapas[4].id],
+      },
+      {
+        ...structuredClone(mapa.casos[0]),
+        id: "civil.prescricao.mapa.caso-b",
+        versao: "c".repeat(64),
+        etapas: [etapaB.id],
+      },
+    ],
+    contrastes: [
+      {
+        id: "civil.prescricao.mapa.contraste-interrupcao",
+        etapas: [mapa.etapas[4].id],
+        titulo: "Sem interrupção × Com interrupção",
+        cenario: "Crédito vence em 2024 com prazo de 3 anos.",
+        pergunta: "Quando termina o prazo?",
+        opcoes: [
+          { id: "mantem", rotulo: "Em 2027, sem reinício" },
+          {
+            id: "reinicia",
+            rotulo: "Reinicia por inteiro da causa interruptiva",
+          },
+        ],
+        hipoteses: [
+          {
+            id: "sem",
+            rotulo: "Sem evento",
+            fatoVariavel: "Nenhuma causa interruptiva ocorre.",
+            gabarito: "mantem",
+            resultado: "O prazo consuma-se em 2027.",
+            explicacao: "Sem causa interruptiva, o prazo corre continuamente.",
+            fontes: ["cc.1813.v1"],
+          },
+          {
+            id: "com",
+            rotulo: "Com interrupção",
+            fatoVariavel: "Há despacho citatório válido.",
+            gabarito: "reinicia",
+            resultado: "O prazo recomeça por inteiro.",
+            explicacao: "A interrupção zera o tempo decorrido.",
+            fontes: ["cpc.616.v1"],
+          },
+        ],
+      },
+    ],
+  };
+  // Avalia apenas o caso B: caso A permanece sem avaliação (isolamento por casoId).
+  await avaliarCaso(
+    db,
+    { mapa: mapaDois, caso: mapaDois.casos[1] },
+    "acertei",
+    agora,
+  );
+  assert.equal(estadoDoCaso(db, mapaDois.casos[0]), undefined);
+  assert.equal(estadoDoCaso(db, mapaDois.casos[1])?.escolha, "acertei");
+  assert.equal(praticasDoMapa(db, mapaDois, {}).casosConcluidos, 1);
+
+  // Integra os dois lados das duas etapas para acionar o marco N/N.
+  await comCartoes(db, [
+    ...catalogo
+      .perguntasDoArtigo(catalogo.artigo("CC", "1.813"))
+      .map((p) => p.id),
+    ...catalogo
+      .perguntasDoArtigo(catalogo.artigo("CPC", "616"))
+      .map((p) => p.id),
+  ]);
+  const htmlCompleto = mapaDoInstitutoHtml(
+    db,
+    catalogo,
+    mapaDois,
+    mapaDois.etapas[0].id,
+    agora,
+  );
+  assert.match(htmlCompleto, /data-mapa-conclusao/);
+  assert.match(htmlCompleto, /2 de 2 etapas concluídas/);
+  assert.match(htmlCompleto, /Sem interrupção × Com interrupção/);
+});
+
+test("Contraste exige previsão antes de conferir e preserva prática concluída ao refazer (D19, D22, A42)", () => {
+  const c = mapa.contrastes[0];
+  let estado = {};
+  // Alternar hipóteses não conclui nada silenciosamente.
+  estado = agirNoContraste(estado, c, {
+    tipo: "hipotese",
+    hipoteseId: "indignidade",
+  });
+  assert.equal(estadoDoContraste(estado, c).conferidas, 0);
+  assert.equal(estadoDoContraste(estado, c).jaConcluido, false);
+
+  // Conferir sem opção gera aviso e mantém sem conferência.
+  estado = agirNoContraste(estado, c, {
+    tipo: "conferir",
+    hipoteseId: "indignidade",
+  });
+  assert.match(
+    estadoDoContraste(estado, c).hipoteses.indignidade.aviso,
+    /Escolha uma previsão/,
+  );
+  assert.equal(estadoDoContraste(estado, c).conferidas, 0);
+
+  // Conferir ambas as hipóteses marca jaConcluido e conta na prática.
+  estado = agirNoContraste(estado, c, {
+    tipo: "escolher",
+    hipoteseId: "indignidade",
+    opcaoId: "carla-daniel",
+  });
+  estado = agirNoContraste(estado, c, {
+    tipo: "conferir",
+    hipoteseId: "indignidade",
+  });
+  estado = agirNoContraste(estado, c, {
+    tipo: "hipotese",
+    hipoteseId: "renuncia",
+  });
+  estado = agirNoContraste(estado, c, {
+    tipo: "escolher",
+    hipoteseId: "renuncia",
+    opcaoId: "carla-tudo",
+  });
+  estado = agirNoContraste(estado, c, {
+    tipo: "conferir",
+    hipoteseId: "renuncia",
+  });
+  assert.equal(estadoDoContraste(estado, c).todasConferidas, true);
+  assert.equal(estadoDoContraste(estado, c).jaConcluido, true);
+  assert.equal(praticasDoMapa(vazio(), mapa, estado).contrastesConcluidos, 1);
+
+  // Refazer hipótese limpa a tentativa atual sem apagar o contador de prática concluída.
+  estado = agirNoContraste(estado, c, {
+    tipo: "refazer",
+    hipoteseId: "renuncia",
+  });
+  assert.equal(
+    estadoDoContraste(estado, c).hipoteses.renuncia.conferido,
+    false,
+  );
+  assert.equal(estadoDoContraste(estado, c).jaConcluido, true);
+  assert.equal(praticasDoMapa(vazio(), mapa, estado).contrastesConcluidos, 1);
 });

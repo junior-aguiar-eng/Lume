@@ -236,3 +236,211 @@
   font-size: calc(1rem * var(--escala-lei, 1));
   line-height: 1.6;
 }
+.mapa-cabecalho {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.mapa-etiqueta-modo {
+  background: var(--suave);
+  color: var(--secundario);
+  border: 1px solid var(--borda);
+}
+.mapa-etiqueta-sugerida {
+  background: var(--acento-lume-fundo);
+  color: var(--acento-lume);
+}
+.mapa-meio[aria-pressed="true"] .mapa-etiqueta-sugerida {
+  background: var(--superficie);
+  color: var(--principal-forte);
+}
+.mapa-unidade-ligada {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: var(--espaco-2);
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--borda);
+  border-radius: var(--raio-controle);
+  background: var(--suave);
+}
+.mapa-unidade-ligada small {
+  display: block;
+  color: var(--secundario);
+  font-size: 0.75rem;
+}
+.mapa-sem-unidade {
+  margin-top: 0.5rem;
+}
+.mapa-caso-ultimo {
+  margin: 0.6rem 0 0;
+  font-size: 0.875rem;
+  color: var(--secundario);
+}
+.mapa-conclusao {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 1rem 1.15rem;
+  border: 1px solid var(--borda);
+  border-left: 3px solid var(--acerto);
+  border-radius: var(--raio-controle);
+  background: var(--acerto-fundo);
+}
+.mapa-conclusao p {
+  margin: 0.25rem 0 0;
+  font-size: 0.9rem;
+}
+.mapa-conclusao-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+/* Exercício de Contraste orientado por dados (D22). */
+.mapa-contraste {
+  display: grid;
+  gap: 0.85rem;
+  padding: var(--espaco-2);
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+  background: var(--suave);
+}
+.mapa-contraste-cenario {
+  margin: 0;
+  font-family: var(--editorial);
+  font-size: 1rem;
+  line-height: 1.55;
+}
+.contraste-abas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: 0.35rem;
+  padding: 0.25rem;
+  border: 1px solid var(--borda);
+  border-radius: var(--raio-controle);
+  background: var(--superficie);
+}
+.contraste-abas button {
+  min-height: var(--alvo);
+  padding: 0.45rem 0.7rem;
+  border: 0;
+  border-radius: 0.55rem;
+  background: transparent;
+  color: var(--secundario);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.contraste-abas button[aria-pressed="true"] {
+  background: var(--acento-lume-fundo);
+  color: var(--acento-lume);
+  font-weight: 700;
+}
+.contraste-fato,
+.contraste-pergunta {
+  margin: 0;
+}
+.contraste-opcoes {
+  display: grid;
+  gap: 0.5rem;
+}
+.contraste-opcao {
+  min-height: var(--alvo);
+  padding: 0.65rem 0.9rem;
+  text-align: start;
+  border: 1px solid var(--borda-controle);
+  border-radius: var(--raio-controle);
+  background: var(--superficie);
+  color: var(--texto);
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+.contraste-opcao[aria-pressed="true"] {
+  border-color: var(--principal);
+  background: var(--acento-lume-fundo);
+  color: var(--texto);
+  font-weight: 700;
+}
+.contraste-frase {
+  display: grid;
+  gap: 0.35rem;
+  font-size: 0.85rem;
+  color: var(--secundario);
+}
+.contraste-frase input {
+  width: 100%;
+  min-height: var(--alvo);
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--borda-controle);
+  border-radius: var(--raio-controle);
+  background: var(--superficie);
+  color: var(--texto);
+  font: inherit;
+}
+.contraste-erro {
+  margin: 0;
+  color: var(--erro);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+.contraste-veredito {
+  display: grid;
+  gap: 0.45rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--borda);
+  border-left: 3px solid var(--acerto);
+  border-radius: var(--raio-controle);
+  background: var(--superficie);
+}
+.contraste-diferente {
+  border-left-color: var(--erro);
+}
+.contraste-veredito p {
+  margin: 0;
+}
+.contraste-explicacao,
+.contraste-ressalva {
+  font-size: 0.9rem;
+  color: var(--secundario);
+}
+.contraste-fontes,
+.contraste-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.contraste-comparacao {
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--borda);
+}
+.contraste-comparacao h4 {
+  margin: 0 0 0.6rem;
+}
+.contraste-comparacao ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 0.65rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.contraste-comparacao li {
+  display: grid;
+  gap: 0.35rem;
+  padding: 0.75rem 0.85rem;
+  border: 1px solid var(--borda);
+  border-radius: var(--raio-controle);
+  background: var(--superficie);
+  font-size: 0.875rem;
+}
+.contraste-comparacao li p {
+  margin: 0;
+}
+.contraste-comparacao li small {
+  color: var(--secundario);
+}

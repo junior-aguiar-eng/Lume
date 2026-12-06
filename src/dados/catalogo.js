@@ -28,11 +28,14 @@ function fontesDaUnidade(unidade) {
 
 // Referências cadastradas do mapa; as pendentes ainda não têm ID.
 export function fontesDoMapa(mapa) {
-  return new Set(
-    mapa.etapas.flatMap((etapa) =>
+  return new Set([
+    ...mapa.etapas.flatMap((etapa) =>
       [...etapa.cc, ...etapa.cpc].filter((r) => r.id).map((r) => r.id),
     ),
-  );
+    ...(mapa.contrastes ?? []).flatMap((c) =>
+      c.hipoteses.flatMap((h) => h.fontes),
+    ),
+  ]);
 }
 
 function definicoesDePerguntas(unidades) {

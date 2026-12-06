@@ -378,7 +378,59 @@ function validarReferenciasDoLado(lado, campo, dispositivos, siglaEsperada) {
   return usadas;
 }
 
-function validarMapa(mapa, local, ids, dispositivos) {
+function validarContraste(contraste, campo, ids, porEtapa, dispositivos) {
+  registrar(contraste, campo, ids);
+  textos(contraste, ["titulo", "cenario", "pergunta"], campo);
+  for (const [j, etapaId] of lista(
+    contraste.etapas,
+    campo + ".etapas",
+  ).entries()) {
+    if (!porEtapa.has(etapaId))
+      falhar(campo + ".etapas[" + j + "]", "etapa ausente: " + etapaId);
+  }
+  const opcoes = lista(contraste.opcoes, campo + ".opcoes");
+  if (opcoes.length < 2)
+    falhar(campo + ".opcoes", "o contraste exige ao menos duas opções");
+  const idsOpcoes = new Set();
+  for (const [j, opcao] of opcoes.entries()) {
+    const origem = campo + ".opcoes[" + j + "]";
+    objeto(opcao, origem);
+    identificador(opcao.id, origem + ".id");
+    if (idsOpcoes.has(opcao.id))
+      falhar(origem + ".id", "opção repetida no contraste: " + opcao.id);
+    idsOpcoes.add(opcao.id);
+    texto(opcao.rotulo, origem + ".rotulo");
+  }
+  const hipoteses = lista(contraste.hipoteses, campo + ".hipoteses");
+  if (hipoteses.length < 2)
+    falhar(campo + ".hipoteses", "o contraste exige ao menos duas hipóteses");
+  const idsHipoteses = new Set();
+  for (const [j, h] of hipoteses.entries()) {
+    const origem = campo + ".hipoteses[" + j + "]";
+    objeto(h, origem);
+    identificador(h.id, origem + ".id");
+    if (idsHipoteses.has(h.id))
+      falhar(origem + ".id", "hipótese repetida no contraste: " + h.id);
+    idsHipoteses.add(h.id);
+    textos(h, ["rotulo", "fatoVariavel", "resultado", "explicacao"], origem);
+    if (!idsOpcoes.has(h.gabarito))
+      falhar(origem + ".gabarito", "opção de gabarito ausente: " + h.gabarito);
+    if (h.ressalva !== undefined) texto(h.ressalva, origem + ".ressalva");
+    if (h.comparacao !== undefined) texto(h.comparacao, origem + ".comparacao");
+    for (const [k, fonteId] of lista(h.fontes, origem + ".fontes").entries()) {
+      const d = dispositivos.get(fonteId);
+      if (!d)
+        falhar(origem + ".fontes[" + k + "]", "Referência ausente: " + fonteId);
+      if (d.tipo === "sintese")
+        falhar(
+          origem + ".fontes[" + k + "]",
+          "síntese usada como texto normativo: " + fonteId,
+        );
+    }
+  }
+}
+
+function validarMapa(mapa, local, ids, dispositivos, unidadesPorId) {
   validarPerfis(mapa, local);
   textos(mapa, ["ramo", "instituto", "titulo", "objetivo"], local);
   if (mapa.versaoFormato !== 1)
@@ -402,6 +454,14 @@ function validarMapa(mapa, local, ids, dispositivos) {
     textos(etapa, ["titulo", "orientacao", "ponte"], campo);
     if (!funcoesDeMapa.includes(etapa.funcao))
       falhar(campo + ".funcao", "esperado " + funcoesDeMapa.join(", "));
+    if (etapa.unidadeLigadaId !== undefined) {
+      identificador(etapa.unidadeLigadaId, campo + ".unidadeLigadaId");
+      if (!unidadesPorId.has(etapa.unidadeLigadaId))
+        falhar(
+          campo + ".unidadeLigadaId",
+          "unidade ausente: " + etapa.unidadeLigadaId,
+        );
+    }
     const daEtapa = new Set();
     for (const lado of ladosDoMapa)
       for (const id of validarReferenciasDoLado(
@@ -456,6 +516,23 @@ function validarMapa(mapa, local, ids, dispositivos) {
         "o caso integrado exige fontes do CC e do CPC",
       );
   }
+  // Exercícios de Contraste (D22): modelados integralmente nos dados do mapa.
+  if (mapa.contrastes !== undefined) {
+    for (const [i, contraste] of lista(
+      mapa.contrastes,
+      local + ".contrastes",
+    ).entries()) {
+      validarContraste(
+        contraste,
+        local + ".contrastes[" + i + "]",
+        ids,
+        porEtapa,
+        dispositivos,
+      );
+      for (const h of contraste.hipoteses)
+        for (const id of h.fontes) referencias.add(id);
+    }
+  }
   return referencias;
 }
 
@@ -508,10 +585,12 @@ export function validarAcervo(unidades, dispositivos, mapas = []) {
   }
   const definicoes = new Map();
   const remissoes = [];
+  const unidadesPorId = new Set();
   for (const arquivo of unidades) {
     const local = localDoArquivo(arquivo);
     registrar(arquivo.dado, local, ids);
     validarUnidade(arquivo.dado, local, ids, normas, definicoes, remissoes);
+    unidadesPorId.add(arquivo.dado.id);
   }
   for (const p of definicoes.values()) {
     if (!Object.hasOwn(p, "substituiPerguntaId")) continue;
@@ -525,7 +604,7 @@ export function validarAcervo(unidades, dispositivos, mapas = []) {
   for (const arquivo of mapas) {
     const local = localDoArquivo(arquivo);
     registrar(arquivo.dado, local, ids);
-    validarMapa(arquivo.dado, local, ids, normas);
+    validarMapa(arquivo.dado, local, ids, normas, unidadesPorId);
   }
   for (const { id, campo, fontes } of remissoes) {
     const pergunta = definicoes.get(id);

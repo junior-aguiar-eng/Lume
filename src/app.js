@@ -3,6 +3,7 @@ import { catalogo, demonstracao, leis } from "./dados/unidade.js";
 import { ajustarAgenda, definirRetencaoAlvo } from "./dominio/revisao.js";
 import { avaliarArtigo } from "./dominio/revisao-artigos.js";
 import { avaliarCaso, casosIntegrados } from "./dominio/revisao-casos.js";
+import { agirNoContraste } from "./dominio/mapa-instituto.js";
 import { avaliacaoArtigo } from "./interface/avaliacao-artigo.js";
 import {
   agir,
@@ -74,6 +75,7 @@ let db,
   modoLei = "unidade",
   lenteLei = "texto",
   etapaDoMapa,
+  contrastes = {},
   perfil = lerPerfil(),
   trilha = lerTrilha(),
   avisoTrilha,
@@ -154,6 +156,7 @@ function conteudo(now) {
     lente: lenteLei,
     filtrosDeGrifos,
     etapaDoMapa,
+    contrastes,
     integral: integral.estado(),
     perfil,
     trilha,
@@ -234,6 +237,7 @@ function atualizarBusca() {
       lente: lenteLei,
       filtrosDeGrifos,
       etapaDoMapa,
+      contrastes,
       integral: integral.estado(),
       perfil,
       demonstracao,
@@ -670,6 +674,19 @@ main.addEventListener("change", async (e) => {
   }
 });
 main.addEventListener("input", (e) => {
+  if (e.target.hasAttribute?.("data-contraste-frase")) {
+    const cid = e.target.dataset.contrasteId;
+    const c = catalogo.mapas
+      .flatMap((m) => m.contrastes ?? [])
+      .find((item) => item.id === cid);
+    if (c)
+      contrastes = agirNoContraste(contrastes, c, {
+        tipo: "frase",
+        hipoteseId: e.target.dataset.hipoteseId,
+        texto: e.target.value,
+      });
+    return;
+  }
   if (e.target.name !== "rascunho" || interagindo || !db?.sessao) return;
   pendente = {
     sessaoId: db.sessao.id,
@@ -765,6 +782,32 @@ document.addEventListener("click", async (e) => {
       ? main.querySelector("#titulo-etapa")
       : main.querySelector(`[data-a="${globalThis.CSS.escape(nome)}"]`);
     destino?.focus({ preventScroll: !doPainel });
+    return;
+  }
+  const acaoContraste =
+    /^contraste\/(hipotese|escolher|conferir|refazer)\/([^/]+)\/([^/]+)(?:\/([^/]+))?$/.exec(
+      nome,
+    );
+  if (acaoContraste) {
+    const [, tipo, contrasteId, hipoteseId, opcaoId] = acaoContraste;
+    const c = catalogo.mapas
+      .flatMap((m) => m.contrastes ?? [])
+      .find((item) => item.id === contrasteId);
+    if (!c) return;
+    contrastes = agirNoContraste(contrastes, c, { tipo, hipoteseId, opcaoId });
+    render();
+    const bloco = main.querySelector(
+      `[data-contraste="${globalThis.CSS.escape(contrasteId)}"]`,
+    );
+    const destino =
+      tipo === "conferir"
+        ? bloco?.querySelector(".contraste-veredito, .contraste-erro")
+        : (main.querySelector(`[data-a="${globalThis.CSS.escape(nome)}"]`) ??
+          bloco?.querySelector("h3"));
+    if (destino) {
+      if (!destino.matches("button, a, input")) destino.tabIndex = -1;
+      destino.focus({ preventScroll: true });
+    }
     return;
   }
   const casoDoMapa = /^caso-mapa\/(acertei|errei)$/.exec(nome);
