@@ -9,6 +9,7 @@ async function abrirDeclaracao(page) {
   await page.goto("/#/lei/" + tema);
   await botao(page, "Iniciar leitura").click();
   await expect(titulo(page)).toHaveText("Condutas que dão causa à exclusão");
+  await botao(page, "Modo livre").click();
   const item = page.locator('[data-a="ir-secao/' + tema + '.declaracao"]');
   if (!(await item.isVisible()))
     await page.getByText("Índice de seções", { exact: true }).click();

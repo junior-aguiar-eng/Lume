@@ -4,7 +4,12 @@ import { ajustarAgenda, definirRetencaoAlvo } from "./dominio/revisao.js";
 import { avaliarArtigo } from "./dominio/revisao-artigos.js";
 import { avaliarCaso, casosIntegrados } from "./dominio/revisao-casos.js";
 import { avaliacaoArtigo } from "./interface/avaliacao-artigo.js";
-import { agir, migrarPercursos, unidadeDaSessao } from "./dominio/sessao.js";
+import {
+  agir,
+  migrarPercursos,
+  secaoNaTrilha,
+  unidadeDaSessao,
+} from "./dominio/sessao.js";
 import { tela, lei } from "./interface/telas.js";
 import { areas, endereco, lerEndereco } from "./interface/navegacao.js";
 import { alterarGrifos } from "./dominio/grifos.js";
@@ -34,6 +39,24 @@ function lerPerfil() {
   }
 }
 
+// Progressão das seções na unidade: preferência do aparelho, fora do progresso (D19).
+function lerTrilha() {
+  try {
+    return globalThis.localStorage.getItem("lume.trilha") === "livre"
+      ? "livre"
+      : "guiada";
+  } catch {
+    return "guiada";
+  }
+}
+function salvarTrilha(modo) {
+  try {
+    globalThis.localStorage.setItem("lume.trilha", modo);
+  } catch {
+    // Sem armazenamento local, a escolha vale só nesta aba.
+  }
+}
+
 const main = document.querySelector("main");
 const formBusca = document.querySelector("[data-busca-lei]");
 const campoBusca = formBusca.elements["busca-lei"];
@@ -52,6 +75,8 @@ let db,
   lenteLei = "texto",
   etapaDoMapa,
   perfil = lerPerfil(),
+  trilha = lerTrilha(),
+  avisoTrilha,
   filtrosDeGrifos = filtrosIniciaisDeGrifos,
   primeiroAcesso = false,
   degustacao = { etapa: "pergunta" },
@@ -131,6 +156,8 @@ function conteudo(now) {
     etapaDoMapa,
     integral: integral.estado(),
     perfil,
+    trilha,
+    avisoTrilha,
     degustacao,
     primeiroAcesso:
       primeiroAcesso &&
@@ -240,6 +267,7 @@ function entrarEmHoje() {
 function mostrarPagina(destino, focar = true) {
   if (destino === "Hoje") entrarEmHoje();
   if (destino !== "Progresso") copia.limparMensagem();
+  avisoTrilha = undefined;
   view = destino;
   render();
   if (focar) focarDestino();
@@ -462,7 +490,15 @@ async function registrarLeituraDoArtigo(acao) {
 }
 
 async function executar(acao) {
-  const { nome, unidadeId } = acao;
+  avisoTrilha = undefined;
+  const { unidadeId } = acao;
+  let { nome, itemId } = acao;
+  if (nome === "trilha/liberar") {
+    trilha = "livre";
+    salvarTrilha("livre");
+    nome = "ir-secao/" + itemId;
+    itemId = db.sessao?.secaoId;
+  }
   if (nome === "artigo-entendi" || nome === "artigo-revisar")
     return registrarLeituraDoArtigo(acao);
   if (nome === "grifar" || nome === "remover-grifo") {
@@ -494,6 +530,12 @@ async function executar(acao) {
         selecao: undefined,
         artigo: undefined,
       });
+    else if (nome === "Lei" && view === "sessão" && db.sessao?.unidadeId)
+      navegar("Lei", {
+        consulta: "",
+        selecao: db.sessao.unidadeId,
+        artigo: undefined,
+      });
     else navegar(nome);
   } else if (nome === "voltar") {
     navegar(db.sessao?.revisao ? "Revisar" : "sessão");
@@ -511,7 +553,7 @@ async function executar(acao) {
       unidade,
       perguntas,
       new Date(),
-      acao.itemId,
+      itemId,
       dispositivos,
       catalogo.mapas,
     );
@@ -761,7 +803,53 @@ document.addEventListener("click", async (e) => {
     });
     return;
   }
+  if (nome === "trilha/guiada" || nome === "trilha/livre") {
+    trilha = nome.slice("trilha/".length);
+    salvarTrilha(trilha);
+    avisoTrilha = undefined;
+    render();
+    main.querySelector(`[data-a="${nome}"]`)?.focus({ preventScroll: true });
+    return;
+  }
+  if (nome === "trilha/fechar-aviso") {
+    avisoTrilha = undefined;
+    render();
+    (
+      main.querySelector(".estudo-indice summary") ?? main.querySelector("h1")
+    )?.focus({ preventScroll: true });
+    return;
+  }
+  if (
+    nome.startsWith("ir-secao/") &&
+    view === "sessão" &&
+    trilha === "guiada" &&
+    db?.sessao?.etapa === "leitura" &&
+    !db.sessao.revisao
+  ) {
+    const unidade = unidadeDaSessao(db.sessao, catalogo.unidades);
+    const destinoId = nome.slice("ir-secao/".length);
+    const secaoAlvo = unidade?.secoes.find((item) => item.id === destinoId);
+    if (secaoAlvo && !secaoNaTrilha(db.sessao, unidade, destinoId)) {
+      avisoTrilha = { secaoId: destinoId, titulo: secaoAlvo.titulo };
+      render(true);
+      const caixa = main.querySelector("[data-aviso-trilha]");
+      caixa?.focus({ preventScroll: true });
+      caixa?.scrollIntoView({ block: "nearest" });
+      return;
+    }
+  }
   if (nome.startsWith("selecionar/")) {
+    if (pendente) {
+      interagindo = true;
+      try {
+        await confirmarRascunho();
+      } catch (erro) {
+        falhas.mostrar(erro);
+        return;
+      } finally {
+        interagindo = false;
+      }
+    }
     const consulta = view === "Lei" ? acervo.consulta : "";
     // Dos painéis de Hoje e Progresso, o botão abre o mapa do instituto.
     if (alvo.dataset.lente === "instituto") lenteLei = "instituto";
@@ -780,6 +868,17 @@ document.addEventListener("click", async (e) => {
   if (nome.startsWith("artigo/")) {
     const d = catalogo.dispositivos.get(nome.slice("artigo/".length));
     if (!d) return;
+    if (pendente) {
+      interagindo = true;
+      try {
+        await confirmarRascunho();
+      } catch (erro) {
+        falhas.mostrar(erro);
+        return;
+      } finally {
+        interagindo = false;
+      }
+    }
     const naLei = view === "Lei";
     const consulta = naLei ? acervo.consulta : "";
     // Os mapas e os grifos devolvem ao texto, no ponto do artigo ou do grifo.

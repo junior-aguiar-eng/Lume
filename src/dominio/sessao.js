@@ -262,6 +262,63 @@ export function secaoAnteriorPendente(s, unidade) {
   );
 }
 
+function secaoLiberada(s, unidade, secao) {
+  return s.percurso === "secao"
+    ? secaoCompleta(s, unidade, secao)
+    : Boolean(s.secoesConcluidas?.includes(secao.id));
+}
+
+// Trilha guiada (D19): ficam abertas a seção atual, as já concluídas e a
+// primeira ainda pendente; as seguintes esperam a ordem. A preferência fica no
+// aparelho e vale só para as seções da unidade: `agir` aceita qualquer seção
+// (modo livre), e a interface decide quando exibir o aviso de bloqueio.
+export function secaoNaTrilha(s, unidade, secaoId) {
+  const indice = posicaoSalva(unidade.secoes, secaoId);
+  if (indice < 0) return false;
+  const alvo = unidade.secoes[indice];
+  if (secaoId === s.secaoId || secaoLiberada(s, unidade, alvo)) return true;
+  const primeira = unidade.secoes.findIndex(
+    (secao) => !secaoLiberada(s, unidade, secao),
+  );
+  return primeira < 0 || indice <= primeira;
+}
+
+// Primeira seção pendente: é para onde a trilha guiada aponta.
+export function secaoPendenteDaTrilha(s, unidade) {
+  return unidade.secoes.find((secao) => !secaoLiberada(s, unidade, secao));
+}
+
+// "Rever seção" (D21): reset explícito da seção atual. Na recuperação, volta à
+// leitura da mesma seção; na leitura de seção já respondida, reabre as perguntas
+// do início. Cartões, notas e histórico ficam intactos (perguntas já avaliadas
+// entram como consulta, preservando o agendamento FSRS).
+function reverSecao(s, unidade) {
+  if (s.revisao || s.percurso !== "secao" || !s.secaoId || !unidade)
+    return false;
+  const perguntas = perguntasDaSecao(unidade, s.secaoId);
+  if (s.etapa === "leitura") {
+    if (!s.secoesRespondidas?.includes(s.secaoId) || !perguntas.length)
+      return false;
+    s.secoesRespondidas = s.secoesRespondidas.filter((id) => id !== s.secaoId);
+    if (s.rascunhos) for (const id of perguntas) delete s.rascunhos[id];
+    registrarLeitura(s);
+    iniciarPerguntas(s, perguntas);
+    return true;
+  }
+  if (s.etapa === "recuperação") {
+    if (s.rascunhos) for (const id of perguntas) delete s.rascunhos[id];
+    if (s.secoesRespondidas?.includes(s.secaoId))
+      s.secoesRespondidas = s.secoesRespondidas.filter(
+        (id) => id !== s.secaoId,
+      );
+    for (const chave of ["ids", "i", "perguntaId"]) delete s[chave];
+    s.aberta = false;
+    s.etapa = "leitura";
+    return true;
+  }
+  return false;
+}
+
 function leitura(s, a, unidade) {
   const indice = posicaoSalva(unidade.secoes, s.secaoId);
   if (indice < 0) {
@@ -272,6 +329,7 @@ function leitura(s, a, unidade) {
     ).id;
     return true;
   }
+  if (a === "rever-secao") return reverSecao(s, unidade);
   if (a.startsWith("ir-secao/")) {
     const id = a.slice("ir-secao/".length);
     if (id === s.secaoId || !unidade.secoes.some((secao) => secao.id === id))
@@ -548,6 +606,10 @@ export async function agir(
       mudou = unidade && leitura(s, a, unidade);
       break;
     case "recuperação":
+      if (a === "rever-secao") {
+        mudou = reverSecao(s, unidade);
+        break;
+      }
       if (s.revisao && ehCaso(itemId)) {
         mudou = await revisaoDeCaso(db, s, a, mapas, itemId, now);
         break;
