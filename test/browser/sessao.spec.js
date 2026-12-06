@@ -66,6 +66,8 @@ async function irParaSecao(page, indice) {
   );
   if (!(await item.isVisible()))
     await page.getByText("Índice de seções", { exact: true }).click();
+  if ((await item.getAttribute("data-bloqueada")) === "true")
+    await botao(page, "Modo livre").click();
   await item.click();
   await expect(titulo(page)).toHaveText(unidade.secoes[indice].titulo);
 }
@@ -647,4 +649,160 @@ test.describe("leitura em celular", () => {
     }
     await expect(botao(page, "Salvar e sair")).toBeVisible();
   });
+});
+
+test("alternar entre sessão e Lei preserva seção, pergunta, revelação e rascunho; Rever seção reinicia (A41)", async ({
+  page,
+}) => {
+  await iniciar(page);
+  const idx = unidade.secoes.findIndex((_, i) => perguntasDa(i).length >= 2);
+  expect(idx).toBeGreaterThanOrEqual(0);
+  if (idx > 0) await irParaSecao(page, idx);
+  const total = perguntasDa(idx).length;
+  const resumo = `Seção ${idx + 1} de ${unidade.secoes.length} · Pergunta 2 de ${total}`;
+
+  await botao(page, "Perguntas da seção").click();
+  await expect(titulo(page)).toHaveText("Pergunta 1 de " + total);
+  // Avança para a segunda pergunta da seção.
+  await botao(page, "Revelar resposta").click();
+  await botao(page, "Acertei").click();
+  await expect(titulo(page)).toHaveText("Pergunta 2 de " + total);
+
+  // Escreve rascunho e revela a resposta antes de consultar a Lei.
+  await page.getByText("Escrever resposta", { exact: true }).click();
+  const rascunho =
+    "A aceitação e a renúncia produzem efeitos desde a abertura.";
+  const campo = page.getByRole("textbox", { name: "Seu rascunho" });
+  await campo.fill(rascunho);
+  await botao(page, "Revelar resposta").click();
+  await expect(page.locator("h2[data-resposta]").first()).toBeVisible();
+
+  // Sai para a Lei direto do cabeçalho da sessão e retorna sem perder estado.
+  await botao(page, "Consultar na Lei").click();
+  await expect(
+    page.getByRole("heading", { name: "Lei", exact: true }),
+  ).toBeVisible();
+  await expect(page.locator(".acervo-previa")).toContainText(resumo);
+  await botao(page, "Retomar sessão").click();
+  await expect(titulo(page)).toHaveText("Pergunta 2 de " + total);
+  await expect(page.locator("h2[data-resposta]").first()).toBeVisible();
+  await expect(campo).toHaveValue(rascunho);
+
+  // Também preserva ao sair para Hoje e retomar.
+  await botao(page, "Salvar e sair").click();
+  await expect(page.locator("main")).toContainText(resumo);
+  await botao(page, "Continuar de onde parei").click();
+  await expect(titulo(page)).toHaveText("Pergunta 2 de " + total);
+  await expect(page.locator("h2[data-resposta]").first()).toBeVisible();
+  await expect(campo).toHaveValue(rascunho);
+
+  // Reset explícito via Rever seção volta à leitura e reinicia na pergunta 1,
+  // preservando cartões e histórico já gravados.
+  const antes = await lerBanco(page);
+  await botao(page, "Rever seção").click();
+  await expect(titulo(page)).toHaveText(unidade.secoes[idx].titulo);
+  await botao(page, "Perguntas da seção").click();
+  await expect(titulo(page)).toHaveText("Pergunta 1 de " + total);
+  await expect(botao(page, "Revelar resposta")).toBeVisible();
+  await expect(page.locator("main")).toContainText(
+    "Consulta · a agenda será preservada.",
+  );
+  const depois = await lerBanco(page);
+  expect(depois.estado.historico).toHaveLength(antes.estado.historico.length);
+  expect(Object.keys(depois.estado.cards)).toEqual(
+    Object.keys(antes.estado.cards),
+  );
+});
+
+test("trilha guiada bloqueia seção futura com aviso reversível e alterna para Modo livre (A41)", async ({
+  page,
+}) => {
+  await iniciar(page);
+  await expect(botao(page, "Trilha guiada")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  const segunda = page.locator(
+    '[data-a="ir-secao/' + unidade.secoes[1].id + '"]',
+  );
+  if (!(await segunda.isVisible()))
+    await page.getByText("Índice de seções", { exact: true }).click();
+  await expect(segunda).toHaveAttribute("data-bloqueada", "true");
+  await expect(segunda).toContainText("Bloqueada");
+
+  // Clicar em seção bloqueada mantém a seção atual e exibe aviso discreto.
+  await segunda.click();
+  await expect(titulo(page)).toHaveText(unidade.secoes[0].titulo);
+  const aviso = page.locator("[data-aviso-trilha]");
+  await expect(aviso).toBeVisible();
+  await expect(aviso).toContainText(unidade.secoes[1].titulo);
+
+  // Fechar o aviso mantém na trilha guiada.
+  await botao(page, "Continuar na trilha").click();
+  await expect(aviso).toHaveCount(0);
+  await expect(titulo(page)).toHaveText(unidade.secoes[0].titulo);
+
+  // Ativar modo livre pelo aviso libera e abre diretamente a seção clicada.
+  if (!(await segunda.isVisible()))
+    await page.getByText("Índice de seções", { exact: true }).click();
+  await segunda.click();
+  await botao(page, "Ativar modo livre e abrir").click();
+  await expect(titulo(page)).toHaveText(unidade.secoes[1].titulo);
+  await expect(botao(page, "Modo livre")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+
+  // Preferência persiste após recarga e pode ser revertida para Trilha guiada.
+  await page.reload();
+  await expect(botao(page, "Modo livre")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await botao(page, "Trilha guiada").click();
+  await expect(botao(page, "Trilha guiada")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  const quinta = page.locator(
+    '[data-a="ir-secao/' + unidade.secoes[4].id + '"]',
+  );
+  if (!(await quinta.isVisible()))
+    await page.getByText("Índice de seções", { exact: true }).click();
+  await expect(quinta).toHaveAttribute("data-bloqueada", "true");
+});
+
+test("aplicação exige conferir solução antes de autoavaliar e preserva estado ao consultar a Lei (A41)", async ({
+  page,
+}) => {
+  await iniciar(page);
+  for (let i = 0; i < unidade.secoes.length; i++) await responderSecao(page, i);
+  await expect(titulo(page)).toHaveText("Aplicação prática");
+
+  // Antes de conferir, os botões de autoavaliação não ficam disponíveis.
+  await expect(botao(page, "Conferir solução")).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Acertei ·/ })).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: /^Preciso rever ·/ }),
+  ).toHaveCount(0);
+
+  await page.getByText("Escrever resposta", { exact: true }).click();
+  const rascunho = "Aplicar as regras da aceitação e da renúncia ao caso.";
+  const campo = page.getByRole("textbox", { name: "Seu rascunho" });
+  await campo.fill(rascunho);
+  await botao(page, "Conferir solução").click();
+  await expect(page.locator(".solucao").first()).toBeVisible();
+  await expect(botao(page, "Acertei · próximo caso")).toBeVisible();
+  await expect(botao(page, "Preciso rever · próximo caso")).toBeVisible();
+
+  // Consultar a Lei e retomar mantém solução revelada e rascunho.
+  await botao(page, "Consultar na Lei").click();
+  await botao(page, "Retomar sessão").click();
+  await expect(titulo(page)).toHaveText("Aplicação prática");
+  await expect(page.locator(".solucao").first()).toBeVisible();
+  await expect(campo).toHaveValue(rascunho);
+  await botao(page, "Acertei · próximo caso").click();
+  const { estado } = await lerBanco(page);
+  expect(estado.casos).toHaveLength(1);
+  expect(estado.casos[0].acerto).toBe(true);
 });

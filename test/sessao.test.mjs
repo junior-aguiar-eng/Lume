@@ -10,6 +10,8 @@ import {
   migrarPercursos,
   posicaoSalva,
   progressoLeitura,
+  secaoNaTrilha,
+  secaoPendenteDaTrilha,
   unidadeDaSessao,
 } from "../src/dominio/sessao.js";
 const questaoCaso = {
@@ -706,4 +708,158 @@ test("sessões abertas no percurso antigo passam ao percurso por seção sem per
         }),
       /sessao/,
     );
+});
+
+test("trilha guiada libera apenas atual, concluídas e a próxima seção pendente (D19, A41)", async () => {
+  const unidade = {
+    id: "u.trilha",
+    revisaoEditorial: "1",
+    secoes: [{ id: "s1" }, { id: "s2" }, { id: "s3" }],
+    perguntas: [
+      { id: "q1", secaoId: "s1" },
+      { id: "q2", secaoId: "s2" },
+    ],
+    casos: [caso("c1")],
+  };
+  const db = { cards: {}, historico: [], casos: [] };
+  const acao = (nome) =>
+    clicar(db, nome, unidade, unidade.perguntas, new Date("2026-04-10T10:00Z"));
+  await acao("ler");
+  assert.equal(secaoNaTrilha(db.sessao, unidade, "s1"), true);
+  assert.equal(secaoNaTrilha(db.sessao, unidade, "s2"), false);
+  assert.equal(secaoNaTrilha(db.sessao, unidade, "s3"), false);
+  assert.equal(secaoPendenteDaTrilha(db.sessao, unidade)?.id, "s1");
+
+  // Ler s1 sem concluir suas perguntas mantém s2 bloqueada.
+  await acao("proxima-secao");
+  await acao("rever-secao");
+  assert.equal(db.sessao.etapa, "leitura");
+  assert.equal(secaoNaTrilha(db.sessao, unidade, "s2"), false);
+
+  // Concluir leitura e perguntas de s1 libera s2 e mantém s3 bloqueada.
+  await acao("proxima-secao");
+  await acao("abrir");
+  await acao("3");
+  assert.equal(db.sessao.secaoId, "s2");
+  assert.equal(secaoNaTrilha(db.sessao, unidade, "s1"), true);
+  assert.equal(secaoNaTrilha(db.sessao, unidade, "s2"), true);
+  assert.equal(secaoNaTrilha(db.sessao, unidade, "s3"), false);
+  assert.equal(secaoPendenteDaTrilha(db.sessao, unidade)?.id, "s2");
+
+  // Se o estudante pulou no modo livre para s3 e voltou à trilha guiada,
+  // a atual (s3), a concluída (s1) e a próxima pendente (s2) ficam abertas.
+  await acao("ir-secao/s3");
+  assert.equal(secaoNaTrilha(db.sessao, unidade, "s1"), true);
+  assert.equal(secaoNaTrilha(db.sessao, unidade, "s2"), true);
+  assert.equal(secaoNaTrilha(db.sessao, unidade, "s3"), true);
+  assert.equal(secaoNaTrilha(db.sessao, unidade, "inexistente"), false);
+
+  // Seção sem perguntas (s3) concluída + s2 concluída libera tudo.
+  await acao("proxima-secao");
+  assert.equal(db.sessao.secaoId, "s2");
+  await acao("proxima-secao");
+  await acao("abrir");
+  await acao("3");
+  assert.equal(db.sessao.etapa, "aplicação");
+  assert.equal(secaoPendenteDaTrilha(db.sessao, unidade), undefined);
+});
+
+test("continuidade na Lei/Hoje, reset explícito em rever-secao e trava na aplicação (D21, A41)", async () => {
+  const agora = new Date("2026-04-10T10:00Z");
+  const unidade = {
+    id: "u.cont",
+    revisaoEditorial: "1",
+    secoes: [{ id: "s1" }, { id: "s2" }],
+    perguntas: [
+      { id: "q1", secaoId: "s1" },
+      { id: "q2", secaoId: "s1" },
+    ],
+    casos: [caso("c1")],
+  };
+  const db = migrarLegado(undefined);
+  const acao = (nome) => clicar(db, nome, unidade, unidade.perguntas, agora);
+
+  await acao("ler");
+  // rever-secao não age na leitura de seção ainda não respondida.
+  assert.equal(await acao("rever-secao"), false);
+
+  await acao("proxima-secao");
+  await acao("abrir");
+  await acao("3");
+  assert.equal(db.sessao.perguntaId, "q2");
+  db.sessao.rascunhos = { q2: "meu rascunho da q2", c1: "rascunho do caso" };
+  await acao("abrir");
+  assert.equal(db.sessao.aberta, true);
+
+  // Consultar Lei / Hoje e retomar com "ler" preserva etapa, pergunta, revelação e rascunho.
+  assert.equal(await agir(db, "Lei", unidade, unidade.perguntas, agora), "Lei");
+  assert.equal(
+    await agir(db, "Hoje", unidade, unidade.perguntas, agora),
+    "Hoje",
+  );
+  assert.equal(
+    await agir(db, "ler", unidade, unidade.perguntas, agora),
+    undefined,
+  );
+  assert.equal(db.sessao.etapa, "recuperação");
+  assert.equal(db.sessao.perguntaId, "q2");
+  assert.equal(db.sessao.aberta, true);
+  assert.equal(db.sessao.rascunhos.q2, "meu rascunho da q2");
+
+  // Reset explícito em rever-secao volta à leitura da seção, limpa rascunhos dela
+  // e preserva cartões, histórico e rascunhos de outros itens.
+  const historicoAntes = db.historico.length;
+  const cartaoAntes = structuredClone(db.cards.q1);
+  assert.equal(await acao("rever-secao"), undefined);
+  assert.equal(db.sessao.etapa, "leitura");
+  assert.equal(db.sessao.secaoId, "s1");
+  assert.equal(db.sessao.aberta, false);
+  assert.equal(db.sessao.perguntaId, undefined);
+  assert.equal(db.sessao.rascunhos.q2, undefined);
+  assert.equal(db.sessao.rascunhos.c1, "rascunho do caso");
+  assert.equal(db.historico.length, historicoAntes);
+  assert.deepEqual(db.cards.q1, cartaoAntes);
+  validarEstado(db);
+
+  // Ao reiniciar perguntas da seção, q1 entra como consulta e q2 é avaliada.
+  await acao("proxima-secao");
+  assert.equal(db.sessao.perguntaId, "q1");
+  assert.equal(db.sessao.aberta, false);
+  await acao("abrir");
+  assert.equal(await acao("3"), false);
+  await acao("continuar-consulta");
+  assert.equal(db.sessao.perguntaId, "q2");
+  await acao("abrir");
+  await acao("3");
+  assert.equal(db.sessao.secaoId, "s2");
+
+  // Revisitando s1 já respondida, rever-secao reabre as perguntas do início.
+  await acao("ir-secao/s1");
+  assert.equal(await acao("rever-secao"), undefined);
+  assert.equal(db.sessao.etapa, "recuperação");
+  assert.equal(db.sessao.perguntaId, "q1");
+  for (let i = 0; i < 2; i++) {
+    await acao("abrir");
+    await acao("continuar-consulta");
+  }
+  // Conclui s2 e chega à aplicação com trava obrigatória antes de autoavaliar.
+  assert.equal(db.sessao.secaoId, "s2");
+  await acao("proxima-secao");
+  assert.equal(db.sessao.etapa, "aplicação");
+  assert.equal(db.sessao.aberta, false);
+  assert.equal(await acao("acerto"), false);
+  assert.equal(await acao("erro"), false);
+  assert.equal(db.casos.length, 0);
+
+  // Após conferir solução/fundamento, a revelação persiste e a autoavaliação libera conclusão.
+  await acao("abrir");
+  assert.equal(db.sessao.aberta, true);
+  await agir(db, "Lei", unidade, unidade.perguntas, agora);
+  assert.equal(db.sessao.aberta, true);
+  assert.equal(db.sessao.rascunhos.c1, "rascunho do caso");
+  await acao("acerto");
+  assert.equal(db.sessao.etapa, "conclusão");
+  assert.equal(db.casos.length, 1);
+  assert.equal(db.casos[0].acerto, true);
+  validarEstado(db);
 });

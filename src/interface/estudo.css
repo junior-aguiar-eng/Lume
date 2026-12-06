@@ -175,6 +175,68 @@ main[data-view="sessão"] > :is(.estudo-central, .estudo-grade) {
 .andamento-leitura progress::-moz-progress-bar {
   background: var(--principal);
 }
+.estudo-indice li > button[data-bloqueada="true"] {
+  color: var(--secundario);
+}
+.estudo-indice li > button[data-bloqueada="true"] small {
+  color: var(--secundario);
+}
+.trilha-controle {
+  margin-top: 0.9rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--borda);
+  display: grid;
+  gap: 0.45rem;
+}
+.trilha-botoes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.25rem;
+  padding: 0.2rem;
+  border: 1px solid var(--borda);
+  border-radius: 999px;
+  background: var(--superficie);
+}
+.trilha-botoes button {
+  min-height: 2.25rem;
+  padding: 0.3rem 0.55rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--secundario);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+.trilha-botoes button[aria-pressed="true"] {
+  background: var(--acento-lume-fundo);
+  color: var(--acento-lume);
+  font-weight: 700;
+}
+.trilha-ajuda {
+  margin: 0;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: var(--secundario);
+}
+.trilha-aviso {
+  display: grid;
+  gap: 0.75rem;
+  padding: 0.95rem 1.1rem;
+  border: 1px solid var(--borda);
+  border-left: 3px solid var(--principal);
+  border-radius: var(--raio-controle);
+  background: var(--superficie);
+  box-shadow: var(--sombra-cartao);
+}
+.trilha-aviso p {
+  margin: 0;
+  font-size: 0.9rem;
+}
+.trilha-aviso-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
 .estudo-titulo > * + * {
   margin-top: 0.65rem;
 }
@@ -1021,6 +1083,7 @@ a:has(.grifo):hover {
   }
   body[data-sessao="true"] .acoes-globais {
     max-width: 100%;
+    flex-wrap: wrap;
   }
 
   .etapas-estudo {

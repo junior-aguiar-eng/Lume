@@ -4,10 +4,12 @@ import {
   filaDeRevisao,
   posicaoSalva,
   perguntaAtual,
+  perguntasDaSecao,
   progressoLeitura,
   casosPendentes,
   percursoLinearLegado,
   destinoDaLeitura,
+  secaoNaTrilha,
   secaoSeguinte,
 } from "../dominio/sessao.js";
 
@@ -107,11 +109,19 @@ function indiceEstudo(nome, itens, progresso) {
     <ol>${itens.join("")}</ol></details>${progresso}</aside>`;
 }
 
-function itemIndice(acao, nome, numero, estado, itemAtual, atual) {
+function itemIndice(
+  acao,
+  nome,
+  numero,
+  estado,
+  itemAtual,
+  atual,
+  bloqueada = false,
+) {
   const conteudo = `<span class="indice-numero">${numero}</span><span>${html(nome)}<small>${html(estado)}</small></span>`;
   return `<li${atual ? ' aria-current="step"' : ""}>${
     acao
-      ? `<button data-a="${html(acao)}" data-item="${html(itemAtual)}">${conteudo}</button>`
+      ? `<button data-a="${html(acao)}" data-item="${html(itemAtual)}"${bloqueada ? ' data-bloqueada="true"' : ""}>${conteudo}</button>`
       : `<span>${conteudo}</span>`
   }</li>`;
 }
@@ -142,13 +152,28 @@ function dispositivo(d, papel, conferencia, db, now, catalogo) {
     <p class="papel-normativo">${html(papel)}</p></section>`;
 }
 
-function leitura(db, s, indice, unidade, catalogo, now) {
+function leitura(
+  db,
+  s,
+  indice,
+  unidade,
+  catalogo,
+  now,
+  trilha = "guiada",
+  avisoTrilha,
+) {
   const secao = unidade.secoes[indice];
   const { concluidas, percentual } = progressoLeitura(s, unidade);
   const total = unidade.secoes.length;
+  const guiada = trilha !== "livre";
   const itens = unidade.secoes.map((item, i) => {
     const atual = item.id === secao.id;
-    const estado = concluidas.has(item.id) ? "Concluída" : "Pendente";
+    const bloqueada = !atual && guiada && !secaoNaTrilha(s, unidade, item.id);
+    const estado = bloqueada
+      ? "Bloqueada"
+      : concluidas.has(item.id)
+        ? "Concluída"
+        : "Pendente";
     return itemIndice(
       atual ? null : "ir-secao/" + item.id,
       item.titulo,
@@ -156,11 +181,25 @@ function leitura(db, s, indice, unidade, catalogo, now) {
       atual ? "Atual · " + estado : estado,
       secao.id,
       atual,
+      bloqueada,
     );
   });
+  const controleTrilha = `<div class="trilha-controle">
+    <div class="trilha-botoes" role="group" aria-label="Progressão das seções">
+      <button type="button" data-a="trilha/guiada" aria-pressed="${guiada}">Trilha guiada</button>
+      <button type="button" data-a="trilha/livre" aria-pressed="${!guiada}">Modo livre</button>
+    </div>
+    <p class="trilha-ajuda">${guiada ? "Conclua cada seção na ordem para liberar a próxima." : "Modo livre ativo: abra qualquer seção quando quiser."}</p>
+  </div>`;
   const progresso = `<div class="andamento-leitura"><span>Seções concluídas</span><strong>${percentual}%</strong>
     <progress aria-label="Seções concluídas" value="${concluidas.size}" max="${total}">${percentual}%</progress>
-    <small>${concluidas.size} de ${total}</small></div>`;
+    <small>${concluidas.size} de ${total}</small></div>${controleTrilha}`;
+  const aviso = avisoTrilha
+    ? `<div class="trilha-aviso" data-aviso-trilha role="status" tabindex="-1">
+        <p>A seção “${html(avisoTrilha.titulo)}” segue bloqueada na Trilha guiada. Conclua a seção pendente ou alterne para o Modo livre.</p>
+        <div class="trilha-aviso-acoes">${btn("trilha/liberar", "Ativar modo livre e abrir", true, avisoTrilha.secaoId)}${btn("trilha/fechar-aviso", "Continuar na trilha", false)}</div>
+      </div>`
+    : "";
   // Percurso por seção: a leitura leva às perguntas da própria seção.
   const seguinte = s.percurso === "secao" ? destinoDaLeitura(s, unidade) : null;
   const ultima = indice + 1 === total;
@@ -181,8 +220,13 @@ function leitura(db, s, indice, unidade, catalogo, now) {
       : pendentesAnteriores
         ? "Ir à seção pendente"
         : "Iniciar recuperação ativa";
+  const podeRever =
+    s.percurso === "secao" &&
+    s.secoesRespondidas?.includes(secao.id) &&
+    perguntasDaSecao(unidade, secao.id).length > 0;
   const comandos =
     (indice ? btn("secao-anterior", "Seção anterior", false, secao.id) : "") +
+    (podeRever ? btn("rever-secao", "Rever seção", false, secao.id) : "") +
     btn(
       !seguinte && ultima && !pendentesAnteriores
         ? "perguntas"
@@ -203,7 +247,7 @@ function leitura(db, s, indice, unidade, catalogo, now) {
       ),
     )
     .join("");
-  return `<div class="estudo-grade">${indiceEstudo("seções", itens, progresso)}<div class="estudo-corpo">
+  return `<div class="estudo-grade">${indiceEstudo("seções", itens, progresso)}<div class="estudo-corpo">${aviso}
     <header class="estudo-titulo"><p class="meta-estudo">${html(unidade.titulo)} · Seção ${indice + 1} de ${total}</p>
     <h1 tabindex="-1">${html(secao.titulo)}</h1><p>${html(secao.orientacao)}</p></header>
     ${referencias}${grifosDaSecao(secao.referencias.map(({ id }) => catalogo.dispositivos.get(id)))}<section class="correlacao"><h2>Relação entre os dispositivos</h2><p>${html(secao.conexao)}</p></section>
@@ -294,6 +338,8 @@ export function tela(
     etapaDoMapa,
     integral,
     perfil,
+    trilha = "guiada",
+    avisoTrilha,
     unidade,
     perguntas,
     primeiroAcesso = false,
@@ -424,7 +470,10 @@ export function tela(
     );
   }
   if (s.etapa === "leitura")
-    return cabecalho + leitura(db, s, indiceSecao, unidade, catalogo, now);
+    return (
+      cabecalho +
+      leitura(db, s, indiceSecao, unidade, catalogo, now, trilha, avisoTrilha)
+    );
   if (s.etapa === "aplicação") {
     const casoRegistrado = db.casos.some((c) => c.sessaoId === s.id);
     const perguntaRegistrada = db.historico.some(
@@ -450,10 +499,8 @@ export function tela(
     );
   }
 
-  const posicaoSecao =
-    !s.revisao && s.percurso === "secao"
-      ? posicaoSalva(unidade.secoes, s.secaoId)
-      : -1;
+  const porSecao = !s.revisao && s.percurso === "secao";
+  const posicaoSecao = porSecao ? posicaoSalva(unidade.secoes, s.secaoId) : -1;
   const depois = posicaoSecao < 0 ? undefined : secaoSeguinte(s, unidade);
   const consultando = !s.revisao && Object.hasOwn(db.cards, pergunta.id);
   const confirmada =
@@ -482,12 +529,15 @@ export function tela(
     enunciadoDoItem(pergunta) +
     "</article>";
   const escrita = editor(s, pergunta.id);
+  const botaoRever = porSecao
+    ? btn("rever-secao", "Rever seção", false, pergunta.id)
+    : "";
   if (!s.aberta)
     return (
       enunciado +
       "<p>Responda de memória antes de conferir.</p>" +
       escrita +
-      rodape(btn("abrir", "Revelar resposta", true, pergunta.id)) +
+      rodape(botaoRever + btn("abrir", "Revelar resposta", true, pergunta.id)) +
       "</div>"
     );
   const destino =
@@ -504,10 +554,17 @@ export function tela(
     revelada +
     (consultando
       ? rodape(
-          btn("continuar-consulta", "Continuar consulta", true, pergunta.id),
+          botaoRever +
+            btn("continuar-consulta", "Continuar consulta", true, pergunta.id),
           "Continue para " + destino + ".",
         )
-      : `<section class="estudo-avaliacao"><h2>Como foi sua resposta?</h2><p>Escolha a avaliação para agendar a revisão e seguir para ${destino}.</p>${avaliacoes(pergunta.id, db.cards[pergunta.id], now)}</section>`) +
+      : `<section class="estudo-avaliacao"><h2>Como foi sua resposta?</h2><p>Escolha a avaliação para agendar a revisão e seguir para ${destino}.</p>${avaliacoes(pergunta.id, db.cards[pergunta.id], now)}</section>` +
+        (porSecao
+          ? rodape(
+              botaoRever,
+              "Rever seção volta à leitura e reinicia as perguntas desta seção, preservando o histórico.",
+            )
+          : "")) +
     "</div>"
   );
 }

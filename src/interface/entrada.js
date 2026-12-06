@@ -33,9 +33,13 @@ function posicao(s, u) {
   if (s.etapa === "conclusão") return "Conclusão da sessão";
   if (s.etapa === "recuperação") {
     const i = s.ids.indexOf(perguntaAtual(s));
-    return i < 0
-      ? "Pergunta salva indisponível"
-      : `${s.revisao ? "Item" : "Pergunta"} ${i + 1} de ${s.ids.length}`;
+    if (i < 0) return "Pergunta salva indisponível";
+    const base = `${s.revisao ? "Item" : "Pergunta"} ${i + 1} de ${s.ids.length}`;
+    if (!s.revisao && s.percurso === "secao" && u) {
+      const si = u.secoes.findIndex((secao) => secao.id === s.secaoId);
+      if (si >= 0) return `Seção ${si + 1} de ${u.secoes.length} · ${base}`;
+    }
+    return base;
   }
   if (!u) return "Unidade indisponível";
   const leitura = s.etapa === "leitura";
