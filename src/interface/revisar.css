@@ -1,0 +1,154 @@
+/* Revisar (seção 6.2): fila, item de até 760 px e motivo do retorno. */
+.revisar {
+  display: grid;
+  grid-template-columns:
+    minmax(15rem, 18rem) minmax(0, 47.5rem)
+    minmax(15rem, 20rem);
+  justify-content: center;
+  gap: clamp(1.25rem, 2.5vw, 2.5rem);
+  align-items: start;
+}
+.revisar-vazia {
+  grid-template-columns: minmax(0, 40rem) minmax(15rem, 20rem);
+  justify-content: start;
+}
+.revisar-vazia .revisar-item {
+  padding: clamp(1.5rem, 3vw, 2.25rem);
+  border-radius: var(--raio-grande);
+  background: var(--suave);
+}
+.revisar-vazia h2 {
+  color: var(--texto);
+  font-size: clamp(1.3rem, 2vw, 1.6rem);
+}
+.revisar-fila,
+.revisar-motivo {
+  display: grid;
+  gap: 0.85rem;
+  min-width: 0;
+}
+.revisar-fila h2,
+.revisar-motivo h2 {
+  font-size: 1.05rem;
+}
+.revisar-item {
+  display: grid;
+  gap: var(--espaco-2);
+  min-width: 0;
+  padding: clamp(1.25rem, 3vw, 2.25rem);
+  background: var(--superficie);
+  border: 1px solid var(--borda);
+  border-radius: var(--raio-grande);
+  box-shadow: var(--sombra-cartao);
+}
+.revisar-item h2 {
+  font-size: 1rem;
+  color: var(--secundario);
+}
+.revisar-meta,
+.revisar-nota {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--secundario);
+}
+.revisar-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.revisar-fila ol,
+.motivos {
+  display: grid;
+  gap: 0.15rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.revisar-fila li {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.45rem 0.6rem;
+  border-radius: var(--raio-controle);
+}
+.revisar-fila li[aria-current] {
+  background: var(--suave);
+  font-weight: 600;
+}
+.fila-ref small {
+  display: block;
+  color: var(--secundario);
+  font-weight: 400;
+}
+.fila-estado {
+  font-size: 0.85rem;
+  color: var(--secundario);
+}
+.fila-feito .fila-estado {
+  color: var(--acerto);
+}
+.motivos {
+  gap: 0.85rem;
+  padding-inline-start: 0.9rem;
+  border-inline-start: 2px solid var(--borda);
+}
+.motivos li span {
+  display: block;
+  font-size: 0.875rem;
+  color: var(--secundario);
+}
+.motivo-alerta strong {
+  color: var(--erro);
+}
+.revisar-progresso {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
+.revisar-progresso strong {
+  color: var(--texto);
+}
+.revisar-progresso progress {
+  inline-size: min(14rem, 100%);
+}
+.avaliacoes-artigo {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+@media (max-width: 80rem) {
+  .revisar {
+    grid-template-columns: minmax(0, 1fr) minmax(15rem, 18rem);
+  }
+  .revisar-fila {
+    grid-column: 1 / -1;
+    order: 3;
+  }
+}
+@media (max-width: 54rem) {
+  .revisar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.revisar-abas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+.revisar-abas [role="tab"] {
+  min-height: 2.5rem;
+  padding: 0.3rem 0.7rem;
+  border: 1px solid var(--borda-controle);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--texto);
+  font: 600 0.85rem/1.2 var(--interface);
+}
+.revisar-abas [aria-selected="true"] {
+  border-color: var(--principal);
+  background: var(--acento-lume-fundo);
+  color: var(--acento-lume);
+}
+.revisar-aba-total {
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+}

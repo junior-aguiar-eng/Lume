@@ -68,14 +68,13 @@ main[data-view="Progresso"]:not([hidden]) {
   padding: 0;
   margin-top: 0.25rem;
 }
-.carga-diaria,
 .notas-sessao,
 .lista-dificuldades,
 .agenda-perguntas ul {
   list-style: none;
   padding: 0;
 }
-:is(.carga-diaria, .notas-sessao) li {
+.notas-sessao li {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
@@ -173,4 +172,281 @@ main[data-view="Progresso"]:not([hidden]) {
 }
 .copia-confirmacao > * + * {
   margin-top: 0.5rem;
+}
+
+/* Hero em trilha e painéis de Hoje e Progresso (F16). */
+.pagina-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+  align-items: center;
+  gap: clamp(1rem, 3vw, 2.5rem);
+  padding: clamp(1.25rem, 2.6vw, 2rem) clamp(1.25rem, 3vw, 2.4rem);
+  border: 1px solid color-mix(in srgb, var(--principal) 14%, var(--borda));
+  border-radius: var(--raio-grande);
+  background: var(--destaque);
+  color: var(--tinta-destaque);
+  box-shadow: var(--sombra-cartao);
+}
+.hero-texto {
+  min-width: 0;
+}
+.hero-trilha {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.hero-passo {
+  position: relative;
+  min-width: 0;
+}
+/* A linha que liga um passo ao seguinte passa por trás das marcas. */
+.hero-passo:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 1.2rem;
+  left: 50%;
+  width: 100%;
+  height: 2px;
+  background: color-mix(in srgb, var(--principal) 32%, transparent);
+}
+.hero-no {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  justify-items: center;
+  gap: 0.3rem;
+  width: 100%;
+  padding: 0 0.25rem;
+  color: inherit;
+  text-align: center;
+}
+.hero-marca {
+  display: grid;
+  place-items: center;
+  width: 2.4rem;
+  height: 2.4rem;
+  border: 2px solid var(--principal);
+  border-radius: 50%;
+  background: var(--superficie);
+  color: var(--principal);
+  font-weight: 800;
+}
+.hero-passo-ativo .hero-marca {
+  background: var(--principal);
+  color: var(--superficie);
+}
+.hero-passo-alerta .hero-marca {
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--principal) 22%, transparent);
+}
+.hero-rotulo {
+  font-weight: 800;
+}
+.hero-valor {
+  max-width: 11ch;
+  color: var(--secundario);
+  font-size: 0.82rem;
+  line-height: 1.3;
+}
+.hero-valor strong {
+  color: var(--texto);
+  font-variant-numeric: tabular-nums;
+}
+.hero-valor span {
+  display: block;
+}
+@media (max-width: 52rem) {
+  .pagina-hero {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 30rem) {
+  .hero-rotulo {
+    font-size: 0.82rem;
+    overflow-wrap: normal;
+    hyphens: none;
+  }
+  .carga-rotulo {
+    font-size: 0.66rem;
+    white-space: nowrap;
+  }
+  .hero-marca {
+    width: 2rem;
+    height: 2rem;
+  }
+  .hero-passo:not(:last-child)::after {
+    top: 1rem;
+  }
+  .hero-valor {
+    font-size: 0.74rem;
+  }
+}
+
+.hoje-reforco,
+.hoje-carga {
+  padding: clamp(1.15rem, 2.1vw, 1.75rem);
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+  background: var(--superficie);
+  box-shadow: var(--sombra-cartao);
+}
+.hoje-reforco > * + *,
+.hoje-carga > * + * {
+  margin-top: 0.6rem;
+}
+.hoje-reforco {
+  border-left: 4px solid var(--principal);
+}
+.carga-barras {
+  display: flex;
+  align-items: flex-end;
+  gap: clamp(0.3rem, 1.2vw, 0.7rem);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.carga-barra {
+  position: relative;
+  display: grid;
+  flex: 1 1 0;
+  justify-items: center;
+  min-width: 0;
+  gap: 0.25rem;
+  font-size: 0.78rem;
+}
+.carga-valor {
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.carga-coluna {
+  display: flex;
+  align-items: flex-end;
+  width: 100%;
+  max-width: 2.6rem;
+  height: 4.5rem;
+  border-bottom: 2px solid var(--borda);
+}
+.carga-coluna > span {
+  width: 100%;
+  border-radius: 0.4rem 0.4rem 0 0;
+  background: color-mix(in srgb, var(--principal) 38%, var(--superficie));
+}
+.carga-barra-agora .carga-coluna > span {
+  background: var(--principal);
+}
+.carga-rotulo {
+  color: var(--secundario);
+  text-align: center;
+  line-height: 1.15;
+}
+
+.vm-diploma + .vm-diploma {
+  margin-top: var(--espaco-3);
+}
+.vm-diploma h3 small {
+  color: var(--secundario);
+  font-weight: 600;
+}
+.vm-diploma[data-diploma="cc"] {
+  --cor-diploma: var(--cc);
+}
+.vm-diploma[data-diploma="cpc"] {
+  --cor-diploma: var(--cpc);
+}
+.vm-grade {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.vm-no {
+  display: block;
+  width: 1.15rem;
+  height: 1.15rem;
+  min-height: 0;
+  padding: 0;
+  border: 1.5px solid var(--borda-controle);
+  border-radius: 0.3rem;
+  background: var(--superficie);
+}
+.vm-no[data-estado="nova"] {
+  border-style: dashed;
+}
+.vm-no[data-estado="em estudo"] {
+  background: var(--suave);
+  border-color: var(--cor-diploma, var(--borda-controle));
+}
+.vm-no[data-estado="para revisar"] {
+  background: var(--atencao-fundo);
+  border-color: var(--atencao);
+}
+.vm-no[data-estado="dominada"] {
+  background: var(--acerto-fundo);
+  border-color: var(--acerto);
+}
+
+.desempenho {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.desempenho li {
+  display: grid;
+  grid-template-columns: minmax(8rem, 1fr) minmax(5rem, 2fr) auto;
+  align-items: center;
+  gap: 0.75rem;
+}
+.medida-vazia {
+  grid-column: span 2;
+  color: var(--secundario);
+}
+.medida-barra {
+  display: block;
+  height: 0.55rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--suave);
+  border: 1px solid var(--borda);
+}
+.medida-barra > span {
+  display: block;
+  height: 100%;
+  background: var(--principal);
+}
+.integracao-item + .integracao-item {
+  margin-top: var(--espaco-3);
+}
+.integracao-item > * + * {
+  margin-top: 0.5rem;
+}
+.retencao-controle {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.75rem;
+}
+.retencao-controle input {
+  accent-color: var(--principal);
+}
+.degustacao {
+  padding: clamp(1.15rem, 2.1vw, 1.75rem);
+  border: 1px dashed var(--borda-controle);
+  border-radius: var(--raio);
+  background: var(--superficie);
+}
+.degustacao > * + * {
+  margin-top: 0.7rem;
+}
+.degustacao-pergunta {
+  font-weight: 700;
+}
+.degustacao-resposta {
+  padding: 0.75rem 1rem;
+  border-left: 3px solid var(--principal);
+  background: var(--suave);
 }

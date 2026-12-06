@@ -1,0 +1,238 @@
+/* Mapa do instituto CC × CPC (F15). */
+.lei-instituto {
+  padding: clamp(1.25rem, 2.6vw, 2rem);
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+  background: var(--superficie);
+  box-shadow: var(--sombra-cartao);
+}
+.lei-instituto > * + * {
+  margin-top: var(--espaco-2);
+}
+.mapa-aviso {
+  border-left: 3px solid var(--atencao);
+  padding-left: 0.75rem;
+  color: var(--texto);
+}
+.mapa-etapas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mapa-etapa {
+  display: grid;
+  grid-template-rows: auto auto auto;
+  gap: 0.4rem;
+}
+.mapa-lado {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 0.4rem;
+  min-height: 4.25rem;
+  padding: 0.55rem 0.65rem 0.5rem;
+  border: 1px solid var(--borda);
+  border-radius: var(--raio-controle);
+  background: var(--superficie);
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.mapa-lado-cc {
+  box-shadow: inset 0 3px 0 var(--cc);
+}
+.mapa-lado-cpc {
+  box-shadow: inset 0 -3px 0 var(--cpc);
+}
+.mapa-barra {
+  display: block;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--borda);
+}
+.mapa-barra > span {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--principal);
+}
+.mapa-barra-fraca > span {
+  background: var(--erro);
+}
+.mapa-meio {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: var(--alvo);
+  padding: 0.5rem 0.4rem;
+  border: 1px solid var(--borda);
+  border-radius: var(--raio-controle);
+  background: var(--suave);
+  color: var(--texto);
+  font: inherit;
+  font-size: 0.85rem;
+  text-align: center;
+  cursor: pointer;
+}
+.mapa-meio strong {
+  line-height: 1.25;
+}
+.mapa-meio small {
+  color: var(--secundario);
+}
+.mapa-meio[aria-pressed="true"] {
+  background: var(--texto);
+  border-color: var(--texto);
+  color: var(--superficie);
+}
+.mapa-meio[aria-pressed="true"] small {
+  color: inherit;
+  opacity: 0.8;
+}
+.mapa-etiqueta {
+  display: inline-block;
+  padding: 0.1rem 0.5rem;
+  border-radius: 0.4rem;
+  background: var(--superficie);
+  color: var(--texto);
+  font-size: 0.75rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.mapa-etiqueta-conflito {
+  background: var(--erro-fundo);
+  color: var(--erro);
+}
+.mapa-corpo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--espaco-3);
+}
+.mapa-detalhe header p,
+.mapa-caso > p {
+  color: var(--secundario);
+}
+.mapa-pares {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: var(--espaco-2);
+  margin-top: var(--espaco-2);
+}
+.mapa-coluna h4 {
+  margin: 0 0 0.5rem;
+  color: var(--cc);
+}
+.mapa-coluna-cpc h4 {
+  color: var(--cpc);
+}
+.mapa-coluna ul,
+.mapa-pontes {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mapa-ref {
+  display: grid;
+  gap: 0.3rem;
+  padding-left: 0.75rem;
+  border-left: 3px solid var(--cc);
+}
+.mapa-coluna-cpc .mapa-ref {
+  border-left-color: var(--cpc);
+}
+.mapa-ref-pendente {
+  border-left-color: var(--borda);
+  color: var(--secundario);
+}
+.mapa-ref > span {
+  font-size: 0.9rem;
+  color: var(--secundario);
+}
+.mapa-ref details > summary {
+  min-height: var(--alvo);
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  font-weight: 700;
+}
+.mapa-ponte {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.85rem;
+  color: var(--secundario);
+}
+.mapa-ponte .mapa-etiqueta {
+  background: var(--suave);
+}
+.mapa-nota {
+  margin: var(--espaco-2) 0 0;
+  padding: 0.6rem 0.8rem;
+  border-radius: var(--raio-controle);
+  background: var(--suave);
+  line-height: 1.5;
+}
+.mapa-nota small {
+  display: block;
+  margin-top: 0.25rem;
+  color: var(--secundario);
+}
+.mapa-caso {
+  padding: var(--espaco-2);
+  border-radius: var(--raio);
+  background: var(--suave);
+}
+.mapa-caso-fatos {
+  font-family: var(--editorial);
+  font-size: 1.05rem;
+  line-height: 1.55;
+  color: var(--texto);
+}
+.mapa-caso ol {
+  padding-left: 1.25rem;
+}
+.mapa-solucao > summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--alvo);
+  padding-inline: 1rem;
+  border-radius: 999px;
+  background: var(--principal);
+  color: var(--sobre-principal);
+  font-weight: 700;
+  cursor: pointer;
+}
+.mapa-resposta {
+  margin-top: 0.6rem;
+  padding: 0.6rem 0.75rem;
+  border-radius: var(--raio-controle);
+  background: var(--superficie);
+}
+.mapa-caso-notas {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+.lei-ponte {
+  color: var(--cpc);
+  font-weight: 700;
+}
+.mapa-pontes li {
+  line-height: 1.5;
+}
+.mapa-barra-vazia > span {
+  display: none;
+}
+.mapa-ref .norma-integral {
+  font-size: calc(1rem * var(--escala-lei, 1));
+  line-height: 1.6;
+}
