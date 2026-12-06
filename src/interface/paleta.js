@@ -1,4 +1,4 @@
-import { html } from "./elementos.js";
+import { conterFocoNoDialogo, html } from "./elementos.js";
 
 const { document } = globalThis;
 
@@ -76,14 +76,21 @@ export function criarPaleta(obter) {
     <ul id="paleta-lista" class="paleta-lista"></ul>
     <p class="paleta-ajuda"><kbd>↑</kbd> <kbd>↓</kbd> escolhem, <kbd>Enter</kbd> abre, <kbd>Esc</kbd> fecha.</p></form>`;
   document.body.append(dialogo);
+  conterFocoNoDialogo(dialogo);
   const campo = dialogo.querySelector("input");
   const ul = dialogo.querySelector("ul");
   let todos = [];
+  let origem;
+  let executou = false;
   const redesenhar = () => {
     ul.innerHTML = lista(filtrar(todos, campo.value));
   };
   const botoes = () => [...ul.querySelectorAll("button")];
   campo.addEventListener("input", redesenhar);
+  dialogo.addEventListener("close", () => {
+    if (!executou && origem?.isConnected) origem.focus({ preventScroll: true });
+    executou = false;
+  });
   dialogo.addEventListener("keydown", (e) => {
     const itens = botoes();
     const i = itens.indexOf(document.activeElement);
@@ -104,6 +111,7 @@ export function criarPaleta(obter) {
     if (e.target === dialogo) dialogo.close();
     if (!botao) return;
     const comando = botao.dataset.comando;
+    executou = true;
     dialogo.close();
     if (comando === "tema") document.querySelector("#alternar-tema")?.click();
     if (comando === "fonte") document.querySelector("#alternar-fonte")?.click();
@@ -111,6 +119,8 @@ export function criarPaleta(obter) {
   return {
     aberta: () => dialogo.open,
     abrir() {
+      origem = document.activeElement;
+      executou = false;
       todos = obter();
       campo.value = "";
       redesenhar();

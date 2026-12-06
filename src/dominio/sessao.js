@@ -558,7 +558,7 @@ export async function agir(
     return;
   }
 
-  if (a === "revisar") {
+  if (a === "revisar" || a.startsWith("iniciar-revisao/")) {
     if (db.sessao?.revisao) return;
     const ids = filaDeRevisao(
       db,
@@ -568,6 +568,14 @@ export async function agir(
       casosIntegrados({ mapas }),
     );
     if (!ids.length) return "Revisar";
+    if (a.startsWith("iniciar-revisao/")) {
+      const alvo = a.slice("iniciar-revisao/".length);
+      const pos = ids.indexOf(alvo);
+      if (pos > 0) {
+        ids.splice(pos, 1);
+        ids.unshift(alvo);
+      }
+    }
     db.pausa = db.sessao;
     db.sessao = {
       ...novaSessao(now),
@@ -608,6 +616,21 @@ export async function agir(
     case "recuperação":
       if (a === "rever-secao") {
         mudou = reverSecao(s, unidade);
+        break;
+      }
+      if (s.revisao && a.startsWith("ir-revisao/")) {
+        const destinoId = a.slice("ir-revisao/".length);
+        const k = s.ids.indexOf(destinoId);
+        if (k > s.i) {
+          // Move o item escolhido para s.i mantendo feitos (0..s.i-1) e fila fixa.
+          s.ids.splice(k, 1);
+          s.ids.splice(s.i, 0, destinoId);
+          s.perguntaId = destinoId;
+          s.aberta = false;
+          mudou = true;
+        } else {
+          mudou = false;
+        }
         break;
       }
       if (s.revisao && ehCaso(itemId)) {

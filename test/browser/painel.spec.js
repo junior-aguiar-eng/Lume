@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { avaliar } from "../../src/dominio/revisao.js";
 import { chaveAtual, lerBanco, semearBanco } from "./banco.js";
 
 test.use({ timezoneId: "America/Fortaleza" });
@@ -108,4 +109,87 @@ test("Seu dia mostra o que foi feito hoje e a sequência, e só depois do primei
     bloco.getByRole("list", { name: "Últimos 7 dias" }).getByRole("listitem"),
   ).toHaveCount(7);
   await expect(bloco.locator(".semana-feito")).toHaveCount(3);
+});
+
+test("Hoje sem cartão concorrente mostra fechamento após 1ª unidade e legenda na carga (A43)", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await expect(page.locator("main")).toHaveAttribute("aria-busy", "false");
+  const envelope = await lerBanco(page);
+  const agora = new Date();
+  const { card } = await avaliar(null, 3, agora);
+  envelope.estado.cards["civil.sucessoes.aceitacao-renuncia.transmissao"] =
+    card;
+  envelope.estado.conclusoes = [
+    {
+      sessaoId: "concl-1",
+      unidadeId: "civil.sucessoes.aceitacao-renuncia",
+      revisaoEditorial: 2,
+      data: agora,
+    },
+  ];
+  await semearBanco(page, chaveAtual, envelope);
+  await page.goto("/");
+  await expect(page.locator("main")).toHaveAttribute("aria-busy", "false");
+  await expect(
+    page.locator('[data-regiao="trabalho"] .hoje-reforco'),
+  ).toHaveCount(0);
+  await expect(page.locator(".destaque")).toContainText("Unidade concluída");
+  await expect(botao(page, "Escolher nova unidade")).toBeVisible();
+  await expect(page.locator(".carga-legenda")).toContainText(
+    "Agora (já vencidos)",
+  );
+  await expect(page.locator(".carga-resumo")).toContainText("Total previsto:");
+});
+
+test("Lei recolhe colunas laterais no modo foco e oferece retorno contextual ao Mapa e à Sessão (A43)", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(
+    "/#/lei/civil.sucessoes.aceitacao-renuncia?artigo=cc.1796.v1",
+  );
+  await expect(page.locator("main")).toHaveAttribute("aria-busy", "false");
+  await expect(page.locator(".lei-estrutura")).toBeVisible();
+  await expect(page.locator(".lei-painel")).toBeVisible();
+
+  // Modo foco recolhe ambas as colunas laterais.
+  await botao(page, "Modo foco").click();
+  await expect(page.locator(".lei")).toHaveAttribute("data-foco", "true");
+  await expect(page.locator(".lei-estrutura")).toBeHidden();
+  await expect(page.locator(".lei-painel")).toBeHidden();
+  await botao(page, "Sair do modo foco").click();
+  await expect(page.locator(".lei-estrutura")).toBeVisible();
+  await expect(page.locator(".lei-painel")).toBeVisible();
+
+  // Retorno contextual vindo da Sessão.
+  await botao(page, "Iniciar leitura").click();
+  await botao(page, "Consultar na Lei").click();
+  const voltarSessao = botao(page, "← Voltar à Sessão");
+  await expect(voltarSessao).toBeVisible();
+  await voltarSessao.click();
+  await expect(page.locator("main")).toHaveAttribute("data-view", "sessão");
+
+  // Retorno contextual vindo do Mapa do Instituto (Etapa 3).
+  await botao(page, "Consultar na Lei").click();
+  const abaInstituto = botao(page, "Instituto");
+  if ((await abaInstituto.count()) > 0) {
+    await abaInstituto.click();
+    await page
+      .locator(
+        '.mapa-meio[data-a="etapa-mapa/civil.sucessoes.mapa.abertura-inventario"]',
+      )
+      .click();
+    await page.locator('.mapa-ref button[data-lente="texto"]').first().click();
+    const voltarMapa = botao(page, "← Voltar ao Mapa · Etapa 3");
+    await expect(voltarMapa).toBeVisible();
+    await voltarMapa.click();
+    await expect(page.locator(".lei-instituto")).toBeVisible();
+    await expect(
+      page.locator(
+        '.mapa-meio[data-a="etapa-mapa/civil.sucessoes.mapa.abertura-inventario"]',
+      ),
+    ).toHaveAttribute("aria-pressed", "true");
+  }
 });

@@ -30,3 +30,39 @@ export function intervalo(de, ate) {
   const anos = Math.round(dias / 365);
   return anos === 1 ? "1 ano" : anos + " anos";
 }
+
+const focaveisSeletor =
+  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])';
+
+// Contém Tab e Shift+Tab dentro de um diálogo modal aberto (D21, WAI-ARIA APG).
+export function conterFocoNoDialogo(dialogo) {
+  dialogo.addEventListener("keydown", (e) => {
+    if (e.key !== "Tab" || !dialogo.open) return;
+    const doc = dialogo.ownerDocument;
+    const focaveis = [...dialogo.querySelectorAll(focaveisSeletor)].filter(
+      (el) => !el.hidden && el.getClientRects().length > 0,
+    );
+    if (!focaveis.length) {
+      e.preventDefault();
+      return;
+    }
+    const primeiro = focaveis[0];
+    const ultimo = focaveis.at(-1);
+    if (e.shiftKey) {
+      if (
+        !dialogo.contains(doc.activeElement) ||
+        doc.activeElement === primeiro ||
+        doc.activeElement === dialogo
+      ) {
+        e.preventDefault();
+        ultimo.focus();
+      }
+    } else if (
+      !dialogo.contains(doc.activeElement) ||
+      doc.activeElement === ultimo
+    ) {
+      e.preventDefault();
+      primeiro.focus();
+    }
+  });
+}

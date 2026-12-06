@@ -1,4 +1,5 @@
 import { html, btn, data } from "./elementos.js";
+import { unidadesConcluidas } from "../dominio/conclusao.js";
 import { perguntaAtual } from "../dominio/sessao.js";
 import { artigosAgendados } from "../dominio/revisao-artigos.js";
 import { cabecalhoDaPagina } from "./esqueleto.js";
@@ -81,13 +82,14 @@ function previa(db, u) {
     <div class="acoes-unidade" role="group" aria-label="Caderno da unidade">${btn("caderno/imprimir", "Imprimir caderno", false, u.id)}${btn("caderno/baixar", "Baixar caderno", false, u.id)}</div></section>`;
 }
 
-function lateral(artigos, unidades) {
+function lateral(artigos, unidades, reforco = "") {
   // Cada diploma abre no seu primeiro artigo disponível.
   const diplomas = artigos.filter(
     (d, i) => artigos.findIndex((a) => a.sigla === d.sigla) === i,
   );
   return `<aside class="hoje-lateral" data-regiao="contexto" aria-label="Explorar a lei"><h2>Explorar a lei</h2>
     <p>Use a busca no alto da página ou abra um diploma.</p>
+    ${reforco}
     ${unidadesHtml(unidades)}
     <h3>Diplomas</h3><ul class="lista-disciplinas">${diplomas.map((d) => `<li><button type="button" data-a="artigo/${html(d.id)}">${html(d.diploma)} (${html(d.sigla)})</button></li>`).join("")}</ul></aside>`;
 }
@@ -239,18 +241,41 @@ function hoje(
       ) +
       metodo();
   } else if (!destaque) {
-    resumo = {
-      objeto: artigos.length ? "Perguntas em dia" : "Tudo em dia",
-      estado: html(quando),
-    };
-    destaque = cartao(
-      artigos.length ? "Perguntas em dia" : "Tudo em dia",
-      seguinte ||
-        (artigos.length
-          ? "<p>Nenhuma revisão de pergunta agendada.</p>"
-          : "<p>Nenhuma revisão agendada.</p>"),
-      btn("Lei", "Escolher nova unidade"),
-    );
+    const concluidas = [...unidadesConcluidas(db, unidades)];
+    const proximaUnidade = unidades.find((u) => !concluidas.includes(u.id));
+    if (concluidas.length) {
+      const ultima = unidades.find((u) => u.id === concluidas.at(-1));
+      const acaoSecundaria = proximaUnidade
+        ? `<button type="button" data-a="selecionar/${html(proximaUnidade.id)}">Ver próxima: ${html(proximaUnidade.titulo)}</button>`
+        : btn("Progresso", "Ver progresso", false);
+      resumo = {
+        objeto: html(
+          concluidas.length === 1
+            ? "1 unidade concluída"
+            : `${concluidas.length} unidades concluídas`,
+        ),
+        estado: html(quando),
+      };
+      destaque = cartao(
+        ultima ? `Unidade concluída · ${ultima.titulo}` : "Unidade concluída",
+        `<p>Todas as seções e casos foram encerrados.${proxima ? "" : " Suas revisões aparecem na fila na data prevista."}</p>` +
+          seguinte,
+        `<div class="hoje-fechamento-acoes">${btn("Lei", "Escolher nova unidade")}${acaoSecundaria}</div>`,
+      );
+    } else {
+      resumo = {
+        objeto: artigos.length ? "Perguntas em dia" : "Tudo em dia",
+        estado: html(quando),
+      };
+      destaque = cartao(
+        artigos.length ? "Perguntas em dia" : "Tudo em dia",
+        seguinte ||
+          (artigos.length
+            ? "<p>Nenhuma revisão de pergunta agendada.</p>"
+            : "<p>Nenhuma revisão agendada.</p>"),
+        btn("Lei", "Escolher nova unidade"),
+      );
+    }
   }
   const carga = cargaUnificada(db, catalogo, now, 7);
   const reforco = etapaFracaHtml(integracaoPorInstituto(db, catalogo, now));
@@ -264,11 +289,10 @@ function hoje(
         ? ""
         : seuDiaHtml(ritmoDeEstudo(db, now), filaDoDia.length)) +
       destaque +
-      reforco +
       retomadas(sessoes, db, unidades, retomando) +
       `<section class="hoje-carga" aria-labelledby="titulo-carga" data-agenda><h2 id="titulo-carga">Próximos 7 dias</h2>${cargaEmBarras(carga)}</section>` +
       "</div></div>" +
-      lateral(catalogo.artigos, unidadesDoAcervo(db, catalogo, now)) +
+      lateral(catalogo.artigos, unidadesDoAcervo(db, catalogo, now), reforco) +
       "</div>",
   };
 }
@@ -283,6 +307,8 @@ export function lei(db, contexto) {
     artigo,
     modo,
     lente,
+    focoLei,
+    retornoLei,
     filtrosDeGrifos,
     etapaDoMapa,
     contrastes,
@@ -300,6 +326,8 @@ export function lei(db, contexto) {
       artigo,
       modo,
       lente,
+      focoLei,
+      retornoLei,
       filtrosDeGrifos,
       etapaDoMapa,
       contrastes,

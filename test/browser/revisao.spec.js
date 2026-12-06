@@ -297,3 +297,42 @@ test("Revisar mostra abas contadas que filtram a fila sem alterá-la", async ({
     page.getByRole("heading", { name: "Item 1 de 2" }),
   ).toBeVisible();
 });
+
+test("fila clicável e abas em Revisar sincronizam o item ao centro sem perder a rodada (A44)", async ({
+  page,
+}) => {
+  const legado = await estadoComCartoes([
+    { id: primeira, now: new Date("2026-12-10T12:00:00.000Z"), grade: 3 },
+    { id: segunda, now: new Date("2026-12-14T12:00:00.000Z"), grade: 3 },
+  ]);
+  await semearLegado(page, legado);
+  await page.clock.setFixedTime(new Date("2026-12-15T15:00:00.000Z"));
+  await page.goto("/#/revisar");
+  await revisoes(page).click();
+  await expect(
+    page.getByRole("heading", { name: "Item 1 de 2" }),
+  ).toBeVisible();
+
+  // O primeiro item é atrasado; trocar para a aba "De hoje" sincroniza o item ao centro.
+  const abas = page.getByRole("tablist", { name: "Grupos da fila" });
+  const aba = (nome) => abas.getByRole("tab", { name: new RegExp("^" + nome) });
+  await aba("De hoje").click();
+  await expect(aba("De hoje")).toHaveAttribute("aria-selected", "true");
+  await expect(page.locator(`[data-fila-item="${segunda}"]`)).toHaveAttribute(
+    "aria-current",
+    "step",
+  );
+
+  // Voltar para "Todos" e clicar diretamente no item pendente puxa-o ao centro.
+  await aba("Todos").click();
+  await page
+    .locator(`[data-fila-item="${primeira}"] button.fila-botao`)
+    .click();
+  await expect(page.locator(`[data-fila-item="${primeira}"]`)).toHaveAttribute(
+    "aria-current",
+    "step",
+  );
+  await expect(
+    page.getByRole("heading", { name: "Item 1 de 2" }),
+  ).toBeVisible();
+});

@@ -1,3 +1,5 @@
+import { conterFocoNoDialogo } from "./elementos.js";
+
 // O artigo abre sobre a seção corrente. A leitura mantém o mesmo DOM e a
 // mesma posição enquanto se consulta um contexto com rolagem própria.
 export function instalarContexto(main, podeAbrir) {
@@ -9,6 +11,10 @@ export function instalarContexto(main, podeAbrir) {
       (d) => d.dataset.dispositivo === id,
     );
     if (!dialogo || consulta) return false;
+    if (!dialogo.dataset.focoContido) {
+      dialogo.dataset.focoContido = "1";
+      conterFocoNoDialogo(dialogo);
+    }
     consulta = {
       dialogo,
       origem,

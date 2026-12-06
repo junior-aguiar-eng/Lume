@@ -334,6 +334,9 @@ export function tela(
     artigo,
     modo,
     lente,
+    focoLei = false,
+    retornoLei,
+    abaRevisar = "todos",
     filtrosDeGrifos,
     etapaDoMapa,
     contrastes,
@@ -377,12 +380,13 @@ export function tela(
         filaDoDia,
         proximaRevisao(db, catalogo, proxima, now),
         now,
+        abaRevisar,
       )
     );
   if (rodada?.etapa === "recuperação")
     return (
       cabecalhoRevisar(rodada, demonstracao) +
-      revisarSessao(db, rodada, catalogo, now)
+      revisarSessao(db, rodada, catalogo, now, abaRevisar)
     );
   if (["Hoje", "Lei", "Revisar", "indisponível"].includes(view) && !rodada)
     return entrada(db, view, {
@@ -393,6 +397,8 @@ export function tela(
       artigo,
       modo,
       lente,
+      focoLei,
+      retornoLei,
       filtrosDeGrifos,
       etapaDoMapa,
       contrastes,

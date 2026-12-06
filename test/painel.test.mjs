@@ -244,3 +244,45 @@ test("Hoje mostra Seu dia depois do primeiro acesso e a Lei abre com o hero", as
   assert.match(lei, /aria-current="step"[^>]*>\s*<span[^>]*>1<\/span>/);
   assert.equal(lei.match(/class="hero-no/g).length, 4);
 });
+
+test("Hoje unifica reforço na lateral, exibe fechamento após concluir unidade e legenda na carga (D20, A43)", async () => {
+  const db = vazio();
+  const primeira = catalogo.unidades[0];
+  // Conclui a primeira unidade e agenda revisões futuras para exibir fechamento e legenda da carga.
+  for (const p of primeira.perguntas)
+    db.cards[p.id] = (await avaliar(undefined, Rating.Easy, agora)).card;
+  db.conclusoes = [
+    {
+      sessaoId: "s-ok",
+      unidadeId: primeira.id,
+      revisaoEditorial: primeira.revisaoEditorial,
+      data: agora,
+    },
+  ];
+  const saida = tela(db, "Hoje", contexto({ filaDoDia: [] }));
+  const [trabalho, lateral] = saida.split('class="hoje-lateral"');
+  // A coluna de trabalho não carrega o cartão concorrente de reforço do mapa.
+  assert.doesNotMatch(trabalho, /Etapa para reforçar/);
+  assert.match(lateral, /Etapa para reforçar/);
+  assert.match(trabalho, /Unidade concluída/);
+  assert.match(trabalho, /Escolher nova unidade/);
+  assert.match(trabalho, /carga-legenda/);
+  assert.match(trabalho, /Agora \(já vencidos\)/);
+
+  // Lei com modo foco e barra de retorno contextual.
+  const leiFoco = tela(
+    db,
+    "Lei",
+    contexto({
+      focoLei: true,
+      retornoLei: {
+        tipo: "mapa",
+        etapaId: "civil.sucessoes.mapa.abertura-inventario",
+        rotulo: "← Voltar ao Mapa · Etapa 3",
+      },
+    }),
+  );
+  assert.match(leiFoco, /class="lei lei-foco"/);
+  assert.match(leiFoco, /Sair do modo foco/);
+  assert.match(leiFoco, /← Voltar ao Mapa · Etapa 3/);
+});
