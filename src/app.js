@@ -68,8 +68,15 @@ const falhas = criarFalhas({
   temPendente: () => Boolean(pendente),
 });
 // A lei integral dos códigos chega em módulos próprios, depois da primeira tela.
+let incorporacaoPendente = false;
 function aoIncorporar() {
   dispositivos = [...catalogo.dispositivos.values()];
+  // Com a aba oculta nada é redesenhado, como na agenda: a tela se atualiza
+  // quando ela volta, com a hora daquele momento.
+  if (document.hidden) {
+    incorporacaoPendente = true;
+    return;
+  }
   if (!db || interagindo || falhas.ativa()) return;
   // Revisar só muda se houver cartões de leitura de artigos, que agora podem
   // achar o texto; sem eles, a fila fica como está e as abas não se perdem.
@@ -987,3 +994,10 @@ try {
 }
 document.addEventListener("visibilitychange", agenda.atualizarAgenda);
 globalThis.addEventListener("focus", agenda.atualizarAgenda);
+function retomarIncorporacao() {
+  if (!incorporacaoPendente || document.hidden) return;
+  incorporacaoPendente = false;
+  aoIncorporar();
+}
+document.addEventListener("visibilitychange", retomarIncorporacao);
+globalThis.addEventListener("focus", retomarIncorporacao);

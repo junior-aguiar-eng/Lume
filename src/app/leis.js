@@ -7,12 +7,14 @@ export function criarLeis({ catalogo, leis, aoIncorporar }) {
   let promessa;
   let estado = leis.length ? "pendente" : "pronta";
   async function carregar() {
-    for (const lei of leis) {
+    for (const [i, lei] of leis.entries()) {
       const { default: arquivo } = await lei.carregar();
       catalogo.incorporar(dispositivosDaLei(arquivo, catalogo.dispositivos));
+      // A tela é redesenhada em cada aviso: no último, o estado já é final,
+      // senão o aviso de carga ficaria na tela até o próximo desenho.
+      if (i === leis.length - 1) estado = "pronta";
       aoIncorporar(lei.sigla);
     }
-    estado = "pronta";
   }
   return {
     resumo: leis.map(({ sigla, diploma, artigos }) => ({
