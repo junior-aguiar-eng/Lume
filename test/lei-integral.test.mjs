@@ -370,7 +370,13 @@ test("nenhuma unidade cita artigo importado, e a conferência vem do estado do a
 test("a tela Lei informa que o artigo importado aguarda conferência", () => {
   const lei = converterPagina(pagina, meta);
   const catalogo = criarCatalogo({ unidades: [], dispositivos: [] });
-  const db = { cards: {}, grifos: [], historico: [], revisoesArtigos: {} };
+  const db = {
+    cards: {},
+    grifos: [],
+    historico: [],
+    casos: [],
+    revisoesArtigos: {},
+  };
   const vazio = telaLei(
     db,
     catalogo,

@@ -8,10 +8,16 @@ import {
   cargaUnificada,
   integracaoPorInstituto,
   passoAtivo,
+  ritmoDeEstudo,
   trilhaDoMetodo,
   unidadesDoAcervo,
 } from "../dominio/painel.js";
-import { cargaEmBarras, etapaFracaHtml, unidadesHtml } from "./painel.js";
+import {
+  cargaEmBarras,
+  etapaFracaHtml,
+  seuDiaHtml,
+  unidadesHtml,
+} from "./painel.js";
 
 function quantidade(total, singular, plural) {
   return total + " " + (total === 1 ? singular : plural);
@@ -250,6 +256,9 @@ function hoje(
     ativo: passoAtivo(trilha),
     corpo:
       '<div class="hoje-grade"><div class="hoje-principal" data-regiao="trabalho"><div id="agenda-hoje" class="hoje-principal" data-agenda>' +
+      (primeiroAcesso
+        ? ""
+        : seuDiaHtml(ritmoDeEstudo(db, now), filaDoDia.length)) +
       destaque +
       reforco +
       retomadas(sessoes, db, unidades, retomando) +
@@ -264,6 +273,7 @@ function hoje(
 export function lei(db, contexto) {
   const {
     catalogo,
+    filaDoDia,
     consulta,
     selecao,
     artigo,
@@ -289,6 +299,7 @@ export function lei(db, contexto) {
       etapaDoMapa,
       integral,
       perfil,
+      aRevisar: filaDoDia?.length ?? 0,
     },
     (u) => previa(db, u),
     now,

@@ -10,6 +10,7 @@ const CACHE = "lume-" + VERSAO;
 sw.addEventListener("install", (evento) => {
   // Sem skipWaiting: uma versão nova só assume quando as abas da anterior
   // fecharem, para que uma aba aberta não perca os módulos que ainda carrega.
+  // Enquanto isso, a abertura já vem da rede (ver `responder`).
   evento.waitUntil(
     sw.caches
       .open(CACHE)
@@ -36,18 +37,22 @@ sw.addEventListener("activate", (evento) => {
 
 async function responder(pedido) {
   const cache = await sw.caches.open(CACHE);
+  const abertura = () =>
+    cache.match(new sw.URL("./index.html", sw.registration.scope));
+  // A abertura do aplicativo vem da rede quando há conexão, para que uma
+  // versão publicada apareça já no recarregamento; sem rede, vale a guardada.
+  // A rota fica no hash do endereço, então toda navegação abre o mesmo arquivo.
+  if (pedido.mode === "navigate") {
+    const resposta = await sw.fetch(pedido).catch(() => undefined);
+    if (resposta?.ok) return resposta;
+    return (await abertura()) ?? resposta ?? sw.Response.error();
+  }
+  // Os demais ativos têm o hash no nome: o guardado nunca fica velho.
   const guardado = await cache.match(pedido, {
     ignoreSearch: true,
     ignoreVary: true,
   });
   if (guardado) return guardado;
-  // A navegação sempre abre o aplicativo; a rota fica no hash do endereço.
-  if (pedido.mode === "navigate") {
-    const abertura = await cache.match(
-      new sw.URL("./index.html", sw.registration.scope),
-    );
-    if (abertura) return abertura;
-  }
   return sw.fetch(pedido).catch(() => sw.Response.error());
 }
 

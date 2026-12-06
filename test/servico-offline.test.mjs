@@ -1,0 +1,127 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import vm from "node:vm";
+import { URL } from "node:url";
+
+const { Response } = globalThis;
+import { criarLeis } from "../src/app/leis.js";
+
+// Roda o src/sw.js num contexto isolado, com cache e rede simulados.
+function servico({ rede, guardados = {} }) {
+  const chamadas = [];
+  const cache = {
+    match: async (pedido) => guardados[pedido.url ?? String(pedido)],
+    addAll: async () => {},
+  };
+  const ouvintes = {};
+  const sandbox = {
+    URL,
+    Response,
+    caches: {
+      open: async () => cache,
+      keys: async () => [],
+      delete: async () => {},
+    },
+    registration: { scope: "https://lume.test/Lume/" },
+    location: { origin: "https://lume.test" },
+    clients: { claim: async () => {} },
+    fetch: async (pedido) => {
+      chamadas.push(pedido.url);
+      return rede(pedido);
+    },
+    addEventListener: (nome, funcao) => (ouvintes[nome] = funcao),
+  };
+  vm.createContext(sandbox);
+  vm.runInContext(
+    readFileSync("src/sw.js", "utf8")
+      .replace("__VERSAO__", "teste")
+      .replace('"__ATIVOS__"', "[]"),
+    sandbox,
+  );
+  return {
+    chamadas,
+    async pedir(url, modo = "no-cors") {
+      let resposta;
+      ouvintes.fetch({
+        request: { url, method: "GET", mode: modo },
+        respondWith: (promessa) => (resposta = promessa),
+      });
+      return resposta;
+    },
+  };
+}
+
+const abertura = "https://lume.test/Lume/index.html";
+
+test("a abertura do aplicativo vem da rede quando há conexão, para a versão nova aparecer", async () => {
+  const sw = servico({
+    rede: async () => new Response("versão nova"),
+    guardados: { [abertura]: new Response("versão velha") },
+  });
+  const resposta = await sw.pedir("https://lume.test/Lume/", "navigate");
+  assert.equal(await resposta.text(), "versão nova");
+});
+
+test("sem rede, ou com erro do servidor, a abertura vem do cache", async () => {
+  const guardados = { [abertura]: new Response("versão guardada") };
+  const offline = servico({
+    rede: async () => {
+      throw new TypeError("sem rede");
+    },
+    guardados,
+  });
+  assert.equal(
+    await (await offline.pedir("https://lume.test/Lume/", "navigate")).text(),
+    "versão guardada",
+  );
+  const quebrado = servico({
+    rede: async () => new Response("erro", { status: 500 }),
+    guardados: { [abertura]: new Response("versão guardada") },
+  });
+  assert.equal(
+    await (await quebrado.pedir("https://lume.test/Lume/", "navigate")).text(),
+    "versão guardada",
+  );
+  const semNada = servico({
+    rede: async () => new Response("erro", { status: 500 }),
+  });
+  assert.equal(
+    (await semNada.pedir("https://lume.test/Lume/", "navigate")).status,
+    500,
+  );
+});
+
+test("os ativos com hash no nome saem do cache sem ir à rede", async () => {
+  const url = "https://lume.test/Lume/assets/CC-abc.js";
+  const sw = servico({
+    rede: async () => new Response("rede"),
+    guardados: { [url]: new Response("guardado") },
+  });
+  assert.equal(await (await sw.pedir(url)).text(), "guardado");
+  assert.deepEqual(sw.chamadas, []);
+  const faltando = servico({ rede: async () => new Response("rede") });
+  assert.equal(await (await faltando.pedir(url)).text(), "rede");
+});
+
+test("a lei integral só fica pronta no último aviso, para a tela não ficar em Carregando", async () => {
+  const lei = (sigla) => ({
+    sigla,
+    carregar: async () => ({
+      default: { sigla, diploma: "Código " + sigla, capitulos: [] },
+    }),
+  });
+  const vistos = [];
+  const leis = criarLeis({
+    catalogo: { dispositivos: new Map(), incorporar() {} },
+    leis: [lei("A"), lei("B")],
+    aoIncorporar: (sigla) => vistos.push([sigla, leis.estado()]),
+  });
+  assert.equal(leis.estado(), "pendente");
+  await leis.carregarTodas();
+  assert.deepEqual(vistos, [
+    ["A", "carregando"],
+    ["B", "pronta"],
+  ]);
+  assert.equal(leis.estado(), "pronta");
+});

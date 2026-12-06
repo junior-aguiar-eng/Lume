@@ -11,6 +11,7 @@ import {
   integracaoPorInstituto,
   mapaDoValeMecum,
   passoAtivo,
+  ritmoDeEstudo,
   trilhaDoMetodo,
   unidadesDoAcervo,
 } from "../src/dominio/painel.js";
@@ -192,4 +193,54 @@ test("a etapa fraca aparece em Hoje só depois de estudar um lado do mapa", asyn
   );
   assert.match(saida, /Etapa para reforçar/);
   assert.match(saida, /data-lente="instituto"/);
+});
+
+test("o ritmo de estudo conta o dia, a semana e a sequência sem gravar nada", () => {
+  const db = vazio();
+  const vazioRitmo = ritmoDeEstudo(db, agora);
+  assert.equal(vazioRitmo.hoje, 0);
+  assert.equal(vazioRitmo.sequencia, 0);
+  assert.equal(vazioRitmo.dias.length, 7);
+  assert.ok(vazioRitmo.dias.every((d) => !d.feito));
+  assert.equal(vazioRitmo.dias.at(-1).hoje, true);
+  const caso = (data) => db.casos.push({ casoId: "x", data });
+  const pergunta = (data) =>
+    db.historico.push({ id: "p", registro: { reviewTime: data } });
+  caso(dias(-3));
+  pergunta(dias(-1));
+  const antes = JSON.stringify(db);
+  // Hoje ainda sem estudo: a sequência conta a partir de ontem e não zera.
+  const ontem = ritmoDeEstudo(db, agora);
+  assert.equal(ontem.hoje, 0);
+  assert.equal(ontem.sequencia, 1);
+  assert.deepEqual(
+    ontem.dias.map((d) => d.feito),
+    [false, false, false, true, false, true, false],
+  );
+  caso(dias(-2));
+  caso(agora);
+  pergunta(agora);
+  const cheio = ritmoDeEstudo(db, agora);
+  assert.equal(cheio.hoje, 2);
+  assert.equal(cheio.sequencia, 4);
+  assert.notEqual(JSON.stringify(db), antes);
+  assert.equal(JSON.stringify(ritmoDeEstudo(db, agora)), JSON.stringify(cheio));
+});
+
+test("Hoje mostra Seu dia depois do primeiro acesso e a Lei abre com o hero", async () => {
+  const db = vazio();
+  const primeiro = tela(db, "Hoje", contexto({ primeiroAcesso: true }));
+  assert.doesNotMatch(primeiro, /id="titulo-seu-dia"/);
+  const item = casosIntegrados(catalogo)[0];
+  await avaliarCaso(db, item, "acertei", agora);
+  const saida = tela(db, "Hoje", contexto({ filaDoDia: [] }));
+  assert.match(saida, /id="titulo-seu-dia"/);
+  assert.match(saida, /Fila de hoje concluída/);
+  assert.match(saida, /aria-label="1 item feito hoje de 1"/);
+  assert.match(saida, /<strong>1<\/strong> dia seguido</);
+  assert.match(saida, /aria-label="Últimos 7 dias"/);
+  const lei = tela(db, "Lei", contexto());
+  assert.match(lei, /class="pagina-cabecalho pagina-hero"/);
+  assert.match(lei, /aria-current="step"[^>]*>\s*<span[^>]*>1<\/span>/);
+  assert.equal(lei.match(/class="hero-no/g).length, 4);
 });
