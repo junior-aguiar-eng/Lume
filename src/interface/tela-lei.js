@@ -433,7 +433,7 @@ function painel(db, catalogo, d, modo, now) {
 function centro(
   db,
   catalogo,
-  { lente, filtrosDeGrifos, etapaDoMapa },
+  { lente, filtrosDeGrifos, etapaDoMapa, contrastes },
   tema,
   d,
   cartaoDoTema,
@@ -449,7 +449,15 @@ function centro(
     const mapa = catalogo.mapaDaUnidade(
       tema ?? unidadesDoArtigo(catalogo, d)[0],
     );
-    if (mapa) return mapaDoInstitutoHtml(db, catalogo, mapa, etapaDoMapa, now);
+    if (mapa)
+      return mapaDoInstitutoHtml(
+        db,
+        catalogo,
+        mapa,
+        etapaDoMapa,
+        now,
+        contrastes,
+      );
   }
   if (lente === "grifos") return meusGrifosHtml(db, catalogo, filtrosDeGrifos);
   if (lente === "unidades") {
@@ -508,7 +516,7 @@ export function telaLei(db, catalogo, estado, cartaoDoTema, now, demonstracao) {
   if (busca && !temas.length && !achados.length)
     return `${cabecalho({})}<div class="estado-vazio"><h2>Nada encontrado na lei.</h2><p>Confira a grafia ou busque pelo número do artigo.</p>${btn("limpar-busca", "Limpar busca")}</div>`;
   return `${cabecalho(resumoDoCabecalho(db, catalogo, d, now))}<div class="lei">${estrutura(db, catalogo, d, temas, tema, modo, now, estado.perfil)}
-    <div class="lei-texto" data-regiao="trabalho">${carga}${seletorDeLentes(lente, comInstituto)}${resultados(achados, d, busca)}${centro(db, catalogo, { lente, filtrosDeGrifos: estado.filtrosDeGrifos, etapaDoMapa: estado.etapaDoMapa }, tema, d, cartaoDoTema, now)}</div>
+    <div class="lei-texto" data-regiao="trabalho">${carga}${seletorDeLentes(lente, comInstituto)}${resultados(achados, d, busca)}${centro(db, catalogo, { lente, filtrosDeGrifos: estado.filtrosDeGrifos, etapaDoMapa: estado.etapaDoMapa, contrastes: estado.contrastes }, tema, d, cartaoDoTema, now)}</div>
     ${painel(db, catalogo, d, modo, now)}</div>`;
 }
 

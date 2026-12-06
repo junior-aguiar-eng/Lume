@@ -59,3 +59,108 @@ test("o caso integrado volta na fila de Revisar com o fundamento de cada diploma
   expect(Object.values(depois.revisoesCasos)[0].historico).toHaveLength(2);
   expect(depois.casos.at(-1)).toMatchObject({ acerto: true, revisao: true });
 });
+
+test("mapa em consulta livre abre exatamente a unidade vinculada à etapa selecionada (A42)", async ({
+  page,
+}) => {
+  // Parte da unidade Indignidade sucessória para garantir que o vínculo não usa a unidade em foco.
+  await page.goto("/#/lei/civil.sucessoes.indignidade");
+  await botao(page, "Instituto").click();
+  await expect(page.locator(".mapa-etiqueta-modo")).toHaveText(
+    "Consulta livre",
+  );
+  await expect(page.locator('[data-sugerida="true"]')).toHaveCount(1);
+
+  // Etapa sem unidade vinculada não inventa atalho para outra unidade.
+  await expect(botao(page, "Estudar unidade →")).toHaveCount(0);
+
+  // Saltar livremente para Aceitação e credores e abrir a unidade ligada correta.
+  await page
+    .locator(
+      '.mapa-meio[data-a="etapa-mapa/civil.sucessoes.mapa.aceitacao-credores"]',
+    )
+    .click();
+  await expect(page.locator(".mapa-unidade-ligada")).toContainText(
+    "Aceitação e renúncia da herança",
+  );
+  await botao(page, "Estudar unidade →").click();
+  await expect(page.locator(".meta-estudo").first()).toContainText(
+    "Aceitação e renúncia da herança",
+  );
+});
+
+test("contraste orientado por dados exige previsão, compara hipóteses e preserva contador ao refazer (A42)", async ({
+  page,
+}) => {
+  await page.goto(rota);
+  await botao(page, "Instituto").click();
+  await page
+    .locator(
+      '.mapa-meio[data-a="etapa-mapa/civil.sucessoes.mapa.aceitacao-credores"]',
+    )
+    .click();
+
+  const contraste = page.locator(
+    '[data-contraste="civil.sucessoes.mapa.contraste-renuncia-indignidade"]',
+  );
+  await expect(contraste).toBeVisible();
+  await expect(page.locator(".lei-instituto > header")).toContainText(
+    "Práticas: 0 de 2",
+  );
+
+  // Alternar hipóteses não marca progresso silenciosamente nem grava nada no banco.
+  await contraste
+    .getByRole("button", { name: "Hipótese B · Indignidade" })
+    .click();
+  await contraste
+    .getByRole("button", { name: "Hipótese A · Renúncia" })
+    .click();
+  await expect(contraste).toContainText("0 de 2 hipóteses conferidas");
+  const bancoAntes = (await lerBanco(page)).estado;
+  expect(bancoAntes.historico).toEqual([]);
+  expect(bancoAntes.casos).toEqual([]);
+
+  // Conferir sem escolher uma previsão mostra aviso sem concluir.
+  await botao(page, "Conferir previsão").click();
+  await expect(contraste.getByRole("alert")).toContainText(
+    "Escolha uma previsão antes de conferir.",
+  );
+
+  // Escolhe previsão na Hipótese A, escreve justificativa e confere.
+  await contraste
+    .getByRole("button", {
+      name: "Carla recebe tudo (acréscimo na classe; Daniel nada recebe)",
+    })
+    .click();
+  await contraste
+    .getByLabel("Justificativa em uma frase (opcional)")
+    .fill("Na renúncia não há representação.");
+  await botao(page, "Conferir previsão").click();
+  await expect(contraste).toContainText("Previsão correta");
+  await expect(contraste).toContainText("1 de 2 hipóteses conferidas");
+
+  // Avança para a Hipótese B, prevê e confere para liberar o quadro comparativo.
+  await contraste
+    .getByRole("button", { name: "Testar Hipótese B · Indignidade →" })
+    .click();
+  await contraste
+    .getByRole("button", {
+      name: "Carla recebe metade e Daniel recebe metade (por estirpe)",
+    })
+    .click();
+  await botao(page, "Conferir previsão").click();
+  await expect(contraste).toContainText(
+    "2 de 2 hipóteses conferidas · Concluído",
+  );
+  await expect(contraste.locator(".contraste-comparacao")).toBeVisible();
+  await expect(page.locator(".lei-instituto > header")).toContainText(
+    "Práticas: 1 de 2",
+  );
+
+  // Refazer hipótese reabre a tentativa atual preservando o contador de práticas concluídas.
+  await botao(page, "Refazer hipótese").click();
+  await expect(botao(page, "Conferir previsão")).toBeVisible();
+  await expect(page.locator(".lei-instituto > header")).toContainText(
+    "Práticas: 1 de 2",
+  );
+});

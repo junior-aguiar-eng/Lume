@@ -1,4 +1,5 @@
 import { limiteDeDominio, situacaoDoArtigo } from "./lei.js";
+import { estadoDoCaso } from "./revisao-casos.js";
 
 // Mapa do instituto (F15): etapas do problema com o direito material de um
 // lado e o processual do outro. Tudo aqui é derivado do mapa do acervo e do
@@ -96,6 +97,115 @@ export function integracao(etapas) {
   return {
     integradas: etapas.filter((e) => e.situacao === "integrada").length,
     total: etapas.length,
+  };
+}
+
+// Etapa sugerida no modo Consulta livre (D19): prioriza a etapa já iniciada
+// com menor domínio; sem medidas ainda, aponta a primeira não integrada com
+// dispositivos cadastrados (ou a primeira pendente). Nunca bloqueia as demais.
+export function etapaSugerida(etapas) {
+  const fraca = etapaFraca(etapas);
+  if (fraca) return fraca.etapa;
+  return (
+    etapas.find(
+      (e) => e.situacao !== "integrada" && e.cc.cadastrados + e.cpc.cadastrados,
+    ) ?? etapas.find((e) => e.situacao !== "integrada")
+  );
+}
+
+// Vínculo explícito por ID canônico (D21): resolve exatamente a unidade ligada
+// à etapa, nunca a unidade em foco por acaso.
+export function unidadeLigadaDaEtapa(etapa, catalogo) {
+  if (!etapa?.unidadeLigadaId) return undefined;
+  return catalogo.unidades.find((u) => u.id === etapa.unidadeLigadaId);
+}
+
+// Estado de um exercício de Contraste (D22), isolado por contrasteId e
+// hipoteseId. Abrir ou alternar hipóteses nunca conclui nada silenciosamente.
+export function estadoDoContraste(estado = {}, contraste) {
+  const salvo = estado?.[contraste.id];
+  const ids = new Set(contraste.hipoteses.map((h) => h.id));
+  const ativa = ids.has(salvo?.ativa) ? salvo.ativa : contraste.hipoteses[0].id;
+  const hipoteses = {};
+  for (const h of contraste.hipoteses) {
+    const atual = salvo?.hipoteses?.[h.id];
+    hipoteses[h.id] = {
+      escolha: atual?.escolha ?? "",
+      frase: atual?.frase ?? "",
+      conferido: Boolean(atual?.conferido),
+      aviso: atual?.aviso ?? "",
+    };
+  }
+  const conferidas = contraste.hipoteses.filter(
+    (h) => hipoteses[h.id].conferido,
+  ).length;
+  const todasConferidas = conferidas === contraste.hipoteses.length;
+  return {
+    ativa,
+    jaConcluido: Boolean(salvo?.jaConcluido) || todasConferidas,
+    conferidas,
+    todasConferidas,
+    hipoteses,
+  };
+}
+
+export function agirNoContraste(estado = {}, contraste, acao) {
+  if (!contraste || !acao) return estado;
+  const atual = estadoDoContraste(estado, contraste);
+  const hid = acao.hipoteseId ?? atual.ativa;
+  if (!Object.hasOwn(atual.hipoteses, hid)) return estado;
+  const proximo = {
+    ativa: atual.ativa,
+    jaConcluido: atual.jaConcluido,
+    hipoteses: Object.fromEntries(
+      Object.entries(atual.hipoteses).map(([k, v]) => [k, { ...v }]),
+    ),
+  };
+  if (acao.tipo === "hipotese") {
+    proximo.ativa = hid;
+  } else if (acao.tipo === "escolher") {
+    if (!contraste.opcoes.some((op) => op.id === acao.opcaoId)) return estado;
+    proximo.hipoteses[hid].escolha = acao.opcaoId;
+    proximo.hipoteses[hid].aviso = "";
+  } else if (acao.tipo === "frase") {
+    proximo.hipoteses[hid].frase = String(acao.texto ?? "");
+  } else if (acao.tipo === "conferir") {
+    if (!proximo.hipoteses[hid].escolha) {
+      proximo.hipoteses[hid].aviso = "Escolha uma previsão antes de conferir.";
+    } else {
+      proximo.hipoteses[hid].conferido = true;
+      proximo.hipoteses[hid].aviso = "";
+      if (contraste.hipoteses.every((h) => proximo.hipoteses[h.id].conferido))
+        proximo.jaConcluido = true;
+    }
+  } else if (acao.tipo === "refazer") {
+    // Refazer limpa a tentativa atual da hipótese sem apagar jaConcluido.
+    proximo.hipoteses[hid].escolha = "";
+    proximo.hipoteses[hid].conferido = false;
+    proximo.hipoteses[hid].aviso = "";
+  } else {
+    return estado;
+  }
+  return { ...estado, [contraste.id]: proximo };
+}
+
+// Contadores de prática do mapa: cada caso integrado é isolado por casoId via
+// revisoesCasos (preservado após revisão) e cada contraste por contrasteId.
+export function praticasDoMapa(db, mapa, contrastesEstado = {}) {
+  const casosConcluidos = mapa.casos.filter((c) =>
+    Boolean(estadoDoCaso(db, c)),
+  ).length;
+  const contrastes = mapa.contrastes ?? [];
+  const contrastesConcluidos = contrastes.filter(
+    (c) => estadoDoContraste(contrastesEstado, c).jaConcluido,
+  ).length;
+  return {
+    casosConcluidos,
+    totalCasos: mapa.casos.length,
+    contrastesConcluidos,
+    totalContrastes: contrastes.length,
+    concluidas: casosConcluidos + contrastesConcluidos,
+    total: mapa.casos.length + contrastes.length,
   };
 }
 

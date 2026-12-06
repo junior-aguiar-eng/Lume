@@ -1,20 +1,23 @@
 import {
+  estadoDoContraste,
   etapasDoMapa,
+  etapaSugerida,
   integracao,
   pontesDoArtigo,
+  praticasDoMapa,
   rotulosDeFuncao,
   rotulosDeNota,
   rotulosDeSituacaoDaEtapa,
+  unidadeLigadaDaEtapa,
 } from "../dominio/mapa-instituto.js";
 import { estadoDoCaso } from "../dominio/revisao-casos.js";
 import { data, html } from "./elementos.js";
 import { artigoIntegral } from "./fundamentos.js";
 import { etiquetaDeEstado } from "./mapa.js";
 
-// Mapa do instituto CC × CPC (F15): etapas do problema, o direito material
-// de um lado e o processual do outro, a ponte no meio e, abaixo, a lei dos
-// dois diplomas sem alteração. O texto legal vem do dispositivo cadastrado;
-// o mapa só organiza e nunca o reescreve.
+// Mapa do instituto CC × CPC (F15, F17c): etapas do problema em Consulta livre,
+// o direito material de um lado e o processual do outro, a ponte no meio,
+// vínculo opcional por unidadeLigadaId e Contraste orientado por dados.
 
 const porcento = (v) => Math.round(v * 100) + "%";
 const nome = (d) => d.sigla + ", art. " + d.artigo;
@@ -32,15 +35,18 @@ function resumoDoLado(lado, sigla) {
   return `<span class="mapa-lado-refs">${html(sigla + ", " + texto)}</span>`;
 }
 
-function faixaDaEtapa(e, atual) {
+function faixaDaEtapa(e, atual, sugerida) {
   const diverge = e.notas.length
     ? ` <span class="mapa-etiqueta mapa-etiqueta-conflito">Divergência</span>`
     : "";
+  const marcaSugerida = sugerida
+    ? ` <span class="mapa-etiqueta mapa-etiqueta-sugerida">Sugerida</span>`
+    : "";
   return `<li class="mapa-etapa${atual ? " mapa-etapa-atual" : ""}">
     <div class="mapa-lado mapa-lado-cc">${resumoDoLado(e.cc, "CC")}${barra(e.cc.dominio, "CC")}</div>
-    <button type="button" class="mapa-meio" data-a="etapa-mapa/${html(e.etapa.id)}" aria-pressed="${atual}" aria-controls="mapa-detalhe">
+    <button type="button" class="mapa-meio" data-a="etapa-mapa/${html(e.etapa.id)}" aria-pressed="${atual}" aria-controls="mapa-detalhe"${sugerida ? ' data-sugerida="true"' : ""}>
       <small>Etapa ${e.n}</small><strong>${html(e.etapa.titulo)}</strong>
-      <span class="mapa-etiqueta">${html(rotulosDeFuncao.get(e.etapa.funcao))}</span>${diverge}
+      <span class="mapa-etiqueta">${html(rotulosDeFuncao.get(e.etapa.funcao))}</span>${marcaSugerida}${diverge}
       <small class="oculto">${html(rotulosDeSituacaoDaEtapa.get(e.situacao))}</small>
     </button>
     <div class="mapa-lado mapa-lado-cpc">${resumoDoLado(e.cpc, "CPC")}${barra(e.cpc.dominio, "CPC")}</div>
@@ -74,10 +80,23 @@ function notasDaEtapa(e) {
     .join("");
 }
 
-function etapaAtual(e) {
+function blocoUnidadeLigada(e, catalogo, db) {
+  const unidade = unidadeLigadaDaEtapa(e.etapa, catalogo);
+  if (!unidade)
+    return `<p class="lei-nota mapa-sem-unidade">Esta etapa não possui unidade temática vinculada; consulte os dispositivos abaixo.</p>`;
+  const acao = db.sessao?.revisao
+    ? `<button type="button" data-a="selecionar/${html(unidade.id)}">Ver unidade na Lei</button>`
+    : `<button type="button" data-a="ler" class="main">Estudar unidade →</button>`;
+  return `<div class="mapa-unidade-ligada" data-unidade="${html(unidade.id)}">
+    <div><small>Unidade temática vinculada</small><strong>${html(unidade.titulo)}</strong></div>
+    ${acao}</div>`;
+}
+
+function etapaAtual(e, catalogo, db) {
   return `<section class="mapa-detalhe" id="mapa-detalhe" aria-labelledby="titulo-etapa">
     <header><h3 id="titulo-etapa" tabindex="-1">Etapa ${e.n} · ${html(e.etapa.titulo)}</h3>
     <p>${html(e.etapa.orientacao)} Texto da lei sem alteração, lado a lado.</p></header>
+    ${blocoUnidadeLigada(e, catalogo, db)}
     <div class="mapa-pares"><div class="mapa-ponte"><span class="mapa-etiqueta">${html(rotulosDeFuncao.get(e.etapa.funcao))}</span><span>${html(e.etapa.ponte)}</span></div>
     ${listaDoLado(e.cc, "CC", e.etapa.id)}${listaDoLado(e.cpc, "CPC", e.etapa.id)}</div>
     ${notasDaEtapa(e)}</section>`;
@@ -103,16 +122,111 @@ function casoIntegrado(db, catalogo, mapa, etapa, now) {
       return `<div class="mapa-resposta"><strong>${i + 1}. ${html(q.resposta)}</strong><div>${fontes}</div></div>`;
     })
     .join("");
+  const ultimoResultado = registro
+    ? `<p class="mapa-caso-ultimo">Último resultado neste caso: <strong>${registro.escolha === "acertei" ? "Acertei tudo" : "Errei algum"}</strong>.</p>`
+    : "";
   const escolhas =
     registro && !vencido
-      ? `<p class="mapa-caso-status" role="status">Este caso está na fila de Revisar. Próxima revisão: <time datetime="${registro.card.dueAt.toISOString()}">${data(registro.card.dueAt)}</time>.</p>`
-      : `<div class="mapa-caso-notas"><button type="button" data-a="caso-mapa/acertei" data-caso="${html(caso.id)}">Acertei tudo</button>
+      ? `${ultimoResultado}<p class="mapa-caso-status" role="status">Este caso está na fila de Revisar. Próxima revisão: <time datetime="${registro.card.dueAt.toISOString()}">${data(registro.card.dueAt)}</time>.</p>`
+      : `${ultimoResultado}<div class="mapa-caso-notas"><button type="button" data-a="caso-mapa/acertei" data-caso="${html(caso.id)}">Acertei tudo</button>
          <button type="button" data-a="caso-mapa/errei" data-caso="${html(caso.id)}">Errei algum</button></div>`;
-  return `<aside class="mapa-caso" aria-labelledby="titulo-caso">
+  return `<aside class="mapa-caso" data-caso-id="${html(caso.id)}" aria-labelledby="titulo-caso">
     <h3 id="titulo-caso">Caso integrado · CC + CPC</h3>
     <p class="lei-nota">${registro ? "Já está na fila de Revisar." : "Ao avaliar, o caso entra na fila de Revisar."}</p>
     ${fatos}
-    <details class="mapa-solucao"><summary>Ver solução</summary>${solucao}${escolhas}</details></aside>`;
+    <details class="mapa-solucao" data-solucao-caso="${html(caso.id)}"><summary>Ver solução</summary>${solucao}${escolhas}</details></aside>`;
+}
+
+function contrastesDaEtapa(catalogo, mapa, etapa, contrastesEstado) {
+  const lista = (mapa.contrastes ?? []).filter((c) =>
+    c.etapas.includes(etapa.etapa.id),
+  );
+  if (!lista.length) return "";
+  return lista
+    .map((c) => {
+      const est = estadoDoContraste(contrastesEstado, c);
+      const ativa =
+        c.hipoteses.find((h) => h.id === est.ativa) ?? c.hipoteses[0];
+      const dados = est.hipoteses[ativa.id];
+      const abas = c.hipoteses
+        .map((h) => {
+          const feita = est.hipoteses[h.id].conferido;
+          return `<button type="button" data-a="contraste/hipotese/${html(c.id)}/${html(h.id)}" aria-pressed="${h.id === ativa.id}">${html(h.rotulo)}${feita ? " ✓" : ""}</button>`;
+        })
+        .join("");
+      let corpo;
+      if (!dados.conferido) {
+        const opcoes = c.opcoes
+          .map(
+            (op) =>
+              `<button type="button" class="contraste-opcao" data-a="contraste/escolher/${html(c.id)}/${html(ativa.id)}/${html(op.id)}" aria-pressed="${dados.escolha === op.id}">${html(op.rotulo)}</button>`,
+          )
+          .join("");
+        const erro = dados.aviso
+          ? `<p class="contraste-erro" role="alert">${html(dados.aviso)}</p>`
+          : "";
+        corpo = `<p class="contraste-pergunta"><strong>${html(c.pergunta)}</strong></p>
+          <div class="contraste-opcoes" role="group" aria-label="Previsões possíveis">${opcoes}</div>
+          <label class="contraste-frase"><span>Justificativa em uma frase (opcional)</span>
+            <input type="text" data-contraste-frase data-contraste-id="${html(c.id)}" data-hipotese-id="${html(ativa.id)}" value="${html(dados.frase)}" placeholder="Por que esse é o efeito jurídico?"></label>
+          ${erro}
+          <div class="contraste-acoes"><button type="button" class="main" data-a="contraste/conferir/${html(c.id)}/${html(ativa.id)}">Conferir previsão</button></div>`;
+      } else {
+        const acertou = dados.escolha === ativa.gabarito;
+        const fontes = ativa.fontes
+          .map((id) => catalogo.dispositivos.get(id))
+          .filter(Boolean)
+          .map(
+            (d) =>
+              `<a class="remissao" href="#" data-remissao="${html(d.id)}" aria-haspopup="dialog">Ler ${html(nome(d))}</a>`,
+          )
+          .join(" ");
+        const proxima = c.hipoteses.find((h) => !est.hipoteses[h.id].conferido);
+        corpo = `<div class="contraste-veredito ${acertou ? "contraste-acerto" : "contraste-diferente"}" role="status">
+            <strong>${acertou ? "Previsão correta" : "Resultado diferente da sua previsão"}</strong>
+            <p>${html(ativa.resultado)}</p>
+            <p class="contraste-explicacao">${html(ativa.explicacao)}</p>
+            ${ativa.ressalva ? `<p class="contraste-ressalva"><strong>Ressalva:</strong> ${html(ativa.ressalva)}</p>` : ""}
+          </div>
+          ${fontes ? `<div class="contraste-fontes">${fontes}</div>` : ""}
+          <div class="contraste-acoes">
+            <button type="button" data-a="contraste/refazer/${html(c.id)}/${html(ativa.id)}">Refazer hipótese</button>
+            ${proxima ? `<button type="button" class="main" data-a="contraste/hipotese/${html(c.id)}/${html(proxima.id)}">Testar ${html(proxima.rotulo)} →</button>` : ""}
+          </div>`;
+      }
+      const comparacao = est.todasConferidas
+        ? `<section class="contraste-comparacao" aria-label="Quadro comparativo das hipóteses">
+            <h4>Comparação das hipóteses</h4>
+            <ul>${c.hipoteses
+              .map((h) => {
+                const refs = h.fontes
+                  .map((id) => catalogo.dispositivos.get(id))
+                  .filter(Boolean)
+                  .map((d) => html(nome(d)))
+                  .join(" · ");
+                return `<li><strong>${html(h.rotulo)}</strong><p>${html(h.fatoVariavel)}</p><p>${html(h.comparacao ?? h.resultado)}</p>${refs ? `<small>${refs}</small>` : ""}</li>`;
+              })
+              .join("")}</ul></section>`
+        : "";
+      const situacao = `${est.conferidas} de ${c.hipoteses.length} hipóteses conferidas${est.jaConcluido ? " · Concluído" : ""}`;
+      return `<section class="mapa-contraste" data-contraste="${html(c.id)}" aria-labelledby="titulo-contraste-${html(c.id)}">
+        <header><h3 id="titulo-contraste-${html(c.id)}">Contraste · ${html(c.titulo)}</h3>
+        <p class="lei-nota" role="status">${situacao}</p></header>
+        <p class="mapa-contraste-cenario">${html(c.cenario)}</p>
+        <div class="contraste-abas" role="group" aria-label="Hipóteses do contraste">${abas}</div>
+        <p class="contraste-fato"><strong>Fato variável:</strong> ${html(ativa.fatoVariavel)}</p>
+        ${corpo}${comparacao}</section>`;
+    })
+    .join("");
+}
+
+function conclusaoDoMapa(integradas, total, praticas) {
+  if (!total || integradas < total) return "";
+  return `<section class="mapa-conclusao" data-mapa-conclusao role="status">
+    <div><strong>Instituto integrado · ${integradas} de ${total} etapas concluídas</strong>
+    ${praticas.total ? `<p>Práticas concluídas: ${praticas.concluidas} de ${praticas.total}.</p>` : ""}</div>
+    <div class="mapa-conclusao-acoes"><button type="button" data-a="Revisar" class="main">Ir para Revisar</button>
+    <button type="button" data-a="Hoje">Voltar para Hoje</button></div></section>`;
 }
 
 function aviso(mapa) {
@@ -120,16 +234,31 @@ function aviso(mapa) {
   return `<p class="lei-nota mapa-aviso" role="note">Mapa em demonstração: as etapas e as notas aguardam conferência humana, e os dispositivos ainda sem texto estão marcados como pendentes. Não é conteúdo conferido.</p>`;
 }
 
-export function mapaDoInstitutoHtml(db, catalogo, mapa, etapaId, now) {
+export function mapaDoInstitutoHtml(
+  db,
+  catalogo,
+  mapa,
+  etapaId,
+  now,
+  contrastesEstado = {},
+) {
   const etapas = etapasDoMapa(db, catalogo, mapa, now);
-  const atual = etapas.find((e) => e.etapa.id === etapaId) ?? etapas[0];
+  const sugerida = etapaSugerida(etapas);
+  const atual =
+    etapas.find((e) => e.etapa.id === etapaId) ?? sugerida ?? etapas[0];
   const { integradas, total } = integracao(etapas);
+  const praticas = praticasDoMapa(db, mapa, contrastesEstado);
+  const resumoPraticas = praticas.total
+    ? ` · Práticas: ${praticas.concluidas} de ${praticas.total}`
+    : "";
   return `<section class="lei-instituto" aria-labelledby="titulo-instituto">
-    <header><h2 id="titulo-instituto" tabindex="-1">${html(mapa.titulo)}</h2>
-    <p class="lei-nota" role="status">${integradas} de ${total} etapas integradas · ${html(mapa.instituto)}</p>${aviso(mapa)}</header>
-    <ol class="mapa-etapas" aria-label="Etapas do instituto">${etapas.map((e) => faixaDaEtapa(e, e === atual)).join("")}</ol>
+    <header><div class="mapa-cabecalho"><h2 id="titulo-instituto" tabindex="-1">${html(mapa.titulo)}</h2>
+    <span class="mapa-etiqueta mapa-etiqueta-modo">Consulta livre</span></div>
+    <p class="lei-nota" role="status">${integradas} de ${total} etapas integradas${resumoPraticas} · ${html(mapa.instituto)}</p>${aviso(mapa)}</header>
+    ${conclusaoDoMapa(integradas, total, praticas)}
+    <ol class="mapa-etapas" aria-label="Etapas do instituto">${etapas.map((e) => faixaDaEtapa(e, e === atual, e === sugerida)).join("")}</ol>
     <p class="lei-nota">A barra fina mostra seu domínio em cada diploma. Em vermelho, abaixo de 40%. Sem barra preenchida, ainda não há medida.</p>
-    <div class="mapa-corpo">${etapaAtual(atual)}${casoIntegrado(db, catalogo, mapa, atual, now)}</div></section>`;
+    <div class="mapa-corpo">${etapaAtual(atual, catalogo, db)}${contrastesDaEtapa(catalogo, mapa, atual, contrastesEstado)}${casoIntegrado(db, catalogo, mapa, atual, now)}</div></section>`;
 }
 
 // Ponte de um artigo, para a margem da Lei: etapa e artigos do outro diploma.

@@ -117,6 +117,7 @@
       "id": "civil.sucessoes.mapa.aceitacao-credores",
       "titulo": "Aceitação e credores",
       "funcao": "legitimidade",
+      "unidadeLigadaId": "civil.sucessoes.aceitacao-renuncia",
       "orientacao": "Distinga a escolha do herdeiro das medidas de seus credores e dos credores do espólio.",
       "ponte": "Quem pode agir contra a renúncia e cobrar o espólio",
       "cc": [
@@ -277,6 +278,53 @@
             "A escritura pública exige que todos sejam capazes e concordes."
           ],
           "fontes": ["cpc.610.v1"]
+        }
+      ]
+    }
+  ],
+  "contrastes": [
+    {
+      "id": "civil.sucessoes.mapa.contraste-renuncia-indignidade",
+      "etapas": ["civil.sucessoes.mapa.aceitacao-credores"],
+      "titulo": "Renúncia × Indignidade: destino do quinhão",
+      "cenario": "Antônio falece sem testamento nem cônjuge, deixando dois filhos: Bruno (pai de Daniel) e Carla. O patrimônio partilhável é de R$ 600 mil.",
+      "pergunta": "Quem recebe a parcela que caberia a Bruno?",
+      "opcoes": [
+        {
+          "id": "carla-tudo",
+          "rotulo": "Carla recebe tudo (acréscimo na classe; Daniel nada recebe)"
+        },
+        {
+          "id": "carla-daniel",
+          "rotulo": "Carla recebe metade e Daniel recebe metade (por estirpe)"
+        },
+        {
+          "id": "daniel-tudo",
+          "rotulo": "Daniel recebe tudo por direito próprio"
+        }
+      ],
+      "hipoteses": [
+        {
+          "id": "renuncia",
+          "rotulo": "Hipótese A · Renúncia",
+          "fatoVariavel": "Bruno renuncia expressamente à herança por escritura pública.",
+          "gabarito": "carla-tudo",
+          "resultado": "Carla recebe os R$ 600 mil por inteiro; Daniel nada recebe.",
+          "explicacao": "Na renúncia, a parte do renunciante acresce à dos demais herdeiros da mesma classe, pois ninguém sucede representando herdeiro renunciante.",
+          "ressalva": "Se Bruno fosse o único filho ou se Carla também renunciasse, Daniel herdaria por direito próprio e por cabeça (CC, art. 1.811).",
+          "comparacao": "Acréscimo aos coerdeiros da mesma classe (sem representação).",
+          "fontes": ["cc.1810.v1", "cc.1811.v1"]
+        },
+        {
+          "id": "indignidade",
+          "rotulo": "Hipótese B · Indignidade",
+          "fatoVariavel": "Bruno é excluído da sucessão por sentença de indignidade.",
+          "gabarito": "carla-daniel",
+          "resultado": "Carla recebe R$ 300 mil (50%) e Daniel recebe R$ 300 mil (50%).",
+          "explicacao": "Na indignidade, os efeitos da exclusão são pessoais: os descendentes do herdeiro excluído sucedem como se ele morto fosse antes da abertura da sucessão.",
+          "ressalva": "O excluído não tem direito ao usufruto nem à administração dos bens que couberem a seus filhos menores (CC, art. 1.816, parágrafo único).",
+          "comparacao": "Efeitos pessoais: descendentes sucedem por estirpe como se pré-morto fosse.",
+          "fontes": ["cc.1816.v1"]
         }
       ]
     }
