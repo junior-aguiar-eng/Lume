@@ -65,7 +65,9 @@ export function cargaEmBarras(carga, compacto = false) {
       ),
     ),
   ];
-  return `<ol class="carga-barras" aria-label="Revisões por dia">${colunas.join("")}</ol>`;
+  const resumo = `<p class="carga-resumo">Total previsto: <strong>${plural(carga.total, "item", "itens")}</strong>${carga.atrasados.total ? ` (${plural(carga.atrasados.total, "já vencido", "já vencidos")} agora)` : ""}.</p>`;
+  const legenda = `<ul class="carga-legenda" aria-hidden="true"><li><i class="legenda-agora"></i>Agora (já vencidos)</li><li><i class="legenda-futuro"></i>Previstos nos próximos dias (perguntas, artigos e casos)</li></ul>`;
+  return `${resumo}<ol class="carga-barras" aria-label="Revisões por dia">${colunas.join("")}</ol>${legenda}`;
 }
 
 // Etapa do mapa do instituto que mais precisa de reforço.

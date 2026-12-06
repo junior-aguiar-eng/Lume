@@ -71,6 +71,27 @@
   padding: 0.45rem 0.6rem;
   border-radius: var(--raio-controle);
 }
+.revisar-fila li:has(> .fila-botao) {
+  padding: 0;
+}
+.fila-botao {
+  width: 100%;
+  min-height: var(--alvo);
+  padding: 0.45rem 0.6rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  text-align: start;
+  border: 0;
+  border-radius: var(--raio-controle);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+.fila-botao:hover {
+  background: var(--suave);
+}
 .revisar-fila li[aria-current] {
   background: var(--suave);
   font-weight: 600;

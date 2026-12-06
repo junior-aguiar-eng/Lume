@@ -1141,7 +1141,61 @@ a:has(.grifo):hover {
   position: static;
 }
 
-/* Modelo de estudo (F14a): lentes, mapas de conexões, grifos e abas. */
+/* Modelo de estudo (F14a, F17d): lentes, modo foco, retorno contextual, mapas e grifos. */
+.lei-retorno {
+  margin-bottom: var(--espaco-2);
+}
+.lei-retorno button {
+  min-height: var(--alvo);
+  padding: 0.4rem 0.9rem;
+  border: 1px solid var(--borda-controle);
+  border-radius: 999px;
+  background: var(--superficie);
+  color: var(--texto);
+  font: 700 0.85rem/1.2 var(--interface);
+}
+.lei-retorno button:hover {
+  background: var(--suave);
+}
+.lei-barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: var(--espaco-2);
+}
+.lei-barra .lei-lentes {
+  margin-bottom: 0;
+  flex: 1 1 16rem;
+}
+.lei-foco-btn {
+  min-height: var(--alvo);
+  padding: 0.35rem 0.85rem;
+  border: 1px solid var(--borda-controle);
+  border-radius: 999px;
+  background: var(--superficie);
+  color: var(--texto);
+  font: 700 0.82rem/1.2 var(--interface);
+  white-space: nowrap;
+}
+.lei-foco-btn[aria-pressed="true"] {
+  border-color: var(--principal);
+  background: var(--acento-lume-fundo);
+  color: var(--acento-lume);
+}
+.lei.lei-foco {
+  grid-template-columns: minmax(0, 1fr);
+}
+.lei.lei-foco .lei-estrutura,
+.lei.lei-foco .lei-painel {
+  display: none;
+}
+.lei.lei-foco .lei-texto {
+  max-width: 52rem;
+  width: 100%;
+  margin-inline: auto;
+}
 .lei-lentes,
 .lei-filtros {
   margin-bottom: var(--espaco-2);

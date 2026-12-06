@@ -74,6 +74,9 @@ let db,
   acervo = { consulta: "", selecao: undefined, artigo: undefined },
   modoLei = "unidade",
   lenteLei = "texto",
+  focoLei = false,
+  retornoLei,
+  abaRevisar = "todos",
   etapaDoMapa,
   contrastes = {},
   perfil = lerPerfil(),
@@ -129,7 +132,26 @@ const sincronizarContexto = instalarContexto(
 const controleGrifos = criarControleGrifos(main);
 const remissoes = instalarRemissoes(document, catalogo);
 instalarTesteRapido(main);
-instalarAbas(main);
+instalarAbas(main, async (aba, acaoIr) => {
+  abaRevisar = aba;
+  if (!emRodada() || !acaoIr || interagindo || falhas.ativa() || !db?.sessao)
+    return;
+  interagindo = true;
+  try {
+    await confirmarRascunho();
+    await executar({
+      nome: acaoIr,
+      itemId: db.sessao.perguntaId,
+      focarAba: aba,
+    });
+    falhas.limpar();
+  } catch (erro) {
+    falhas.mostrar(erro);
+  } finally {
+    interagindo = false;
+    if (retornoPendente && !falhas.ativa()) await aplicarRetorno();
+  }
+});
 
 const agenda = criarAgenda({
   main,
@@ -154,6 +176,9 @@ function conteudo(now) {
     ...acervo,
     modo: modoLei,
     lente: lenteLei,
+    focoLei,
+    retornoLei,
+    abaRevisar,
     filtrosDeGrifos,
     etapaDoMapa,
     contrastes,
@@ -235,6 +260,8 @@ function atualizarBusca() {
       ...acervo,
       modo: modoLei,
       lente: lenteLei,
+      focoLei,
+      retornoLei,
       filtrosDeGrifos,
       etapaDoMapa,
       contrastes,
@@ -271,6 +298,7 @@ function entrarEmHoje() {
 function mostrarPagina(destino, focar = true) {
   if (destino === "Hoje") entrarEmHoje();
   if (destino !== "Progresso") copia.limparMensagem();
+  if (destino !== "Lei") retornoLei = undefined;
   avisoTrilha = undefined;
   view = destino;
   render();
@@ -534,16 +562,31 @@ async function executar(acao) {
         selecao: undefined,
         artigo: undefined,
       });
-    else if (nome === "Lei" && view === "sessão" && db.sessao?.unidadeId)
+    else if (nome === "Lei" && view === "sessão" && db.sessao?.unidadeId) {
+      retornoLei = {
+        tipo: "sessao",
+        unidadeId: db.sessao.unidadeId,
+        rotulo: "← Voltar à Sessão",
+      };
+      lenteLei = "texto";
       navegar("Lei", {
         consulta: "",
         selecao: db.sessao.unidadeId,
         artigo: undefined,
       });
-    else navegar(nome);
+    } else navegar(nome);
   } else if (nome === "voltar") {
     navegar(db.sessao?.revisao ? "Revisar" : "sessão");
   } else {
+    if (
+      nome === "revisar" ||
+      nome.startsWith("iniciar-revisao/") ||
+      nome === "fim" ||
+      nome === "fim-revisar" ||
+      nome === "fim-lei" ||
+      nome === "fim-retomar"
+    )
+      abaRevisar = "todos";
     const proximo = globalThis.structuredClone(db);
     const unidade =
       nome === "ler"
@@ -578,7 +621,11 @@ async function executar(acao) {
       );
     } else if (!retornoPendente) {
       render(nome.startsWith("ir-secao/") || nome.startsWith("ir-caso/"));
-      focarDestino(nome);
+      if (acao.focarAba)
+        main
+          .querySelector(`#aba-fila-${acao.focarAba}`)
+          ?.focus({ preventScroll: true });
+      else focarDestino(nome);
     }
   }
 }
@@ -764,11 +811,40 @@ document.addEventListener("click", async (e) => {
     if (!["texto", "mapa", "grifos", "unidades", "instituto"].includes(lente))
       return;
     lenteLei = lente;
+    if (lente === "instituto" && retornoLei?.tipo === "mapa")
+      retornoLei = undefined;
     render();
     main.querySelector(`[data-a="lei-lente/${lente}"]`)?.focus({
       preventScroll: true,
     });
     return;
+  }
+  if (nome === "lei-foco") {
+    focoLei = !focoLei;
+    render();
+    main.querySelector('[data-a="lei-foco"]')?.focus({ preventScroll: true });
+    return;
+  }
+  if (nome === "retorno-lei" && retornoLei) {
+    const origem = retornoLei;
+    retornoLei = undefined;
+    if (origem.tipo === "mapa") {
+      lenteLei = "instituto";
+      etapaDoMapa = origem.etapaId;
+      if (origem.selecao) acervo = { ...acervo, selecao: origem.selecao };
+      render();
+      main.querySelector("#titulo-etapa")?.focus({ preventScroll: true });
+      return;
+    }
+    if (origem.tipo === "revisar") {
+      navegar("Revisar");
+      return;
+    }
+    if (origem.tipo === "sessao") {
+      if (db.sessao && !db.sessao.revisao) navegar("sessão");
+      else navegar("Hoje");
+      return;
+    }
   }
   if (nome.startsWith("etapa-mapa/")) {
     const id = nome.slice("etapa-mapa/".length);
@@ -924,6 +1000,27 @@ document.addEventListener("click", async (e) => {
     }
     const naLei = view === "Lei";
     const consulta = naLei ? acervo.consulta : "";
+    if (naLei && lenteLei === "instituto" && alvo.dataset.lente === "texto") {
+      const botaoAtivo = main.querySelector('.mapa-meio[aria-pressed="true"]');
+      const etapaIdAtiva =
+        botaoAtivo?.dataset.a?.slice("etapa-mapa/".length) ?? etapaDoMapa;
+      let nEtapa = 1;
+      for (const m of catalogo.mapas) {
+        const idx = m.etapas.findIndex((e) => e.id === etapaIdAtiva);
+        if (idx >= 0) {
+          nEtapa = idx + 1;
+          break;
+        }
+      }
+      retornoLei = {
+        tipo: "mapa",
+        etapaId: etapaIdAtiva,
+        selecao: acervo.selecao,
+        rotulo: "← Voltar ao Mapa · Etapa " + nEtapa,
+      };
+    } else if (emRodada()) {
+      retornoLei = { tipo: "revisar", rotulo: "← Voltar à Revisão" };
+    }
     // Os mapas e os grifos devolvem ao texto, no ponto do artigo ou do grifo.
     if (alvo.dataset.lente === "texto") lenteLei = "texto";
     const estrutura = alvo.closest(".lei-estrutura");

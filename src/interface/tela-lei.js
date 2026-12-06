@@ -504,6 +504,14 @@ export function telaLei(db, catalogo, estado, cartaoDoTema, now, demonstracao) {
     (comInstituto && estado.lente === "instituto")
       ? estado.lente
       : "texto";
+  const foco = Boolean(estado.focoLei);
+  const mostrarRetorno =
+    estado.retornoLei &&
+    (estado.retornoLei.tipo !== "mapa" || lente !== "instituto");
+  const barraRetorno = mostrarRetorno
+    ? `<div class="lei-retorno" data-retorno-lei><button type="button" data-a="retorno-lei">${html(estado.retornoLei.rotulo)}</button></div>`
+    : "";
+  const botaoFoco = `<button type="button" class="lei-foco-btn" data-a="lei-foco" aria-pressed="${foco}">${foco ? "Sair do modo foco" : "Modo foco"}</button>`;
   // O hero da Lei traz a trilha do método com "Ler" em destaque, como as
   // outras áreas; sem artigo escolhido, o cabeçalho fica no título.
   const cabecalho = (resumo) =>
@@ -515,8 +523,8 @@ export function telaLei(db, catalogo, estado, cartaoDoTema, now, demonstracao) {
     });
   if (busca && !temas.length && !achados.length)
     return `${cabecalho({})}<div class="estado-vazio"><h2>Nada encontrado na lei.</h2><p>Confira a grafia ou busque pelo número do artigo.</p>${btn("limpar-busca", "Limpar busca")}</div>`;
-  return `${cabecalho(resumoDoCabecalho(db, catalogo, d, now))}<div class="lei">${estrutura(db, catalogo, d, temas, tema, modo, now, estado.perfil)}
-    <div class="lei-texto" data-regiao="trabalho">${carga}${seletorDeLentes(lente, comInstituto)}${resultados(achados, d, busca)}${centro(db, catalogo, { lente, filtrosDeGrifos: estado.filtrosDeGrifos, etapaDoMapa: estado.etapaDoMapa, contrastes: estado.contrastes }, tema, d, cartaoDoTema, now)}</div>
+  return `${cabecalho(resumoDoCabecalho(db, catalogo, d, now))}<div class="lei${foco ? " lei-foco" : ""}" data-foco="${foco}">${estrutura(db, catalogo, d, temas, tema, modo, now, estado.perfil)}
+    <div class="lei-texto" data-regiao="trabalho">${barraRetorno}${carga}<div class="lei-barra">${seletorDeLentes(lente, comInstituto)}${botaoFoco}</div>${resultados(achados, d, busca)}${centro(db, catalogo, { lente, filtrosDeGrifos: estado.filtrosDeGrifos, etapaDoMapa: estado.etapaDoMapa, contrastes: estado.contrastes }, tema, d, cartaoDoTema, now)}</div>
     ${painel(db, catalogo, d, modo, now)}</div>`;
 }
 

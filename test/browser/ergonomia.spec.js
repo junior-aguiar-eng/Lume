@@ -127,3 +127,63 @@ test("a retenção-alvo é preferência do aparelho e não reescreve o históric
     "90",
   );
 });
+
+test("modais contêm Tab/Shift+Tab e restauram o foco no acionador ao fechar com Esc (A44)", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await expect(page.locator("main")).toHaveAttribute("aria-busy", "false");
+  const acionador = page.getByRole("button", {
+    name: "Progresso",
+    exact: true,
+  });
+  await acionador.focus();
+  await expect(acionador).toBeFocused();
+
+  await page.keyboard.press("Control+K");
+  const paleta = page.getByRole("dialog", { name: "Paleta de comandos" });
+  await expect(paleta).toBeVisible();
+  await expect(paleta.getByRole("searchbox")).toBeFocused();
+
+  // Tab e Shift+Tab nunca escapam do diálogo modal.
+  for (let i = 0; i < 14; i++) {
+    await page.keyboard.press("Tab");
+    const dentro = await paleta.evaluate((d) =>
+      d.contains(d.ownerDocument.activeElement),
+    );
+    expect(dentro).toBe(true);
+  }
+  for (let i = 0; i < 3; i++) {
+    await page.keyboard.press("Shift+Tab");
+    const dentro = await paleta.evaluate((d) =>
+      d.contains(d.ownerDocument.activeElement),
+    );
+    expect(dentro).toBe(true);
+  }
+
+  // Esc fecha e devolve o foco ao botão que estava focado antes de abrir.
+  await page.keyboard.press("Escape");
+  await expect(paleta).toBeHidden();
+  await expect(acionador).toBeFocused();
+});
+
+test("zero rolagem horizontal em 320 px e 390 px nas quatro áreas e na sessão (A44)", async ({
+  page,
+}) => {
+  for (const largura of [320, 390]) {
+    await page.setViewportSize({ width: largura, height: 844 });
+    for (const rota of [
+      "/",
+      "/#/lei/civil.sucessoes.aceitacao-renuncia?artigo=cc.1796.v1",
+      "/#/revisar",
+      "/#/progresso",
+    ]) {
+      await page.goto(rota);
+      await expect(page.locator("main")).toHaveAttribute("aria-busy", "false");
+      const scroll = await page.evaluate(
+        () => globalThis.document.documentElement.scrollWidth,
+      );
+      expect(scroll, `${rota} @ ${largura}px`).toBeLessThanOrEqual(largura);
+    }
+  }
+});

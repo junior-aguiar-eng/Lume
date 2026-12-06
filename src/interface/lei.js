@@ -3,7 +3,7 @@ import {
   citacoesDoTexto,
   resolverArtigoNoDiploma,
 } from "../dominio/remissoes.js";
-import { html } from "./elementos.js";
+import { conterFocoNoDialogo, html } from "./elementos.js";
 import { linhasDaNorma } from "./grifos.js";
 
 // Apresentação da lei seca (N11): localização acima do texto, número do
@@ -101,6 +101,7 @@ export function instalarRemissoes(documento, catalogo) {
       dialogo.addEventListener("close", () => {
         if (origem?.isConnected) origem.focus({ preventScroll: true });
       });
+      conterFocoNoDialogo(dialogo);
       documento.body.append(dialogo);
     }
     dialogo.innerHTML = conteudoDaRemissao(d, catalogo);

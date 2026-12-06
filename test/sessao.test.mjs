@@ -863,3 +863,65 @@ test("continuidade na Lei/Hoje, reset explícito em rever-secao e trava na aplic
   assert.equal(db.casos[0].acerto, true);
   validarEstado(db);
 });
+
+test("fila clicável em Revisar inicia no item escolhido e puxa pendente sem perder a rodada (D21, A44)", async () => {
+  const agora = new Date("2026-04-10T10:00Z");
+  const antes = new Date("2026-04-08T10:00Z");
+  const unidade = {
+    id: "u.rev",
+    revisaoEditorial: "1",
+    secoes: [{ id: "s1" }],
+    perguntas: [
+      { id: "p1", secaoId: "s1" },
+      { id: "p2", secaoId: "s1" },
+      { id: "p3", secaoId: "s1" },
+    ],
+    casos: [caso("c1")],
+  };
+  const db = migrarLegado(undefined);
+  // Semeia 3 perguntas vencidas.
+  await agir(db, "ler", unidade, unidade.perguntas, antes);
+  await clicar(db, "proxima-secao", unidade, unidade.perguntas, antes);
+  for (let i = 0; i < 3; i++) {
+    await clicar(db, "abrir", unidade, unidade.perguntas, antes);
+    await clicar(db, "1", unidade, unidade.perguntas, antes);
+  }
+  db.sessao = null;
+
+  // Iniciar revisão clicando diretamente em p3 coloca p3 no início sem descartar p1 e p2.
+  await agir(db, "iniciar-revisao/p3", unidade, unidade.perguntas, agora);
+  assert.equal(db.sessao.revisao, true);
+  assert.equal(db.sessao.perguntaId, "p3");
+  assert.deepEqual(db.sessao.ids, ["p3", "p1", "p2"]);
+  validarEstado(db);
+
+  // Avalia p3 (posição 0 -> avança para posição 1: p1) e puxa p2 para o centro.
+  await clicar(db, "abrir", unidade, unidade.perguntas, agora);
+  await clicar(db, "3", unidade, unidade.perguntas, agora);
+  assert.equal(db.sessao.i, 1);
+  assert.equal(db.sessao.perguntaId, "p1");
+  await clicar(db, "abrir", unidade, unidade.perguntas, agora);
+  assert.equal(db.sessao.aberta, true);
+
+  await clicar(db, "ir-revisao/p2", unidade, unidade.perguntas, agora);
+  assert.equal(db.sessao.i, 1);
+  assert.equal(db.sessao.perguntaId, "p2");
+  assert.equal(db.sessao.aberta, false);
+  assert.deepEqual(db.sessao.ids, ["p3", "p2", "p1"]);
+  // Não permite puxar item já feito (p3) ou inexistente.
+  assert.equal(
+    await clicar(db, "ir-revisao/p3", unidade, unidade.perguntas, agora),
+    false,
+  );
+  assert.equal(
+    await clicar(
+      db,
+      "ir-revisao/nao-existe",
+      unidade,
+      unidade.perguntas,
+      agora,
+    ),
+    false,
+  );
+  validarEstado(db);
+});

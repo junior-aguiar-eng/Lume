@@ -298,6 +298,43 @@ main[data-view="Progresso"]:not([hidden]) {
 .hoje-reforco {
   border-left: 4px solid var(--principal);
 }
+.hoje-fechamento-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.carga-resumo {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--secundario);
+}
+.carga-legenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+  margin: 0.65rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.8rem;
+  color: var(--secundario);
+}
+.carga-legenda li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.carga-legenda i {
+  display: inline-block;
+  width: 0.65rem;
+  height: 0.65rem;
+  border-radius: 50%;
+}
+.legenda-agora {
+  background: var(--principal);
+}
+.legenda-futuro {
+  background: var(--texto);
+}
 .carga-barras {
   display: flex;
   align-items: flex-end;
