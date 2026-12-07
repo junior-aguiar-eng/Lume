@@ -4,7 +4,7 @@ Lume é um ambiente de estudo temático da legislação. A unidade piloto integr
 
 ## Piloto público
 
-O [piloto do Lume](https://junior-aguiar-eng.github.io/Lume/) usa a distribuição de estudo. Para publicar uma atualização, execute o workflow `Publicar piloto no GitHub Pages` a partir da branch `main`.
+O [piloto do Lume](https://junior-aguiar-eng.github.io/Lume/) usa a distribuição de estudo. A `main` publica sozinha: quando a verificação (`Qualidade`) passa em um push, o workflow `Publicar piloto no GitHub Pages` compila e publica aquele commit, desde que ele ainda seja a ponta da `main`. Para publicar sem nova alteração, execute o mesmo workflow manualmente a partir da `main`.
 
 ## Começar
 
