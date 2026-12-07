@@ -11,7 +11,8 @@
     "format": "prettier --write .",
     "check": "prettier --check . && npm run lint && npm test && npm run build",
     "verify": "npm run check && playwright test",
-    "build:demo": "vite build --mode demonstracao --outDir dist-demonstracao"
+    "build:demo": "vite build --mode demonstracao --outDir dist-demonstracao",
+    "build:subdiretorio": "vite build --base=/Lume/ --outDir dist-subdiretorio"
   },
   "engines": {
     "node": ">=24"

@@ -72,7 +72,7 @@ npx playwright install chromium
 npm run verify
 ```
 
-O primeiro comando confere estilo, regras de código, testes e compilação. Instale o Chromium uma vez por versão do Playwright. O último comando repete as verificações e testa no Chromium as distribuições de estudo e de demonstração. Use `npm run format` para aplicar a formatação e revise o diff.
+O primeiro comando confere estilo, regras de código, testes e compilação. Instale o Chromium uma vez por versão do Playwright. O último comando repete as verificações e testa no Chromium as distribuições de estudo, de demonstração e de hospedagem em subdiretório (`/Lume/`, como no GitHub Pages, compilada em `dist-subdiretorio/` por `npm run build:subdiretorio`). Use `npm run format` para aplicar a formatação e revise o diff.
 
 ## Onde trabalhar
 

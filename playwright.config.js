@@ -2,6 +2,7 @@ import { defineConfig } from "@playwright/test";
 
 const estudo = "http://127.0.0.1:4173";
 const demo = "http://127.0.0.1:4174";
+const subdiretorio = "http://127.0.0.1:4175";
 const gracefulShutdown = { signal: "SIGINT", timeout: 5000 };
 
 export default defineConfig({
@@ -38,6 +39,12 @@ export default defineConfig({
       ],
       use: { baseURL: demo },
     },
+    {
+      // Hospedagem em subdiretório, como no GitHub Pages (/Lume/).
+      name: "subdiretório",
+      testMatch: ["subdiretorio.spec.js"],
+      use: { baseURL: subdiretorio },
+    },
   ],
   webServer: [
     {
@@ -50,6 +57,12 @@ export default defineConfig({
       command:
         "npm run build:demo && npm run preview -- --mode demonstracao --outDir dist-demonstracao --host 127.0.0.1 --port 4174 --strictPort",
       url: demo,
+    },
+    {
+      gracefulShutdown,
+      command:
+        "npm run build:subdiretorio && npm run preview -- --bypass-lock --base=/Lume/ --outDir dist-subdiretorio --host 127.0.0.1 --port 4175 --strictPort",
+      url: subdiretorio + "/Lume/",
     },
   ],
 });
