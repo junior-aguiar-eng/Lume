@@ -1,7 +1,13 @@
 name: Publicar piloto no GitHub Pages
 
+# Publica sozinho depois que a verificação (Qualidade) passa em um push na main
+# e continua disponível para publicação manual a partir da main.
 on:
   workflow_dispatch:
+  workflow_run:
+    workflows: [Qualidade]
+    types: [completed]
+    branches: [main]
 
 permissions:
   contents: read
@@ -11,9 +17,51 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  ponta:
+    name: Conferir a versão a publicar
+    # Só publica a main, e só um push dela que passou na verificação. A origem
+    # precisa ser este repositório, nunca um fork com ramo chamado main.
+    if: >-
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'workflow_run' &&
+       github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_branch == 'main' &&
+       github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      publicar: ${{ steps.ponta.outputs.publicar }}
+      sha: ${{ steps.ponta.outputs.sha }}
+    steps:
+      # Duas fusões seguidas terminam a verificação fora de ordem. Só a ponta
+      # atual da main vale: uma versão já superada não substitui a mais nova.
+      - id: ponta
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENTO: ${{ github.event_name }}
+          VERIFICADO: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          if [ "$EVENTO" = "workflow_dispatch" ]; then
+            echo "publicar=true" >> "$GITHUB_OUTPUT"
+            echo "sha=$GITHUB_SHA" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          atual="$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)"
+          if [ "$atual" = "$VERIFICADO" ]; then
+            echo "publicar=true" >> "$GITHUB_OUTPUT"
+            echo "sha=$VERIFICADO" >> "$GITHUB_OUTPUT"
+          else
+            echo "publicar=false" >> "$GITHUB_OUTPUT"
+            echo "A main já avançou para $atual; $VERIFICADO não será publicado."
+          fi
+
   build:
     name: Compilar distribuição de estudo
-    if: github.ref == 'refs/heads/main'
+    needs: ponta
+    if: needs.ponta.outputs.publicar == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -22,6 +70,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          ref: ${{ needs.ponta.outputs.sha }}
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:

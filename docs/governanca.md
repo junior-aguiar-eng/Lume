@@ -50,7 +50,7 @@ Não versionar credenciais, histórico pessoal, dumps, builds, relatórios de te
 
 ## GitHub, se utilizado
 
-O arquivo .github/workflows/qualidade.yml executa a verificação em pull requests e em pushes na main. Não publica o site. A regra ativa da main exige pull request atualizado e o check Verificar Lume do GitHub Actions, sem exigir segundo aprovador. Bloqueia exclusão e force push. Consulte a regra efetiva na seção 13 do plano.
+O arquivo .github/workflows/qualidade.yml executa a verificação em pull requests e em pushes na main. Não publica o site; quem publica é o workflow `.github/workflows/pages.yml`, que parte do resultado dele: depois que a verificação passa em um push na main, compila e publica o commit verificado no GitHub Pages, desde que ainda seja a ponta da main, e também aceita disparo manual. Nunca publica pull requests nem origem fora deste repositório. A regra ativa da main exige pull request atualizado e o check Verificar Lume do GitHub Actions, sem exigir segundo aprovador. Bloqueia exclusão e force push. Consulte a regra efetiva na seção 13 do plano.
 
 Ao extrair em uma pasta nova, use git init -b main se necessário. Em repositório existente, aplique as mudanças numa branch e remova as antigas cópias substituídas após comparar os arquivos. Não copie a pasta .git de outro projeto.
 
