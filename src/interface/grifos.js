@@ -12,11 +12,22 @@ export function classeDaLinha(texto) {
   return "norma-caput";
 }
 
-// Monta as linhas da norma com marcas de grifo e "zonas" que envolvem um
-// trecho sem alterar o texto: o número do artigo e as remissões. O texto
-// visível continua idêntico ao do acervo, de onde saem os offsets.
-export function linhasDaNorma(texto, grifos = [], zonas = [], decisivo) {
+// Monta as linhas da norma com marcas de grifo, tarjas de oclusão (E08) e
+// "zonas" que envolvem um trecho sem alterar o texto: o número do artigo e as
+// remissões. O texto visível continua idêntico ao do acervo, de onde saem os offsets.
+export function linhasDaNorma(
+  texto,
+  grifos = [],
+  zonas = [],
+  decisivo,
+  oclusoes = [],
+) {
   const marcas = decisivo ? [...grifos, decisivo] : grifos;
+  const zonasSeguras = oclusoes.length
+    ? zonas.filter(
+        (z) => !oclusoes.some((o) => o.inicio < z.fim && o.fim > z.inicio),
+      )
+    : zonas;
   let inicio = 0;
   return texto
     .split(/(\n+)/)
@@ -30,17 +41,26 @@ export function linhasDaNorma(texto, grifos = [], zonas = [], decisivo) {
       if (linha.startsWith("\n"))
         return '<span class="norma-quebra">' + linha + "</span>";
       const cortes = new Set([base, fim]);
-      for (const item of [...marcas, ...zonas])
+      for (const item of [...marcas, ...zonasSeguras, ...oclusoes])
         for (const ponto of [item.inicio, item.fim])
           if (ponto > base && ponto < fim) cortes.add(ponto);
       const pontos = [...cortes].sort((a, b) => a - b);
       let conteudo = "";
       for (let i = 0; i + 1 < pontos.length; i++) {
         const [de, ate] = [pontos[i], pontos[i + 1]];
-        const zona = zonas.find((z) => z.inicio <= de && ate <= z.fim);
+        const oclusao = oclusoes.find((o) => o.inicio <= de && ate <= o.fim);
+        const trecho = html(texto.slice(de, ate));
+        if (oclusao) {
+          const funcao = oclusao.funcao ?? "regra";
+          const classe = rotulosDeGrifo.has(funcao) ? funcao : "trecho";
+          const rotulo = rotulosDeGrifo.get(funcao) ?? "Trecho-chave";
+          const revelada = Boolean(oclusao.revelada);
+          conteudo += `<button type="button" class="oclusao-tarja oclusao-${classe}${revelada ? " oclusao-revelada" : ""}" data-oclusao-tarja="${html(oclusao.chave)}" aria-pressed="${revelada}" aria-label="${revelada ? "Ocultar trecho" : "Revelar trecho oculto"} (${html(rotulo)})"><span class="oclusao-texto">${trecho}</span></button>`;
+          continue;
+        }
+        const zona = zonasSeguras.find((z) => z.inicio <= de && ate <= z.fim);
         if (zona?.inicio === de || (zona && de === base))
           conteudo += zona.abrir;
-        const trecho = html(texto.slice(de, ate));
         const marca = marcas.find((g) => g.inicio <= de && ate <= g.fim);
         if (!marca) conteudo += trecho;
         else if (marca === decisivo)
@@ -75,6 +95,15 @@ export function textoGrifavel(d, grifos, aposTexto = "", zonas = []) {
     ${aposTexto}</div>`;
 }
 
+function botoesDeCores() {
+  return [...rotulosDeGrifo]
+    .map(
+      ([funcao, rotulo]) =>
+        `<button type="button" data-a="grifar" data-funcao="${funcao}"><span class="amostra-grifo grifo-${funcao}" aria-hidden="true"></span>${rotulo}</button>`,
+    )
+    .join("");
+}
+
 // Um acesso por teclado e uma barra de marca-texto por seção (seção 6.2).
 // A barra só aparece com um trecho selecionado.
 export function grifosDaSecao(dispositivos) {
@@ -82,19 +111,27 @@ export function grifosDaSecao(dispositivos) {
   const opcoes = dispositivos
     .map((d) => `<option value="${html(d.id)}">${html(d.ref)}</option>`)
     .join("");
-  const cores = [...rotulosDeGrifo]
-    .map(
-      ([funcao, rotulo]) =>
-        `<button type="button" data-a="grifar" data-funcao="${funcao}"><span class="amostra-grifo grifo-${funcao}" aria-hidden="true"></span>${rotulo}</button>`,
-    )
-    .join("");
   return `<div class="grifo-secao" data-grifo-secao>
     <details class="grifo-teclado"><summary>Grifar pelo teclado</summary>
       ${dispositivos.length > 1 ? `<label>Artigo<select data-artigo-grifo>${opcoes}</select></label>` : ""}
       <label>Selecione o trecho com Shift e as setas; Tab leva à barra<textarea aria-readonly="true" inputmode="none" rows="6" data-selecao-grifo data-alvo="${html(primeiro.id)}">
 ${html(textoDoLeitor(primeiro.texto))}</textarea></label>
     </details>
-    <div class="barra-grifo" role="toolbar" aria-label="Marca-texto" data-barra-grifo hidden>${cores}<button type="button" data-a="remover-grifo" hidden>Remover grifo</button></div>
+    <div class="barra-grifo" role="toolbar" aria-label="Marca-texto" data-barra-grifo hidden>${botoesDeCores()}<button type="button" data-a="remover-grifo" hidden>Remover grifo</button></div>
+    <p class="oculto" role="status" data-status-grifo></p></div>`;
+}
+
+// Marca-texto livre na tela Lei (E08, V10): permite grifar qualquer artigo
+// aberto no capítulo (curado ou importado) pelo mouse ou pelo teclado.
+export function grifosDaLei(artigo) {
+  if (!artigo) return "";
+  const texto = textoDoLeitor(artigo.contexto || artigo.texto);
+  return `<div class="grifo-secao grifo-lei" data-grifo-secao>
+    <details class="grifo-teclado"><summary>Grifar ${html(artigo.ref)} pelo teclado</summary>
+      <label>Selecione o trecho com Shift e as setas; Tab leva à barra<textarea aria-readonly="true" inputmode="none" rows="5" data-selecao-grifo data-alvo="${html(artigo.id)}">
+${html(texto)}</textarea></label>
+    </details>
+    <div class="barra-grifo" role="toolbar" aria-label="Marca-texto" data-barra-grifo hidden>${botoesDeCores()}<button type="button" data-a="remover-grifo" hidden>Remover grifo</button></div>
     <p class="oculto" role="status" data-status-grifo></p></div>`;
 }
 
@@ -245,8 +282,9 @@ export function criarControleGrifos(main) {
     limpar() {
       guardar(undefined);
     },
-    acao(alvo, sessao) {
-      if (sessao?.etapa !== "leitura") return;
+    acao(alvo, sessao, view) {
+      const naLei = view === "Lei";
+      if (!naLei && sessao?.etapa !== "leitura") return;
       const nome = alvo.dataset.a;
       if (nome !== "grifar" && nome !== "remover-grifo") return;
       const faixa = pendente?.campo
@@ -261,8 +299,9 @@ export function criarControleGrifos(main) {
       const { inicio, fim, trecho } = faixa;
       return {
         nome,
-        sessaoId: sessao.id,
-        secaoId: sessao.secaoId,
+        ...(naLei
+          ? { origem: "lei" }
+          : { sessaoId: sessao.id, secaoId: sessao.secaoId }),
         referenciaId,
         versaoNormativa,
         versaoTexto,

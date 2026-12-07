@@ -59,7 +59,14 @@ function textoLegal(d) {
   return `<p>${tipo}</p><blockquote>${html(d.texto)}</blockquote>${integral}`;
 }
 
-function fundamento(d, papel, tensao) {
+function notaDoDispositivo(notasMarginais, d) {
+  if (!notasMarginais || !d?.id) return "";
+  const nota = notasMarginais[d.id];
+  if (!nota || nota.versaoTexto !== d.versaoTexto) return "";
+  return `<p class="nota"><strong>Sua nota marginal:</strong> ${html(nota.texto)}</p>`;
+}
+
+function fundamento(d, papel, tensao, notasMarginais) {
   if (!d) return "";
   const metadados = [
     d.versaoNormativa,
@@ -70,7 +77,7 @@ function fundamento(d, papel, tensao) {
   ].filter(Boolean);
   return `<div class="fundamento" data-dispositivo="${html(d.id)}">
     <p><strong>${html(d.ref)}</strong> · ${html(d.diploma)}${tensao ? ` <span class="tensao">${html(tensao)}</span>` : ""}</p>
-    ${papel ? "<p>" + html(papel) + "</p>" : ""}${textoLegal(d)}
+    ${papel ? "<p>" + html(papel) + "</p>" : ""}${textoLegal(d)}${notaDoDispositivo(notasMarginais, d)}
     <p><small>${metadados.map(html).join(" · ")}</small><br><a href="${html(d.url)}">Fonte oficial · ${html(d.ref)}</a></p></div>`;
 }
 
@@ -84,9 +91,11 @@ function gabarito(item, dispositivos) {
     <details open><summary>Fundamentos do gabarito</summary>${fontes}</details>`;
 }
 
-function secaoDeEstudo(secao, i, unidade, dispositivos) {
+function secaoDeEstudo(secao, i, unidade, dispositivos, notasMarginais) {
   const artigos = secao.referencias
-    .map(({ id, papel }) => fundamento(dispositivos.get(id), papel))
+    .map(({ id, papel }) =>
+      fundamento(dispositivos.get(id), papel, undefined, notasMarginais),
+    )
     .join("\n");
   const perguntas = unidade.perguntas
     .filter((p) => p.secaoId === secao.id)
@@ -111,7 +120,7 @@ function casoPratico(caso, i, dispositivos) {
   return `<section id="${html(caso.id)}"><h3>Caso ${i + 1}</h3><p>${html(caso.fatos)}</p>${itens}</section>`;
 }
 
-export function caderno(u, dispositivos) {
+export function caderno(u, dispositivos, notasMarginais) {
   const titulos = u.secoes
     .map((s) => `<li><a href="#${html(s.id)}">${html(s.titulo)}</a></li>`)
     .join("\n");
@@ -124,7 +133,7 @@ export function caderno(u, dispositivos) {
 <header><p class="meta">Lume · Caderno de revisão jurídica e pedagógica</p><h1>${html(u.titulo)}</h1>
 <p>${html(u.objetivo)}</p><p class="meta">Revisão editorial ${u.revisaoEditorial} · Situação no acervo: ${html(u.situacao)}${confirmacao}</p></header>
 <nav aria-label="Índice"><h2>Índice</h2><ol>${titulos}<li><a href="#casos">Casos e soluções</a></li></ol></nav>
-<main>${u.secoes.map((s, i) => secaoDeEstudo(s, i, u, dispositivos)).join("\n")}
+<main>${u.secoes.map((s, i) => secaoDeEstudo(s, i, u, dispositivos, notasMarginais)).join("\n")}
 <section id="casos"><h2>Casos e soluções</h2>${u.casos.map((c, i) => casoPratico(c, i, dispositivos)).join("\n")}</section></main></body></html>
 `;
 }
@@ -392,5 +401,50 @@ export function cadernoDePontosCriticos(criticos, catalogo, now = new Date()) {
 <p class="meta">${html(plural(criticos.total, "item crítico", "itens críticos"))}${criticos.totalLeeches ? ` · ${html(plural(criticos.totalLeeches, "ponto crítico por lapsos repetidos", "pontos críticos por lapsos repetidos"))}` : ""}</p></header>
 ${indice ? `<nav aria-label="Índice"><h2>Índice</h2><ol>${indice}</ol></nav>` : ""}
 <main>${vazio}${perguntasHtml}${artigosHtml}${casosHtml}${contrastesHtml}</main></body></html>
+`;
+}
+
+// Quadro imprimível de Prazos, Exceções e Legitimados (E08): documento HTML
+// autônomo e offline derivado dos grifos funcionais e dos metadados do acervo.
+export function cadernoDoQuadro(quadro, now = new Date()) {
+  const dataHoje = now.toLocaleDateString("pt-BR");
+  const rotulos = new Map([
+    ["prazo", "Prazo"],
+    ["excecao", "Exceção"],
+    ["quem", "Legitimado / Quem age"],
+  ]);
+  const origens = new Map([
+    ["grifo", "Seu grifo"],
+    ["conferido", "Acervo conferido"],
+    ["amostra", "Acervo (amostra)"],
+  ]);
+  const gruposHtml = quadro.grupos.length
+    ? quadro.grupos
+        .map(
+          (g) => `<section id="grupo-${html(g.chave)}">
+            <h2>${html(g.rotulo)}</h2>
+            <table><thead><tr><th>Categoria</th><th>Trecho / regra</th><th>Dispositivo</th><th>Origem</th></tr></thead>
+            <tbody>${g.itens
+              .map(
+                (item) => `<tr>
+                  <td><strong>${html(rotulos.get(item.categoria) ?? item.categoria)}</strong></td>
+                  <td>${html(item.trecho)}</td>
+                  <td>${html(item.dispositivo.ref)}</td>
+                  <td><small>${html(origens.get(item.origem) ?? item.origem)}</small></td>
+                </tr>`,
+              )
+              .join("\n")}</tbody></table></section>`,
+        )
+        .join("\n")
+    : "<p>Nenhum prazo, exceção ou legitimado registrado com os filtros atuais.</p>";
+
+  return `<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Quadro de Prazos, Exceções e Legitimados · Lume</title><style>${estilo}</style></head><body>
+<header><p class="meta">Lume · Quadro automático · Gerado em ${html(dataHoje)}</p>
+<h1>Quadro de Prazos, Exceções e Legitimados</h1>
+<p>Reúne automaticamente os grifos funcionais e os metadados de prazos, exceções e legitimados do acervo.</p>
+<p class="meta">${quadro.total} ${quadro.total === 1 ? "item" : "itens"} no quadro.</p></header>
+<main>${gruposHtml}</main></body></html>
 `;
 }
