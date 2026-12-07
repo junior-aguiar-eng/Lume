@@ -1,10 +1,11 @@
 import { test, expect } from "@playwright/test";
-import { lerBanco } from "./banco.js";
+import { chaveAtual, lerBanco } from "./banco.js";
 
 // Regressão da hospedagem em subdiretório (GitHub Pages, /Lume/): o build usa
 // `--base=/Lume/` e nenhum ativo, manifesto, Service Worker ou rota pode
 // escapar desse caminho.
 const BASE = "/Lume/";
+const DEMO = BASE + "demo/";
 
 test("o app abre em /Lume/ sem pedir nada fora do subdiretório", async ({
   page,
@@ -90,7 +91,7 @@ test("o Service Worker tem escopo /Lume/ e o app reabre sem rede nesse caminho",
     const registro = await globalThis.navigator.serviceWorker.ready;
     if (!registro.active) throw new Error("Service Worker inativo");
     const [nome] = (await globalThis.caches.keys()).filter((n) =>
-      n.startsWith("lume-"),
+      n.startsWith("lume:%2FLume%2F:"),
     );
     const guardados = (await (await globalThis.caches.open(nome)).keys()).map(
       (r) => new globalThis.URL(r.url).pathname,
@@ -125,4 +126,82 @@ test("o Service Worker tem escopo /Lume/ e o app reabre sem rede nesse caminho",
   );
   expect(await lerBanco(page)).toEqual(antes);
   expect(erros).toEqual([]);
+});
+
+for (const [primeira, segunda] of [
+  [BASE, DEMO],
+  [DEMO, BASE],
+]) {
+  test(`as edições continuam offline após abrir ${primeira} e ${segunda}`, async ({
+    page,
+    context,
+  }) => {
+    const outra = await context.newPage();
+    const edicoes = [
+      [page, primeira],
+      [outra, segunda],
+    ];
+    for (const [pagina, caminho] of edicoes) {
+      await pagina.goto(caminho);
+      await expect(
+        pagina.getByRole("heading", { name: "Hoje", exact: true }),
+      ).toBeVisible();
+      await pagina.waitForFunction(
+        (caminho) =>
+          new globalThis.URL(
+            globalThis.navigator.serviceWorker.controller?.scriptURL ??
+              "about:blank",
+          ).pathname ===
+          caminho + "sw.js",
+        caminho,
+      );
+    }
+    await context.setOffline(true);
+    for (const [pagina, caminho] of edicoes) {
+      await pagina.reload();
+      await pagina.goto(caminho + "#/lei?artigo=cpc.1072.v1");
+      await expect(
+        pagina.locator('[data-lei-artigo="cpc.1072.v1"]'),
+      ).toContainText("Art. 1.072");
+    }
+  });
+}
+
+test("um estudo na demonstração preserva o registro de estudo na mesma origem", async ({
+  page,
+}) => {
+  await page.goto(BASE + "#/lei?artigo=cc.1.v1");
+  await page.getByRole("button", { name: "Entendi", exact: true }).click();
+  await expect
+    .poll(async () =>
+      Object.keys((await lerBanco(page)).estado.revisoesArtigos),
+    )
+    .toHaveLength(1);
+  const estudo = await lerBanco(page);
+
+  await page.goto(DEMO + "#/lei/civil.sucessoes.credores");
+  await page
+    .getByRole("button", { name: "Iniciar leitura", exact: true })
+    .click();
+  await page
+    .getByRole("button", { name: "Perguntas da seção", exact: true })
+    .click();
+  await page
+    .getByRole("button", { name: "Revelar resposta", exact: true })
+    .click();
+  await page
+    .getByRole("button", { name: "Acertei com dificuldade", exact: true })
+    .click();
+  await expect
+    .poll(
+      async () =>
+        (await lerBanco(page, chaveAtual, "lume-demonstracao")).estado.historico
+          .length,
+    )
+    .toBe(1);
+  expect(await lerBanco(page)).toEqual(estudo);
+  expect(
+    (await lerBanco(page, chaveAtual, "lume-demonstracao")).estado
+      .revisoesArtigos ?? {},
+  ).toEqual({});
 });

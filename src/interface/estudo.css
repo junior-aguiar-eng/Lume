@@ -1291,18 +1291,19 @@ a:has(.grifo):hover {
   stroke: var(--principal);
   stroke-width: 2.5;
 }
-a.mapa-no {
+.mapa-no[data-remissao] {
   cursor: pointer;
   transition: opacity 140ms ease;
 }
-a.mapa-no:hover rect {
+.mapa-no[data-remissao]:hover rect {
   stroke: var(--principal);
   stroke-width: 2.4;
 }
-.mapa-svg:has(a.mapa-no:hover) a.mapa-no:not(:hover) {
+.mapa-svg:has(.mapa-no[data-remissao]:hover)
+  .mapa-no[data-remissao]:not(:hover) {
   opacity: 0.38;
 }
-.mapa-svg:has(a.mapa-no:hover) .mapa-liga {
+.mapa-svg:has(.mapa-no[data-remissao]:hover) .mapa-liga {
   opacity: 0.35;
 }
 .mapa-no text {
@@ -1641,7 +1642,7 @@ mark[data-grifo]:focus-visible {
   border-radius: var(--raio-controle);
   background: var(--superficie);
 }
-.degustacao-lado h4 {
+.degustacao-lado h3 {
   margin: 0;
   font-size: 0.92rem;
   font-weight: 800;

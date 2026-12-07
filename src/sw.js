@@ -5,7 +5,11 @@
 const sw = globalThis;
 const VERSAO = "__VERSAO__";
 const ATIVOS = "__ATIVOS__";
-const CACHE = "lume-" + VERSAO;
+const escopo = new sw.URL(sw.registration.scope);
+const abertura = new sw.URL("./index.html", escopo);
+// Os workers antigos apagam caches com o prefixo "lume-".
+const PREFIXO = "lume:" + encodeURIComponent(escopo.pathname) + ":";
+const CACHE = PREFIXO + VERSAO;
 
 sw.addEventListener("install", (evento) => {
   // Sem skipWaiting: uma versão nova só assume quando as abas da anterior
@@ -27,7 +31,7 @@ sw.addEventListener("activate", (evento) => {
       .then((nomes) =>
         Promise.all(
           nomes
-            .filter((n) => n.startsWith("lume-") && n !== CACHE)
+            .filter((n) => n.startsWith(PREFIXO) && n !== CACHE)
             .map((n) => sw.caches.delete(n)),
         ),
       )
@@ -40,10 +44,10 @@ async function buscarNosCaches(cacheAtual, pedido) {
   const guardado = await cacheAtual.match(pedido, opcoes);
   if (guardado) return guardado;
   // Se uma versão nova já instalou em waiting enquanto o navigate veio da rede,
-  // seus chunks com hash já estão no cache lume-<nova> e evitam falha offline.
+  // seus chunks com hash já estão no cache da nova versão do mesmo escopo.
   const nomes = await sw.caches.keys();
   for (const nome of nomes) {
-    if (!nome.startsWith("lume-") || nome === CACHE) continue;
+    if (!nome.startsWith(PREFIXO) || nome === CACHE) continue;
     const outro = await sw.caches.open(nome);
     const achado = await outro.match(pedido, opcoes);
     if (achado) return achado;
@@ -53,15 +57,13 @@ async function buscarNosCaches(cacheAtual, pedido) {
 
 async function responder(pedido) {
   const cache = await sw.caches.open(CACHE);
-  const abertura = () =>
-    cache.match(new sw.URL("./index.html", sw.registration.scope));
   // A abertura do aplicativo vem da rede quando há conexão, para que uma
   // versão publicada apareça já no recarregamento; sem rede, vale a guardada.
   // A rota fica no hash do endereço, então toda navegação abre o mesmo arquivo.
   if (pedido.mode === "navigate") {
     const resposta = await sw.fetch(pedido).catch(() => undefined);
     if (resposta?.ok) return resposta;
-    return (await abertura()) ?? resposta ?? sw.Response.error();
+    return (await cache.match(abertura)) ?? resposta ?? sw.Response.error();
   }
   // Os demais ativos têm o hash no nome: o guardado nunca fica velho.
   const guardado = await buscarNosCaches(cache, pedido);
@@ -71,9 +73,19 @@ async function responder(pedido) {
 
 sw.addEventListener("fetch", (evento) => {
   const { request } = evento;
+  const url = new sw.URL(request.url);
   if (
     request.method !== "GET" ||
-    new sw.URL(request.url).origin !== sw.location.origin
+    url.origin !== escopo.origin ||
+    !url.pathname.startsWith(escopo.pathname)
+  )
+    return;
+  // O worker da raiz tem escopo sobre /demo/, mas só sua própria entrada
+  // pode receber o HTML de estudo em uma navegação sem rede.
+  if (
+    request.mode === "navigate" &&
+    url.pathname !== escopo.pathname &&
+    url.pathname !== abertura.pathname
   )
     return;
   evento.respondWith(responder(request));

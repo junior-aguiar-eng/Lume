@@ -16,17 +16,33 @@ export function dependeDaLeiIntegral(db, dispositivos) {
 // Quem chama decide o momento: o texto pesa cerca de 1,7 MB e só entra quando
 // a leitura, a busca ou o histórico do estudante o exigem.
 export function criarLeis({ catalogo, leis, aoIncorporar }) {
-  let promessa;
-  let estado = leis.length ? "pendente" : "pronta";
-  async function carregar() {
-    for (const [i, lei] of leis.entries()) {
-      const { default: arquivo } = await lei.carregar();
-      catalogo.incorporar(dispositivosDaLei(arquivo, catalogo.dispositivos));
-      // A tela é redesenhada em cada aviso: no último, o estado já é final,
-      // senão o aviso de carga ficaria na tela até o próximo desenho.
-      if (i === leis.length - 1) estado = "pronta";
-      aoIncorporar(lei.sigla);
-    }
+  const incorporadas = new Set();
+  const emCarga = new Map();
+  const falhas = new Set();
+  function carregar(lei) {
+    const { sigla } = lei;
+    if (incorporadas.has(sigla)) return Promise.resolve();
+    if (emCarga.has(sigla)) return emCarga.get(sigla);
+    falhas.delete(sigla);
+    const promessa = lei
+      .carregar()
+      .then(({ default: arquivo }) =>
+        catalogo.incorporar(dispositivosDaLei(arquivo, catalogo.dispositivos)),
+      )
+      .then(
+        () => {
+          emCarga.delete(sigla);
+          incorporadas.add(sigla);
+          aoIncorporar(sigla);
+        },
+        (erro) => {
+          emCarga.delete(sigla);
+          falhas.add(sigla);
+          throw erro;
+        },
+      );
+    emCarga.set(sigla, promessa);
+    return promessa;
   }
   return {
     resumo: leis.map(({ sigla, diploma, artigos }) => ({
@@ -34,18 +50,18 @@ export function criarLeis({ catalogo, leis, aoIncorporar }) {
       diploma,
       artigos,
     })),
-    estado: () => estado,
+    estado() {
+      if (incorporadas.size === leis.length) return "pronta";
+      if (emCarga.size) return "carregando";
+      return falhas.size ? "falhou" : "pendente";
+    },
+    carregarDoArtigo(artigoId) {
+      const sigla = artigoId.split(".")[0].toUpperCase();
+      const lei = leis.find((diploma) => diploma.sigla === sigla);
+      return lei ? carregar(lei) : Promise.resolve();
+    },
     carregarTodas() {
-      if (!leis.length) return Promise.resolve();
-      if (!promessa) {
-        estado = "carregando";
-        promessa = carregar().catch((erro) => {
-          estado = "falhou";
-          promessa = undefined;
-          throw erro;
-        });
-      }
-      return promessa;
+      return Promise.all(leis.map(carregar));
     },
   };
 }

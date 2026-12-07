@@ -439,6 +439,9 @@ test("E06: degustação do primeiro acesso exibe ponte interdiploma e mini-contr
     .click();
 
   await expect(caixa.locator(".degustacao-lado")).toHaveCount(2);
+  await expect(
+    caixa.getByRole("heading", { level: 3, name: "CC, art. 1.796" }),
+  ).toBeVisible();
   await expect(caixa).toContainText("CC, art. 1.796");
   await expect(caixa).toContainText("CPC, art. 611");
   await expect(caixa.locator(".degustacao-contraste")).toContainText(

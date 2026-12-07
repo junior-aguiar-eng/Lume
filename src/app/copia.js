@@ -3,6 +3,7 @@ import {
   pedirPersistencia,
   ultimaCopia,
   registrarCopia,
+  chaveVisita,
 } from "../dados/progresso.js";
 import {
   CopiaInvalida,
@@ -18,7 +19,7 @@ import { data } from "../interface/elementos.js";
 
 function visitou() {
   try {
-    return Boolean(globalThis.localStorage.getItem("lume.visitou"));
+    return Boolean(globalThis.localStorage.getItem(chaveVisita));
   } catch {
     return false;
   }
@@ -140,7 +141,7 @@ export function criarCopia({
         pedirTextoIntegral?.();
       if (lida.visitou)
         try {
-          globalThis.localStorage.setItem("lume.visitou", "1");
+          globalThis.localStorage.setItem(chaveVisita, "1");
         } catch {
           // A marca só evita repetir a apresentação do primeiro acesso.
         }

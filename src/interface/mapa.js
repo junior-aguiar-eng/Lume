@@ -62,7 +62,7 @@ function no(centro, tamanho, d, estado, { atual = false, rotulo } = {}) {
     <text x="${centro.x.toFixed(1)}" y="${(centro.y + 12).toFixed(1)}" class="mapa-no-estado">${html(rotulosDeEstado.get(estado))}</text>`;
   return atual
     ? `<g class="mapa-no mapa-no-atual" data-estado="${html(estado)}">${conteudo}</g>`
-    : `<a class="mapa-no" href="#" data-remissao="${html(d.id)}" data-estado="${html(estado)}" tabindex="-1">${conteudo}</a>`;
+    : `<g class="mapa-no" data-remissao="${html(d.id)}" data-estado="${html(estado)}">${conteudo}</g>`;
 }
 
 const LARGURA = 360;

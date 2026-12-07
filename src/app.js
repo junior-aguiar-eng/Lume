@@ -1,4 +1,9 @@
-import { carregar, salvar } from "./dados/progresso.js";
+import {
+  carregar,
+  salvar,
+  chaveVisita,
+  chaveRetencao,
+} from "./dados/progresso.js";
 import { catalogo, demonstracao, leis } from "./dados/unidade.js";
 import { ajustarAgenda, definirRetencaoAlvo } from "./dominio/revisao.js";
 import { avaliarArtigo } from "./dominio/revisao-artigos.js";
@@ -153,8 +158,11 @@ const integral = criarLeis({ catalogo, leis, aoIncorporar });
 // O texto integral não carrega na abertura: só quando a Lei é aberta, quando
 // a busca ou a Lei se anunciam (intenção) ou quando o progresso salvo cita
 // artigos que só ele traz. Chamar de novo reaproveita a carga em andamento.
-function pedirTextoIntegral() {
-  integral.carregarTodas().catch(() => {
+function pedirTextoIntegral(artigoId) {
+  const carga = artigoId
+    ? integral.carregarDoArtigo(artigoId)
+    : integral.carregarTodas();
+  carga.catch(() => {
     if (view === "Lei" && db && !interagindo && !falhas.ativa()) render();
   });
 }
@@ -365,18 +373,18 @@ function entrarEmHoje() {
   }
   entrouEmHoje = true;
   try {
-    primeiroAcesso = !globalThis.localStorage.getItem("lume.visitou");
-    globalThis.localStorage.setItem("lume.visitou", "1");
+    primeiroAcesso = !globalThis.localStorage.getItem(chaveVisita);
+    globalThis.localStorage.setItem(chaveVisita, "1");
   } catch {
     primeiroAcesso = true;
   }
 }
 
-function mostrarPagina(destino, focar = true) {
+function mostrarPagina(destino, focar = true, artigoDaRota) {
   if (destino === "Hoje") entrarEmHoje();
   if (destino !== "Progresso") copia.limparMensagem();
   if (destino !== "Lei") retornoLei = undefined;
-  else pedirTextoIntegral();
+  else pedirTextoIntegral(acervo.consulta ? undefined : artigoDaRota);
   avisoTrilha = undefined;
   view = destino;
   render();
@@ -427,7 +435,7 @@ async function restaurarPagina(focar = true) {
   // Um artigo da lei integral só existe depois que o código é carregado.
   const pedido = rota.artigo ?? globalThis.history.state?.acervo?.artigo;
   if (pedido && !catalogo.dispositivos.has(pedido))
-    await integral.carregarTodas().catch(() => {});
+    await integral.carregarDoArtigo(pedido).catch(() => {});
   if (rota.artigo && !catalogo.dispositivos.has(rota.artigo)) {
     mostrarPagina("indisponível", focar);
     return;
@@ -499,6 +507,7 @@ async function restaurarPagina(focar = true) {
   mostrarPagina(
     rota.view === "sessão" && !db.sessao ? "indisponível" : rota.view,
     focar,
+    artigoDaRota,
   );
   if (view === "sessão" && historica?.artigo)
     sincronizarContexto(historica.artigo, true);
@@ -557,10 +566,10 @@ async function abrir(preservarTexto = false) {
   revisao = atual;
   pendente = undefined;
   retornoPendente = false;
-  if (dependeDaLeiIntegral(db, catalogo.dispositivos)) pedirTextoIntegral();
   await copia.atualizarPersistencia();
   falhas.limpar();
   await restaurarPagina(preservarTexto);
+  if (dependeDaLeiIntegral(db, catalogo.dispositivos)) pedirTextoIntegral();
 }
 
 async function registrarLeituraDoArtigo(acao) {
@@ -801,6 +810,7 @@ formBusca.addEventListener("submit", (e) => {
 let esperaDaBusca;
 campoBusca.addEventListener("input", () => {
   if (view !== "Lei" || interagindo || falhas.ativa() || !db) return;
+  if (campoBusca.value.trim()) pedirTextoIntegral();
   limiteResultados = LIMITE_RESULTADOS_LEI;
   acervo = {
     consulta: campoBusca.value,
@@ -824,7 +834,7 @@ campoBusca.addEventListener("input", () => {
 async function mudarRetencao(percentual) {
   if (!(await definirRetencaoAlvo(percentual / 100))) return;
   try {
-    globalThis.localStorage.setItem("lume.retencao", String(percentual));
+    globalThis.localStorage.setItem(chaveRetencao, String(percentual));
   } catch {
     // Sem armazenamento local, o valor vale só nesta aba.
   }
@@ -985,6 +995,7 @@ document.addEventListener("click", async (e) => {
     const modo = nome.slice("lei-modo/".length);
     if (!["unidade", "diploma"].includes(modo)) return;
     modoLei = modo;
+    if (modo === "diploma") pedirTextoIntegral();
     render();
     main.querySelector(`[data-a="lei-modo/${modo}"]`)?.focus({
       preventScroll: true,
@@ -1498,13 +1509,12 @@ globalThis.addEventListener("beforeunload", (e) => {
 });
 
 try {
-  const salvo = Number(globalThis.localStorage.getItem("lume.retencao"));
+  const salvo = Number(globalThis.localStorage.getItem(chaveRetencao));
   if (salvo) await definirRetencaoAlvo(salvo / 100);
 } catch {
   // Sem preferência legível, vale o padrão do FSRS.
 }
 
-registrarOffline();
 // Sinais de que a Lei ou a busca vêm a seguir: o texto começa a chegar antes
 // do clique ou da primeira tecla (o Service Worker o guarda para o offline).
 const eventosDePreCarga = ["pointerover", "focusin", "touchstart"];
@@ -1538,6 +1548,9 @@ try {
   interagindo = false;
   if (retornoPendente && !falhas.ativa()) await aplicarRetorno();
 }
+// A instalação guarda todos os diplomas. Começa depois de abrir a rota
+// inicial para que esse precache não concorra com o texto pedido na abertura.
+registrarOffline();
 document.addEventListener("visibilitychange", agenda.atualizarAgenda);
 globalThis.addEventListener("focus", agenda.atualizarAgenda);
 function retomarIncorporacao() {

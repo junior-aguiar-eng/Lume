@@ -6,6 +6,8 @@ Lume é um ambiente de estudo temático da legislação. A unidade piloto integr
 
 O [piloto do Lume](https://junior-aguiar-eng.github.io/Lume/) usa a distribuição de estudo. A `main` publica sozinha: quando a verificação (`Qualidade`) passa em um push, o workflow `Publicar piloto no GitHub Pages` compila e publica aquele commit, desde que ele ainda seja a ponta da `main`. Para publicar sem nova alteração, execute o mesmo workflow manualmente a partir da `main`.
 
+A [edição de demonstração](https://junior-aguiar-eng.github.io/Lume/demo/) usa um banco próprio para sessões, cartões e histórico. O progresso existente no piloto continua disponível na edição de estudo. Para usar cada edição offline, abra-a com rede uma vez e aguarde a instalação do respectivo Service Worker.
+
 ## Começar
 
 Com Node 24, abra o terminal na raiz e execute os comandos a seguir.
@@ -60,9 +62,26 @@ node scripts/importar-lei.mjs CC
 node scripts/conferir-lei.mjs CC
 ```
 
+Um link direto para artigo pede primeiro apenas o diploma daquele dispositivo. A busca, a visão **Por diploma** e a abertura geral da Lei carregam os demais códigos conforme necessário.
+
 Depois de `npm run build`, o Service Worker permite abrir o app sem rede: abra a distribuição por HTTP uma vez com conexão e use `npm run preview`.
 
 Para conferir a amostra compilada, use `npm run build:demo`. O resultado fica em `dist-demonstracao/`. Execute `npm run preview -- --mode demonstracao --outDir dist-demonstracao --port 4174 --strictPort` para abrir essa distribuição.
+
+## Prévia no Codex Cloud
+
+Na raiz do projeto, com Node 24, execute:
+
+```sh
+npm ci
+npm run preview:cloud
+```
+
+O comando compila a distribuição de estudo em `dist-cloud/` e serve o HTML na porta TCP `3000`, em `0.0.0.0`. A porta é fixa e o comando informa se já estiver ocupada. Para acessar a prévia autenticada, adicione a porta `3000` em **Edit Environment → HTTP Previews** e selecione **Apply to this chat**. Abra a raiz (`/`) pelo link gerado pelo Codex.
+
+Se o Vite rejeitar o hostname do portal, reinicie o comando definindo `__VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS` com o hostname exato do link da prévia, sem protocolo ou caminho.
+
+Para rodar a suíte no Chromium já instalado na imagem do Cloud, use `LUME_CHROMIUM="$(command -v chromium)" npm run verify`. A suíte usa suas próprias portas e distribuições.
 
 ## Verificar
 
@@ -72,7 +91,7 @@ npx playwright install chromium
 npm run verify
 ```
 
-O primeiro comando confere estilo, regras de código, testes e compilação. Instale o Chromium uma vez por versão do Playwright. O último comando repete as verificações e testa no Chromium as distribuições de estudo, de demonstração e de hospedagem em subdiretório (`/Lume/`, como no GitHub Pages, compilada em `dist-subdiretorio/` por `npm run build:subdiretorio`). Use `npm run format` para aplicar a formatação e revise o diff.
+O primeiro comando confere estilo, regras de código, testes e compilação. Instale o Chromium uma vez por versão do Playwright. O último comando repete as verificações e testa no Chromium as distribuições de estudo, de demonstração e de hospedagem conjunta em subdiretórios (`/Lume/` e `/Lume/demo/`, como no GitHub Pages, compiladas em `dist-subdiretorio/` por `npm run build:subdiretorio`). Use `npm run format` para aplicar a formatação e revise o diff.
 
 ## Onde trabalhar
 

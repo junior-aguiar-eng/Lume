@@ -5,6 +5,7 @@ export default [
       "dist/**",
       "dist-demonstracao/**",
       "dist-subdiretorio/**",
+      "dist-cloud/**",
       "coverage/**",
       "test-results/**",
       "playwright-report/**",
