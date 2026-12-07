@@ -4,6 +4,7 @@ export default [
     ignores: [
       "dist/**",
       "dist-demonstracao/**",
+      "dist-subdiretorio/**",
       "coverage/**",
       "test-results/**",
       "playwright-report/**",
