@@ -45,13 +45,13 @@ for (const [indice, rotulo] of notas.entries()) {
       ]);
       const card = legado.cards[primeira];
       const now = card.dueAt;
-      const esperado = (await DefaultScheduler({ maximumInterval: 60 })).review(
-        {
-          card: globalThis.structuredClone(card),
-          grade: indice + 1,
-          now,
-        },
-      );
+      const esperado = (
+        await DefaultScheduler({ maximumInterval: 60, enableFuzz: true })
+      ).review({
+        card: globalThis.structuredClone(card),
+        grade: indice + 1,
+        now,
+      });
       await semearLegado(page, legado);
       await page.clock.setFixedTime(now);
       await page.goto("/");
@@ -75,7 +75,9 @@ for (const [indice, rotulo] of notas.entries()) {
         registro: esperado.revlog,
         motor: {
           biblioteca: "ts-fsrs",
-          parametros: (await DefaultScheduler({ maximumInterval: 60 })).config,
+          parametros: (
+            await DefaultScheduler({ maximumInterval: 60, enableFuzz: true })
+          ).config,
         },
       });
     },
@@ -335,4 +337,57 @@ test("fila clicável e abas em Revisar sincronizam o item ao centro sem perder a
   await expect(
     page.getByRole("heading", { name: "Item 1 de 2" }),
   ).toBeVisible();
+});
+
+test("V09 (E07): Desfazer em Revisar reverte cartão, histórico e posição em 5s e exibe orientação de ponto crítico", async ({
+  page,
+}) => {
+  const legado = await estadoComCartoes([
+    { id: primeira, now: new Date("2026-12-10T12:00:00.000Z"), grade: 3 },
+    { id: segunda, now: new Date("2026-12-14T12:00:00.000Z"), grade: 3 },
+  ]);
+  legado.cards[primeira].lapses = 4;
+  await semearLegado(page, legado);
+  await page.clock.install({ time: new Date("2026-12-15T15:00:00.000Z") });
+  await page.goto("/#/revisar");
+  await revisoes(page).click();
+
+  // Orientação sóbria de ponto crítico (4 lapsos) aparece no painel direito.
+  await expect(page.locator("[data-ponto-critico]")).toContainText(
+    "Ponto crítico (4 lapsos)",
+  );
+  const antes = (await lerBanco(page)).estado;
+  const cartaoAntes = globalThis.structuredClone(antes.cards[primeira]);
+  const totalHistoricoAntes = antes.historico.length;
+
+  await botao(page, "Revelar resposta").click();
+  await botao(page, "Acertei").click();
+  await expect(
+    page.getByRole("heading", { name: "Item 2 de 2" }),
+  ).toBeVisible();
+  await expect(page.locator("[data-desfazer-revisao]")).toBeVisible();
+
+  // Aciona "Desfazer" dentro da janela de 5 segundos.
+  await botao(page, "Desfazer").click();
+  await expect(
+    page.getByRole("heading", { name: "Item 1 de 2" }),
+  ).toBeVisible();
+  await expect(page.locator("[data-desfazer-revisao]")).toHaveCount(0);
+
+  const depoisUndo = (await lerBanco(page)).estado;
+  expect(depoisUndo.cards[primeira]).toEqual(cartaoAntes);
+  expect(depoisUndo.historico).toHaveLength(totalHistoricoAntes);
+  expect(depoisUndo.sessao.i).toBe(0);
+  expect(depoisUndo.sessao.perguntaId).toBe(primeira);
+
+  // Reavalia sem duplicar e verifica que a faixa some após 5 segundos.
+  await botao(page, "Acertei com dificuldade").click();
+  await expect(
+    page.getByRole("heading", { name: "Item 2 de 2" }),
+  ).toBeVisible();
+  await expect(page.locator("[data-desfazer-revisao]")).toBeVisible();
+  const aposReavaliar = (await lerBanco(page)).estado;
+  expect(aposReavaliar.historico).toHaveLength(totalHistoricoAntes + 1);
+  await page.clock.runFor(5100);
+  await expect(page.locator("[data-desfazer-revisao]")).toHaveCount(0);
 });

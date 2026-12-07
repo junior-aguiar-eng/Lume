@@ -3,6 +3,7 @@ import {
   salvar,
   chaveVisita,
   chaveRetencao,
+  chaveDataAlvo,
 } from "./dados/progresso.js";
 import { catalogo, demonstracao, leis } from "./dados/unidade.js";
 import { ajustarAgenda, definirRetencaoAlvo } from "./dominio/revisao.js";
@@ -20,10 +21,13 @@ import {
 import { avaliacaoArtigo } from "./interface/avaliacao-artigo.js";
 import {
   agir,
+  desfazerUltimaAvaliacao,
   migrarPercursos,
+  prepararDesfazerRevisao,
   secaoNaTrilha,
   unidadeDaSessao,
 } from "./dominio/sessao.js";
+import { dataAlvoValida, pontosCriticos } from "./dominio/painel.js";
 import { tela, lei } from "./interface/telas.js";
 import { areas, endereco, lerEndereco } from "./interface/navegacao.js";
 import { alterarGrifos } from "./dominio/grifos.js";
@@ -41,7 +45,11 @@ import {
   temaDoArtigo,
 } from "./interface/tela-lei.js";
 import { instalarAbas } from "./interface/tela-revisar.js";
-import { caderno, cadernoDoMapa } from "./interface/caderno.js";
+import {
+  caderno,
+  cadernoDePontosCriticos,
+  cadernoDoMapa,
+} from "./interface/caderno.js";
 import { comandos, criarPaleta } from "./interface/paleta.js";
 import { filaDeRevisao } from "./dominio/sessao.js";
 import { criarAgenda } from "./app/agenda.js";
@@ -79,6 +87,24 @@ function salvarTrilha(modo) {
   }
 }
 
+// Data-alvo opcional da prova (E07): preferência do aparelho, fora do progresso.
+function lerDataAlvo() {
+  try {
+    const salvo = globalThis.localStorage.getItem(chaveDataAlvo) ?? "";
+    return dataAlvoValida(salvo) ? salvo : "";
+  } catch {
+    return "";
+  }
+}
+function salvarDataAlvo(valor) {
+  try {
+    if (valor) globalThis.localStorage.setItem(chaveDataAlvo, valor);
+    else globalThis.localStorage.removeItem(chaveDataAlvo);
+  } catch {
+    // Sem armazenamento local, a escolha vale só nesta aba.
+  }
+}
+
 const main = document.querySelector("main");
 const formBusca = document.querySelector("[data-busca-lei]");
 const campoBusca = formBusca.elements["busca-lei"];
@@ -107,6 +133,9 @@ let db,
   contrastes = {},
   perfil = lerPerfil(),
   trilha = lerTrilha(),
+  dataAlvo = lerDataAlvo(),
+  desfazerRevisao = null,
+  timerDesfazer,
   avisoTrilha,
   filtrosDeGrifos = filtrosIniciaisDeGrifos,
   primeiroAcesso = false,
@@ -117,6 +146,24 @@ let pendente,
   timer,
   gravacao,
   interagindo = false;
+
+const JANELA_DESFAZER_MS = 5000;
+function limparDesfazer() {
+  globalThis.clearTimeout(timerDesfazer);
+  timerDesfazer = undefined;
+  desfazerRevisao = null;
+}
+function agendarDesfazer(token) {
+  limparDesfazer();
+  if (!token) return;
+  desfazerRevisao = token;
+  timerDesfazer = globalThis.setTimeout(() => {
+    desfazerRevisao = null;
+    timerDesfazer = undefined;
+    if (view === "Revisar" && !interagindo && !falhas.ativa())
+      main.querySelector("[data-desfazer-revisao]")?.remove();
+  }, JANELA_DESFAZER_MS);
+}
 
 const falhas = criarFalhas({
   main,
@@ -268,6 +315,8 @@ function conteudo(now) {
     now,
     unidade: unidadeDaSessao(db.sessao, catalogo.unidades),
     copia: copia.dados(),
+    dataAlvo,
+    desfazerRevisao,
   });
 }
 
@@ -383,6 +432,7 @@ function entrarEmHoje() {
 function mostrarPagina(destino, focar = true, artigoDaRota) {
   if (destino === "Hoje") entrarEmHoje();
   if (destino !== "Progresso") copia.limparMensagem();
+  if (destino !== "Revisar") limparDesfazer();
   if (destino !== "Lei") retornoLei = undefined;
   else pedirTextoIntegral(acervo.consulta ? undefined : artigoDaRota);
   avisoTrilha = undefined;
@@ -738,6 +788,23 @@ async function executar(acao) {
     } else navegar(nome);
   } else if (nome === "voltar") {
     navegar(db.sessao?.revisao ? "Revisar" : "sessão");
+  } else if (nome === "desfazer-revisao") {
+    const token = desfazerRevisao;
+    if (!token || view !== "Revisar") {
+      limparDesfazer();
+      return render();
+    }
+    const proximo = globalThis.structuredClone(db);
+    if (!desfazerUltimaAvaliacao(proximo, token, new Date())) {
+      limparDesfazer();
+      return render();
+    }
+    await confirmar(proximo);
+    limparDesfazer();
+    if (!retornoPendente) {
+      render();
+      focarDestino();
+    }
   } else {
     if (
       nome === "revisar" ||
@@ -766,7 +833,13 @@ async function executar(acao) {
       catalogo.mapas,
     );
     if (destino === false) return render();
+    const tokenDesfazer =
+      view === "Revisar"
+        ? prepararDesfazerRevisao(db, proximo, nome, itemId)
+        : null;
     await confirmar(proximo);
+    if (tokenDesfazer) agendarDesfazer(tokenDesfazer);
+    else if (nome !== "abrir") limparDesfazer();
     const novaView =
       nome === "fim-lei"
         ? "Lei"
@@ -844,6 +917,14 @@ async function mudarRetencao(percentual) {
 main.addEventListener("change", async (e) => {
   if (e.target.name === "retencao-alvo") {
     await mudarRetencao(Number(e.target.value));
+    return;
+  }
+  if (e.target.name === "data-alvo") {
+    const valor = e.target.value;
+    dataAlvo = dataAlvoValida(valor) ? valor : "";
+    salvarDataAlvo(dataAlvo);
+    render();
+    main.querySelector("#campo-data-alvo")?.focus({ preventScroll: true });
     return;
   }
   if (e.target.name === "lei-perfil") {
@@ -979,6 +1060,13 @@ document.addEventListener("click", async (e) => {
     await mudarRetencao(90);
     return;
   }
+  if (nome === "data-alvo-limpar") {
+    dataAlvo = "";
+    salvarDataAlvo("");
+    render();
+    main.querySelector("#campo-data-alvo")?.focus({ preventScroll: true });
+    return;
+  }
   const acaoDeCaderno = /^caderno\/(imprimir|baixar)$/.exec(nome);
   if (acaoDeCaderno) {
     const unidade = catalogo.unidades.find((u) => u.id === alvo.dataset.item);
@@ -989,6 +1077,13 @@ document.addEventListener("click", async (e) => {
   if (acaoDeCadernoMapa) {
     const mapa = catalogo.mapas.find((m) => m.id === alvo.dataset.item);
     if (mapa) entregarCadernoMapa(mapa, acaoDeCadernoMapa[1]);
+    return;
+  }
+  const acaoDeCadernoCriticos = /^caderno-criticos\/(imprimir|baixar)$/.exec(
+    nome,
+  );
+  if (acaoDeCadernoCriticos) {
+    if (db) entregarCadernoCriticos(acaoDeCadernoCriticos[1]);
     return;
   }
   if (nome.startsWith("lei-modo/")) {
@@ -1429,6 +1524,19 @@ function entregarCadernoMapa(mapa, como) {
   entregarDocumentoHtml(
     cadernoDoMapa(mapa, catalogo.dispositivos),
     "caderno-mapa-" + mapa.id + ".html",
+    como,
+  );
+}
+
+function entregarCadernoCriticos(como) {
+  const agora = new Date();
+  entregarDocumentoHtml(
+    cadernoDePontosCriticos(
+      pontosCriticos(db, catalogo, agora),
+      catalogo,
+      agora,
+    ),
+    "caderno-pontos-criticos.html",
     como,
   );
 }

@@ -193,3 +193,69 @@ test("Lei recolhe colunas laterais no modo foco e oferece retorno contextual ao 
     ).toHaveAttribute("aria-pressed", "true");
   }
 });
+
+test("E07: Progresso reúne Pontos críticos com caderno offline e projeta carga até a data da prova", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await expect(page.locator("main")).toHaveAttribute("aria-busy", "false");
+  const envelope = await lerBanco(page);
+  const agora = new Date();
+  let card = (await avaliar(null, 3, new Date(+agora - 12 * 86400000))).card;
+  for (let i = 0; i < 4; i++) {
+    card = (await avaliar(card, 1, new Date(+agora - (10 - i * 2) * 86400000)))
+      .card;
+    card = (await avaliar(card, 3, new Date(+agora - (9 - i * 2) * 86400000)))
+      .card;
+  }
+  envelope.estado.cards["civil.sucessoes.aceitacao-renuncia.transmissao"] =
+    card;
+  envelope.estado.casos.push({
+    idEvento: "caso-critico-1",
+    unidadeId: "civil.sucessoes.aceitacao-renuncia",
+    casoId: "caso-renuncia-escritura",
+    data: agora,
+    acerto: false,
+    fundamentacaoEsperada: [],
+  });
+  await semearBanco(page, chaveAtual, envelope);
+
+  await page.goto("/#/progresso");
+  await page.reload();
+  await expect(page.locator("main")).toHaveAttribute("aria-busy", "false");
+
+  const blocoCriticos = page.locator("#pontos-criticos");
+  await expect(blocoCriticos).toBeVisible();
+  await expect(blocoCriticos.locator(".etiqueta-critico").first()).toHaveText(
+    "Ponto crítico",
+  );
+
+  // Baixa o Caderno de Pontos Críticos como HTML offline.
+  const download = page.waitForEvent("download");
+  await botao(page, "Baixar caderno de pontos críticos").click();
+  const arquivo = await download;
+  expect(arquivo.suggestedFilename()).toBe("caderno-pontos-criticos.html");
+  const caminho = await arquivo.path();
+  const { readFileSync } = await import("node:fs");
+  const conteudo = readFileSync(caminho, "utf8");
+  expect(conteudo).toContain("Caderno de Pontos Críticos");
+  expect(conteudo).toContain("Perguntas com mais lapsos e falhas");
+
+  // Define data-alvo 30 dias adiante e valida projeção e persistência em localStorage.
+  const futura = new Date(Date.now() + 30 * 86400000);
+  const iso = [
+    futura.getFullYear(),
+    String(futura.getMonth() + 1).padStart(2, "0"),
+    String(futura.getDate()).padStart(2, "0"),
+  ].join("-");
+  const blocoData = page.locator("#data-alvo");
+  await blocoData.locator("#campo-data-alvo").fill(iso);
+  await blocoData.locator("#campo-data-alvo").dispatchEvent("change");
+  await expect(blocoData).toContainText("média de");
+  await expect(blocoData.locator("[data-em-risco]")).toBeVisible();
+
+  await page.reload();
+  await expect(page.locator("#campo-data-alvo")).toHaveValue(iso);
+  await botao(page, "Limpar data").click();
+  await expect(page.locator("#campo-data-alvo")).toHaveValue("");
+});

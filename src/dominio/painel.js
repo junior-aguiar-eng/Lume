@@ -1,9 +1,12 @@
+import { Rating } from "ts-fsrs";
 import { unidadesConcluidas } from "./conclusao.js";
 import { dominio, situacaoDoArtigo, estados } from "./lei.js";
+import { ehPontoCritico, retencao, retencaoAlvo } from "./revisao.js";
 import { artigosAgendados, estadoDoArtigo } from "./revisao-artigos.js";
-import { casosIntegrados } from "./revisao-casos.js";
+import { casosIntegrados, estadoDoCaso } from "./revisao-casos.js";
 import {
   contrastesAgendados,
+  contrastesDoAcervo,
   estadoDoContrasteSalvo,
 } from "./revisao-contrastes.js";
 import {
@@ -256,4 +259,290 @@ export function unidadesDoAcervo(db, catalogo, now) {
 export function passoAtivo(trilha) {
   if (trilha.find((p) => p.id === "revisar")?.alerta) return "revisar";
   return trilha.find((p) => p.total && p.valor < p.total)?.id;
+}
+
+// Pontos críticos (E07): reúne perguntas com mais lapsos/falhas, artigos de
+// menor estabilidade, casos errados e contrastes errados. Tudo derivado do
+// histórico real; nada é gravado.
+export function pontosCriticos(db, catalogo, now = new Date()) {
+  const falhasPorPergunta = new Map();
+  for (const h of db.historico ?? []) {
+    if (h.legadoAmbiguo || h.registro?.rating !== Rating.Again) continue;
+    const id = h.perguntaId ?? h.id;
+    falhasPorPergunta.set(id, (falhasPorPergunta.get(id) ?? 0) + 1);
+  }
+
+  const unidadeDaPergunta = new Map();
+  for (const u of catalogo.unidades ?? [])
+    for (const p of u.perguntas ?? []) unidadeDaPergunta.set(p.id, u);
+
+  const perguntas = [];
+  for (const p of catalogo.perguntas ?? []) {
+    const card = db.cards?.[p.id];
+    if (!card) continue;
+    const lapses = card.lapses ?? 0;
+    const falhas = falhasPorPergunta.get(p.id) ?? 0;
+    const leech = ehPontoCritico(card);
+    if (!leech && lapses < 1 && falhas < 2) continue;
+    perguntas.push({
+      pergunta: p,
+      unidade: unidadeDaPergunta.get(p.id),
+      card,
+      lapses,
+      falhas,
+      leech,
+      estabilidade: card.stability ?? 0,
+      retencao: retencao(card, now),
+    });
+  }
+  perguntas.sort(
+    (a, b) =>
+      Number(b.leech) - Number(a.leech) ||
+      b.lapses - a.lapses ||
+      b.falhas - a.falhas ||
+      a.estabilidade - b.estabilidade ||
+      a.pergunta.id.localeCompare(b.pergunta.id),
+  );
+
+  const artigos = [];
+  for (const d of artigosAgendados(db, catalogo)) {
+    const reg = estadoDoArtigo(db, d);
+    if (!reg?.card) continue;
+    const lapses = reg.card.lapses ?? 0;
+    const falhas = (reg.historico ?? []).filter(
+      (h) => h.registro?.rating === Rating.Again,
+    ).length;
+    const leech = ehPontoCritico(reg.card);
+    const estabilidade = reg.card.stability ?? 0;
+    if (!leech && lapses < 1 && reg.escolha !== "revisar" && estabilidade >= 3)
+      continue;
+    artigos.push({
+      dispositivo: d,
+      card: reg.card,
+      escolha: reg.escolha,
+      lapses,
+      falhas,
+      leech,
+      estabilidade,
+      retencao: retencao(reg.card, now),
+    });
+  }
+  artigos.sort(
+    (a, b) =>
+      Number(b.leech) - Number(a.leech) ||
+      b.lapses - a.lapses ||
+      a.estabilidade - b.estabilidade ||
+      a.dispositivo.id.localeCompare(b.dispositivo.id),
+  );
+
+  const casosPorChave = new Map();
+  for (const ev of db.casos ?? []) {
+    if (ev.acerto) continue;
+    const unidade = (catalogo.unidades ?? []).find(
+      (u) => u.id === ev.unidadeId,
+    );
+    const mapa = unidade
+      ? undefined
+      : (catalogo.mapas ?? []).find((m) => m.id === ev.unidadeId);
+    const caso =
+      unidade?.casos?.find((c) => c.id === ev.casoId) ??
+      mapa?.casos?.find((c) => c.id === ev.casoId);
+    if (!caso) continue;
+    const chave = ev.unidadeId + "/" + ev.casoId;
+    const atual = casosPorChave.get(chave) ?? {
+      caso,
+      unidade,
+      mapa,
+      erros: 0,
+      lapses: 0,
+      leech: false,
+    };
+    atual.erros += 1;
+    casosPorChave.set(chave, atual);
+  }
+  for (const { mapa, caso } of casosIntegrados(catalogo)) {
+    const reg = estadoDoCaso(db, caso);
+    if (!reg?.card) continue;
+    const lapses = reg.card.lapses ?? 0;
+    const leech = ehPontoCritico(reg.card);
+    if (!leech && lapses < 1 && reg.escolha !== "errei") continue;
+    const chave = mapa.id + "/" + caso.id;
+    const atual = casosPorChave.get(chave) ?? {
+      caso,
+      mapa,
+      erros: 0,
+      lapses: 0,
+      leech: false,
+    };
+    atual.lapses = Math.max(atual.lapses, lapses);
+    atual.leech = atual.leech || leech;
+    if (!atual.erros)
+      atual.erros = (reg.historico ?? []).filter(
+        (h) => h.registro?.rating === Rating.Again,
+      ).length;
+    casosPorChave.set(chave, atual);
+  }
+  const casos = [...casosPorChave.values()].sort(
+    (a, b) =>
+      Number(b.leech) - Number(a.leech) ||
+      b.lapses - a.lapses ||
+      b.erros - a.erros ||
+      a.caso.id.localeCompare(b.caso.id),
+  );
+
+  const contrastes = [];
+  for (const { mapa, contraste } of contrastesDoAcervo(catalogo)) {
+    const reg = estadoDoContrasteSalvo(db, contraste);
+    if (!reg?.card) continue;
+    const lapses = reg.card.lapses ?? 0;
+    const falhas = (reg.historico ?? []).filter(
+      (h) => h.registro?.rating === Rating.Again,
+    ).length;
+    const leech = ehPontoCritico(reg.card);
+    if (!leech && lapses < 1 && reg.escolha !== "errei") continue;
+    contrastes.push({
+      mapa,
+      contraste,
+      card: reg.card,
+      lapses,
+      falhas,
+      leech,
+      estabilidade: reg.card.stability ?? 0,
+      retencao: retencao(reg.card, now),
+    });
+  }
+  contrastes.sort(
+    (a, b) =>
+      Number(b.leech) - Number(a.leech) ||
+      b.lapses - a.lapses ||
+      a.estabilidade - b.estabilidade ||
+      a.contraste.id.localeCompare(b.contraste.id),
+  );
+
+  const totalLeeches =
+    perguntas.filter((x) => x.leech).length +
+    artigos.filter((x) => x.leech).length +
+    casos.filter((x) => x.leech).length +
+    contrastes.filter((x) => x.leech).length;
+
+  return {
+    perguntas,
+    artigos,
+    casos,
+    contrastes,
+    total: perguntas.length + artigos.length + casos.length + contrastes.length,
+    totalLeeches,
+  };
+}
+
+export function dataAlvoValida(valor) {
+  if (typeof valor !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(valor))
+    return null;
+  const [ano, mes, dia] = valor.split("-").map(Number);
+  const data = new Date(ano, mes - 1, dia, 23, 59, 59, 999);
+  if (
+    data.getFullYear() !== ano ||
+    data.getMonth() !== mes - 1 ||
+    data.getDate() !== dia
+  )
+    return null;
+  return data;
+}
+
+// Projeção até a data-alvo da prova (E07): carga média diária prevista até o
+// dia da prova e cartões cuja retenção estimada cairá abaixo da meta atual.
+export function projecaoAteDataAlvo(
+  db,
+  catalogo,
+  dataAlvoIso,
+  now = new Date(),
+) {
+  const alvo = dataAlvoValida(dataAlvoIso);
+  if (!alvo) return null;
+  const meta = retencaoAlvo();
+  const msRestantes = alvo - now;
+  const diasRestantes = Math.ceil(msRestantes / 86400000);
+  if (diasRestantes <= 0) {
+    return {
+      dataAlvo: dataAlvoIso,
+      alvo,
+      passada: true,
+      diasRestantes: 0,
+      totalCartoes: 0,
+      aVencer: 0,
+      cargaDiaria: 0,
+      meta,
+      emRisco: [],
+    };
+  }
+  const todos = [];
+  for (const p of catalogo.perguntas ?? []) {
+    const card = db.cards?.[p.id];
+    if (!card) continue;
+    const d = catalogo.dispositivos.get(p.trecho?.fonte ?? p.fontes?.[0]);
+    todos.push({
+      tipo: "pergunta",
+      id: p.id,
+      titulo: p.texto,
+      dispositivo: d,
+      card,
+    });
+  }
+  for (const d of artigosAgendados(db, catalogo)) {
+    const reg = estadoDoArtigo(db, d);
+    if (!reg?.card) continue;
+    todos.push({
+      tipo: "artigo",
+      id: d.id,
+      titulo: d.ref,
+      dispositivo: d,
+      card: reg.card,
+    });
+  }
+  for (const { mapa, caso } of casosIntegrados(catalogo)) {
+    const reg = estadoDoCaso(db, caso);
+    if (!reg?.card) continue;
+    todos.push({
+      tipo: "caso",
+      id: caso.id,
+      titulo: "Caso integrado · " + mapa.titulo,
+      mapa,
+      card: reg.card,
+    });
+  }
+  for (const { mapa, contraste } of contrastesDoAcervo(catalogo)) {
+    const reg = estadoDoContrasteSalvo(db, contraste);
+    if (!reg?.card) continue;
+    todos.push({
+      tipo: "contraste",
+      id: contraste.id,
+      titulo: "Contraste · " + contraste.titulo,
+      mapa,
+      card: reg.card,
+    });
+  }
+
+  let aVencer = 0;
+  const emRisco = [];
+  for (const item of todos) {
+    if (item.card.dueAt <= alvo) aVencer += 1;
+    const estimada = retencao(item.card, alvo);
+    if (estimada !== undefined && estimada < meta) {
+      emRisco.push({ ...item, retencaoNaProva: estimada });
+    }
+  }
+  emRisco.sort(
+    (a, b) => a.retencaoNaProva - b.retencaoNaProva || a.id.localeCompare(b.id),
+  );
+  return {
+    dataAlvo: dataAlvoIso,
+    alvo,
+    passada: false,
+    diasRestantes,
+    totalCartoes: todos.length,
+    aVencer,
+    cargaDiaria: aVencer / diasRestantes,
+    meta,
+    emRisco,
+  };
 }

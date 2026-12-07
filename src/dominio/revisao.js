@@ -14,10 +14,14 @@ export const intervaloMaximoDias = 60;
 export const retencaoPadrao = 0.9;
 export const retencaoMinima = 0.85;
 export const retencaoMaxima = 0.95;
+// Limite padrão de lapsos (E07) a partir do qual o cartão é sinalizado como
+// ponto crítico (leech), sugerindo releitura do artigo ou do contraste.
+export const limiteDeLapsos = 4;
 const criarMotor = (alvo) =>
   DefaultScheduler({
     maximumInterval: intervaloMaximoDias,
     desiredRetention: alvo,
+    enableFuzz: true,
   });
 let alvoDeRetencao = retencaoPadrao;
 let motor = await criarMotor(alvoDeRetencao);
@@ -27,6 +31,10 @@ export const retencaoValida = (valor) =>
   Number.isFinite(valor) &&
   valor >= retencaoMinima - 1e-9 &&
   valor <= retencaoMaxima + 1e-9;
+
+export function ehPontoCritico(card, limite = limiteDeLapsos) {
+  return Boolean(card && (card.lapses ?? 0) >= limite);
+}
 
 // Aceita o alvo arredondado a 1%; devolve falso se estiver fora dos limites.
 export async function definirRetencaoAlvo(valor) {
@@ -72,8 +80,16 @@ export async function avaliar(anterior, grade, now = new Date()) {
     },
   };
 }
+
+// Reverte exatamente a última avaliação de um cartão usando o rollback nativo
+// do ts-fsrs v6 a partir do revlog salvo (E07, V09).
+export function desfazerAvaliacao(card, revlog) {
+  if (!card || !revlog) return null;
+  return motor.rollback({ card, revlog });
+}
+
 // Próximo vencimento de cada nota, calculado pelo mesmo motor que agenda
-// (sem fuzz), para mostrar o intervalo antes da escolha.
+// (com fuzzing determinístico por cartão), para mostrar o intervalo antes da escolha.
 export function previsoes(anterior, now = new Date()) {
   const vencimentos = new Map();
   const base = anterior ?? criarCartao(now);

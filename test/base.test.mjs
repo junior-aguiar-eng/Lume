@@ -13,7 +13,10 @@ import {
 const now = new Date("2026-12-04T12:00Z");
 
 test("as quatro avaliações preservam cartão, registro e configuração do FSRS", async () => {
-  const referencia = await DefaultScheduler({ maximumInterval: 60 });
+  const referencia = await DefaultScheduler({
+    maximumInterval: 60,
+    enableFuzz: true,
+  });
   const inicial = referencia.newCard({ now });
   const umDia = new Date(+now + 86400000);
   const botoes = [

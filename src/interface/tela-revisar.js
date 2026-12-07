@@ -1,5 +1,10 @@
 import { Rating } from "ts-fsrs";
-import { notas, previsoes, retencao } from "../dominio/revisao.js";
+import {
+  ehPontoCritico,
+  notas,
+  previsoes,
+  retencao,
+} from "../dominio/revisao.js";
 import { estadoDoArtigo } from "../dominio/revisao-artigos.js";
 import {
   artigoDaChave,
@@ -270,8 +275,18 @@ function motivos(db, item, now) {
   const erros = eventos.filter(([, nota]) =>
     [notas.get(Rating.Again), "Preciso revisar", "Errei algum"].includes(nota),
   ).length;
+  const etapaMapa =
+    item.contraste?.etapas?.[0] ?? item.caso?.etapas?.[0] ?? undefined;
+  const atalhoCritico = item.d
+    ? `<button type="button" data-a="artigo/${html(item.d.id)}" data-lente="texto">Reler ${html(item.d.ref)}</button>`
+    : etapaMapa
+      ? `<button type="button" data-a="etapa-mapa/${html(etapaMapa)}" data-lente="instituto">Rever no mapa</button>`
+      : "";
+  const avisoCritico = ehPontoCritico(item.card)
+    ? `<div class="motivo-ponto-critico" data-ponto-critico role="note"><strong>Ponto crítico (${item.card.lapses} lapsos).</strong> Releia o artigo ou o contraste correspondente antes de repetir a nota.${atalhoCritico ? `<div>${atalhoCritico}</div>` : ""}</div>`
+    : "";
   return `<aside class="revisar-motivo" data-regiao="contexto" aria-labelledby="titulo-motivo"><h2 id="titulo-motivo">Por que voltou hoje</h2>
-    ${erros ? `<p class="revisar-nota">${erros === 1 ? "Uma falha registrada" : erros + " falhas registradas"} neste item.</p>` : ""}
+    ${avisoCritico}${erros ? `<p class="revisar-nota">${erros === 1 ? "Uma falha registrada" : erros + " falhas registradas"} neste item.</p>` : ""}
     <ol class="motivos">${linhas.join("")}</ol></aside>`;
 }
 
@@ -410,8 +425,21 @@ export function cabecalhoRevisar(s, demonstracao, total = 0, trilha) {
   });
 }
 
+// Faixa temporária "Desfazer" (5s após avaliar em Revisar, E07 / V09).
+export function faixaDesfazerHtml(desfazer, sessaoId) {
+  if (!desfazer || (sessaoId && desfazer.sessaoId !== sessaoId)) return "";
+  return `<div class="revisar-desfazer" data-desfazer-revisao role="status"><span>Avaliação registrada.</span><button type="button" data-a="desfazer-revisao">Desfazer</button></div>`;
+}
+
 // Rodada em andamento.
-export function revisarSessao(db, s, catalogo, now, abaAtiva = "todos") {
+export function revisarSessao(
+  db,
+  s,
+  catalogo,
+  now,
+  abaAtiva = "todos",
+  desfazer,
+) {
   const itens = s.ids.map((id) => descreverItem(id, db, catalogo));
   const item = itens[s.i];
   const grupoAtual = grupoDoItem(item, inicioDoDia(now));
@@ -435,6 +463,7 @@ export function revisarSessao(db, s, catalogo, now, abaAtiva = "todos") {
   const restantes = s.ids.length - s.i - 1;
   return `<div class="revisar">${fila(itens, s.i, now, true, abaEfetiva)}
     <section class="revisar-item" data-regiao="trabalho" aria-labelledby="titulo-item">
+      ${faixaDesfazerHtml(desfazer, s.id)}
       <p class="revisar-meta">${meta}</p>
       <h2 id="titulo-item" tabindex="-1" data-foco>Item ${s.i + 1} de ${s.ids.length}</h2>
       ${centro}
