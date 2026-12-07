@@ -4,7 +4,7 @@ import {
   chaveDoContraste,
   notasDoContraste,
 } from "../dominio/revisao-contrastes.js";
-import { validarGrifos } from "../dominio/grifos.js";
+import { validarGrifos, validarNotasMarginais } from "../dominio/grifos.js";
 import { esquemasFsrs } from "../dominio/revisao.js";
 
 // Identidades da única unidade distribuída antes do catálogo da F02.
@@ -282,6 +282,8 @@ function verificar(estado, migrar, conferirFsrs) {
       notasDoContraste,
     );
   if (estado.grifos !== undefined) validarGrifos(estado.grifos);
+  if (estado.notasMarginais !== undefined)
+    validarNotasMarginais(estado.notasMarginais, migrar);
   if (estado.conclusoes !== undefined) {
     const sessoes = new Set();
     for (const [i, c] of lista(estado.conclusoes, "conclusoes").entries()) {

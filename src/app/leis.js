@@ -7,6 +7,8 @@ export function dependeDaLeiIntegral(db, dispositivos) {
   const ausente = (id) => !dispositivos.has(id);
   for (const chave of Object.keys(db?.revisoesArtigos ?? {}))
     if (ausente(chave.split("@")[0])) return true;
+  for (const id of Object.keys(db?.notasMarginais ?? {}))
+    if (ausente(id)) return true;
   return (db?.grifos ?? []).some((g) => ausente(g.referenciaId));
 }
 

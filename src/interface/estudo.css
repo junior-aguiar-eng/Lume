@@ -1667,3 +1667,132 @@ mark[data-grifo]:focus-visible {
   margin: 0.4rem 0 0;
   padding-left: 1.15rem;
 }
+
+/* E08: Modo Oclusão na Lei, Nota marginal curta e Quadro automático. */
+.lei-barra-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+}
+.lei-oclusao-btn {
+  min-height: 2.35rem;
+  padding: 0.3rem 0.75rem;
+  border: 1px solid var(--borda-controle);
+  border-radius: var(--raio-controle);
+  background: var(--superficie);
+  color: var(--texto);
+  font: 600 0.85rem/1.2 var(--interface);
+}
+.lei-oclusao-btn[aria-pressed="true"] {
+  border-color: var(--principal);
+  background: var(--principal);
+  color: var(--sobre-principal);
+}
+.lei-oclusao-barra {
+  display: grid;
+  gap: 0.55rem;
+  margin-bottom: var(--espaco-2);
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--borda);
+  border-inline-start: 3px solid var(--principal);
+  border-radius: var(--raio-controle);
+  background: var(--suave);
+}
+.oclusao-tarja {
+  display: inline;
+  min-height: 0;
+  padding: 0.04rem 0.35rem;
+  margin: 0 0.05rem;
+  border: 1px dashed color-mix(in srgb, var(--principal) 45%, var(--borda));
+  border-radius: 0.25rem;
+  background: color-mix(in srgb, var(--texto) 14%, var(--suave));
+  color: inherit;
+  font: inherit;
+  line-height: inherit;
+  cursor: pointer;
+  vertical-align: baseline;
+  transition: background-color 0.15s ease;
+}
+.oclusao-tarja .oclusao-texto {
+  color: transparent;
+  user-select: none;
+}
+.oclusao-tarja:hover {
+  background: color-mix(in srgb, var(--principal) 18%, var(--suave));
+}
+.oclusao-tarja.oclusao-revelada {
+  border-style: solid;
+  border-color: color-mix(in srgb, var(--principal) 38%, var(--borda));
+  background: var(--acento-lume-fundo);
+}
+.oclusao-tarja.oclusao-revelada .oclusao-texto {
+  color: var(--texto);
+  user-select: text;
+}
+.grifo-lei {
+  margin-bottom: var(--espaco-2);
+}
+.lei-tem-nota {
+  color: var(--acento-lume);
+  font-weight: 700;
+}
+.lei-nota-marginal {
+  display: grid;
+  gap: 0.45rem;
+}
+.lei-nota-marginal label {
+  font-size: 0.85rem;
+  color: var(--secundario);
+}
+.lei-nota-marginal textarea {
+  width: 100%;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--borda-controle);
+  border-radius: var(--raio-controle);
+  background: var(--superficie);
+  color: var(--texto);
+  font: 0.92rem/1.5 var(--interface);
+  resize: vertical;
+}
+.lei-nota-marginal-rodape {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.lei-nota-marginal-rodape small {
+  color: var(--secundario);
+  font-variant-numeric: tabular-nums;
+}
+.quadro-rolagem {
+  overflow-x: auto;
+  margin-top: 0.5rem;
+}
+.quadro-tabela {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+.quadro-tabela th,
+.quadro-tabela td {
+  padding: 0.6rem 0.65rem;
+  border-bottom: 1px solid var(--borda);
+  text-align: left;
+  vertical-align: top;
+}
+.quadro-tabela th {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--secundario);
+  background: var(--suave);
+}
+.quadro-badge {
+  display: inline-block;
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  white-space: nowrap;
+}

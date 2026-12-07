@@ -150,11 +150,11 @@ Em 7 de dezembro de 2026, `npm run verify` aprovou 209 testes unitários e 110 c
 
 ### E08 · Leitura ativa: Oclusão na Lei, grifos livres, notas marginais e Quadro de Prazos
 
-- [ ] **Modo Oclusão na Lei (`src/interface/tela-lei.js`):** controle discreto na lente `Texto` que oculta sob tarjas suaves os trechos marcados pelo estudante (filtráveis por função: _Prazo_, _Exceção_, _Quem age_ ou _Todos_) ou os `trecho` conferidos das perguntas, revelando ao clicar ou teclar.
-- [ ] **Grifos livres na `Lei` + Nota marginal curta (`src/dominio/grifos.js`, `src/dados/migracao.js`):**
+- [x] **Modo Oclusão na Lei (`src/interface/tela-lei.js`):** controle discreto na lente `Texto` que oculta sob tarjas suaves os trechos marcados pelo estudante (filtráveis por função: _Prazo_, _Exceção_, _Quem age_ ou _Todos_) ou os `trecho` conferidos das perguntas, revelando ao clicar ou teclar.
+- [x] **Grifos livres na `Lei` + Nota marginal curta (`src/dominio/grifos.js`, `src/dados/migracao.js`):**
   - Liberar o marca-texto de 4 funções diretamente na tela `Lei` (inclusive em artigos da lei integral, ancorados por `versaoTexto`);
   - Permitir 1 nota marginal curta opcional por dispositivo (salva em `lume.progresso.2`, ancorada a `versaoTexto`), visível no painel do artigo e incluída no Caderno de Revisão.
-- [ ] **Quadro automático de Prazos, Exceções e Legitimados (`src/interface/meus-grifos.js`, `src/interface/caderno.js`):** visão tabular derivada dos grifos funcionais e metadados conferidos, agrupada por diploma/unidade com link direto ao artigo e exportação para impressão.
+- [x] **Quadro automático de Prazos, Exceções e Legitimados (`src/interface/meus-grifos.js`, `src/interface/caderno.js`):** visão tabular derivada dos grifos funcionais e metadados conferidos, agrupada por diploma/unidade com link direto ao artigo e exportação para impressão.
 
 ### E09 · Rastreabilidade normativa (Redline), Áudio offline e Portabilidade
 
@@ -228,7 +228,7 @@ Em 7 de dezembro de 2026, `npm run verify` aprovou 209 testes unitários e 110 c
 | E05  | 2    | Redesign de grafos, raias e Leitura Espelhada          | Concluída | `feat/e05-cerebro-conceitual-grafos-espelhada` · `npm run verify` verde (203 unitários + 104 Playwright, V08) + `/demo/` no Pages |
 | E06  | 2    | Diagnóstico por camada, Caderno do Mapa e degustação   | Concluída | `feat/e06-diagnostico-caderno-degustacao` · `npm run verify` verde (206 unitários + 107 Playwright)                               |
 | E07  | 3    | `ts-fsrs` v6 (`Fuzzing`, `Leeches`, `Desfazer`) + erro | Concluída | `feat/e07-fsrs-avancado-pontos-criticos` · `npm run verify` verde (213 unitários + 112 Playwright, V09)                           |
-| E08  | 3    | Oclusão na Lei, grifos livres, nota marginal e prazos  | Pendente  | —                                                                                                                                 |
+| E08  | 3    | Oclusão na Lei, grifos livres, nota marginal e prazos  | Concluída | `feat/e08-oclusao-grifos-notas-prazos` · `npm run verify` verde (217 unitários + 114 Playwright, V10)                             |
 | E09  | 3    | Redline legislativo, áudio offline e portabilidade     | Pendente  | —                                                                                                                                 |
 | E10  | 4    | Pipeline híbrido (Câmara/Planalto + Senado) e CLIs     | Pendente  | —                                                                                                                                 |
 | E11  | 4    | Expansão do catálogo e otimizador FSRS em WASM         | Pendente  | —                                                                                                                                 |

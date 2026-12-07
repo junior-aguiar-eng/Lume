@@ -530,3 +530,159 @@ test("a lente Unidades lista as unidades que estudam o artigo", async ({
     unidades.getByRole("heading", { name: "Indignidade sucessória" }),
   ).toBeVisible();
 });
+
+test("E08/V10: Modo Oclusão na Lei oculta trechos grifados, filtra por função e revela por clique e teclado", async ({
+  page,
+}) => {
+  await page.goto(
+    "/#/lei/civil.sucessoes.aceitacao-renuncia?artigo=cc.1806.v1",
+  );
+  // Grifa um trecho diretamente na Lei antes de entrar em Modo Oclusão.
+  await page.getByText("Grifar CC, art. 1.806 pelo teclado").click();
+  const campoGrifo = page.locator("[data-selecao-grifo]");
+  await campoGrifo.evaluate((el) => {
+    const alvo = "instrumento público ou termo judicial";
+    const i = el.value.indexOf(alvo);
+    el.focus();
+    el.setSelectionRange(i, i + alvo.length);
+    el.dispatchEvent(new globalThis.Event("select", { bubbles: true }));
+  });
+  await page
+    .getByRole("toolbar", { name: "Marca-texto" })
+    .getByRole("button", { name: "Regra" })
+    .click();
+  await expect(
+    page.locator('[data-lei-artigo="cc.1806.v1"] mark.grifo-regra'),
+  ).toHaveText("instrumento público ou termo judicial");
+
+  const ativar = botao(page, "Modo oclusão");
+  await expect(ativar).toHaveAttribute("aria-pressed", "false");
+  await ativar.click();
+
+  await expect(botao(page, "Sair da oclusão")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  const tarja = page
+    .locator('[data-lei-artigo="cc.1806.v1"] button.oclusao-tarja')
+    .first();
+  await expect(tarja).toBeVisible();
+  await expect(tarja).toHaveAttribute("aria-pressed", "false");
+  await expect(tarja).toContainText("instrumento público ou termo judicial");
+
+  // Filtro "Prazo" não inclui grifo de "Regra"; "Todos" volta a exibir a tarja.
+  const filtros = page.getByRole("group", { name: "Filtro de oclusão" });
+  await filtros.getByRole("button", { name: "Prazo" }).click();
+  await expect(page.locator("button.oclusao-tarja")).toHaveCount(0);
+  await filtros.getByRole("button", { name: "Todos" }).click();
+  await expect(tarja).toBeVisible();
+
+  // Clique revela a tarja; Enter volta a ocultar.
+  await tarja.click();
+  await expect(tarja).toHaveAttribute("aria-pressed", "true");
+  await expect(tarja).toHaveClass(/oclusao-revelada/);
+  await tarja.press("Enter");
+  await expect(tarja).toHaveAttribute("aria-pressed", "false");
+
+  // Revelar todos / Ocultar todos funcionam em lote.
+  await botao(page, "Revelar todos").click();
+  await expect(tarja).toHaveAttribute("aria-pressed", "true");
+  await botao(page, "Ocultar todos").click();
+  await expect(tarja).toHaveAttribute("aria-pressed", "false");
+
+  await botao(page, "Sair da oclusão").click();
+  await expect(page.locator("button.oclusao-tarja")).toHaveCount(0);
+});
+
+test("E08/V10: grifo livre e nota marginal em artigo importado persistem após recarga e alimentam o Quadro", async ({
+  page,
+}) => {
+  await page.goto("/#/lei/civil.sucessoes.indignidade");
+  await botao(page, "Por diploma").click();
+  const estrutura = page.getByRole("navigation", { name: "Estrutura da lei" });
+  const cap1 = estrutura.getByRole("button", {
+    name: /Da Personalidade e da Capacidade/,
+  });
+  await expect(cap1).toBeVisible();
+  await cap1.click();
+
+  const p = painel(page, "CC, art. 1º");
+  await expect(p).toBeVisible();
+  await expect(page.locator(".lei-importado")).toContainText(
+    "grifado e anotado",
+  );
+
+  // Grifo livre direto na Lei (via teclado) em artigo importado da lei integral.
+  await page.getByText("Grifar CC, art. 1º pelo teclado").click();
+  const campoGrifo = page.locator("[data-selecao-grifo]");
+  await expect(campoGrifo).toBeVisible();
+  await campoGrifo.evaluate((el) => {
+    const alvo = "direitos e deveres";
+    const i = el.value.indexOf(alvo);
+    el.focus();
+    el.setSelectionRange(i, i + alvo.length);
+    el.dispatchEvent(new globalThis.Event("select", { bubbles: true }));
+  });
+  const barra = page.getByRole("toolbar", { name: "Marca-texto" });
+  await expect(barra).toBeVisible();
+  await barra.getByRole("button", { name: "Prazo" }).click();
+  await expect(
+    page.getByRole("status").filter({ hasText: "Grifo salvo" }),
+  ).toHaveText("Grifo salvo: Prazo.");
+  await expect(
+    page.locator(".lei-artigo[aria-current='true'] mark.grifo-prazo"),
+  ).toHaveText("direitos e deveres");
+
+  // Nota marginal curta no painel do artigo importado.
+  const campoNota = p.locator("#campo-nota-marginal");
+  const textoNota = "Capacidade de direito vale para toda pessoa natural.";
+  await campoNota.fill(textoNota);
+  await expect(p.locator("[data-nota-contador]")).toHaveText(
+    `${textoNota.length}/280`,
+  );
+  await p.getByRole("button", { name: "Salvar nota" }).click();
+  await expect(p.locator("[data-status-nota]")).toHaveText(
+    "Nota marginal salva.",
+  );
+  await expect(
+    page.locator(".lei-artigo[aria-current='true'] .lei-tem-nota"),
+  ).toHaveText("Com nota");
+
+  // Recarga preserva tanto o grifo quanto a nota marginal no artigo importado.
+  await page.reload();
+  await expect(
+    page.locator(".lei-artigo[aria-current='true'] mark.grifo-prazo"),
+  ).toHaveText("direitos e deveres");
+  await expect(
+    painel(page, "CC, art. 1º").locator("#campo-nota-marginal"),
+  ).toHaveValue(textoNota);
+
+  // Quadro automático de Prazos, Exceções e Legitimados na lente Grifos.
+  const lentes = page.getByRole("group", { name: "Lentes da Lei" });
+  await lentes.getByRole("button", { name: "Grifos", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Quadro de prazos, exceções e legitimados" })
+    .click();
+  const quadro = page.locator(".lei-meus-grifos");
+  await expect(
+    quadro.getByRole("heading", {
+      name: "Quadro de prazos, exceções e legitimados",
+    }),
+  ).toBeVisible();
+  await expect(quadro.locator(".quadro-tabela").first()).toContainText(
+    "direitos e deveres",
+  );
+  await expect(quadro.locator(".quadro-tabela").first()).toContainText(
+    "Seu grifo",
+  );
+  await quadro.getByRole("button", { name: "Por unidade" }).click();
+  await expect(
+    quadro.getByRole("button", { name: "Por unidade" }),
+  ).toHaveAttribute("aria-pressed", "true");
+
+  // Download offline do quadro.
+  const esperaDownload = page.waitForEvent("download");
+  await quadro.getByRole("button", { name: "Baixar quadro" }).click();
+  const arquivo = await esperaDownload;
+  expect(arquivo.suggestedFilename()).toBe("quadro-prazos-excecoes.html");
+});

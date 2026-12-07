@@ -57,6 +57,7 @@ function estadoDaCopia(estado) {
         fim,
         trecho,
         funcao,
+        escopo,
       }) => ({
         referenciaId,
         versaoNormativa,
@@ -65,6 +66,7 @@ function estadoDaCopia(estado) {
         fim,
         trecho,
         ...(funcao === undefined ? {} : { funcao }),
+        ...(escopo === undefined ? {} : { escopo }),
       }),
     ),
   };

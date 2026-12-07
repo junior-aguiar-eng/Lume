@@ -30,7 +30,12 @@ import {
 import { dataAlvoValida, pontosCriticos } from "./dominio/painel.js";
 import { tela, lei } from "./interface/telas.js";
 import { areas, endereco, lerEndereco } from "./interface/navegacao.js";
-import { alterarGrifos } from "./dominio/grifos.js";
+import {
+  LIMITE_NOTA_MARGINAL,
+  alterarGrifos,
+  quadroDeMarcacoes,
+  salvarNotaMarginal,
+} from "./dominio/grifos.js";
 import { criarControleGrifos } from "./interface/grifos.js";
 import { filtrosIniciaisDeGrifos } from "./interface/meus-grifos.js";
 import { instalarContexto, usarAtalhoDeNota } from "./interface/estudo.js";
@@ -49,6 +54,7 @@ import {
   caderno,
   cadernoDePontosCriticos,
   cadernoDoMapa,
+  cadernoDoQuadro,
 } from "./interface/caderno.js";
 import { comandos, criarPaleta } from "./interface/paleta.js";
 import { filaDeRevisao } from "./dominio/sessao.js";
@@ -122,6 +128,13 @@ let db,
   modoLei = "unidade",
   lenteLei = "texto",
   focoLei = false,
+  oclusaoLei = {
+    ativa: false,
+    funcao: "todos",
+    reveladas: new Set(),
+    todasReveladas: false,
+  },
+  notaStatus = null,
   retornoLei,
   abaRevisar = "todos",
   limiteResultados = LIMITE_RESULTADOS_LEI,
@@ -317,6 +330,8 @@ function conteudo(now) {
     copia: copia.dados(),
     dataAlvo,
     desfazerRevisao,
+    oclusaoLei,
+    notaStatus,
   });
 }
 
@@ -410,6 +425,8 @@ function atualizarBusca() {
         contrastesDoAcervo(catalogo),
       ),
       now: new Date(),
+      oclusaoLei,
+      notaStatus,
     }),
   );
   if (view === "Lei" && lenteLei === "instituto") desenharArestasCerebro(main);
@@ -433,8 +450,10 @@ function mostrarPagina(destino, focar = true, artigoDaRota) {
   if (destino === "Hoje") entrarEmHoje();
   if (destino !== "Progresso") copia.limparMensagem();
   if (destino !== "Revisar") limparDesfazer();
-  if (destino !== "Lei") retornoLei = undefined;
-  else pedirTextoIntegral(acervo.consulta ? undefined : artigoDaRota);
+  if (destino !== "Lei") {
+    retornoLei = undefined;
+    notaStatus = null;
+  } else pedirTextoIntegral(acervo.consulta ? undefined : artigoDaRota);
   avisoTrilha = undefined;
   view = destino;
   render();
@@ -744,7 +763,10 @@ async function executar(acao) {
   }
   if (nome === "grifar" || nome === "remover-grifo") {
     const proximo = globalThis.structuredClone(db);
-    if (view === "sessão" && alterarGrifos(proximo, acao, catalogo)) {
+    if (
+      (view === "sessão" || view === "Lei") &&
+      alterarGrifos(proximo, acao, catalogo)
+    ) {
       await confirmar(proximo);
       if (!retornoPendente) {
         const y = globalThis.scrollY;
@@ -752,6 +774,35 @@ async function executar(acao) {
         controleGrifos.confirmar(acao);
         globalThis.scrollTo(0, y);
       }
+    }
+    return;
+  }
+  if (nome === "salvar-nota-marginal" || nome === "remover-nota-marginal") {
+    const d = catalogo.dispositivos.get(itemId);
+    if (!d || d.versaoTexto !== acao.versaoTexto) return;
+    const texto =
+      nome === "remover-nota-marginal"
+        ? ""
+        : (acao.texto ??
+          main.querySelector("#campo-nota-marginal")?.value ??
+          "");
+    const proximo = globalThis.structuredClone(db);
+    if (!salvarNotaMarginal(proximo, d, texto, new Date())) return;
+    await confirmar(proximo);
+    notaStatus = {
+      id: d.id,
+      texto:
+        nome === "remover-nota-marginal" || !texto.trim()
+          ? "Nota marginal removida."
+          : "Nota marginal salva.",
+    };
+    if (!retornoPendente) {
+      const y = globalThis.scrollY;
+      render();
+      globalThis.scrollTo(0, y);
+      main.querySelector("#campo-nota-marginal")?.focus({
+        preventScroll: true,
+      });
     }
     return;
   }
@@ -980,6 +1031,12 @@ main.addEventListener("input", (e) => {
       });
     return;
   }
+  if (e.target.name === "nota-marginal") {
+    const contador = main.querySelector("[data-nota-contador]");
+    if (contador)
+      contador.textContent = `${e.target.value.length}/${LIMITE_NOTA_MARGINAL}`;
+    return;
+  }
   if (e.target.name !== "rascunho" || interagindo || !db?.sessao) return;
   pendente = {
     sessaoId: db.sessao.id,
@@ -1000,6 +1057,34 @@ main.addEventListener("input", (e) => {
 
 document.addEventListener("click", async (e) => {
   const alvo = e.target.closest("button");
+  if (alvo?.hasAttribute("data-oclusao-tarja")) {
+    if (interagindo || falhas.ativa()) return;
+    const chave = alvo.dataset.oclusaoTarja;
+    if (!chave) return;
+    let revelada;
+    if (oclusaoLei.todasReveladas) {
+      oclusaoLei.reveladas = new Set(
+        [...main.querySelectorAll("[data-oclusao-tarja]")]
+          .map((b) => b.dataset.oclusaoTarja)
+          .filter((k) => k && k !== chave),
+      );
+      oclusaoLei.todasReveladas = false;
+      revelada = false;
+    } else if (oclusaoLei.reveladas.has(chave)) {
+      oclusaoLei.reveladas.delete(chave);
+      revelada = false;
+    } else {
+      oclusaoLei.reveladas.add(chave);
+      revelada = true;
+    }
+    for (const botao of main.querySelectorAll(
+      `[data-oclusao-tarja="${globalThis.CSS.escape(chave)}"]`,
+    )) {
+      botao.classList.toggle("oclusao-revelada", revelada);
+      botao.setAttribute("aria-pressed", String(revelada));
+    }
+    return;
+  }
   const nome = alvo?.dataset.a;
   if (!nome || interagindo) return;
   if (e.detail > 1 && !nome.startsWith("artigo-")) return;
@@ -1086,6 +1171,11 @@ document.addEventListener("click", async (e) => {
     if (db) entregarCadernoCriticos(acaoDeCadernoCriticos[1]);
     return;
   }
+  const acaoDeCadernoQuadro = /^caderno-quadro\/(imprimir|baixar)$/.exec(nome);
+  if (acaoDeCadernoQuadro) {
+    if (db) entregarCadernoQuadro(acaoDeCadernoQuadro[1]);
+    return;
+  }
   if (nome.startsWith("lei-modo/")) {
     const modo = nome.slice("lei-modo/".length);
     if (!["unidade", "diploma"].includes(modo)) return;
@@ -1114,6 +1204,49 @@ document.addEventListener("click", async (e) => {
     focoLei = !focoLei;
     render();
     main.querySelector('[data-a="lei-foco"]')?.focus({ preventScroll: true });
+    return;
+  }
+  if (nome === "lei-oclusao") {
+    oclusaoLei = {
+      ativa: !oclusaoLei.ativa,
+      funcao: oclusaoLei.funcao,
+      reveladas: new Set(),
+      todasReveladas: false,
+    };
+    controleGrifos.limpar();
+    render();
+    main.querySelector('[data-a="lei-oclusao"]')?.focus({
+      preventScroll: true,
+    });
+    return;
+  }
+  if (nome.startsWith("lei-oclusao-filtro/")) {
+    const funcao = nome.slice("lei-oclusao-filtro/".length);
+    if (!["todos", "prazo", "excecao", "quem", "regra"].includes(funcao))
+      return;
+    oclusaoLei = {
+      ...oclusaoLei,
+      funcao,
+      reveladas: new Set(),
+      todasReveladas: false,
+    };
+    render();
+    main.querySelector(`[data-a="${globalThis.CSS.escape(nome)}"]`)?.focus({
+      preventScroll: true,
+    });
+    return;
+  }
+  if (
+    nome === "lei-oclusao-revelar-todos" ||
+    nome === "lei-oclusao-ocultar-todos"
+  ) {
+    oclusaoLei = {
+      ...oclusaoLei,
+      reveladas: new Set(),
+      todasReveladas: nome === "lei-oclusao-revelar-todos",
+    };
+    render();
+    main.querySelector(`[data-a="${nome}"]`)?.focus({ preventScroll: true });
     return;
   }
   if (nome === "retorno-lei" && retornoLei) {
@@ -1269,11 +1402,19 @@ document.addEventListener("click", async (e) => {
     }
     return;
   }
-  const filtro = /^grifos-(funcao|agrupar|diploma)\/(.+)$/.exec(nome);
+  const filtro =
+    /^grifos-(visao|funcao|agrupar|diploma|quadro-agrupar|quadro-categoria)\/(.+)$/.exec(
+      nome,
+    );
   if (filtro) {
-    const chave = { funcao: "funcao", agrupar: "agrupar", diploma: "sigla" }[
-      filtro[1]
-    ];
+    const chave = {
+      visao: "visao",
+      funcao: "funcao",
+      agrupar: "agrupar",
+      diploma: "sigla",
+      "quadro-agrupar": "quadroAgrupar",
+      "quadro-categoria": "quadroCategoria",
+    }[filtro[1]];
     filtrosDeGrifos = { ...filtrosDeGrifos, [chave]: filtro[2] };
     render();
     main.querySelector(`[data-a="${globalThis.CSS.escape(nome)}"]`)?.focus({
@@ -1348,6 +1489,7 @@ document.addEventListener("click", async (e) => {
   if (nome.startsWith("artigo/")) {
     const d = catalogo.dispositivos.get(nome.slice("artigo/".length));
     if (!d) return;
+    notaStatus = null;
     if (pendente) {
       interagindo = true;
       try {
@@ -1424,13 +1566,19 @@ document.addEventListener("click", async (e) => {
     nome === "tentar"
       ? falhas.acao()
       : nome === "grifar" || nome === "remover-grifo"
-        ? controleGrifos.acao(alvo, db.sessao)
+        ? controleGrifos.acao(alvo, db.sessao, view)
         : {
             nome,
             unidadeId: alvo.closest("[data-unidade]")?.dataset.unidade,
             itemId: alvo.dataset.item,
             casoId: alvo.dataset.caso,
             versaoTexto: alvo.dataset.versao,
+            ...(nome === "salvar-nota-marginal"
+              ? {
+                  texto:
+                    main.querySelector("#campo-nota-marginal")?.value ?? "",
+                }
+              : {}),
           };
   interagindo = true;
   const campo = main.querySelector('[name="rascunho"]');
@@ -1514,7 +1662,7 @@ function entregarDocumentoHtml(documento, nomeArquivo, como) {
 
 function entregarCaderno(unidade, como) {
   entregarDocumentoHtml(
-    caderno(unidade, catalogo.dispositivos),
+    caderno(unidade, catalogo.dispositivos, db?.notasMarginais),
     "caderno-" + unidade.id + ".html",
     como,
   );
@@ -1537,6 +1685,20 @@ function entregarCadernoCriticos(como) {
       agora,
     ),
     "caderno-pontos-criticos.html",
+    como,
+  );
+}
+
+function entregarCadernoQuadro(como) {
+  const agora = new Date();
+  const quadro = quadroDeMarcacoes(db, catalogo, {
+    agrupar: filtrosDeGrifos.quadroAgrupar,
+    categoria: filtrosDeGrifos.quadroCategoria,
+    sigla: filtrosDeGrifos.sigla,
+  });
+  entregarDocumentoHtml(
+    cadernoDoQuadro(quadro, agora),
+    "quadro-prazos-excecoes.html",
     como,
   );
 }
