@@ -1,9 +1,16 @@
+import {
+  camadasDoMapa,
+  referenciasDaCamada,
+  rotulosDeFuncao,
+  rotulosDeNota,
+  rotulosDeRelacao,
+} from "../dominio/mapa-instituto.js";
 import { html } from "./elementos.js";
 
-// Caderno de revisão de uma unidade: documento HTML completo, com o texto
-// legal integral em cada seção e no gabarito. Serve ao comando do editor
-// (`scripts/caderno-revisao.mjs`) e ao botão da unidade na interface, que o
-// imprime ou baixa. Os dados chegam prontos; nada aqui acessa a rede.
+// Caderno de revisão de uma unidade ou microecossistema: documento HTML
+// completo, com o texto legal integral em cada seção/etapa e no gabarito.
+// Serve ao comando do editor (`scripts/caderno-revisao.mjs`) e aos botões da
+// interface, que imprimem ou baixam. Os dados chegam prontos; nada aqui acessa a rede.
 
 const estilo = `
   :root { color-scheme: light; --fundo: #f7f5f3; --texto: #25262b; --secundario: #62666f; --linha: #ebe6e2; --lei: #fbf1ed; --acao: #c9281c; --acento: #92510a; }
@@ -11,7 +18,7 @@ const estilo = `
     :root { color-scheme: dark; --fundo: #141211; --texto: #f4efed; --secundario: #b0a8a5; --linha: #322c2a; --lei: #262120; --acao: #ff9d8d; --acento: #f2c46e; }
   }
   * { box-sizing: border-box; }
-  body { margin: 0 auto; max-width: 80ch; padding: clamp(1rem, 4vw, 3rem) 1rem 4rem; font: 1rem/1.6 system-ui, sans-serif; background: var(--fundo); color: var(--texto); overflow-wrap: anywhere; }
+  body { margin: 0 auto; max-width: 82ch; padding: clamp(1rem, 4vw, 3rem) 1rem 4rem; font: 1rem/1.6 system-ui, sans-serif; background: var(--fundo); color: var(--texto); overflow-wrap: anywhere; }
   h1, h2, h3 { font-weight: 800; letter-spacing: -0.02em; line-height: 1.2; }
   h1 { font-size: clamp(2rem, 5vw, 3rem); }
   h2 { margin-top: 2.5rem; padding-top: 1rem; border-top: 1px solid var(--linha); }
@@ -23,6 +30,11 @@ const estilo = `
   article { margin-top: 1.75rem; }
   .fundamento { margin: 1.2rem 0; }
   .fundamento p { margin: .5rem 0; }
+  .nota { margin: .8rem 0; padding: .65rem .85rem; border-left: 3px solid var(--acento); background: var(--lei); }
+  .tensao { display: inline-block; padding: .08rem .45rem; border: 1px solid var(--linha); border-radius: 999px; color: var(--acento); font-size: .8rem; font-weight: 700; }
+  table { width: 100%; border-collapse: collapse; margin: 1rem 0; font-size: .92rem; }
+  th, td { padding: .55rem .65rem; border: 1px solid var(--linha); text-align: left; vertical-align: top; }
+  th { background: var(--lei); font-weight: 700; }
   blockquote { margin: .5rem 0; padding: .85rem 1rem; border-left: 3px solid var(--acao); background: var(--lei); font: 1.1rem/1.7 Georgia, serif; white-space: pre-wrap; }
   details { margin: .8rem 0; }
   summary { padding: .45rem 0; cursor: pointer; font-weight: 600; }
@@ -47,7 +59,8 @@ function textoLegal(d) {
   return `<p>${tipo}</p><blockquote>${html(d.texto)}</blockquote>${integral}`;
 }
 
-function fundamento(d, papel) {
+function fundamento(d, papel, tensao) {
+  if (!d) return "";
   const metadados = [
     d.versaoNormativa,
     d.publicadoEm && "Publicação " + d.publicadoEm,
@@ -56,7 +69,7 @@ function fundamento(d, papel) {
     d.consultadoEm && "Consulta " + d.consultadoEm,
   ].filter(Boolean);
   return `<div class="fundamento" data-dispositivo="${html(d.id)}">
-    <p><strong>${html(d.ref)}</strong> · ${html(d.diploma)}</p>
+    <p><strong>${html(d.ref)}</strong> · ${html(d.diploma)}${tensao ? ` <span class="tensao">${html(tensao)}</span>` : ""}</p>
     ${papel ? "<p>" + html(papel) + "</p>" : ""}${textoLegal(d)}
     <p><small>${metadados.map(html).join(" · ")}</small><br><a href="${html(d.url)}">Fonte oficial · ${html(d.ref)}</a></p></div>`;
 }
@@ -113,5 +126,152 @@ export function caderno(u, dispositivos) {
 <nav aria-label="Índice"><h2>Índice</h2><ol>${titulos}<li><a href="#casos">Casos e soluções</a></li></ol></nav>
 <main>${u.secoes.map((s, i) => secaoDeEstudo(s, i, u, dispositivos)).join("\n")}
 <section id="casos"><h2>Casos e soluções</h2>${u.casos.map((c, i) => casoPratico(c, i, dispositivos)).join("\n")}</section></main></body></html>
+`;
+}
+
+// Caderno completo do microecossistema (E06): linha do tempo de etapas, quadro
+// comparativo entre diplomas, mapa conceitual, contrastes, casos integrados e
+// notas de divergência — pronto para impressão ou leitura offline.
+export function cadernoDoMapa(mapa, dispositivos) {
+  const camadas = camadasDoMapa(mapa);
+  const confirmacao = mapa.conferencia
+    ? ` · Conferência em ${html(mapa.conferencia.data)} por ${html(mapa.conferencia.responsavel)}`
+    : "";
+  const avisoAmostra =
+    mapa.situacao === "conferido"
+      ? ""
+      : '<p class="nota"><strong>Mapa em demonstração.</strong> Etapas, notas e contrastes aguardam conferência humana com a fonte oficial. Dispositivos ainda sem texto integral estão indicados como pendentes.</p>';
+
+  const quadroLinhas = mapa.etapas
+    .map((etapa, i) => {
+      const celulas = camadas
+        .map((c) => {
+          const refs = referenciasDaCamada(etapa, c.id).map((r) => {
+            if (r.pendente || !r.id) return `${html(r.ref)} (pendente)`;
+            const d = dispositivos.get(r.id);
+            const tensao =
+              r.tensao || r.relacao === "superado-por"
+                ? ` [${html(r.tensao ?? rotulosDeRelacao.get(r.relacao))}]`
+                : "";
+            return d ? html(d.ref) + tensao : html(r.id);
+          });
+          return `<td>${refs.length ? refs.join("; ") : "—"}</td>`;
+        })
+        .join("");
+      return `<tr><td><strong>${i + 1}. ${html(etapa.titulo)}</strong><br><small>${html(rotulosDeFuncao.get(etapa.funcao) ?? etapa.funcao)} · ${html(etapa.ponte)}</small></td>${celulas}</tr>`;
+    })
+    .join("\n");
+
+  const quadro = `<section id="quadro-comparativo"><h2>Quadro comparativo entre diplomas</h2>
+    <table><thead><tr><th>Etapa e ponte</th>${camadas.map((c) => `<th>${html(c.rotulo === (c.sigla ?? c.rotulo) ? c.rotulo : `${c.rotulo} (${c.sigla})`)}</th>`).join("")}</tr></thead>
+    <tbody>${quadroLinhas}</tbody></table></section>`;
+
+  const blocoConceitos = mapa.conceitos?.length
+    ? `<section id="conceitos"><h2>Mapa conceitual do instituto</h2>${mapa.conceitos
+        .map((c) => {
+          const refs = c.dispositivos
+            .map((id) => dispositivos.get(id)?.ref ?? id)
+            .map(html)
+            .join(" · ");
+          const ligacoes = (c.conexoes ?? [])
+            .map((con) => {
+              const destino = mapa.conceitos.find((x) => x.id === con.para);
+              return `<li><strong>${html(con.rotulo)}</strong> → ${html(destino?.titulo ?? con.para)}</li>`;
+            })
+            .join("");
+          return `<article id="conceito-${html(c.id)}"><h3>${html(c.titulo)}</h3><p>${html(c.resumo)}</p>
+            <p><small>Dispositivos: ${refs}</small></p>
+            ${ligacoes ? `<ul>${ligacoes}</ul>` : ""}</article>`;
+        })
+        .join("\n")}</section>`
+    : "";
+
+  const etapasHtml = mapa.etapas
+    .map((etapa, i) => {
+      const camadasHtml = camadas
+        .map((c) => {
+          const refs = referenciasDaCamada(etapa, c.id);
+          if (!refs.length) return "";
+          const itens = refs
+            .map((r) => {
+              if (r.pendente || !r.id)
+                return `<p class="meta"><strong>${html(r.ref)}</strong> — Cadastro pendente de conferência na fonte oficial.</p>`;
+              const tensao =
+                r.tensao || r.relacao === "superado-por"
+                  ? (r.tensao ?? rotulosDeRelacao.get(r.relacao))
+                  : undefined;
+              return fundamento(dispositivos.get(r.id), r.papel, tensao);
+            })
+            .join("\n");
+          return `<h3>${html(c.sigla ?? c.rotulo)}</h3>${itens}`;
+        })
+        .join("\n");
+      const notas = (etapa.notas ?? [])
+        .map(
+          (n) =>
+            `<p class="nota"><strong>${html(rotulosDeNota.get(n.natureza) ?? n.natureza)}.</strong> ${html(n.texto)}<br><small>Fonte: ${html(n.fonte)}</small></p>`,
+        )
+        .join("\n");
+      return `<section id="${html(etapa.id)}" data-etapa="${html(etapa.id)}">
+        <h2>Etapa ${i + 1} · ${html(etapa.titulo)}</h2>
+        <p class="meta">${html(rotulosDeFuncao.get(etapa.funcao) ?? etapa.funcao)} · Ponte: ${html(etapa.ponte)}</p>
+        <p>${html(etapa.orientacao)}</p>
+        ${camadasHtml}${notas}</section>`;
+    })
+    .join("\n");
+
+  const contrastesHtml = (mapa.contrastes ?? []).length
+    ? `<section id="contrastes"><h2>Exercícios de Contraste</h2>${mapa.contrastes
+        .map((c) => {
+          const hips = c.hipoteses
+            .map((h) => {
+              const fontes = h.fontes
+                .map((id) => dispositivos.get(id)?.ref ?? id)
+                .map(html)
+                .join(" · ");
+              return `<tr><td><strong>${html(h.rotulo)}</strong></td><td>${html(h.fatoVariavel)}</td><td><strong>${html(h.resultado)}</strong><br>${html(h.explicacao)}${h.ressalva ? `<br><small>Ressalva: ${html(h.ressalva)}</small>` : ""}</td><td>${fontes}</td></tr>`;
+            })
+            .join("\n");
+          return `<article id="${html(c.id)}" data-contraste="${html(c.id)}">
+            <h3>${html(c.titulo)}</h3>
+            <p>${html(c.cenario)}</p>
+            <p><strong>${html(c.pergunta)}</strong></p>
+            <table><thead><tr><th>Hipótese</th><th>Fato variável</th><th>Efeito jurídico</th><th>Fundamento</th></tr></thead><tbody>${hips}</tbody></table>
+          </article>`;
+        })
+        .join("\n")}</section>`
+    : "";
+
+  const casosHtml = mapa.casos.length
+    ? `<section id="casos"><h2>Casos integrados</h2>${mapa.casos.map((c, i) => casoPratico(c, i, dispositivos)).join("\n")}</section>`
+    : "";
+
+  const indice = [
+    '<li><a href="#quadro-comparativo">Quadro comparativo entre diplomas</a></li>',
+    mapa.conceitos?.length
+      ? '<li><a href="#conceitos">Mapa conceitual do instituto</a></li>'
+      : "",
+    ...mapa.etapas.map(
+      (e, i) =>
+        `<li><a href="#${html(e.id)}">Etapa ${i + 1} · ${html(e.titulo)}</a></li>`,
+    ),
+    (mapa.contrastes ?? []).length
+      ? '<li><a href="#contrastes">Exercícios de Contraste</a></li>'
+      : "",
+    mapa.casos.length ? '<li><a href="#casos">Casos integrados</a></li>' : "",
+  ]
+    .filter(Boolean)
+    .join("\n");
+
+  return `<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${html(mapa.titulo)} · Caderno do microecossistema Lume</title><style>${estilo}</style></head><body>
+<header><p class="meta">Lume · Caderno do microecossistema · ${html(mapa.ramo)} / ${html(mapa.instituto)}</p>
+<h1>${html(mapa.titulo)}</h1>
+<p>${html(mapa.objetivo)}</p>
+<p class="meta">Revisão editorial ${mapa.revisaoEditorial} · Situação no acervo: ${html(mapa.situacao)}${confirmacao}</p>
+${avisoAmostra}</header>
+<nav aria-label="Índice"><h2>Índice</h2><ol>${indice}</ol></nav>
+<main>${quadro}${blocoConceitos}${etapasHtml}${contrastesHtml}${casosHtml}</main></body></html>
 `;
 }

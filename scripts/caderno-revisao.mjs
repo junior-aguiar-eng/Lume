@@ -3,7 +3,7 @@ import { join } from "node:path";
 import process from "node:process";
 import { criarCatalogo } from "../src/dados/catalogo.js";
 import { validarAcervo } from "../src/dados/contrato.js";
-import { caderno } from "../src/interface/caderno.js";
+import { caderno, cadernoDoMapa } from "../src/interface/caderno.js";
 
 function catalogoEditorial() {
   const raiz = join(import.meta.dirname, "..");
@@ -23,21 +23,31 @@ function catalogoEditorial() {
     lista.push({ caminho, dado });
   }
   validarAcervo(unidades, dispositivos, mapas);
-  // A revisão inclui unidades pendentes. O recorte da distribuição de estudo é independente.
+  // A revisão inclui unidades e mapas pendentes. O recorte de estudo é independente.
   return criarCatalogo({
     unidades: unidades.map(({ dado }) => dado),
     dispositivos: dispositivos.map(({ dado }) => dado),
+    mapas: mapas.map(({ dado }) => dado),
   });
 }
 
 try {
-  const [id, ...extras] = process.argv.slice(2);
-  if (!id || extras.length)
-    throw new Error("Uso: node scripts/caderno-revisao.mjs <id-da-unidade>");
-  const { unidades, dispositivos } = catalogoEditorial();
-  const unidade = unidades.find((u) => u.id === id);
-  if (!unidade) throw new Error("Unidade ausente do acervo: " + id);
-  process.stdout.write(caderno(unidade, dispositivos));
+  const args = process.argv.slice(2);
+  const flagMapa = args[0] === "--mapa";
+  const id = flagMapa ? args[1] : args[0];
+  if (!id || args.length > (flagMapa ? 2 : 1))
+    throw new Error(
+      "Uso: node scripts/caderno-revisao.mjs [--mapa] <id-da-unidade-ou-mapa>",
+    );
+  const { unidades, dispositivos, mapas } = catalogoEditorial();
+  const mapa = mapas.find((m) => m.id === id);
+  const unidade = !flagMapa && unidades.find((u) => u.id === id);
+  if (unidade) process.stdout.write(caderno(unidade, dispositivos));
+  else if (mapa) process.stdout.write(cadernoDoMapa(mapa, dispositivos));
+  else
+    throw new Error(
+      (flagMapa ? "Mapa" : "Unidade ou mapa") + " ausente do acervo: " + id,
+    );
 } catch (erro) {
   process.stderr.write(erro.message + "\n");
   process.exitCode = 1;

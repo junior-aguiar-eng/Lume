@@ -461,12 +461,19 @@
   color: var(--secundario);
 }
 
-/* Seletor de visões e Cérebro Conceitual do instituto (E05, D24). */
+/* Seletor de visões e Cérebro Conceitual do instituto (E05, E06, D24). */
+.mapa-controles-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: 0.85rem;
+}
 .mapa-visoes {
   display: flex;
   flex-wrap: wrap;
   gap: 0.4rem;
-  margin-top: 0.85rem;
 }
 .mapa-visoes button {
   min-height: var(--alvo);

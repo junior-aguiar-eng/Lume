@@ -19,6 +19,80 @@ import {
   seuDiaHtml,
   unidadesHtml,
 } from "./painel.js";
+import {
+  camadasDoMapa,
+  referenciasDaCamada,
+} from "../dominio/mapa-instituto.js";
+
+function amostraInterdiploma(catalogo) {
+  for (const mapa of catalogo.mapas ?? []) {
+    const camadas = camadasDoMapa(mapa);
+    let melhor;
+    for (const etapa of mapa.etapas ?? []) {
+      const porCamada = camadas
+        .map((c) => {
+          const itens = referenciasDaCamada(etapa, c.id)
+            .map((ref) => {
+              const d = ref.id && catalogo.dispositivos.get(ref.id);
+              return d
+                ? { d, papel: ref.papel, tensao: ref.tensao, alvo: ref.alvo }
+                : null;
+            })
+            .filter(Boolean);
+          return itens.length ? { camada: c, itens } : null;
+        })
+        .filter(Boolean);
+      if (porCamada.length < 2) continue;
+      const comTensao = porCamada
+        .flatMap((l) => l.itens.map((item) => ({ camada: l.camada, item })))
+        .find((x) => x.item.tensao);
+      const artigos = [];
+      if (comTensao) {
+        artigos.push(comTensao.item);
+        const alvoOutro =
+          comTensao.item.alvo &&
+          porCamada
+            .filter((l) => l.camada.id !== comTensao.camada.id)
+            .flatMap((l) => l.itens)
+            .find((i) => i.d.id === comTensao.item.alvo);
+        const outro =
+          alvoOutro ??
+          porCamada.find((l) => l.camada.id !== comTensao.camada.id).itens[0];
+        if (outro) artigos.push(outro);
+      } else {
+        artigos.push(porCamada[0].itens[0], porCamada[1].itens[0]);
+      }
+      const candidata = {
+        chamada: `${etapa.titulo} — ${etapa.ponte}`,
+        orientacao: etapa.orientacao,
+        tensao: comTensao?.item.tensao,
+        artigos,
+        contraste: mapa.contrastes?.[0],
+      };
+      if (comTensao) return candidata;
+      melhor ??= candidata;
+    }
+    if (melhor) return melhor;
+  }
+  for (const u of catalogo.unidades ?? []) {
+    for (const s of u.secoes ?? []) {
+      const porSigla = new Map();
+      for (const ref of s.referencias ?? []) {
+        const d = catalogo.dispositivos.get(ref.id);
+        if (d && !porSigla.has(d.sigla))
+          porSigla.set(d.sigla, { d, papel: ref.papel });
+      }
+      if (porSigla.size >= 2) {
+        return {
+          chamada: `${s.titulo} — ${s.conexao}`,
+          orientacao: s.orientacao,
+          artigos: [...porSigla.values()].slice(0, 2),
+        };
+      }
+    }
+  }
+  return undefined;
+}
 
 function quantidade(total, singular, plural) {
   return total + " " + (total === 1 ? singular : plural);
@@ -262,6 +336,7 @@ function hoje(
         catalogo.dispositivos,
         degustacao ?? { etapa: "pergunta" },
         now,
+        amostraInterdiploma(catalogo),
       ) +
       metodo();
   } else if (!destaque) {

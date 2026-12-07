@@ -118,9 +118,9 @@ Todas as normas permanentes (`N01–N13`) e decisões estruturais (`D01–D22`) 
 
 ### E06 · Diagnóstico sistêmico e Caderno do Microecossistema
 
-- [ ] **Equilíbrio do microecossistema em `Progresso` (`src/dominio/mapa-instituto.js`, `src/interface/progresso.js`):** exibir o domínio real separado por camada normativa (ex.: _Direito Material 88% · Procedimento 32%_), apontando a etapa mais frágil com ação direta para reforçá-la.
-- [ ] **Caderno do Microecossistema (`src/interface/caderno.js`, `scripts/caderno-revisao.mjs`):** gerar versão imprimível/HTML offline do mapa completo (linha do tempo de etapas, quadro comparativo entre diplomas, contrastes, casos integrados e notas de divergência).
-- [ ] **Degustação de 60 segundos enriquecida (`src/interface/degustacao.js`):** incorporar uma ponte interdiploma real ou mini-contraste na degustação do primeiro acesso (continuando 100% isolada do banco), demonstrando o diferencial do Lume no primeiro minuto.
+- [x] **Equilíbrio do microecossistema em `Progresso` (`src/dominio/mapa-instituto.js`, `src/interface/progresso.js`):** exibir o domínio real separado por camada normativa (ex.: _Direito Material 88% · Procedimento 32%_), apontando a etapa mais frágil com ação direta para reforçá-la.
+- [x] **Caderno do Microecossistema (`src/interface/caderno.js`, `scripts/caderno-revisao.mjs`):** gerar versão imprimível/HTML offline do mapa completo (linha do tempo de etapas, quadro comparativo entre diplomas, contrastes, casos integrados e notas de divergência).
+- [x] **Degustação de 60 segundos enriquecida (`src/interface/degustacao.js`):** incorporar uma ponte interdiploma real ou mini-contraste na degustação do primeiro acesso (continuando 100% isolada do banco), demonstrando o diferencial do Lume no primeiro minuto.
 
 **Saída da E06.** O diferencial de microecossistema fica evidente do primeiro acesso até o painel de Progresso e o material imprimível.
 
@@ -217,7 +217,7 @@ Todas as normas permanentes (`N01–N13`) e decisões estruturais (`D01–D22`) 
 | E03  | 2    | Curadoria pré-código: taxonomia + fichas de 3 pilotos  | Concluída | `docs/e03-curadoria-microecossistemas` · `docs/curadoria/` (padrão + 3 fichas) + `npm run check` verde                            |
 | E04  | 2    | Contrato multi-diploma, tensões e Contraste no FSRS    | Concluída | `feat/e04-contrato-multidiploma-contraste` · `npm run verify` verde (199 unitários + 101 Playwright, V06–V07)                     |
 | E05  | 2    | Redesign de grafos, raias e Leitura Espelhada          | Concluída | `feat/e05-cerebro-conceitual-grafos-espelhada` · `npm run verify` verde (203 unitários + 104 Playwright, V08) + `/demo/` no Pages |
-| E06  | 2    | Diagnóstico por camada, Caderno do Mapa e degustação   | Pendente  | —                                                                                                                                 |
+| E06  | 2    | Diagnóstico por camada, Caderno do Mapa e degustação   | Concluída | `feat/e06-diagnostico-caderno-degustacao` · `npm run verify` verde (206 unitários + 107 Playwright)                               |
 | E07  | 3    | `ts-fsrs` v6 (`Fuzzing`, `Leeches`, `Desfazer`) + erro | Pendente  | —                                                                                                                                 |
 | E08  | 3    | Oclusão na Lei, grifos livres, nota marginal e prazos  | Pendente  | —                                                                                                                                 |
 | E09  | 3    | Redline legislativo, áudio offline e portabilidade     | Pendente  | —                                                                                                                                 |

@@ -169,6 +169,37 @@ export function integracao(etapas) {
   };
 }
 
+// Equilíbrio do microecossistema por camada normativa (E06): agrega o domínio
+// real sobre dispositivos únicos de cada camada (CC, CPC, CF, leis especiais),
+// devolvendo `dominio: undefined` quando ainda não há medida real.
+export function equilibrioPorCamada(etapas, mapa) {
+  return camadasDoMapa(mapa).map((camada) => {
+    const porArtigo = new Map();
+    for (const e of etapas) {
+      const lado =
+        e.camadas?.find((c) => c.id === camada.id) ??
+        (camada.id === "cc" ? e.cc : camada.id === "cpc" ? e.cpc : undefined);
+      for (const item of lado?.itens ?? []) {
+        if (item.pendente || !item.canonico) continue;
+        if (!porArtigo.has(item.canonico.id))
+          porArtigo.set(item.canonico.id, item.dominio);
+      }
+    }
+    const valores = [...porArtigo.values()].filter((v) => v !== undefined);
+    const dominio = valores.length
+      ? valores.reduce((soma, v) => soma + v, 0) / valores.length
+      : undefined;
+    return {
+      id: camada.id,
+      rotulo: camada.rotulo,
+      sigla: camada.sigla ?? camada.rotulo,
+      cadastrados: porArtigo.size,
+      medidos: valores.length,
+      dominio,
+    };
+  });
+}
+
 // Etapa sugerida no modo Consulta livre (D19): prioriza a etapa já iniciada
 // com menor domínio; sem medidas ainda, aponta a primeira não integrada com
 // dispositivos cadastrados (ou a primeira pendente). Nunca bloqueia as demais.

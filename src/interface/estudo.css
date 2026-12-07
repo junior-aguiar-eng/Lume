@@ -1567,3 +1567,102 @@ mark[data-grifo]:focus-visible {
   flex-wrap: wrap;
   gap: 0.5rem;
 }
+
+/* Equilíbrio do microecossistema em Progresso e degustação interdiploma (E06). */
+.integracao-camadas {
+  display: grid;
+  gap: 0.45rem;
+  margin: 0.75rem 0;
+  padding: 0;
+  list-style: none;
+}
+.integracao-camadas li {
+  display: grid;
+  grid-template-columns: minmax(6rem, 11rem) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.875rem;
+}
+.medida-barra-fraca > span {
+  background: var(--erro);
+}
+.integracao-fragil {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.6rem 0 0.75rem;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--borda);
+  border-left: 3px solid var(--atencao);
+  border-radius: var(--raio-controle);
+  background: var(--suave);
+  font-size: 0.875rem;
+}
+.degustacao-abas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0.6rem 0 0.85rem;
+}
+.degustacao-abas button {
+  min-height: var(--alvo);
+  padding: 0.4rem 0.85rem;
+  border: 1px solid var(--borda);
+  border-radius: 999px;
+  background: var(--superficie);
+  color: var(--texto);
+  font: 600 0.84rem var(--interface);
+  cursor: pointer;
+}
+.degustacao-abas button[aria-pressed="true"] {
+  border-color: var(--principal);
+  background: var(--principal);
+  color: var(--sobre-principal);
+}
+.degustacao-ponte-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0 0 0.35rem;
+}
+.degustacao-lados {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: 0.75rem;
+  margin: 0.75rem 0;
+}
+.degustacao-lado {
+  display: grid;
+  gap: 0.35rem;
+  padding: 0.8rem 0.9rem;
+  border: 1px solid var(--borda);
+  border-radius: var(--raio-controle);
+  background: var(--superficie);
+}
+.degustacao-lado h4 {
+  margin: 0;
+  font-size: 0.92rem;
+  font-weight: 800;
+}
+.degustacao-lei {
+  margin: 0;
+  font-family: var(--editorial);
+  font-size: 0.96rem;
+  line-height: 1.55;
+  white-space: pre-wrap;
+}
+.degustacao-contraste {
+  margin: 0.75rem 0;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--borda);
+  border-left: 3px solid var(--principal);
+  border-radius: var(--raio-controle);
+  background: var(--suave);
+  font-size: 0.88rem;
+}
+.degustacao-contraste ul {
+  margin: 0.4rem 0 0;
+  padding-left: 1.15rem;
+}

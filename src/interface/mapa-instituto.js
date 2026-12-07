@@ -488,11 +488,13 @@ export function mapaDoInstitutoHtml(
       ? `<div class="mapa-corpo">${casoIntegrado(db, catalogo, mapa, atual, now, true)}</div>`
       : "";
 
+  const acoesCaderno = `<div class="acoes-unidade mapa-caderno-acoes" role="group" aria-label="Caderno do microecossistema"><button type="button" data-a="caderno-mapa/imprimir" data-item="${html(mapa.id)}">Imprimir caderno do mapa</button><button type="button" data-a="caderno-mapa/baixar" data-item="${html(mapa.id)}">Baixar caderno do mapa</button></div>`;
+
   return `<section class="lei-instituto" aria-labelledby="titulo-instituto">
     <header><div class="mapa-cabecalho"><h2 id="titulo-instituto" tabindex="-1">${html(mapa.titulo)}</h2>
     <span class="mapa-etiqueta mapa-etiqueta-modo">Consulta livre</span></div>
     <p class="lei-nota" role="status">${integradas} de ${total} etapas integradas${resumoPraticas} · ${html(mapa.instituto)}</p>${aviso(mapa)}
-    ${seletorDeVisoes(visaoEfetiva)}</header>
+    <div class="mapa-controles-topo">${seletorDeVisoes(visaoEfetiva)}${acoesCaderno}</div></header>
     ${conclusaoDoMapa(integradas, total, praticas)}
     ${blocoCerebro}${blocoEtapas}${blocoContraste}${blocoCaso}</section>`;
 }

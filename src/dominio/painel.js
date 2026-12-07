@@ -6,7 +6,12 @@ import {
   contrastesAgendados,
   estadoDoContrasteSalvo,
 } from "./revisao-contrastes.js";
-import { etapaFraca, etapasDoMapa, integracao } from "./mapa-instituto.js";
+import {
+  equilibrioPorCamada,
+  etapaFraca,
+  etapasDoMapa,
+  integracao,
+} from "./mapa-instituto.js";
 
 // Medidas de Hoje e Progresso (F16). Tudo é derivado do histórico e do
 // acervo; nada é gravado. Onde não há dado suficiente, o campo vem vazio e a
@@ -223,6 +228,7 @@ export function integracaoPorInstituto(db, catalogo, now) {
         (u) => catalogo.mapaDaUnidade(u) === mapa,
       ),
       etapas,
+      camadas: equilibrioPorCamada(etapas, mapa),
       ...integracao(etapas),
       fraca: etapaFraca(etapas),
     };

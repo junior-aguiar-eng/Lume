@@ -34,6 +34,7 @@ function detalheDoDia(d) {
     d.perguntas && plural(d.perguntas, "pergunta", "perguntas"),
     d.artigos && plural(d.artigos, "artigo", "artigos"),
     d.casos && plural(d.casos, "caso integrado", "casos integrados"),
+    d.contrastes && plural(d.contrastes, "contraste", "contrastes"),
   ]
     .filter(Boolean)
     .join(", ");
@@ -66,7 +67,7 @@ export function cargaEmBarras(carga, compacto = false) {
     ),
   ];
   const resumo = `<p class="carga-resumo">Total previsto: <strong>${plural(carga.total, "item", "itens")}</strong>${carga.atrasados.total ? ` (${plural(carga.atrasados.total, "já vencido", "já vencidos")} agora)` : ""}.</p>`;
-  const legenda = `<ul class="carga-legenda" aria-hidden="true"><li><i class="legenda-agora"></i>Agora (já vencidos)</li><li><i class="legenda-futuro"></i>Previstos nos próximos dias (perguntas, artigos e casos)</li></ul>`;
+  const legenda = `<ul class="carga-legenda" aria-hidden="true"><li><i class="legenda-agora"></i>Agora (já vencidos)</li><li><i class="legenda-futuro"></i>Previstos nos próximos dias (perguntas, artigos, casos e contrastes)</li></ul>`;
   return `${resumo}<ol class="carga-barras" aria-label="Revisões por dia">${colunas.join("")}</ol>${legenda}`;
 }
 
@@ -79,7 +80,7 @@ export function etapaFracaHtml(institutos) {
   return `<section class="hoje-reforco" aria-labelledby="titulo-reforco">
     <h2 id="titulo-reforco">Etapa para reforçar</h2>
     <p><strong>${html(etapa.etapa.titulo)}</strong> · ${html(alvo.mapa.instituto)}</p>
-    <p class="lei-nota">O lado ${html(lado)} está com domínio ${html(medida)}. A etapa só conta como integrada com os dois diplomas estudados.</p>
+    <p class="lei-nota">O lado ${html(lado)} está com domínio ${html(medida)}. A etapa só conta como integrada com as camadas estudadas.</p>
     ${abrirMapa(alvo)}</section>`;
 }
 
@@ -162,9 +163,26 @@ export function integracaoHtml(institutos) {
       const texto = iniciadas
         ? `${i.integradas} de ${i.total} etapas integradas`
         : "Nenhuma etapa iniciada";
-      return `<div class="integracao-item"><h3>${html(i.mapa.titulo)}</h3>
+      const camadasLista = (i.camadas ?? [])
+        .map((c) => {
+          const rotulo =
+            c.rotulo === c.sigla ? c.rotulo : `${c.rotulo} (${c.sigla})`;
+          if (c.dominio === undefined)
+            return `<li><span>${html(rotulo)}</span><span class="medida-vazia">sem medida</span></li>`;
+          const fraco = c.dominio < 0.4 ? " medida-barra-fraca" : "";
+          return `<li><span>${html(rotulo)}</span><span class="medida-barra${fraco}" role="img" aria-label="${html(rotulo)}: domínio de ${porcento(c.dominio)}"><span style="width:${Math.round(c.dominio * 100)}%"></span></span><strong>${porcento(c.dominio)}</strong></li>`;
+        })
+        .join("");
+      const equilibrio = camadasLista
+        ? `<ul class="integracao-camadas" aria-label="Domínio por camada normativa">${camadasLista}</ul>`
+        : "";
+      const fragil = i.fraca
+        ? `<p class="integracao-fragil">Etapa mais frágil: <strong>${html(i.fraca.etapa.etapa.titulo)}</strong> (${html(i.fraca.lado)} · ${i.fraca.dominio ? porcento(i.fraca.dominio) : "sem medida"}). <button type="button" data-a="etapa-mapa/${html(i.fraca.etapa.etapa.id)}" data-lente="instituto" data-mapa="${html(i.mapa.id)}">Reforçar etapa</button></p>`
+        : "";
+      return `<div class="integracao-item" data-instituto="${html(i.mapa.id)}"><h3>${html(i.mapa.titulo)}</h3>
         <p><strong>${html(texto)}</strong></p>
         <span class="medida-barra" role="img" aria-label="${html(texto)}"><span style="width:${Math.round((i.integradas / i.total) * 100)}%"></span></span>
+        ${equilibrio}${fragil}
         ${abrirMapa(i, "Abrir o mapa")}</div>`;
     })
     .join("");
