@@ -164,3 +164,79 @@ test("contraste orientado por dados exige previsão, compara hipóteses e preser
     "Práticas: 1 de 2",
   );
 });
+
+test("V07 (E04): tensão normativa aparece na margem da Lei e Contraste persiste após reload e volta em Revisar", async ({
+  page,
+}) => {
+  await page.goto(rota);
+  // Tensão normativa registrada em CC, art. 1.796 aparece de forma sóbria na margem.
+  await expect(page.locator(".lei-tensao").first()).toContainText(
+    "Superado na prática · CPC 611",
+  );
+
+  await botao(page, "Instituto").click();
+  await page
+    .locator(
+      '.mapa-meio[data-a="etapa-mapa/civil.sucessoes.mapa.aceitacao-credores"]',
+    )
+    .click();
+
+  const contraste = page.locator(
+    '[data-contraste="civil.sucessoes.mapa.contraste-renuncia-indignidade"]',
+  );
+  // Conclui as duas hipóteses errando uma delas para agendar revisão próxima.
+  await contraste
+    .getByRole("button", {
+      name: "Carla recebe metade e Daniel recebe metade (por estirpe)",
+    })
+    .click();
+  await botao(page, "Conferir previsão").click();
+  await contraste
+    .getByRole("button", { name: "Testar Hipótese B · Indignidade →" })
+    .click();
+  await contraste
+    .getByRole("button", {
+      name: "Carla recebe metade e Daniel recebe metade (por estirpe)",
+    })
+    .click();
+  await botao(page, "Conferir previsão").click();
+
+  await expect(contraste.locator(".mapa-contraste-status")).toContainText(
+    "Na fila de Revisar",
+  );
+  const salvo = (await lerBanco(page)).estado;
+  expect(Object.keys(salvo.revisoesContrastes ?? {})).toHaveLength(1);
+
+  // Recarrega a página: a conclusão e o agendamento sobrevivem ao reload.
+  await page.reload();
+  await botao(page, "Instituto").click();
+  await page
+    .locator(
+      '.mapa-meio[data-a="etapa-mapa/civil.sucessoes.mapa.aceitacao-credores"]',
+    )
+    .click();
+  await expect(page.locator(".lei-instituto > header")).toContainText(
+    "Práticas: 1 de 2",
+  );
+  await expect(contraste).toContainText("Concluído");
+  await expect(contraste.locator(".mapa-contraste-status")).toContainText(
+    "Na fila de Revisar",
+  );
+
+  // Cinco dias depois, o Contraste vence e entra na fila de Revisar.
+  await page.clock.setFixedTime(new Date(Date.now() + 5 * 86400000));
+  await page.goto("/#/revisar");
+  await expect(page.getByText("1 contraste para revisar agora")).toBeVisible();
+  await botao(page, "Iniciar revisões").click();
+  await botao(page, "Revelar comparação").click();
+  await expect(page.locator(".mapa-resposta").first()).toBeVisible();
+  await botao(page, "Acertei a distinção").click();
+  await expect(
+    page.getByRole("heading", { name: "Revisão concluída" }),
+  ).toBeVisible();
+  await expect(page.locator("main")).toContainText(
+    "Contrastes revisados nesta rodada · 1",
+  );
+  const depois = (await lerBanco(page)).estado;
+  expect(Object.values(depois.revisoesContrastes)[0].historico).toHaveLength(2);
+});

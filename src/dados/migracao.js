@@ -1,5 +1,9 @@
 import { chaveDoArtigo, notasDoArtigo } from "../dominio/revisao-artigos.js";
 import { chaveDoCaso, notasDoCaso } from "../dominio/revisao-casos.js";
+import {
+  chaveDoContraste,
+  notasDoContraste,
+} from "../dominio/revisao-contrastes.js";
 import { validarGrifos } from "../dominio/grifos.js";
 import { esquemasFsrs } from "../dominio/revisao.js";
 
@@ -110,14 +114,18 @@ function verificarSessao(s, campo, migrar) {
       id(valor, campo + ".ids[" + i + "]"),
     );
     exigir(new Set(s.ids).size === s.ids.length, campo + ".ids");
-    // Desde a F14/F16, a rodada de Revisar inclui artigos (ID@versão) e casos (caso:ID:versão).
+    // Desde a F14/F16/E04, a rodada de Revisar inclui artigos (ID@versão),
+    // casos (caso:ID:versão) e contrastes (contraste:ID:versão).
     s.ids.forEach((valor, i) => {
       if (valor.includes("@")) {
         exigir(s.revisao && chaveDeArtigo(valor), campo + ".ids[" + i + "]");
         return;
       }
       if (valor.includes(":"))
-        exigir(s.revisao && chaveDeCaso(valor), campo + ".ids[" + i + "]");
+        exigir(
+          s.revisao && (chaveDeCaso(valor) || chaveDeContraste(valor)),
+          campo + ".ids[" + i + "]",
+        );
     });
   }
   if (s.revisao) exigir(s.ids?.length, campo + ".ids");
@@ -151,7 +159,7 @@ function verificarSessao(s, campo, migrar) {
     exigir(s.percurso === "secao" && !s.revisao, campo + ".percurso");
 }
 
-// Artigos e casos integrados têm o mesmo formato de cartão com duas escolhas.
+// Artigos, casos integrados e contrastes têm o mesmo formato de cartão com duas escolhas.
 const chaveDeArtigo = (chave) => {
   const [idArtigo, versaoTexto] = chave.split("@");
   return chaveDoArtigo({ id: idArtigo, versaoTexto }) === chave;
@@ -159,6 +167,13 @@ const chaveDeArtigo = (chave) => {
 const chaveDeCaso = (chave) => {
   const [prefixo, idCaso, versao] = chave.split(":");
   return prefixo === "caso" && chaveDoCaso({ id: idCaso, versao }) === chave;
+};
+const chaveDeContraste = (chave) => {
+  const [prefixo, idContraste, versao] = chave.split(":");
+  return (
+    prefixo === "contraste" &&
+    chaveDoContraste({ id: idContraste, versao }) === chave
+  );
 };
 
 function verificarRevisoesArtigos(
@@ -256,6 +271,15 @@ function verificar(estado, migrar, conferirFsrs) {
       "revisoesCasos",
       chaveDeCaso,
       notasDoCaso,
+    );
+  if (estado.revisoesContrastes !== undefined)
+    verificarRevisoesArtigos(
+      estado.revisoesContrastes,
+      migrar,
+      conferirFsrs,
+      "revisoesContrastes",
+      chaveDeContraste,
+      notasDoContraste,
     );
   if (estado.grifos !== undefined) validarGrifos(estado.grifos);
   if (estado.conclusoes !== undefined) {

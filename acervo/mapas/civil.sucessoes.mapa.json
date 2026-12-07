@@ -60,7 +60,10 @@
       "cc": [
         {
           "id": "cc.1796.v1",
-          "papel": "Fixa o prazo de trinta dias, contado da abertura da sucessão, para instaurar o inventário."
+          "papel": "Fixa o prazo de trinta dias, contado da abertura da sucessão, para instaurar o inventário.",
+          "relacao": "superado-por",
+          "alvo": "cpc.611.v1",
+          "tensao": "Superado na prática · CPC 611"
         }
       ],
       "cpc": [

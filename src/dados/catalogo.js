@@ -28,10 +28,18 @@ function fontesDaUnidade(unidade) {
 
 // Referências cadastradas do mapa; as pendentes ainda não têm ID.
 export function fontesDoMapa(mapa) {
+  const deEtapa = (etapa) => {
+    const grupos = etapa.camadas
+      ? Object.values(etapa.camadas)
+      : [etapa.cc ?? [], etapa.cpc ?? []];
+    return grupos
+      .flat()
+      .filter((r) => r.id)
+      .map((r) => r.id);
+  };
   return new Set([
-    ...mapa.etapas.flatMap((etapa) =>
-      [...etapa.cc, ...etapa.cpc].filter((r) => r.id).map((r) => r.id),
-    ),
+    ...mapa.etapas.flatMap(deEtapa),
+    ...(mapa.conceitos ?? []).flatMap((c) => c.dispositivos ?? []),
     ...(mapa.contrastes ?? []).flatMap((c) =>
       c.hipoteses.flatMap((h) => h.fontes),
     ),

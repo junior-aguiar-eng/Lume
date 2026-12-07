@@ -58,8 +58,12 @@ export function zonasDoTexto(texto, d, catalogo) {
       fechar: "</strong>",
     });
   for (const item of citacoesDoTexto(texto, d, numero?.[0].length ?? 0)) {
-    const alvo = resolverArtigoNoDiploma(catalogo, d.sigla, item.bruto);
-    if (!alvo || alvo.artigo === d.artigo) continue;
+    const alvo = resolverArtigoNoDiploma(
+      catalogo,
+      item.sigla ?? d.sigla,
+      item.bruto,
+    );
+    if (!alvo || (alvo.sigla === d.sigla && alvo.artigo === d.artigo)) continue;
     zonas.push({
       inicio: item.inicio,
       fim: item.fim,

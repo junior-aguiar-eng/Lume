@@ -93,13 +93,13 @@ Todas as normas permanentes (`N01–N13`) e decisões estruturais (`D01–D22`) 
 
 ### E04 · Contrato multi-diploma, tensões normativas e Contraste no FSRS
 
-- [ ] **Cadastro central de diplomas e flexibilidade para leis especiais (`src/dados/contrato.js`):**
+- [x] **Cadastro central de diplomas e flexibilidade para leis especiais (`src/dados/diplomas.js`, `src/dados/contrato.js`):**
   - Suportar `localizacao` vazia/opcional para leis especiais sem títulos ou capítulos (ex.: `LINDB`, `Lei 6.858/80`, `Lei 8.009/90`) e suporte explícito ao `ADCT`;
   - Aceitar `urnLex` opcional e cadastro de metadados do diploma sem quebrar IDs antigos (`cc.*`, `cpc.*`).
-- [ ] **Mapa multi-camada e nós conceituais (retrocompatível com v1):** suportar `camadas: [{ id, rotulo, sigla? }]`, referências agrupadas por camada em cada etapa e lista opcional `conceitos: [{ id, titulo, resumo, dispositivos, unidadeLigadaId?, conexoes: [{ para, rotulo, tipo }] }]` em `acervo/mapas/<id>.json`, mantendo leitura automática do formato v1 (`cc`/`cpc`). Atualizar a regra de caso integrado para exigir **ao menos 2 diplomas ou camadas distintas** do mapa.
-- [ ] **Relações normativas tipadas e tensões:** adicionar campo opcional `relacao` (`fundamenta`, `procedimento`, `excecao`, `superado-por`, `complementa`) nas conexões do mapa, exibindo marcador sóbrio de tensão na margem da `Lei` (ex.: `Superado na prática · CPC 611`).
-- [ ] **Remissões interdiploma no grafo (`src/dominio/remissoes.js`, `src/dominio/conexoes.js`):** resolver remissões explícitas entre diplomas presentes no acervo e fundir as pontes do Mapa dentro de `conexoesDoArtigo`.
-- [ ] **Contraste persistido e integrado ao FSRS (`src/dominio/mapa-instituto.js`, `src/dados/migracao.js`):** persistir conclusões e resultados de Contrastes em `lume.progresso.2` (campo opcional `revisoesContrastes`, com hash do conteúdo e migração testada) e permitir agendar Contrastes na fila de `Revisar`.
+- [x] **Mapa multi-camada e nós conceituais (retrocompatível com v1):** suportar `camadas: [{ id, rotulo, sigla? }]`, referências agrupadas por camada em cada etapa e lista opcional `conceitos: [{ id, titulo, resumo, dispositivos, unidadeLigadaId?, conexoes: [{ para, rotulo, tipo }] }]` em `acervo/mapas/<id>.json`, mantendo leitura automática do formato v1 (`cc`/`cpc`). Atualizar a regra de caso integrado para exigir **ao menos 2 diplomas ou camadas distintas** do mapa.
+- [x] **Relações normativas tipadas e tensões:** adicionar campo opcional `relacao` (`fundamenta`, `procedimento`, `excecao`, `superado-por`, `complementa`) nas conexões do mapa, exibindo marcador sóbrio de tensão na margem da `Lei` (ex.: `Superado na prática · CPC 611`).
+- [x] **Remissões interdiploma no grafo (`src/dominio/remissoes.js`, `src/dominio/conexoes.js`):** resolver remissões explícitas entre diplomas presentes no acervo e fundir as pontes do Mapa dentro de `conexoesDoArtigo`.
+- [x] **Contraste persistido e integrado ao FSRS (`src/dominio/revisao-contrastes.js`, `src/dominio/mapa-instituto.js`, `src/dados/migracao.js`):** persistir conclusões e resultados de Contrastes em `lume.progresso.2` (campo opcional `revisoesContrastes`, com hash do conteúdo e migração testada) e permitir agendar Contrastes na fila de `Revisar`.
 
 **Saída da E04.** Motor de microecossistema pronto para qualquer quantidade de diplomas, nós conceituais orientados a dados e Contrastes no ciclo de memória ativa.
 
@@ -210,17 +210,17 @@ Todas as normas permanentes (`N01–N13`) e decisões estruturais (`D01–D22`) 
 
 ## 8. Controle de andamento (`E01–E12`)
 
-| Fase | Onda | Escopo resumido                                        | Situação  | Evidência / Commit                                                                                     |
-| ---- | ---- | ------------------------------------------------------ | --------- | ------------------------------------------------------------------------------------------------------ |
-| E01  | 1    | Bugs críticos (FSRS, agenda, remissões, mapa, SW, DOM) | Concluída | `fix/e01-estabilizacao-critica` · `npm run verify` verde (187 unitários + 99 Playwright)               |
-| E02  | 1    | Bugs moderados, performance lei integral, A11y e CSS   | Concluída | `fix/e02-estabilizacao-moderada` · `npm run verify` verde (193 unitários + 100 Playwright)             |
-| E03  | 2    | Curadoria pré-código: taxonomia + fichas de 3 pilotos  | Concluída | `docs/e03-curadoria-microecossistemas` · `docs/curadoria/` (padrão + 3 fichas) + `npm run check` verde |
-| E04  | 2    | Contrato multi-diploma, tensões e Contraste no FSRS    | Pendente  | —                                                                                                      |
-| E05  | 2    | Redesign de grafos, raias e Leitura Espelhada          | Pendente  | —                                                                                                      |
-| E06  | 2    | Diagnóstico por camada, Caderno do Mapa e degustação   | Pendente  | —                                                                                                      |
-| E07  | 3    | `ts-fsrs` v6 (`Fuzzing`, `Leeches`, `Desfazer`) + erro | Pendente  | —                                                                                                      |
-| E08  | 3    | Oclusão na Lei, grifos livres, nota marginal e prazos  | Pendente  | —                                                                                                      |
-| E09  | 3    | Redline legislativo, áudio offline e portabilidade     | Pendente  | —                                                                                                      |
-| E10  | 4    | Pipeline híbrido (Câmara/Planalto + Senado) e CLIs     | Pendente  | —                                                                                                      |
-| E11  | 4    | Expansão do catálogo e otimizador FSRS em WASM         | Pendente  | —                                                                                                      |
-| E12  | 4    | Sync E2EE Desktop ↔ Celular e empacotamento comercial  | Pendente  | —                                                                                                      |
+| Fase | Onda | Escopo resumido                                        | Situação  | Evidência / Commit                                                                                            |
+| ---- | ---- | ------------------------------------------------------ | --------- | ------------------------------------------------------------------------------------------------------------- |
+| E01  | 1    | Bugs críticos (FSRS, agenda, remissões, mapa, SW, DOM) | Concluída | `fix/e01-estabilizacao-critica` · `npm run verify` verde (187 unitários + 99 Playwright)                      |
+| E02  | 1    | Bugs moderados, performance lei integral, A11y e CSS   | Concluída | `fix/e02-estabilizacao-moderada` · `npm run verify` verde (193 unitários + 100 Playwright)                    |
+| E03  | 2    | Curadoria pré-código: taxonomia + fichas de 3 pilotos  | Concluída | `docs/e03-curadoria-microecossistemas` · `docs/curadoria/` (padrão + 3 fichas) + `npm run check` verde        |
+| E04  | 2    | Contrato multi-diploma, tensões e Contraste no FSRS    | Concluída | `feat/e04-contrato-multidiploma-contraste` · `npm run verify` verde (199 unitários + 101 Playwright, V06–V07) |
+| E05  | 2    | Redesign de grafos, raias e Leitura Espelhada          | Pendente  | —                                                                                                             |
+| E06  | 2    | Diagnóstico por camada, Caderno do Mapa e degustação   | Pendente  | —                                                                                                             |
+| E07  | 3    | `ts-fsrs` v6 (`Fuzzing`, `Leeches`, `Desfazer`) + erro | Pendente  | —                                                                                                             |
+| E08  | 3    | Oclusão na Lei, grifos livres, nota marginal e prazos  | Pendente  | —                                                                                                             |
+| E09  | 3    | Redline legislativo, áudio offline e portabilidade     | Pendente  | —                                                                                                             |
+| E10  | 4    | Pipeline híbrido (Câmara/Planalto + Senado) e CLIs     | Pendente  | —                                                                                                             |
+| E11  | 4    | Expansão do catálogo e otimizador FSRS em WASM         | Pendente  | —                                                                                                             |
+| E12  | 4    | Sync E2EE Desktop ↔ Celular e empacotamento comercial  | Pendente  | —                                                                                                             |

@@ -2,6 +2,10 @@ import { unidadesConcluidas } from "./conclusao.js";
 import { dominio, situacaoDoArtigo, estados } from "./lei.js";
 import { artigosAgendados, estadoDoArtigo } from "./revisao-artigos.js";
 import { casosIntegrados } from "./revisao-casos.js";
+import {
+  contrastesAgendados,
+  estadoDoContrasteSalvo,
+} from "./revisao-contrastes.js";
 import { etapaFraca, etapasDoMapa, integracao } from "./mapa-instituto.js";
 
 // Medidas de Hoje e Progresso (F16). Tudo é derivado do histórico e do
@@ -113,11 +117,18 @@ export function cargaUnificada(db, catalogo, now, dias) {
       perguntas: 0,
       artigos: 0,
       casos: 0,
+      contrastes: 0,
       total: 0,
     };
   });
   const porDia = new Map(lista.map((d) => [d.dia, d]));
-  const atrasados = { perguntas: 0, artigos: 0, casos: 0, total: 0 };
+  const atrasados = {
+    perguntas: 0,
+    artigos: 0,
+    casos: 0,
+    contrastes: 0,
+    total: 0,
+  };
   const somar = (tipo, vencimento) => {
     if (!(vencimento instanceof Date)) return;
     if (vencimento <= now) {
@@ -138,6 +149,8 @@ export function cargaUnificada(db, catalogo, now, dias) {
     const chave = "caso:" + caso.id + ":" + caso.versao;
     somar("casos", db.revisoesCasos?.[chave]?.card?.dueAt);
   }
+  for (const { contraste } of contrastesAgendados(db, catalogo))
+    somar("contrastes", estadoDoContrasteSalvo(db, contraste)?.card?.dueAt);
   const maximo = Math.max(1, atrasados.total, ...lista.map((d) => d.total));
   return {
     dias: lista,

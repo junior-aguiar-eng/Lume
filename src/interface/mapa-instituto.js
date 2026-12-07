@@ -7,17 +7,20 @@ import {
   praticasDoMapa,
   rotulosDeFuncao,
   rotulosDeNota,
+  rotulosDeRelacao,
   rotulosDeSituacaoDaEtapa,
+  tensoesDoArtigo,
   unidadeLigadaDaEtapa,
 } from "../dominio/mapa-instituto.js";
 import { estadoDoCaso } from "../dominio/revisao-casos.js";
+import { estadoDoContrasteSalvo } from "../dominio/revisao-contrastes.js";
 import { data, html } from "./elementos.js";
 import { artigoIntegral } from "./fundamentos.js";
 import { etiquetaDeEstado } from "./mapa.js";
 
-// Mapa do instituto CC × CPC (F15, F17c): etapas do problema em Consulta livre,
-// o direito material de um lado e o processual do outro, a ponte no meio,
-// vínculo opcional por unidadeLigadaId e Contraste orientado por dados.
+// Mapa do instituto (F15, F17c, E04): etapas do problema em Consulta livre,
+// camadas normativas lado a lado, pontes e tensões normativas, vínculo opcional
+// por unidadeLigadaId e Contraste persistido na fila de Revisar.
 
 const porcento = (v) => Math.round(v * 100) + "%";
 const nome = (d) => d.sigla + ", art. " + d.artigo;
@@ -30,7 +33,7 @@ function barra(dominio, rotulo) {
 }
 
 function resumoDoLado(lado, sigla) {
-  const refs = lado.itens.map((i) => i.ref.replace(/^[A-Z]+, /, ""));
+  const refs = lado.itens.map((i) => i.ref.replace(/^[A-Z0-9./-]+, /, ""));
   const texto = refs.length > 3 ? refs.length + " artigos" : refs.join("; ");
   return `<span class="mapa-lado-refs">${html(sigla + ", " + texto)}</span>`;
 }
@@ -42,14 +45,19 @@ function faixaDaEtapa(e, atual, sugerida) {
   const marcaSugerida = sugerida
     ? ` <span class="mapa-etiqueta mapa-etiqueta-sugerida">Sugerida</span>`
     : "";
+  const esquerda = e.camadas?.[0] ?? { ...e.cc, sigla: "CC", rotulo: "CC" };
+  const direita = e.camadas?.[1] ?? { ...e.cpc, sigla: "CPC", rotulo: "CPC" };
+  const extras = e.camadas?.length > 2 ? e.camadas.length - 2 : 0;
+  const rotuloEsq = esquerda.sigla ?? esquerda.rotulo;
+  const rotuloDir = direita.sigla ?? direita.rotulo;
   return `<li class="mapa-etapa${atual ? " mapa-etapa-atual" : ""}">
-    <div class="mapa-lado mapa-lado-cc">${resumoDoLado(e.cc, "CC")}${barra(e.cc.dominio, "CC")}</div>
+    <div class="mapa-lado mapa-lado-${html((esquerda.id ?? "cc").toLowerCase())}">${resumoDoLado(esquerda, rotuloEsq)}${barra(esquerda.dominio, rotuloEsq)}</div>
     <button type="button" class="mapa-meio" data-a="etapa-mapa/${html(e.etapa.id)}" aria-pressed="${atual}" aria-controls="mapa-detalhe"${sugerida ? ' data-sugerida="true"' : ""}>
       <small>Etapa ${e.n}</small><strong>${html(e.etapa.titulo)}</strong>
-      <span class="mapa-etiqueta">${html(rotulosDeFuncao.get(e.etapa.funcao))}</span>${marcaSugerida}${diverge}
+      <span class="mapa-etiqueta">${html(rotulosDeFuncao.get(e.etapa.funcao))}</span>${marcaSugerida}${diverge}${extras ? ` <span class="mapa-etiqueta">+${extras} ${extras === 1 ? "camada" : "camadas"}</span>` : ""}
       <small class="oculto">${html(rotulosDeSituacaoDaEtapa.get(e.situacao))}</small>
     </button>
-    <div class="mapa-lado mapa-lado-cpc">${resumoDoLado(e.cpc, "CPC")}${barra(e.cpc.dominio, "CPC")}</div>
+    <div class="mapa-lado mapa-lado-${html((direita.id ?? "cpc").toLowerCase())}">${resumoDoLado(direita, rotuloDir)}${barra(direita.dominio, rotuloDir)}</div>
   </li>`;
 }
 
@@ -60,14 +68,18 @@ function listaDoLado(lado, sigla, etapaId) {
       if (i.pendente)
         return `<li class="mapa-ref mapa-ref-pendente"><strong>${html(i.ref)}</strong><span>Cadastro pendente de conferência na fonte oficial. O texto ainda não está no Lume.</span></li>`;
       const texto = i.canonico.contexto || i.canonico.texto;
-      return `<li class="mapa-ref"><strong>${html(nome(i.d))}</strong> ${etiquetaDeEstado(i.estado)}
+      const tensao =
+        i.tensao || i.relacao === "superado-por"
+          ? ` <small class="lei-tensao">${html(i.tensao ?? rotulosDeRelacao.get(i.relacao))}</small>`
+          : "";
+      return `<li class="mapa-ref"><strong>${html(nome(i.d))}</strong> ${etiquetaDeEstado(i.estado)}${tensao}
         <span>${html(i.papel)}</span>
         <details${abertos ? " open" : ""} data-lei="${html(etapaId + "-" + sigla + "-" + k)}"><summary>Texto da lei</summary>
         <div class="norma-integral">${artigoIntegral(texto)}</div>
         <button type="button" data-a="artigo/${html(i.canonico.id)}" data-lente="texto">Abrir na Lei</button></details></li>`;
     })
     .join("");
-  return `<section class="mapa-coluna mapa-coluna-${sigla.toLowerCase()}" aria-label="${html(sigla)} nesta etapa"><h4>${html(sigla)}</h4><ul>${itens}</ul></section>`;
+  return `<section class="mapa-coluna mapa-coluna-${html(sigla.toLowerCase().replace(/[^a-z0-9-]+/g, "-"))}" aria-label="${html(sigla)} nesta etapa"><h4>${html(sigla)}</h4><ul>${itens}</ul></section>`;
 }
 
 function notasDaEtapa(e) {
@@ -93,12 +105,18 @@ function blocoUnidadeLigada(e, catalogo, db) {
 }
 
 function etapaAtual(e, catalogo, db) {
+  const colunas = e.camadas?.length
+    ? e.camadas
+        .map((c) => listaDoLado(c, c.sigla ?? c.rotulo, e.etapa.id))
+        .join("")
+    : listaDoLado(e.cc, "CC", e.etapa.id) +
+      listaDoLado(e.cpc, "CPC", e.etapa.id);
   return `<section class="mapa-detalhe" id="mapa-detalhe" aria-labelledby="titulo-etapa">
     <header><h3 id="titulo-etapa" tabindex="-1">Etapa ${e.n} · ${html(e.etapa.titulo)}</h3>
     <p>${html(e.etapa.orientacao)} Texto da lei sem alteração, lado a lado.</p></header>
     ${blocoUnidadeLigada(e, catalogo, db)}
     <div class="mapa-pares"><div class="mapa-ponte"><span class="mapa-etiqueta">${html(rotulosDeFuncao.get(e.etapa.funcao))}</span><span>${html(e.etapa.ponte)}</span></div>
-    ${listaDoLado(e.cc, "CC", e.etapa.id)}${listaDoLado(e.cpc, "CPC", e.etapa.id)}</div>
+    ${colunas}</div>
     ${notasDaEtapa(e)}</section>`;
 }
 
@@ -130,21 +148,33 @@ function casoIntegrado(db, catalogo, mapa, etapa, now) {
       ? `${ultimoResultado}<p class="mapa-caso-status" role="status">Este caso está na fila de Revisar. Próxima revisão: <time datetime="${registro.card.dueAt.toISOString()}">${data(registro.card.dueAt)}</time>.</p>`
       : `${ultimoResultado}<div class="mapa-caso-notas"><button type="button" data-a="caso-mapa/acertei" data-caso="${html(caso.id)}">Acertei tudo</button>
          <button type="button" data-a="caso-mapa/errei" data-caso="${html(caso.id)}">Errei algum</button></div>`;
+  const siglasCaso = [
+    ...new Set(
+      caso.quesitos
+        .flatMap((q) => q.fontes)
+        .map((id) => catalogo.dispositivos.get(id)?.sigla)
+        .filter(Boolean),
+    ),
+  ];
+  const tituloCaso = siglasCaso.length
+    ? "Caso integrado · " + siglasCaso.join(" + ")
+    : "Caso integrado · CC + CPC";
   return `<aside class="mapa-caso" data-caso-id="${html(caso.id)}" aria-labelledby="titulo-caso">
-    <h3 id="titulo-caso">Caso integrado · CC + CPC</h3>
+    <h3 id="titulo-caso">${html(tituloCaso)}</h3>
     <p class="lei-nota">${registro ? "Já está na fila de Revisar." : "Ao avaliar, o caso entra na fila de Revisar."}</p>
     ${fatos}
     <details class="mapa-solucao" data-solucao-caso="${html(caso.id)}"><summary>Ver solução</summary>${solucao}${escolhas}</details></aside>`;
 }
 
-function contrastesDaEtapa(catalogo, mapa, etapa, contrastesEstado) {
+function contrastesDaEtapa(db, catalogo, mapa, etapa, contrastesEstado, now) {
   const lista = (mapa.contrastes ?? []).filter((c) =>
     c.etapas.includes(etapa.etapa.id),
   );
   if (!lista.length) return "";
   return lista
     .map((c) => {
-      const est = estadoDoContraste(contrastesEstado, c);
+      const registroSalvo = estadoDoContrasteSalvo(db, c);
+      const est = estadoDoContraste(contrastesEstado, c, registroSalvo);
       const ativa =
         c.hipoteses.find((h) => h.id === est.ativa) ?? c.hipoteses[0];
       const dados = est.hipoteses[ativa.id];
@@ -209,9 +239,14 @@ function contrastesDaEtapa(catalogo, mapa, etapa, contrastesEstado) {
               .join("")}</ul></section>`
         : "";
       const situacao = `${est.conferidas} de ${c.hipoteses.length} hipóteses conferidas${est.jaConcluido ? " · Concluído" : ""}`;
+      const agendaStatus = registroSalvo
+        ? registroSalvo.card.dueAt <= now
+          ? `<p class="mapa-contraste-status" role="status">Este contraste está vencido na fila de Revisar.</p>`
+          : `<p class="mapa-contraste-status" role="status">Na fila de Revisar · Próxima revisão: <time datetime="${registroSalvo.card.dueAt.toISOString()}">${data(registroSalvo.card.dueAt)}</time>.</p>`
+        : "";
       return `<section class="mapa-contraste" data-contraste="${html(c.id)}" aria-labelledby="titulo-contraste-${html(c.id)}">
         <header><h3 id="titulo-contraste-${html(c.id)}">Contraste · ${html(c.titulo)}</h3>
-        <p class="lei-nota" role="status">${situacao}</p></header>
+        <p class="lei-nota" role="status">${situacao}</p>${agendaStatus}</header>
         <p class="mapa-contraste-cenario">${html(c.cenario)}</p>
         <div class="contraste-abas" role="group" aria-label="Hipóteses do contraste">${abas}</div>
         <p class="contraste-fato"><strong>Fato variável:</strong> ${html(ativa.fatoVariavel)}</p>
@@ -258,25 +293,31 @@ export function mapaDoInstitutoHtml(
     ${conclusaoDoMapa(integradas, total, praticas)}
     <ol class="mapa-etapas" aria-label="Etapas do instituto">${etapas.map((e) => faixaDaEtapa(e, e === atual, e === sugerida)).join("")}</ol>
     <p class="lei-nota">A barra fina mostra seu domínio em cada diploma. Em vermelho, abaixo de 40%. Sem barra preenchida, ainda não há medida.</p>
-    <div class="mapa-corpo">${etapaAtual(atual, catalogo, db)}${contrastesDaEtapa(catalogo, mapa, atual, contrastesEstado)}${casoIntegrado(db, catalogo, mapa, atual, now)}</div></section>`;
+    <div class="mapa-corpo">${etapaAtual(atual, catalogo, db)}${contrastesDaEtapa(db, catalogo, mapa, atual, contrastesEstado, now)}${casoIntegrado(db, catalogo, mapa, atual, now)}</div></section>`;
 }
 
-// Ponte de um artigo, para a margem da Lei: etapa e artigos do outro diploma.
+// Ponte e eventual tensão normativa de um artigo, para a margem da Lei.
 export function marcaDePonte(catalogo, d) {
   const [ponte] = pontesDoArtigo(catalogo, d);
   if (!ponte) return "";
   const alvo = ponte.artigos[0]
     ? nome(ponte.artigos[0])
     : (ponte.pendentes[0] ?? "outro diploma");
-  return `<small class="lei-ponte">Ponte · ${html(alvo)}</small>`;
+  const [tensao] = tensoesDoArtigo(catalogo, d);
+  const marcaTensao = tensao
+    ? ` <small class="lei-tensao">${html(tensao.rotulo)}</small>`
+    : "";
+  return `<small class="lei-ponte">Ponte · ${html(alvo)}</small>${marcaTensao}`;
 }
 
-// Painel do artigo: a ponte com a etapa e o atalho para o mapa.
+// Painel do artigo: a ponte com a etapa, tensão normativa e atalho para o mapa.
 export function pontesDoPainel(catalogo, d) {
   const pontes = pontesDoArtigo(catalogo, d);
   if (!pontes.length) return "";
+  const multiCamada = pontes.some((p) => p.mapa.camadas?.length > 2);
+  const titulo = multiCamada ? "Pontes no mapa" : "Ponte CC × CPC";
   const itens = pontes
-    .map(({ mapa, etapa, artigos, pendentes }) => {
+    .map(({ mapa, etapa, artigos, pendentes, relacao, tensao }) => {
       const outros = [
         ...artigos.map(
           (a) =>
@@ -284,9 +325,13 @@ export function pontesDoPainel(catalogo, d) {
         ),
         ...pendentes.map((ref) => `${html(ref)} (cadastro pendente)`),
       ].join(", ");
-      return `<li><strong>Etapa · ${html(etapa.titulo)}</strong> <span class="mapa-etiqueta">${html(rotulosDeFuncao.get(etapa.funcao))}</span><br>${outros}
+      const marcaTensao =
+        tensao || relacao === "superado-por"
+          ? ` <span class="mapa-etiqueta mapa-etiqueta-conflito">${html(tensao ?? rotulosDeRelacao.get(relacao))}</span>`
+          : "";
+      return `<li><strong>Etapa · ${html(etapa.titulo)}</strong> <span class="mapa-etiqueta">${html(rotulosDeFuncao.get(etapa.funcao))}</span>${marcaTensao}<br>${outros}
         <button type="button" data-a="etapa-mapa/${html(etapa.id)}" data-lente="instituto" data-mapa="${html(mapa.id)}">Ver no mapa do instituto</button></li>`;
     })
     .join("");
-  return `<section aria-labelledby="painel-ponte"><h3 id="painel-ponte">Ponte CC × CPC</h3><ul class="mapa-pontes">${itens}</ul></section>`;
+  return `<section aria-labelledby="painel-ponte"><h3 id="painel-ponte">${html(titulo)}</h3><ul class="mapa-pontes">${itens}</ul></section>`;
 }

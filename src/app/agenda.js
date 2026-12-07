@@ -9,6 +9,11 @@ import {
   casosIntegrados,
   estadoDoCaso,
 } from "../dominio/revisao-casos.js";
+import {
+  contrastesAgendados,
+  contrastesDoAcervo,
+  estadoDoContrasteSalvo,
+} from "../dominio/revisao-contrastes.js";
 
 export function criarAgenda({
   main,
@@ -29,12 +34,13 @@ export function criarAgenda({
       catalogo.dispositivos.values(),
       now,
       casosIntegrados(catalogo),
+      contrastesDoAcervo(catalogo),
     ).length;
     contagem.hidden = !total;
     contagem.innerHTML = total
       ? `${total}<span class="oculto"> ${total === 1 ? "vencido" : "vencidos"}</span>`
       : "";
-    // A rodada reúne perguntas e artigos vencidos e começa direto.
+    // A rodada reúne perguntas, artigos, casos e contrastes vencidos e começa direto.
     revisarAgora.dataset.a = !db.sessao?.revisao ? "revisar" : "Revisar";
     revisarAgora.hidden =
       !total || view === "Revisar" || Boolean(db.sessao?.revisao);
@@ -77,6 +83,13 @@ export function criarAgenda({
     const dataCaso = caso && estadoDoCaso(db, caso.caso).card.dueAt;
     if (dataCaso && !(dataCaso >= proximaAtualizacao))
       proximaAtualizacao = dataCaso;
+    const contraste = contrastesAgendados(db, catalogo).find(
+      ({ contraste: c }) => estadoDoContrasteSalvo(db, c).card.dueAt > now,
+    );
+    const dataContraste =
+      contraste && estadoDoContrasteSalvo(db, contraste.contraste).card.dueAt;
+    if (dataContraste && !(dataContraste >= proximaAtualizacao))
+      proximaAtualizacao = dataContraste;
     programarAgenda();
   }
 

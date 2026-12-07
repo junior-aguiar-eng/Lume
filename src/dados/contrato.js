@@ -72,9 +72,16 @@ function vigencia(item, local) {
     falhar(local + ".vigenteAte", "fim anterior ao início da vigência");
 }
 
-function validarLocalizacao(valor, local) {
+function validarLocalizacao(valor, local, { permitirVazia = false } = {}) {
+  if (!Array.isArray(valor) || (!permitirVazia && !valor.length))
+    falhar(
+      local,
+      permitirVazia
+        ? "lista obrigatória, ainda que vazia"
+        : "lista não vazia obrigatória",
+    );
   let anterior = -1;
-  for (const [i, nivel] of lista(valor, local).entries()) {
+  for (const [i, nivel] of valor.entries()) {
     const campo = local + "[" + i + "]";
     objeto(nivel, campo);
     const ordem = niveis.indexOf(nivel.nivel);
@@ -84,6 +91,12 @@ function validarLocalizacao(valor, local) {
     texto(nivel.titulo, campo + ".titulo");
     if (nivel.numero !== undefined) texto(nivel.numero, campo + ".numero");
   }
+}
+
+function validarUrnLex(valor, local) {
+  texto(valor, local);
+  if (!/^urn:lex:br:[^\s"'<>\\]+$/i.test(valor))
+    falhar(local, "esperado identificador URN LexML válido (urn:lex:br:...)");
 }
 
 function validarNotas(valor, local) {
@@ -98,6 +111,7 @@ function validarDispositivo(item, local) {
     ["diploma", "sigla", "artigo", "ref", "texto", "versaoNormativa", "url"],
     local,
   );
+  if (item.urnLex !== undefined) validarUrnLex(item.urnLex, local + ".urnLex");
   if (!tipos.includes(item.tipo))
     falhar(local + ".tipo", "tipo de conteúdo inválido");
   if (item.tipo === "recorte" || item.contexto !== undefined)
@@ -113,8 +127,11 @@ function validarDispositivo(item, local) {
     /[\s"'<>\\]/.test(item.url)
   )
     falhar(local + ".url", "esperado endereço HTTPS absoluto sem credenciais");
-  // Localização e notas de redação vêm da fonte oficial (N11).
-  validarLocalizacao(item.localizacao, local + ".localizacao");
+  // Localização e notas de redação vêm da fonte oficial (N11). Leis especiais
+  // sem capítulos (ex.: LINDB, ADCT, Lei 6.858/80) admitem localizacao: [].
+  validarLocalizacao(item.localizacao, local + ".localizacao", {
+    permitirVazia: true,
+  });
   validarNotas(item.notasRedacao, local + ".notasRedacao");
   if (item.tipo !== "sintese" || item.consultadoEm !== undefined)
     data(item.consultadoEm, local + ".consultadoEm");
@@ -347,14 +364,32 @@ export const funcoesDeMapa = [
   "excecao",
   "consequencia",
 ];
-export const naturezasDeNota = ["interpretacao", "jurisprudencia"];
-const ladosDoMapa = ["cc", "cpc"];
+export const naturezasDeNota = [
+  "interpretacao",
+  "jurisprudencia",
+  "regulamento",
+];
+export const relacoesDeMapa = [
+  "fundamenta",
+  "procedimento",
+  "excecao",
+  "superado-por",
+  "complementa",
+];
+const camadasPadraoV1 = [
+  { id: "cc", rotulo: "CC", sigla: "CC" },
+  { id: "cpc", rotulo: "CPC", sigla: "CPC" },
+];
 
 function validarReferenciasDoLado(lado, campo, dispositivos, siglaEsperada) {
   const usadas = new Set();
   for (const [i, ref] of lista(lado, campo).entries()) {
     const origem = campo + "[" + i + "]";
     objeto(ref, origem);
+    if (ref.relacao !== undefined && !relacoesDeMapa.includes(ref.relacao))
+      falhar(origem + ".relacao", "esperado " + relacoesDeMapa.join(", "));
+    if (ref.alvo !== undefined) texto(ref.alvo, origem + ".alvo");
+    if (ref.tensao !== undefined) texto(ref.tensao, origem + ".tensao");
     if (ref.pendente === true) {
       // Dispositivo ainda não cadastrado: só o rótulo, sem texto nem ID.
       if (Object.hasOwn(ref, "id"))
@@ -367,7 +402,7 @@ function validarReferenciasDoLado(lado, campo, dispositivos, siglaEsperada) {
     texto(ref.papel, origem + ".papel");
     const d = dispositivos.get(ref.id);
     if (!d) falhar(origem + ".id", "Referência ausente: " + ref.id);
-    if (d.sigla !== siglaEsperada)
+    if (siglaEsperada && d.sigla !== siglaEsperada)
       falhar(origem + ".id", "diploma fora do lado " + siglaEsperada);
     if (d.tipo === "sintese")
       falhar(origem + ".id", "síntese usada como texto normativo: " + ref.id);
@@ -376,6 +411,97 @@ function validarReferenciasDoLado(lado, campo, dispositivos, siglaEsperada) {
     usadas.add(ref.id);
   }
   return usadas;
+}
+
+function validarCamadasDoMapa(mapa, local) {
+  if (mapa.camadas === undefined) return camadasPadraoV1;
+  const campo = local + ".camadas";
+  const definidas = lista(mapa.camadas, campo);
+  if (definidas.length < 2) falhar(campo, "o mapa exige ao menos duas camadas");
+  const vistas = new Set();
+  const resultado = [];
+  for (const [i, camada] of definidas.entries()) {
+    const origem = campo + "[" + i + "]";
+    objeto(camada, origem);
+    identificador(camada.id, origem + ".id");
+    if (vistas.has(camada.id))
+      falhar(origem + ".id", "camada repetida: " + camada.id);
+    vistas.add(camada.id);
+    texto(camada.rotulo, origem + ".rotulo");
+    if (camada.sigla !== undefined) texto(camada.sigla, origem + ".sigla");
+    resultado.push(camada);
+  }
+  return resultado;
+}
+
+function validarConceitosDoMapa(
+  mapa,
+  local,
+  ids,
+  porEtapa,
+  dispositivos,
+  unidadesPorId,
+) {
+  const referencias = new Set();
+  if (mapa.conceitos === undefined) return referencias;
+  const campo = local + ".conceitos";
+  const conceitos = lista(mapa.conceitos, campo);
+  const idsConceitos = new Set();
+  for (const [i, conceito] of conceitos.entries()) {
+    const origem = campo + "[" + i + "]";
+    registrar(conceito, origem, ids);
+    idsConceitos.add(conceito.id);
+    textos(conceito, ["titulo", "resumo"], origem);
+    if (conceito.etapaId !== undefined && !porEtapa.has(conceito.etapaId))
+      falhar(origem + ".etapaId", "etapa ausente: " + conceito.etapaId);
+    if (conceito.unidadeLigadaId !== undefined) {
+      identificador(conceito.unidadeLigadaId, origem + ".unidadeLigadaId");
+      if (!unidadesPorId.has(conceito.unidadeLigadaId))
+        falhar(
+          origem + ".unidadeLigadaId",
+          "unidade ausente: " + conceito.unidadeLigadaId,
+        );
+    }
+    const usadosNoConceito = new Set();
+    for (const [j, id] of lista(
+      conceito.dispositivos,
+      origem + ".dispositivos",
+    ).entries()) {
+      const d = dispositivos.get(id);
+      if (!d)
+        falhar(
+          origem + ".dispositivos[" + j + "]",
+          "Referência ausente: " + id,
+        );
+      if (d.tipo === "sintese")
+        falhar(
+          origem + ".dispositivos[" + j + "]",
+          "síntese usada como texto normativo: " + id,
+        );
+      if (usadosNoConceito.has(id))
+        falhar(
+          origem + ".dispositivos[" + j + "]",
+          "dispositivo repetido no conceito: " + id,
+        );
+      usadosNoConceito.add(id);
+      referencias.add(id);
+    }
+  }
+  for (const [i, conceito] of conceitos.entries()) {
+    if (conceito.conexoes === undefined) continue;
+    const origem = campo + "[" + i + "].conexoes";
+    if (!Array.isArray(conceito.conexoes)) falhar(origem, "lista obrigatória");
+    for (const [j, conexao] of conceito.conexoes.entries()) {
+      const c = origem + "[" + j + "]";
+      objeto(conexao, c);
+      if (!idsConceitos.has(conexao.para) || conexao.para === conceito.id)
+        falhar(c + ".para", "conceito de destino inválido: " + conexao.para);
+      texto(conexao.rotulo, c + ".rotulo");
+      if (conexao.tipo !== undefined && !relacoesDeMapa.includes(conexao.tipo))
+        falhar(c + ".tipo", "esperado " + relacoesDeMapa.join(", "));
+    }
+  }
+  return referencias;
 }
 
 function validarContraste(contraste, campo, ids, porEtapa, dispositivos) {
@@ -433,7 +559,7 @@ function validarContraste(contraste, campo, ids, porEtapa, dispositivos) {
 function validarMapa(mapa, local, ids, dispositivos, unidadesPorId) {
   validarPerfis(mapa, local);
   textos(mapa, ["ramo", "instituto", "titulo", "objetivo"], local);
-  if (mapa.versaoFormato !== 1)
+  if (![1, 2].includes(mapa.versaoFormato))
     falhar(local + ".versaoFormato", "versão de formato incompatível");
   if (!Number.isSafeInteger(mapa.revisaoEditorial) || mapa.revisaoEditorial < 1)
     falhar(local + ".revisaoEditorial", "esperado inteiro positivo");
@@ -446,8 +572,12 @@ function validarMapa(mapa, local, ids, dispositivos, unidadesPorId) {
     data(mapa.conferencia.data, campo + ".data");
   }
   vigencia(mapa, local);
+  const multiCamada = mapa.camadas !== undefined;
+  const camadas = validarCamadasDoMapa(mapa, local);
+  const camadaPorId = new Map(camadas.map((c) => [c.id, c]));
   const referencias = new Set();
   const porEtapa = new Map();
+  const camadasPorDispositivo = new Map();
   for (const [i, etapa] of lista(mapa.etapas, local + ".etapas").entries()) {
     const campo = local + ".etapas[" + i + "]";
     registrar(etapa, campo, ids);
@@ -463,16 +593,47 @@ function validarMapa(mapa, local, ids, dispositivos, unidadesPorId) {
         );
     }
     const daEtapa = new Set();
-    for (const lado of ladosDoMapa)
-      for (const id of validarReferenciasDoLado(
-        etapa[lado],
-        campo + "." + lado,
-        dispositivos,
-        lado.toUpperCase(),
-      )) {
-        daEtapa.add(id);
-        referencias.add(id);
+    if (etapa.camadas !== undefined) {
+      objeto(etapa.camadas, campo + ".camadas");
+      const chaves = Object.keys(etapa.camadas);
+      if (!chaves.length)
+        falhar(campo + ".camadas", "ao menos uma camada obrigatória na etapa");
+      for (const chave of chaves) {
+        const camada = camadaPorId.get(chave);
+        if (!camada)
+          falhar(
+            campo + ".camadas." + chave,
+            "camada não declarada no mapa: " + chave,
+          );
+        for (const id of validarReferenciasDoLado(
+          etapa.camadas[chave],
+          campo + ".camadas." + chave,
+          dispositivos,
+          camada.sigla,
+        )) {
+          daEtapa.add(id);
+          referencias.add(id);
+          const conjunto = camadasPorDispositivo.get(id) ?? new Set();
+          conjunto.add(chave);
+          camadasPorDispositivo.set(id, conjunto);
+        }
       }
+    } else {
+      for (const camada of camadas) {
+        for (const id of validarReferenciasDoLado(
+          etapa[camada.id],
+          campo + "." + camada.id,
+          dispositivos,
+          camada.sigla,
+        )) {
+          daEtapa.add(id);
+          referencias.add(id);
+          const conjunto = camadasPorDispositivo.get(id) ?? new Set();
+          conjunto.add(camada.id);
+          camadasPorDispositivo.set(id, conjunto);
+        }
+      }
+    }
     porEtapa.set(etapa.id, daEtapa);
     // Divergência entre os diplomas: nota separada da lei, com fonte.
     if (etapa.notas !== undefined) {
@@ -482,12 +643,21 @@ function validarMapa(mapa, local, ids, dispositivos, unidadesPorId) {
         if (!naturezasDeNota.includes(nota.natureza))
           falhar(
             origem + ".natureza",
-            "esperado interpretacao ou jurisprudencia",
+            "esperado " + naturezasDeNota.join(", "),
           );
         textos(nota, ["texto", "fonte"], origem);
       }
     }
   }
+  for (const id of validarConceitosDoMapa(
+    mapa,
+    local,
+    ids,
+    porEtapa,
+    dispositivos,
+    unidadesPorId,
+  ))
+    referencias.add(id);
   for (const [i, caso] of lista(mapa.casos, local + ".casos").entries()) {
     const campo = local + ".casos[" + i + "]";
     registrar(caso, campo, ids);
@@ -500,6 +670,7 @@ function validarMapa(mapa, local, ids, dispositivos, unidadesPorId) {
       for (const id of porEtapa.get(etapaId)) permitidas.add(id);
     }
     const diplomas = new Set();
+    const camadasUsadas = new Set();
     for (const [j, quesito] of lista(
       caso.quesitos,
       campo + ".quesitos",
@@ -507,13 +678,22 @@ function validarMapa(mapa, local, ids, dispositivos, unidadesPorId) {
       const origem = campo + ".quesitos[" + j + "]";
       objeto(quesito, origem);
       validarResposta(quesito, origem, permitidas);
-      for (const id of quesito.fontes) diplomas.add(dispositivos.get(id).sigla);
+      for (const id of quesito.fontes) {
+        diplomas.add(dispositivos.get(id).sigla);
+        for (const c of camadasPorDispositivo.get(id) ?? [])
+          camadasUsadas.add(c);
+      }
     }
-    // O caso integrado só existe se exigir os dois diplomas.
-    if (!diplomas.has("CC") || !diplomas.has("CPC"))
+    // O caso integrado exige ao menos 2 diplomas ou 2 camadas distintas do mapa.
+    if (!multiCamada && (!diplomas.has("CC") || !diplomas.has("CPC")))
       falhar(
         campo + ".quesitos",
         "o caso integrado exige fontes do CC e do CPC",
+      );
+    if (multiCamada && diplomas.size < 2 && camadasUsadas.size < 2)
+      falhar(
+        campo + ".quesitos",
+        "o caso integrado exige fontes de ao menos dois diplomas ou camadas distintas",
       );
   }
   // Exercícios de Contraste (D22): modelados integralmente nos dados do mapa.
@@ -543,6 +723,7 @@ export function validarLeiIntegral(lei, local) {
   objeto(lei, local);
   if (lei.formato !== 1) falhar(local + ".formato", "formato incompatível");
   textos(lei, ["sigla", "diploma", "versaoNormativa"], local);
+  if (lei.urnLex !== undefined) validarUrnLex(lei.urnLex, local + ".urnLex");
   if (lei.situacao !== "importado")
     falhar(local + ".situacao", "a camada integral só guarda texto importado");
   objeto(lei.fonte, local + ".fonte");
@@ -555,7 +736,9 @@ export function validarLeiIntegral(lei, local) {
   for (const [i, trecho] of lei.capitulos.entries()) {
     const campo = local + ".capitulos[" + i + "]";
     objeto(trecho, campo);
-    validarLocalizacao(trecho.localizacao, campo + ".localizacao");
+    validarLocalizacao(trecho.localizacao, campo + ".localizacao", {
+      permitirVazia: true,
+    });
     // Um trecho pode guardar só faixas revogadas, que a fonte funde.
     if (!Array.isArray(trecho.artigos))
       falhar(campo + ".artigos", "lista obrigatória");

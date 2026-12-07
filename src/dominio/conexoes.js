@@ -1,11 +1,10 @@
 import { textoDoLeitor } from "./grifos.js";
+import { pontesDoArtigo } from "./mapa-instituto.js";
 import { citacoesDoTexto, resolverArtigoNoDiploma } from "./remissoes.js";
 
-// Ligações entre artigos (F14a), derivadas só do que o acervo já traz: os
-// artigos estudados juntos numa seção (`referencias`, com o `papel` que cada
-// um tem ali) e as remissões do próprio texto legal. Nenhuma ligação é
-// cadastrada à parte, logo nenhuma depende de conferência além da dos
-// dispositivos. Regra, exceção e procedimento exigiriam dado editorial novo.
+// Ligações entre artigos (F14a / E04), derivadas das seções (`referencias`),
+// das remissões do próprio texto legal (inclusive interdiploma) e das pontes
+// declaradas nos mapas do instituto.
 
 const canonico = (catalogo, d) => catalogo.artigo(d.sigla, d.artigo) ?? d;
 const mesmo = (a, b) => a.sigla === b.sigla && a.artigo === b.artigo;
@@ -25,14 +24,17 @@ function indiceDeRemissoes(catalogo) {
     const ausentes = new Map();
     const texto = textoDoLeitor(d.contexto || d.texto);
     const cabecalho = /^Art\. ?[\d.]+(?:[º°])?(?:-[A-Z]{1,2})?\.?/i.exec(texto);
-    for (const { bruto } of citacoesDoTexto(
+    for (const { bruto, sigla } of citacoesDoTexto(
       texto,
       d,
       cabecalho?.[0].length ?? 0,
     )) {
-      const alvo = resolverArtigoNoDiploma(catalogo, d.sigla, bruto);
-      if (!alvo) ausentes.set(bruto, d.sigla + ", art. " + bruto);
-      else if (!mesmo(alvo, d)) alvos.set(alvo.id, alvo);
+      const diplomaAlvo = sigla ?? d.sigla;
+      const alvo = resolverArtigoNoDiploma(catalogo, diplomaAlvo, bruto);
+      if (!alvo) {
+        if (diplomaAlvo === d.sigla)
+          ausentes.set(bruto, d.sigla + ", art. " + bruto);
+      } else if (!mesmo(alvo, d)) alvos.set(alvo.id, alvo);
     }
     cita.set(d.id, { alvos: [...alvos.values()], ausentes: [...ausentes] });
     for (const alvo of alvos.values())
@@ -55,9 +57,8 @@ export function unidadesDoArtigo(catalogo, d) {
   ];
 }
 
-// Tudo o que liga o artigo a outros: `cita`, `citadoPor` e `juntos` (a
-// seção, a unidade e o papel que o outro artigo tem ali). Uma remissão
-// recíproca ou circular vira uma só ligação com os dois sentidos.
+// Tudo o que liga o artigo a outros: `cita`, `citadoPor`, `juntos` (seção,
+// unidade e papel) e `pontes` (etapas do mapa do instituto entre diplomas).
 export function conexoesDoArtigo(catalogo, artigo) {
   const d = canonico(catalogo, artigo);
   const indice = indiceDeRemissoes(catalogo);
@@ -71,6 +72,7 @@ export function conexoesDoArtigo(catalogo, artigo) {
         cita: false,
         citadoPor: false,
         juntos: [],
+        pontes: [],
         unidades: unidadesDoArtigo(catalogo, outro),
       });
     return ligacoes.get(outro.id);
@@ -87,6 +89,18 @@ export function conexoesDoArtigo(catalogo, artigo) {
       const juntos = ligacao(alvo).juntos;
       if (!juntos.some((j) => j.secao === secao))
         juntos.push({ unidade, secao, papel: referencia.papel });
+    }
+  for (const ponte of pontesDoArtigo(catalogo, d))
+    for (const alvo of ponte.artigos) {
+      if (mesmo(alvo, d)) continue;
+      const listaPontes = ligacao(alvo).pontes;
+      if (!listaPontes.some((p) => p.etapa.id === ponte.etapa.id))
+        listaPontes.push({
+          mapa: ponte.mapa,
+          etapa: ponte.etapa,
+          relacao: ponte.relacao,
+          tensao: ponte.tensao,
+        });
     }
   const proprio = indice.cita.get(d.id);
   for (const alvo of proprio?.alvos ?? []) ligacao(alvo).cita = true;

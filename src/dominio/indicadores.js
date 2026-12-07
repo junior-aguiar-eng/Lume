@@ -1,6 +1,10 @@
 import { unidadesConcluidas } from "./conclusao.js";
 import { artigosAgendados, estadoDoArtigo } from "./revisao-artigos.js";
 import { casosAgendados, estadoDoCaso } from "./revisao-casos.js";
+import {
+  contrastesAgendados,
+  estadoDoContrasteSalvo,
+} from "./revisao-contrastes.js";
 
 const diasDaJanela = 30;
 
@@ -35,6 +39,8 @@ function cargaDeRevisoes(db, catalogo, agora) {
   if (catalogo.mapas) {
     for (const { caso } of casosAgendados(db, catalogo))
       contar(estadoDoCaso(db, caso)?.card.dueAt);
+    for (const { contraste } of contrastesAgendados(db, catalogo))
+      contar(estadoDoContrasteSalvo(db, contraste)?.card.dueAt);
   }
   const dias = [...porDia.values()].sort((a, b) => a.vencimento - b.vencimento);
   return { agora: disponiveis, dias, proximo: dias[0]?.vencimento };

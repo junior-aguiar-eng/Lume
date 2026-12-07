@@ -110,7 +110,7 @@ test("a Lei resolve tema e artigo pela busca e pela escolha", () => {
   );
 });
 
-test("remissões suportam Art. 1º, séries arts. e ignoram citações de outro diploma", async () => {
+test("remissões suportam Art. 1º, séries arts., citações interdiploma explícitas e ignoram diplomas ausentes", async () => {
   const { zonasDoTexto } = await import("../src/interface/lei.js");
   const baseCC = catalogo.artigo("CC", "1.814");
   const art1CC = { ...baseCC, id: "cc.1.v1", artigo: "1º", ref: "CC, art. 1º" };
@@ -128,18 +128,21 @@ test("remissões suportam Art. 1º, séries arts. e ignoram citações de outro 
   });
   const alvo = cat.artigo("CC", "1.816");
   const texto =
-    "Art. 1º-A. Ver arts. 1.814 e 1.815, o art. 1º deste Código, mas não o art. 615 do CPC nem o art. 615 do Código Penal.";
+    "Art. 1º-A. Ver arts. 1.814 e 1.815, o art. 1º deste Código, o art. 615 do CPC, mas não o art. 615 do Código Penal nem o art. 615 da Lei nº 9.999/1999.";
   const zonas = zonasDoTexto(texto, { ...alvo, artigo: "1º-A" }, cat);
   const links = zonas
     .filter((z) => z.abrir.includes("data-remissao"))
     .map((z) => [texto.slice(z.inicio, z.fim), z.abrir]);
-  assert.equal(links.length, 3);
+  assert.equal(links.length, 4);
   assert.ok(links[0][0] === "arts. 1.814");
   assert.ok(links[0][1].includes('data-remissao="cc.1814.v1"'));
   assert.ok(links[1][0] === "1.815");
   assert.ok(links[1][1].includes('data-remissao="cc.1815.v1"'));
   assert.ok(links[2][0] === "art. 1º");
   assert.ok(links[2][1].includes('data-remissao="cc.1.v1"'));
+  // Citação explícita ao CPC aponta para cpc.615.v1, nunca para cc.615.v1.
+  assert.ok(links[3][0] === "art. 615");
+  assert.ok(links[3][1].includes('data-remissao="cpc.615.v1"'));
   // Numero inicial com ordinal º incluso em .norma-numero
   const ini = zonas.find((z) => z.abrir.includes("norma-numero"));
   assert.equal(texto.slice(ini.inicio, ini.fim), "Art. 1º-A.");

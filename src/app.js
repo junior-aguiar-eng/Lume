@@ -3,7 +3,15 @@ import { catalogo, demonstracao, leis } from "./dados/unidade.js";
 import { ajustarAgenda, definirRetencaoAlvo } from "./dominio/revisao.js";
 import { avaliarArtigo } from "./dominio/revisao-artigos.js";
 import { avaliarCaso, casosIntegrados } from "./dominio/revisao-casos.js";
-import { agirNoContraste } from "./dominio/mapa-instituto.js";
+import {
+  avaliarContraste,
+  contrastesDoAcervo,
+  estadoDoContrasteSalvo,
+} from "./dominio/revisao-contrastes.js";
+import {
+  agirNoContraste,
+  estadoDoContraste,
+} from "./dominio/mapa-instituto.js";
 import { avaliacaoArtigo } from "./interface/avaliacao-artigo.js";
 import {
   agir,
@@ -305,6 +313,7 @@ function atualizarBusca() {
         dispositivos,
         new Date(),
         casosIntegrados(catalogo),
+        contrastesDoAcervo(catalogo),
       ),
       now: new Date(),
     }),
@@ -589,6 +598,50 @@ async function executar(acao) {
         status.tabIndex = -1;
         status.focus({ preventScroll: true });
       }
+    }
+    return;
+  }
+  const conferirContraste = /^contraste\/conferir\/([^/]+)\/([^/]+)$/.exec(
+    nome,
+  );
+  if (conferirContraste) {
+    const [, contrasteId, hipoteseId] = conferirContraste;
+    const item = contrastesDoAcervo(catalogo).find(
+      ({ contraste }) => contraste.id === contrasteId,
+    );
+    if (!item || view !== "Lei") return;
+    contrastes = agirNoContraste(contrastes, item.contraste, {
+      tipo: "conferir",
+      hipoteseId,
+    });
+    const est = estadoDoContraste(
+      contrastes,
+      item.contraste,
+      estadoDoContrasteSalvo(db, item.contraste),
+    );
+    if (est.todasConferidas) {
+      const todasCorretas = item.contraste.hipoteses.every(
+        (h) => est.hipoteses[h.id].escolha === h.gabarito,
+      );
+      const escolha = todasCorretas ? "acertei" : "errei";
+      const agora = new Date();
+      const proximo = globalThis.structuredClone(db);
+      if (await avaliarContraste(proximo, item, escolha, agora)) {
+        await confirmar(proximo);
+        if (retornoPendente) return;
+        agenda.atualizarVencimento(agora);
+      }
+    }
+    render();
+    const bloco = main.querySelector(
+      `[data-contraste="${globalThis.CSS.escape(contrasteId)}"]`,
+    );
+    const destino = bloco?.querySelector(
+      ".contraste-veredito, .contraste-erro",
+    );
+    if (destino) {
+      if (!destino.matches("button, a, input")) destino.tabIndex = -1;
+      destino.focus({ preventScroll: true });
     }
     return;
   }
@@ -936,7 +989,7 @@ document.addEventListener("click", async (e) => {
     return;
   }
   const acaoContraste =
-    /^contraste\/(hipotese|escolher|conferir|refazer)\/([^/]+)\/([^/]+)(?:\/([^/]+))?$/.exec(
+    /^contraste\/(hipotese|escolher|refazer)\/([^/]+)\/([^/]+)(?:\/([^/]+))?$/.exec(
       nome,
     );
   if (acaoContraste) {
@@ -951,10 +1004,8 @@ document.addEventListener("click", async (e) => {
       `[data-contraste="${globalThis.CSS.escape(contrasteId)}"]`,
     );
     const destino =
-      tipo === "conferir"
-        ? bloco?.querySelector(".contraste-veredito, .contraste-erro")
-        : (main.querySelector(`[data-a="${globalThis.CSS.escape(nome)}"]`) ??
-          bloco?.querySelector("h3"));
+      main.querySelector(`[data-a="${globalThis.CSS.escape(nome)}"]`) ??
+      bloco?.querySelector("h3");
     if (destino) {
       if (!destino.matches("button, a, input")) destino.tabIndex = -1;
       destino.focus({ preventScroll: true });
@@ -1215,6 +1266,7 @@ const paleta = criarPaleta(() =>
           dispositivos,
           new Date(),
           casosIntegrados(catalogo),
+          contrastesDoAcervo(catalogo),
         ).length
       : 0,
   ),
