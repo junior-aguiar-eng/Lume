@@ -87,3 +87,79 @@ test("a rota de um artigo importado espera o texto integral", async ({
     page.getByRole("heading", { name: "Página indisponível" }),
   ).toBeVisible();
 });
+
+// O texto integral pesa cerca de 1,7 MB. Ele não pode atrasar a abertura de
+// Hoje, e precisa chegar quando a leitura, a busca ou o histórico o pedem.
+test.describe("carga sob demanda do texto integral", () => {
+  // Sem Service Worker, toda requisição de rede passa pelo evento da página.
+  test.use({ serviceWorkers: "block" });
+  const ehCodigo = (url) => /\/assets\/(CC|CPC)-[\w-]+\.js$/.test(url);
+  const monitorar = (page) => {
+    const vistos = [];
+    page.on("request", (r) => {
+      if (ehCodigo(r.url())) vistos.push(new globalThis.URL(r.url()).pathname);
+    });
+    return vistos;
+  };
+
+  test("Hoje abre sem baixar os códigos e a Lei os pede ao abrir", async ({
+    page,
+  }) => {
+    const vistos = monitorar(page);
+    await page.goto("/");
+    await expect(
+      page.getByRole("heading", { name: "Hoje", exact: true }),
+    ).toBeVisible();
+    await page.waitForLoadState("networkidle");
+    expect(vistos).toEqual([]);
+
+    await botao(page, "Lei").click();
+    await expect.poll(() => vistos.length).toBe(2);
+    await page.goto("/#/lei?artigo=cc.2046.v1");
+    await expect(page.locator("[data-lei-artigo]").last()).toContainText(
+      "Art. 2.046",
+    );
+  });
+
+  test("a busca antecipa o texto ao receber o foco", async ({ page }) => {
+    const vistos = monitorar(page);
+    await page.goto("/");
+    await expect(
+      page.getByRole("heading", { name: "Hoje", exact: true }),
+    ).toBeVisible();
+    await page.waitForLoadState("networkidle");
+    expect(vistos).toEqual([]);
+    await busca(page).focus();
+    await expect.poll(() => vistos.length).toBe(2);
+  });
+
+  test("um link direto para artigo de código carrega o texto antes de abrir", async ({
+    page,
+  }) => {
+    const vistos = monitorar(page);
+    await page.goto("/#/lei?artigo=cpc.1072.v1");
+    await expect(page.locator("[data-lei-artigo]").last()).toContainText(
+      "Art. 1.072",
+    );
+    expect(vistos.length).toBe(2);
+  });
+
+  test("progresso com artigo só da lei integral pede o texto já em Hoje", async ({
+    page,
+  }) => {
+    await page.goto("/#/lei?artigo=cc.1.v1");
+    await expect(page.locator("[data-lei-artigo]").first()).toBeVisible();
+    await botao(page, "Entendi").click();
+    // O cartão do artigo, que só existe na lei integral, fica salvo.
+    await expect(
+      page.locator("#lei-painel [data-avaliacao-artigo]").first(),
+    ).toBeVisible();
+    await page.goto("/");
+    const vistos = monitorar(page);
+    await page.reload();
+    await expect(
+      page.getByRole("heading", { name: "Hoje", exact: true }),
+    ).toBeVisible();
+    await expect.poll(() => vistos.length).toBe(2);
+  });
+});

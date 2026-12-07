@@ -26,7 +26,7 @@ import { filaDeRevisao } from "./dominio/sessao.js";
 import { criarAgenda } from "./app/agenda.js";
 import { criarCopia } from "./app/copia.js";
 import { criarFalhas } from "./app/falhas.js";
-import { criarLeis } from "./app/leis.js";
+import { criarLeis, dependeDaLeiIntegral } from "./app/leis.js";
 import { registrarOffline } from "./app/offline.js";
 import { atualizarPorPartes } from "./app/regioes.js";
 
@@ -121,6 +121,14 @@ function aoIncorporar() {
   else atualizarPorPartes(main, conteudo(new Date()), 4);
 }
 const integral = criarLeis({ catalogo, leis, aoIncorporar });
+// O texto integral não carrega na abertura: só quando a Lei é aberta, quando
+// a busca ou a Lei se anunciam (intenção) ou quando o progresso salvo cita
+// artigos que só ele traz. Chamar de novo reaproveita a carga em andamento.
+function pedirTextoIntegral() {
+  integral.carregarTodas().catch(() => {
+    if (view === "Lei" && db && !interagindo && !falhas.ativa()) render();
+  });
+}
 const sincronizarContexto = instalarContexto(
   main,
   () =>
@@ -299,6 +307,7 @@ function mostrarPagina(destino, focar = true) {
   if (destino === "Hoje") entrarEmHoje();
   if (destino !== "Progresso") copia.limparMensagem();
   if (destino !== "Lei") retornoLei = undefined;
+  else pedirTextoIntegral();
   avisoTrilha = undefined;
   view = destino;
   render();
@@ -479,6 +488,7 @@ async function abrir(preservarTexto = false) {
   revisao = atual;
   pendente = undefined;
   retornoPendente = false;
+  if (dependeDaLeiIntegral(db, catalogo.dispositivos)) pedirTextoIntegral();
   await copia.atualizarPersistencia();
   falhas.limpar();
   await restaurarPagina(preservarTexto);
@@ -1215,10 +1225,19 @@ try {
 }
 
 registrarOffline();
-// O texto integral carrega em paralelo à abertura do banco.
-integral.carregarTodas().catch(() => {
-  if (view === "Lei" && db && !interagindo && !falhas.ativa()) render();
-});
+// Sinais de que a Lei ou a busca vêm a seguir: o texto começa a chegar antes
+// do clique ou da primeira tecla (o Service Worker o guarda para o offline).
+const intencaoDaLei = (e) =>
+  e.target instanceof globalThis.Element &&
+  (e.target.closest('[data-a="Lei"]') || e.target.closest("#busca-lei"));
+for (const tipo of ["pointerover", "focusin", "touchstart"])
+  document.addEventListener(
+    tipo,
+    (e) => {
+      if (intencaoDaLei(e)) pedirTextoIntegral();
+    },
+    { passive: true },
+  );
 interagindo = true;
 try {
   await abrir();
