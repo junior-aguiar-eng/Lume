@@ -1,4 +1,6 @@
 import { indicadores } from "../dominio/indicadores.js";
+import { casosIntegrados } from "../dominio/revisao-casos.js";
+import { filaDeRevisao } from "../dominio/sessao.js";
 import {
   notas,
   retencaoAlvo,
@@ -63,10 +65,26 @@ function dificuldadesRecentes(itens, catalogo) {
   );
 }
 
-export function agendaDeRevisoes(quantidade, proxima) {
+function descricaoFila(filaDoDia) {
+  if (!filaDoDia?.length) return "";
+  const artigos = filaDoDia.filter((id) => id.includes("@")).length;
+  const casos = filaDoDia.filter((id) => id.startsWith("caso:")).length;
+  const perguntas = filaDoDia.length - artigos - casos;
+  const q = (n, um, varios) => n + " " + (n === 1 ? um : varios);
+  return [
+    perguntas && q(perguntas, "pergunta", "perguntas"),
+    artigos && q(artigos, "artigo", "artigos"),
+    casos && q(casos, "caso integrado", "casos integrados"),
+  ]
+    .filter(Boolean)
+    .join(" e ");
+}
+
+export function agendaDeRevisoes(quantidade, proxima, descricao) {
   if (!quantidade && !proxima) return "<p>Ainda não há revisões agendadas.</p>";
-  const disponiveis =
-    quantidade === 1
+  const disponiveis = descricao
+    ? descricao + " para revisar agora."
+    : quantidade === 1
       ? "1 pergunta para revisar agora."
       : quantidade + " perguntas para revisar agora.";
   return (
@@ -77,8 +95,8 @@ export function agendaDeRevisoes(quantidade, proxima) {
   );
 }
 
-function cargaDeRevisoes(carga, unificada) {
-  const agenda = agendaDeRevisoes(carga.agora, carga.proximo);
+function cargaDeRevisoes(carga, unificada, descricao) {
+  const agenda = agendaDeRevisoes(carga.agora, carga.proximo, descricao);
   return agenda + "<h3>Próximos 14 dias</h3>" + cargaEmBarras(unificada, true);
 }
 
@@ -209,6 +227,13 @@ export function painelProgresso(db, catalogo, demonstracao, now, copia) {
   const aplicacao =
     observar(m.aplicacao, "Ainda sem casos avaliados para calcular.") +
     "<p>Casos que você avaliou como corretos entre os casos respondidos.</p>";
+  const filaDoDia = filaDeRevisao(
+    db,
+    perguntas,
+    catalogo.dispositivos.values(),
+    now,
+    casosIntegrados(catalogo),
+  );
   const trilha = trilhaDoMetodo(db, catalogo, now, m.carga.agora);
   const cabecalho = cabecalhoDaPagina("Progresso", {
     objeto: "Seu histórico neste navegador",
@@ -229,7 +254,7 @@ export function painelProgresso(db, catalogo, demonstracao, now, copia) {
     ${secao("integracao", "Integração por instituto", integracaoHtml(integracaoPorInstituto(db, catalogo, now)))}
     ${secao("dificuldades", "Dificuldades recentes", dificuldadesRecentes(m.dificuldades, catalogo), true)}
     ${acoes(m)}</div>
-    <div class="progresso-lateral" data-regiao="contexto">${copia ? blocoCopia(copia, now, Boolean(db.historico.length || db.casos.length || Object.keys(db.cards).length || Object.keys(db.revisoesArtigos ?? {}).length || (db.grifos?.length ?? 0) || (db.conclusoes?.length ?? 0) || db.sessao || db.pausa || (db.sessoesGuardadas?.length ?? 0))) : ""}${blocoRetencao()}${secao("carga", "Carga de revisões", cargaDeRevisoes(m.carga, cargaUnificada(db, catalogo, now, 14)) + agendamentos(db, perguntas, now), true)}</div></div>`
+    <div class="progresso-lateral" data-regiao="contexto">${copia ? blocoCopia(copia, now, Boolean(db.historico.length || db.casos.length || Object.keys(db.cards).length || Object.keys(db.revisoesArtigos ?? {}).length || (db.grifos?.length ?? 0) || (db.conclusoes?.length ?? 0) || db.sessao || db.pausa || (db.sessoesGuardadas?.length ?? 0))) : ""}${blocoRetencao()}${secao("carga", "Carga de revisões", cargaDeRevisoes(m.carga, cargaUnificada(db, catalogo, now, 14), descricaoFila(filaDoDia)) + agendamentos(db, perguntas, now), true)}</div></div>`
   );
 }
 
@@ -265,11 +290,17 @@ function casosParaRever(eventos, catalogo) {
   const itens = eventos
     .map((evento) => {
       const unidade = unidadeDoEvento(evento, catalogo);
+      const mapa =
+        !unidade &&
+        (catalogo.mapas ?? []).find((m) => m.id === evento.unidadeId);
       const posicao =
         unidade && unidade.revisaoEditorial === evento.revisaoEditorial
           ? unidade.casos.findIndex((c) => c.id === evento.casoId)
           : -1;
-      const caso = posicao >= 0 ? unidade.casos[posicao] : undefined;
+      const caso =
+        posicao >= 0
+          ? unidade.casos[posicao]
+          : mapa?.casos.find((c) => c.id === evento.casoId);
       const quesitos = Array.isArray(evento.fundamentacaoEsperada)
         ? evento.fundamentacaoEsperada.filter(
             (q) => typeof q?.texto === "string",
@@ -281,7 +312,13 @@ function casosParaRever(eventos, catalogo) {
             `<li><strong>${html(q.texto)}</strong>${q.resposta ? "<p>" + html(q.resposta) + "</p>" : ""}${fundamentos(q.fontes, catalogo.dispositivos)}</li>`,
         )
         .join("");
-      return `<li><h3>${posicao >= 0 ? "Caso " + (posicao + 1) : "Caso registrado"}${unidade ? " · " + html(unidade.titulo) : ""}</h3>
+      const titulo =
+        posicao >= 0
+          ? "Caso " + (posicao + 1) + " · " + html(unidade.titulo)
+          : mapa
+            ? "Caso integrado · " + html(mapa.titulo)
+            : "Caso registrado" + (unidade ? " · " + html(unidade.titulo) : "");
+      return `<li><h3>${titulo}</h3>
       ${caso ? "<p>" + html(caso.fatos) + "</p>" : ""}
       ${fundamento ? "<details><summary>Conferir fundamentação</summary><ol>" + fundamento + "</ol></details>" : "<p>Sem fundamento identificado no registro.</p>"}
       ${abrirTema(unidade)}</li>`;
@@ -310,7 +347,9 @@ export function resumoDaSessao(db, s, catalogo) {
   const completos = tentativas.filter((h) => h.registro.rating > 1).length;
   const perguntas = tentativas.length
     ? `<p>Perguntas avaliadas nesta sessão · ${tentativas.length}</p><p>Respostas completas · ${completos} de ${tentativas.length}</p><ul class="notas-sessao">${resultados.join("")}</ul>`
-    : "<p>Nenhuma avaliação de pergunta vinculada a esta sessão.</p>";
+    : casos.length
+      ? ""
+      : "<p>Nenhuma avaliação de pergunta vinculada a esta sessão.</p>";
   const aplicacao = casos.length
     ? `<p>Casos resolvidos corretamente · ${casos.filter((c) => c.acerto).length} de ${casos.length}</p>`
     : s.resultado

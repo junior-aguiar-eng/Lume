@@ -286,10 +286,13 @@ function casoAtual(s, item, catalogo, now) {
 }
 
 function perguntaAtualHtml(s, item, catalogo, now) {
-  const { p, id } = item;
+  const { p, id, card } = item;
   if (!p)
     return `<p>O item salvo está fora do acervo disponível. Seu histórico foi preservado.</p>
       <div class="revisar-acoes">${btn("pular-indisponivel", "Continuar com o item disponível", true, id)}</div>`;
+  if (!card || card.dueAt > now)
+    return `<p>Esta pergunta já foi avaliada ou ainda não venceu.</p>
+      <div class="revisar-acoes">${btn("pular-indisponivel", "Continuar", true, id)}</div>`;
   const enunciado = `<article class="estudo-pergunta">${enunciadoDoItem(p)}</article>`;
   if (!s.aberta)
     return `${enunciado}<p>Responda de memória antes de conferir.</p>${editor(s, id)}

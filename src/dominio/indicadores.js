@@ -1,4 +1,6 @@
 import { unidadesConcluidas } from "./conclusao.js";
+import { artigosAgendados, estadoDoArtigo } from "./revisao-artigos.js";
+import { casosAgendados, estadoDoCaso } from "./revisao-casos.js";
 
 const diasDaJanela = 30;
 
@@ -8,15 +10,14 @@ function diaLocal(data) {
   return [data.getFullYear(), mes, dia].join("-");
 }
 
-function cargaDeRevisoes(cards, perguntas, agora) {
+function cargaDeRevisoes(db, catalogo, agora) {
   let disponiveis = 0;
   const porDia = new Map();
-  for (const { id } of perguntas) {
-    const vencimento = cards[id]?.dueAt;
-    if (!vencimento) continue;
+  const contar = (vencimento) => {
+    if (!vencimento) return;
     if (vencimento <= agora) {
       disponiveis++;
-      continue;
+      return;
     }
     const dia = diaLocal(vencimento);
     const grupo = porDia.get(dia);
@@ -25,6 +26,15 @@ function cargaDeRevisoes(cards, perguntas, agora) {
       grupo.quantidade++;
       if (vencimento < grupo.vencimento) grupo.vencimento = vencimento;
     }
+  };
+  for (const { id } of catalogo.perguntas) contar(db.cards[id]?.dueAt);
+  if (catalogo.dispositivos) {
+    for (const d of artigosAgendados(db, catalogo))
+      contar(estadoDoArtigo(db, d)?.card.dueAt);
+  }
+  if (catalogo.mapas) {
+    for (const { caso } of casosAgendados(db, catalogo))
+      contar(estadoDoCaso(db, caso)?.card.dueAt);
   }
   const dias = [...porDia.values()].sort((a, b) => a.vencimento - b.vencimento);
   return { agora: disponiveis, dias, proximo: dias[0]?.vencimento };
@@ -73,7 +83,7 @@ function observarPerguntas(historico, inicio, agora) {
 }
 
 export function indicadores(db, catalogo, agora = new Date()) {
-  const { unidades, perguntas } = catalogo;
+  const { unidades } = catalogo;
   const inicio = new Date(
     agora.getFullYear(),
     agora.getMonth(),
@@ -132,6 +142,6 @@ export function indicadores(db, catalogo, agora = new Date()) {
     revisao,
     aplicacao,
     dificuldades,
-    carga: cargaDeRevisoes(db.cards, perguntas, agora),
+    carga: cargaDeRevisoes(db, catalogo, agora),
   };
 }

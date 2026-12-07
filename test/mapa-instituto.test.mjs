@@ -724,3 +724,127 @@ test("Contraste exige previsão antes de conferir e preserva prática concluída
   assert.equal(estadoDoContraste(estado, c).jaConcluido, true);
   assert.equal(praticasDoMapa(vazio(), mapa, estado).contrastesConcluidos, 1);
 });
+
+test("V04 (E01): artigo presente só no mapa (CPC, art. 48) abre a lente Instituto e casos integrados aparecem no resumo da rodada", async () => {
+  const db = vazio();
+  const htmlMapa = tela(db, "Lei", {
+    catalogo,
+    demonstracao: true,
+    perguntas: catalogo.perguntas,
+    artigo: "cpc.48.v1",
+    lente: "instituto",
+    etapaDoMapa: "civil.sucessoes.mapa.foro",
+    now: agora,
+  });
+  assert.match(htmlMapa, /Sucessões, do óbito à partilha/);
+  assert.match(htmlMapa, /Etapa 1 · Abertura e foro/);
+
+  // Caso integrado vencido avaliado em rodada de Revisar entra no resumo final.
+  await avaliarCaso(db, item(), "errei", agora);
+  const depois = new Date(+estadoDoCaso(db, item().caso).card.dueAt + 1);
+  // Hoje mostra subtítulo próprio de casos integrados (não "Artigos lidos...").
+  const hojeCaso = tela(db, "Hoje", {
+    catalogo,
+    demonstracao: true,
+    perguntas: catalogo.perguntas,
+    now: depois,
+  });
+  assert.match(hojeCaso, /1 caso integrado para revisar agora/);
+  assert.match(hojeCaso, /Casos integrados do mapa que voltaram hoje\./);
+  // Progresso mostra a mesma contagem unificada e o botão Iniciar revisões.
+  const progCaso = tela(db, "Progresso", {
+    catalogo,
+    demonstracao: true,
+    perguntas: catalogo.perguntas,
+    now: depois,
+  });
+  assert.match(progCaso, /1 caso integrado para revisar agora\./);
+  assert.match(progCaso, /data-a="revisar"[^>]*>Iniciar revisões/);
+
+  await agir(
+    db,
+    "revisar",
+    undefined,
+    catalogo.perguntas,
+    depois,
+    undefined,
+    [],
+    catalogo.mapas,
+  );
+  const chave = db.sessao.ids[0];
+  await agir(
+    db,
+    "abrir",
+    undefined,
+    catalogo.perguntas,
+    depois,
+    chave,
+    [],
+    catalogo.mapas,
+  );
+  await agir(
+    db,
+    "caso-erro",
+    undefined,
+    catalogo.perguntas,
+    depois,
+    chave,
+    [],
+    catalogo.mapas,
+  );
+  assert.equal(db.sessao.etapa, "conclusão");
+  const conclusao = tela(db, "Revisar", {
+    catalogo,
+    demonstracao: true,
+    perguntas: catalogo.perguntas,
+    now: depois,
+  });
+  assert.match(conclusao, /Casos resolvidos corretamente · 0 de 1/);
+  assert.match(conclusao, /Casos a rever/);
+  assert.match(conclusao, /Caso integrado · Sucessões, do óbito à partilha/);
+  assert.doesNotMatch(
+    conclusao,
+    /Nenhuma avaliação de pergunta vinculada a esta sessão/,
+  );
+});
+
+test("V04 (E01): pergunta multi-fonte em Revisar exibe todos os artigos de p.fontes", async () => {
+  const db = vazio();
+  const p = catalogo.perguntas.find(
+    (q) => q.id === "civil.sucessoes.indignidade.condenacao-definitiva",
+  );
+  assert.ok(p && p.fontes.length === 3);
+  const vencido = new Date(+agora - 2 * 864e5);
+  db.cards[p.id] = (await avaliar(undefined, Rating.Good, vencido)).card;
+  await agir(
+    db,
+    "revisar",
+    undefined,
+    catalogo.perguntas,
+    agora,
+    undefined,
+    [],
+    catalogo.mapas,
+  );
+  const unidadeDaPergunta = catalogo.unidades.find((u) =>
+    u.perguntas.some((q) => q.id === p.id),
+  );
+  await agir(
+    db,
+    "abrir",
+    unidadeDaPergunta,
+    catalogo.perguntas,
+    agora,
+    p.id,
+    [],
+    catalogo.mapas,
+  );
+  const aberta = tela(db, "Revisar", {
+    catalogo,
+    demonstracao: true,
+    perguntas: catalogo.perguntas,
+    now: agora,
+  });
+  for (const id of p.fontes)
+    assert.match(aberta, new RegExp(`data-letra="${id}"`));
+});

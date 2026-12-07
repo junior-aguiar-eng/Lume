@@ -6,6 +6,7 @@ export function instalarContexto(main, podeAbrir) {
   let consulta;
 
   function abrir(origem, posicao) {
+    if (consulta && !consulta.dialogo.isConnected) consulta = undefined;
     const id = origem.dataset.dispositivo;
     const dialogo = [...main.querySelectorAll("dialog[data-contexto]")].find(
       (d) => d.dataset.dispositivo === id,
@@ -22,6 +23,7 @@ export function instalarContexto(main, podeAbrir) {
       y: posicao?.y ?? globalThis.scrollY,
     };
     dialogo.showModal();
+    dialogo.querySelector("h2")?.focus({ preventScroll: true });
     return true;
   }
 

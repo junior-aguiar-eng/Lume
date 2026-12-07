@@ -136,7 +136,7 @@ function proximaRevisao(proxima) {
     : "";
 }
 
-function descricaoDaFila(filaDoDia) {
+export function descricaoDaFila(filaDoDia) {
   const artigos = filaDoDia.filter((id) => id.includes("@")).length;
   const casos = filaDoDia.filter((id) => id.startsWith("caso:")).length;
   const perguntas = filaDoDia.length - artigos - casos;
@@ -167,13 +167,20 @@ function cartaoDeRevisao(db, filaDoDia, unidades, seguinte) {
   const quantas = unidades.filter((u) =>
     u.perguntas.some((p) => ids.has(p.id)),
   ).length;
+  const temArtigos = filaDoDia.some((id) => id.includes("@"));
+  const temCasos = filaDoDia.some((id) => id.startsWith("caso:"));
+  const subtitulo = quantas
+    ? "<p>" +
+      quantidade(quantas, "unidade", "unidades") +
+      " na revisão de hoje.</p>"
+    : temArtigos && temCasos
+      ? "<p>Artigos e casos integrados que voltaram hoje.</p>"
+      : temCasos
+        ? "<p>Casos integrados do mapa que voltaram hoje.</p>"
+        : "<p>Artigos lidos e avaliados que voltaram hoje.</p>";
   return cartao(
     descricaoDaFila(filaDoDia) + " para revisar agora",
-    (quantas
-      ? "<p>" +
-        quantidade(quantas, "unidade", "unidades") +
-        " na revisão de hoje.</p>"
-      : "<p>Artigos lidos e avaliados que voltaram hoje.</p>") + seguinte,
+    subtitulo + seguinte,
     btn("revisar", "Iniciar revisões"),
   );
 }

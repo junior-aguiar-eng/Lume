@@ -418,3 +418,115 @@ test("Revisar tem abas contadas e o Progresso termina em ações", async () => {
   assert.match(acoes, /data-a="revisar"[^>]*>Iniciar revisões/);
   assert.match(acoes, /data-a="Lei"/);
 });
+
+test("V01 (E01): erros consecutivos em learning ou lapso em relearning não marcam artigo como dominada", async () => {
+  const d = real.artigo("CC", "1.817");
+  const perguntas = real.perguntasDoArtigo(d);
+  assert.ok(perguntas.length > 0);
+  // Duas falhas seguidas (Again -> Again): reps === 2 e !vencido, mas ainda em learning.
+  const falhas = vazio();
+  for (const p of perguntas) {
+    const primeira = (await avaliar(undefined, Rating.Again, t)).card;
+    falhas.cards[p.id] = (
+      await avaliar(primeira, Rating.Again, new Date(+primeira.dueAt + 1000))
+    ).card;
+  }
+  assert.equal(falhas.cards[perguntas[0].id].reps, 2);
+  assert.notEqual(falhas.cards[perguntas[0].id].scheduleStatus, "review");
+  assert.equal(
+    situacaoDoArtigo(
+      falhas,
+      perguntas,
+      d,
+      new Date(+falhas.cards[perguntas[0].id].dueAt - 1000),
+    ).estado,
+    "em estudo",
+  );
+  // Após graduar (Good -> Good) e sofrer um lapso (Again -> relearning), perde "dominada".
+  const lapso = vazio();
+  for (const p of perguntas) {
+    const c1 = (await avaliar(undefined, Rating.Good, t)).card;
+    const c2 = (await avaliar(c1, Rating.Good, dias(1))).card;
+    assert.equal(c2.scheduleStatus, "review");
+    lapso.cards[p.id] = (await avaliar(c2, Rating.Again, dias(4))).card;
+  }
+  assert.notEqual(lapso.cards[perguntas[0].id].scheduleStatus, "review");
+  assert.equal(
+    situacaoDoArtigo(
+      lapso,
+      perguntas,
+      d,
+      new Date(+lapso.cards[perguntas[0].id].dueAt - 1000),
+    ).estado,
+    "em estudo",
+  );
+});
+
+test("V03 (E01): remissões de 4 dígitos sem ponto não truncam e cabeçalho próprio não gera ligação falsa", () => {
+  const base = {
+    diploma: "Código Civil",
+    sigla: "CC",
+    tipo: "literal",
+    versaoNormativa: "Teste",
+    versaoTexto: versao,
+    url: "https://example.com/cc",
+    localizacao: [{ nivel: "Livro", titulo: "Teste" }],
+    notasRedacao: [],
+    consultadoEm: "2026-12-05",
+  };
+  const sintetico = criarCatalogo({
+    unidades: [],
+    dispositivos: [
+      {
+        ...base,
+        id: "cc.133.v1",
+        artigo: "133",
+        ref: "CC, art. 133",
+        texto: "Art. 133. Regra 133.",
+      },
+      {
+        ...base,
+        id: "cc.159.v1",
+        artigo: "159",
+        ref: "CC, art. 159",
+        texto: "Art. 159. Regra 159.",
+      },
+      {
+        ...base,
+        id: "cc.1337.v1",
+        artigo: "1.337",
+        ref: "CC, art. 1.337",
+        texto:
+          "Art. 1337. O condômino, ou possuidor, que não cumpre reiteradamente...",
+      },
+      {
+        ...base,
+        id: "cc.1597.v1",
+        artigo: "1.597",
+        ref: "CC, art. 1.597",
+        texto: "Art. 1.597. Presumem-se concebidos na constância do casamento.",
+      },
+      {
+        ...base,
+        id: "cc.1598.v1",
+        artigo: "1.598",
+        ref: "CC, art. 1.598",
+        texto:
+          "Art. 1.598. Salvo prova em contrário, prevalece o inciso I do art. 1597.",
+      },
+    ],
+  });
+  const c1598 = conexoesDoArtigo(
+    sintetico,
+    sintetico.dispositivos.get("cc.1598.v1"),
+  );
+  assert.deepEqual(
+    c1598.ligacoes.map((l) => l.artigo.id),
+    ["cc.1597.v1"],
+  );
+  const c1337 = conexoesDoArtigo(
+    sintetico,
+    sintetico.dispositivos.get("cc.1337.v1"),
+  );
+  assert.deepEqual(c1337.ligacoes, []);
+});

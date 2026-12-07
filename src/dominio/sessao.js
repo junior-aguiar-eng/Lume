@@ -378,6 +378,7 @@ function revelar(s) {
 async function recuperacao(db, s, a, unidade, perguntasAtivas, itemId, now) {
   if (s.ids?.[s.i] !== itemId || perguntaAtual(s) !== itemId) return false;
   const ativo = perguntasAtivas.some((p) => p.id === itemId);
+  const anterior = Object.hasOwn(db.cards, itemId) ? db.cards[itemId] : null;
   if (!ativo || !unidade?.perguntas.some((p) => p.id === itemId)) {
     if (
       a !== "pular-indisponivel" ||
@@ -388,16 +389,21 @@ async function recuperacao(db, s, a, unidade, perguntasAtivas, itemId, now) {
     avancarPergunta(s, unidade);
     return true;
   }
+  if (s.revisao && (!anterior || anterior.dueAt > now)) {
+    if (a === "pular-indisponivel") {
+      avancarPergunta(s, unidade);
+      return true;
+    }
+    if (a !== "abrir") return false;
+  }
   if (a === "abrir") return revelar(s);
   if (!s.aberta) return false;
-  const anterior = Object.hasOwn(db.cards, itemId) ? db.cards[itemId] : null;
   if (!s.revisao && anterior) {
     if (a !== "continuar-consulta") return false;
     avancarPergunta(s, unidade);
     return true;
   }
   if (!["1", "2", "3", "4"].includes(a)) return false;
-  if (s.revisao && (!anterior || anterior.dueAt > now)) return false;
   const resultado = await avaliar(anterior, Number(a), now);
   if (
     db.sessao !== s ||
@@ -460,7 +466,7 @@ async function revisaoDeCaso(db, s, a, casos, itemId, now) {
   if (a === "abrir") return revelar(s);
   const escolha = { "caso-acerto": "acertei", "caso-erro": "errei" }[a];
   if (!s.aberta || !escolha) return false;
-  if (!(await avaliarCaso(db, item, escolha, now))) return false;
+  if (!(await avaliarCaso(db, item, escolha, now, s.id))) return false;
   if (db.sessao !== s || perguntaAtual(s) !== chave) return false;
   avancarPergunta(s);
   return true;

@@ -7,6 +7,13 @@ export function atualizarPorPartes(alvo, htmlNovo, profundidade = 2) {
   sincronizar(alvo, modelo.content, profundidade);
 }
 
+function sincronizarAtributos(atual, novo) {
+  for (const { name } of [...atual.attributes])
+    if (!novo.hasAttribute(name)) atual.removeAttribute(name);
+  for (const { name, value } of [...novo.attributes])
+    if (atual.getAttribute(name) !== value) atual.setAttribute(name, value);
+}
+
 function sincronizar(atual, novo, profundidade) {
   const a = [...atual.children];
   const b = [...novo.children];
@@ -33,7 +40,9 @@ function sincronizar(atual, novo, profundidade) {
   }
   for (const [i, item] of a.entries()) {
     if (item.outerHTML === b[i].outerHTML) continue;
-    if (profundidade > 0) sincronizar(item, b[i], profundidade - 1);
-    else item.replaceWith(b[i]);
+    if (profundidade > 0) {
+      sincronizarAtributos(item, b[i]);
+      sincronizar(item, b[i], profundidade - 1);
+    } else item.replaceWith(b[i]);
   }
 }

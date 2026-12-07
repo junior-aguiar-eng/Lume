@@ -42,7 +42,9 @@ export function situacaoDoArtigo(db, perguntas, d, now = new Date()) {
     !vencido &&
     perguntas.length > 0 &&
     cartoesDasPerguntas.length === perguntas.length &&
-    cartoesDasPerguntas.every((card) => card.reps >= 2) &&
+    cartoesDasPerguntas.every(
+      (card) => card.reps >= 2 && card.scheduleStatus === "review",
+    ) &&
     valor !== undefined &&
     valor >= limiteDeDominio;
   return {
