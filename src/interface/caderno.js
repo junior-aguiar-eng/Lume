@@ -275,3 +275,122 @@ ${avisoAmostra}</header>
 <main>${quadro}${blocoConceitos}${etapasHtml}${contrastesHtml}${casosHtml}</main></body></html>
 `;
 }
+
+// Caderno de Pontos Críticos (E07): documento imprimível e offline reunindo
+// perguntas com mais lapsos/falhas, artigos de menor estabilidade, casos errados
+// e contrastes errados.
+export function cadernoDePontosCriticos(criticos, catalogo, now = new Date()) {
+  const dispositivos = catalogo.dispositivos;
+  const dataHoje = now.toLocaleDateString("pt-BR");
+  const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
+
+  const perguntasHtml = criticos.perguntas.length
+    ? `<section id="perguntas-criticas"><h2>Perguntas com mais lapsos e falhas</h2>${criticos.perguntas
+        .map((item, i) => {
+          const p = item.pergunta;
+          const etiqueta = item.leech
+            ? '<span class="tensao">Ponto crítico</span> '
+            : "";
+          const meta = [
+            plural(item.lapses, "lapso", "lapsos"),
+            plural(item.falhas, "falha", "falhas"),
+            item.unidade ? item.unidade.titulo : "",
+          ]
+            .filter(Boolean)
+            .join(" · ");
+          const bases = (p.fontes ?? [])
+            .map((id) => fundamento(dispositivos.get(id)))
+            .join("\n");
+          return `<article id="critico-p-${html(p.id)}">
+            <h3>${etiqueta}${i + 1}. ${html(p.texto)}</h3>
+            <p class="meta">${html(meta)}</p>
+            <p class="nota"><strong>Orientação:</strong> releia os dispositivos literais abaixo e compare o núcleo da regra antes da próxima revisão.</p>
+            <details open><summary>Gabarito e fundamentos</summary>
+            <p>${html(p.resposta)}</p>
+            ${bases}</details></article>`;
+        })
+        .join("\n")}</section>`
+    : "";
+
+  const artigosHtml = criticos.artigos.length
+    ? `<section id="artigos-criticos"><h2>Artigos de menor estabilidade</h2>${criticos.artigos
+        .map((item) => {
+          const d = item.dispositivo;
+          const etiqueta = item.leech ? "Ponto crítico" : undefined;
+          const papel = [
+            `Estabilidade estimada: ${item.estabilidade.toFixed(1)} dias`,
+            item.lapses ? plural(item.lapses, "lapso", "lapsos") : "",
+            item.falhas ? plural(item.falhas, "falha", "falhas") : "",
+          ]
+            .filter(Boolean)
+            .join(" · ");
+          return fundamento(d, papel, etiqueta);
+        })
+        .join("\n")}</section>`
+    : "";
+
+  const casosHtml = criticos.casos.length
+    ? `<section id="casos-criticos"><h2>Casos errados para refazer</h2>${criticos.casos
+        .map((item, i) => {
+          const origem = item.unidade?.titulo ?? item.mapa?.titulo ?? "";
+          const nota = `<p class="meta">${html([origem, plural(item.erros, "erro", "erros"), item.lapses ? plural(item.lapses, "lapso", "lapsos") : ""].filter(Boolean).join(" · "))}</p>`;
+          return `${nota}${casoPratico(item.caso, i, dispositivos)}`;
+        })
+        .join("\n")}</section>`
+    : "";
+
+  const contrastesHtml = criticos.contrastes.length
+    ? `<section id="contrastes-criticos"><h2>Contrastes errados para reforçar</h2>${criticos.contrastes
+        .map((item) => {
+          const c = item.contraste;
+          const hips = c.hipoteses
+            .map((h) => {
+              const fontes = h.fontes
+                .map((id) => dispositivos.get(id)?.ref ?? id)
+                .map(html)
+                .join(" · ");
+              return `<tr><td><strong>${html(h.rotulo)}</strong></td><td>${html(h.fatoVariavel)}</td><td><strong>${html(h.resultado)}</strong><br>${html(h.explicacao)}</td><td>${fontes}</td></tr>`;
+            })
+            .join("\n");
+          return `<article id="critico-c-${html(c.id)}">
+            <h3>${item.leech ? '<span class="tensao">Ponto crítico</span> ' : ""}${html(c.titulo)}</h3>
+            <p class="meta">${html([item.mapa?.titulo, plural(item.lapses, "lapso", "lapsos"), plural(item.falhas, "falha", "falhas")].filter(Boolean).join(" · "))}</p>
+            <p>${html(c.cenario)}</p>
+            <table><thead><tr><th>Hipótese</th><th>Fato variável</th><th>Efeito jurídico</th><th>Fundamento</th></tr></thead><tbody>${hips}</tbody></table>
+          </article>`;
+        })
+        .join("\n")}</section>`
+    : "";
+
+  const indice = [
+    criticos.perguntas.length
+      ? `<li><a href="#perguntas-criticas">Perguntas com mais lapsos e falhas (${criticos.perguntas.length})</a></li>`
+      : "",
+    criticos.artigos.length
+      ? `<li><a href="#artigos-criticos">Artigos de menor estabilidade (${criticos.artigos.length})</a></li>`
+      : "",
+    criticos.casos.length
+      ? `<li><a href="#casos-criticos">Casos errados (${criticos.casos.length})</a></li>`
+      : "",
+    criticos.contrastes.length
+      ? `<li><a href="#contrastes-criticos">Contrastes errados (${criticos.contrastes.length})</a></li>`
+      : "",
+  ]
+    .filter(Boolean)
+    .join("\n");
+
+  const vazio = !criticos.total
+    ? "<p>Nenhum ponto crítico registrado neste momento.</p>"
+    : "";
+
+  return `<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Caderno de Pontos Críticos · Lume</title><style>${estilo}</style></head><body>
+<header><p class="meta">Lume · Caderno de Pontos Críticos · Gerado em ${html(dataHoje)}</p>
+<h1>Caderno de Pontos Críticos</h1>
+<p>Reúne automaticamente os pontos com mais lapsos no FSRS, artigos de menor estabilidade e casos ou contrastes errados para revisão dirigida.</p>
+<p class="meta">${html(plural(criticos.total, "item crítico", "itens críticos"))}${criticos.totalLeeches ? ` · ${html(plural(criticos.totalLeeches, "ponto crítico por lapsos repetidos", "pontos críticos por lapsos repetidos"))}` : ""}</p></header>
+${indice ? `<nav aria-label="Índice"><h2>Índice</h2><ol>${indice}</ol></nav>` : ""}
+<main>${vazio}${perguntasHtml}${artigosHtml}${casosHtml}${contrastesHtml}</main></body></html>
+`;
+}

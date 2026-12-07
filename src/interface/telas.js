@@ -31,6 +31,7 @@ import {
   artigosDaRodada,
   cabecalhoRevisar,
   contrastesDaRodada,
+  faixaDesfazerHtml,
   revisarSessao,
   revisarVisao,
 } from "./tela-revisar.js";
@@ -366,11 +367,13 @@ export function tela(
     degustacao,
     now = new Date(),
     copia,
+    dataAlvo = "",
+    desfazerRevisao,
   },
 ) {
   const s = db.sessao;
   if (view === "Progresso")
-    return painelProgresso(db, catalogo, demonstracao, now, copia);
+    return painelProgresso(db, catalogo, demonstracao, now, copia, dataAlvo);
   const vencidas = fila(db, perguntas, now);
   const proxima = proximoVencimento(db.cards, perguntas, now);
   const proximaUnificada = proximaRevisao(db, catalogo, proxima, now);
@@ -397,7 +400,7 @@ export function tela(
   if (rodada?.etapa === "recuperação")
     return (
       cabecalhoRevisar(rodada, demonstracao) +
-      revisarSessao(db, rodada, catalogo, now, abaRevisar)
+      revisarSessao(db, rodada, catalogo, now, abaRevisar, desfazerRevisao)
     );
   if (["Hoje", "Lei", "Revisar", "indisponível"].includes(view) && !rodada)
     return entrada(db, view, {
@@ -445,6 +448,7 @@ export function tela(
     return (
       cabecalho +
       `<div class="estudo-central">
+      ${s.revisao ? faixaDesfazerHtml(desfazerRevisao, s.id) : ""}
       <header class="estudo-titulo"><h1 tabindex="-1">${s.revisao ? "Revisão concluída" : "Rodada concluída"}</h1></header>
       ${resumoDaSessao(db, s, catalogo)}${s.revisao ? artigosDaRodada(db, s, catalogo) + contrastesDaRodada(db, s, catalogo) : ""}
       <section id="agenda-sessao" class="estudo-agenda" data-agenda><h2>Agenda de revisões</h2>${agendaDeRevisoes(filaDoDia.length, proximaUnificada, descricaoDaFila(filaDoDia))}

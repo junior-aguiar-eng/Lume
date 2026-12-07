@@ -1,4 +1,4 @@
-import { avaliar, vencidas } from "./revisao.js";
+import { avaliar, desfazerAvaliacao, vencidas } from "./revisao.js";
 import { registrarConclusao } from "./conclusao.js";
 import {
   avaliarCaso,
@@ -715,4 +715,167 @@ export async function agir(
   )
     s.percursoAlterado = true;
   if (s.etapa === "conclusão") registrarConclusao(db, s, unidade);
+}
+
+// Captura os metadados mínimos para desfazer a última avaliação em Revisar
+// dentro da janela de 5 segundos usando o rollback nativo do ts-fsrs v6 (E07, V09).
+export function prepararDesfazerRevisao(dbAntes, dbDepois, acao, itemId) {
+  const sAntes = dbAntes?.sessao;
+  const sDepois = dbDepois?.sessao;
+  if (
+    !sAntes?.revisao ||
+    sAntes.etapa !== "recuperação" ||
+    !sDepois?.revisao ||
+    sDepois.id !== sAntes.id ||
+    !itemId
+  )
+    return null;
+  const indiceAnterior = sAntes.i;
+  if (
+    ["1", "2", "3", "4"].includes(acao) &&
+    !ehArtigo(itemId) &&
+    !ehCaso(itemId) &&
+    !ehContraste(itemId)
+  ) {
+    const ultimo = dbDepois.historico.at(-1);
+    if (
+      !ultimo ||
+      ultimo.sessaoId !== sAntes.id ||
+      (ultimo.perguntaId ?? ultimo.id) !== itemId ||
+      dbDepois.historico.length !== dbAntes.historico.length + 1
+    )
+      return null;
+    return {
+      tipo: "pergunta",
+      sessaoId: sAntes.id,
+      itemId,
+      indiceAnterior,
+      eventoId: ultimo.idEvento,
+    };
+  }
+  if (["entendi", "preciso-revisar"].includes(acao) && ehArtigo(itemId)) {
+    const antes = dbAntes.revisoesArtigos?.[itemId];
+    const depois = dbDepois.revisoesArtigos?.[itemId];
+    if (
+      !antes ||
+      !depois ||
+      depois.historico.length !== antes.historico.length + 1
+    )
+      return null;
+    return {
+      tipo: "artigo",
+      sessaoId: sAntes.id,
+      itemId,
+      indiceAnterior,
+      anteriorEscolha: antes.escolha,
+      anteriorBase: globalThis.structuredClone(antes.base),
+      totalHistorico: depois.historico.length,
+    };
+  }
+  if (["caso-acerto", "caso-erro"].includes(acao) && ehCaso(itemId)) {
+    const antes = dbAntes.revisoesCasos?.[itemId];
+    const depois = dbDepois.revisoesCasos?.[itemId];
+    if (
+      !antes ||
+      !depois ||
+      depois.historico.length !== antes.historico.length + 1
+    )
+      return null;
+    const eventoCaso =
+      dbDepois.casos.length === dbAntes.casos.length + 1
+        ? dbDepois.casos.at(-1)?.idEvento
+        : undefined;
+    return {
+      tipo: "caso",
+      sessaoId: sAntes.id,
+      itemId,
+      indiceAnterior,
+      anteriorEscolha: antes.escolha,
+      anteriorBase: globalThis.structuredClone(antes.base),
+      totalHistorico: depois.historico.length,
+      eventoCasoId: eventoCaso,
+    };
+  }
+  if (
+    ["contraste-acerto", "contraste-erro"].includes(acao) &&
+    ehContraste(itemId)
+  ) {
+    const antes = dbAntes.revisoesContrastes?.[itemId];
+    const depois = dbDepois.revisoesContrastes?.[itemId];
+    if (
+      !antes ||
+      !depois ||
+      depois.historico.length !== antes.historico.length + 1
+    )
+      return null;
+    return {
+      tipo: "contraste",
+      sessaoId: sAntes.id,
+      itemId,
+      indiceAnterior,
+      anteriorEscolha: antes.escolha,
+      anteriorBase: globalThis.structuredClone(antes.base),
+      totalHistorico: depois.historico.length,
+    };
+  }
+  return null;
+}
+
+// Reverte exatamente a última avaliação da rodada de Revisar: cartão via
+// motor.rollback, evento removido do histórico e posição restaurada na rodada.
+export function desfazerUltimaAvaliacao(db, token, now = new Date()) {
+  const s = db?.sessao;
+  if (
+    !token ||
+    !s?.revisao ||
+    s.id !== token.sessaoId ||
+    typeof token.indiceAnterior !== "number" ||
+    s.ids?.[token.indiceAnterior] !== token.itemId
+  )
+    return false;
+  if (token.tipo === "pergunta") {
+    const ultimo = db.historico.at(-1);
+    const cardAtual = db.cards?.[token.itemId];
+    if (
+      !ultimo ||
+      !cardAtual ||
+      ultimo.idEvento !== token.eventoId ||
+      (ultimo.perguntaId ?? ultimo.id) !== token.itemId
+    )
+      return false;
+    const anterior = desfazerAvaliacao(cardAtual, ultimo.registro);
+    if (!anterior) return false;
+    db.cards[token.itemId] = anterior;
+    db.historico.pop();
+  } else {
+    const mapa =
+      token.tipo === "artigo"
+        ? db.revisoesArtigos
+        : token.tipo === "caso"
+          ? db.revisoesCasos
+          : token.tipo === "contraste"
+            ? db.revisoesContrastes
+            : null;
+    const reg = mapa?.[token.itemId];
+    if (!reg || reg.historico?.length !== token.totalHistorico) return false;
+    const ultimo = reg.historico.at(-1);
+    const anterior = desfazerAvaliacao(reg.card, ultimo?.registro);
+    if (!anterior) return false;
+    reg.card = anterior;
+    reg.escolha = token.anteriorEscolha;
+    reg.base = globalThis.structuredClone(token.anteriorBase);
+    reg.historico.pop();
+    if (
+      token.tipo === "caso" &&
+      token.eventoCasoId &&
+      db.casos.at(-1)?.idEvento === token.eventoCasoId
+    )
+      db.casos.pop();
+  }
+  s.etapa = "recuperação";
+  s.i = token.indiceAnterior;
+  s.perguntaId = s.ids[token.indiceAnterior];
+  s.aberta = true;
+  s.atualizadaEm = now;
+  return true;
 }

@@ -658,3 +658,65 @@ main[data-view="Progresso"]:not([hidden]) {
     transform: translateY(0.5rem);
   }
 }
+.etiqueta-critico {
+  display: inline-block;
+  margin-inline-end: 0.35rem;
+  padding: 0.08rem 0.45rem;
+  border: 1px solid color-mix(in srgb, var(--erro) 40%, var(--borda));
+  border-radius: 999px;
+  color: var(--erro);
+  font-size: 0.75rem;
+  font-weight: 700;
+  vertical-align: middle;
+}
+.data-alvo-controle {
+  display: grid;
+  gap: 0.35rem;
+}
+.data-alvo-controle label {
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+.data-alvo-controle input[type="date"] {
+  min-height: var(--alvo);
+  padding: 0.45rem 0.75rem;
+  border: 1px solid var(--borda-controle);
+  border-radius: var(--raio-controle);
+  background: var(--superficie);
+  color: var(--texto);
+  font: inherit;
+}
+.lista-data-alvo {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 0.6rem;
+}
+.lista-data-alvo li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  padding-top: 0.6rem;
+  border-top: 1px solid var(--borda);
+}
+.lista-data-alvo li:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+.lista-data-alvo li > span {
+  display: grid;
+  gap: 0.15rem;
+  min-width: 0;
+}
+.lista-data-alvo strong {
+  font-size: 0.92rem;
+  font-weight: 650;
+}
+.lista-data-alvo small {
+  color: var(--erro);
+  font-size: 0.82rem;
+  font-weight: 600;
+}

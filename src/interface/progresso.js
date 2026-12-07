@@ -17,6 +17,8 @@ import {
   desempenhoPorTipo,
   integracaoPorInstituto,
   mapaDoValeMecum,
+  pontosCriticos,
+  projecaoAteDataAlvo,
   trilhaDoMetodo,
 } from "../dominio/painel.js";
 import {
@@ -190,6 +192,152 @@ export function blocoRetencao() {
   );
 }
 
+const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
+
+// Data-alvo opcional da prova (E07): preferência deste aparelho, fora da cópia.
+export function blocoDataAlvo(projecao, dataAlvo = "") {
+  let corpo =
+    '<p class="lei-nota">Informe uma data futura para projetar a carga diária média e listar os cartões cuja retenção cairá abaixo da meta até a prova.</p>';
+  if (projecao?.passada) {
+    corpo =
+      '<p class="copia-alerta">A data informada já passou. Escolha uma data futura para ver a projeção.</p>';
+  } else if (projecao) {
+    const metaPct = Math.round(projecao.meta * 100) + "%";
+    if (!projecao.totalCartoes) {
+      corpo = `<p>Faltam <strong>${html(plural(projecao.diasRestantes, "dia", "dias"))}</strong>. Ainda não há cartões agendados para projetar a carga até a prova.</p>`;
+    } else {
+      const media =
+        projecao.cargaDiaria >= 1
+          ? projecao.cargaDiaria.toFixed(1).replace(".", ",")
+          : projecao.cargaDiaria > 0
+            ? "< 1"
+            : "0";
+      const resumo = `<p>Faltam <strong>${html(plural(projecao.diasRestantes, "dia", "dias"))}</strong> · <strong>${html(plural(projecao.aVencer, "item vence", "itens vencem"))}</strong> até a prova (média de <strong>${media}</strong>/dia).</p>`;
+      if (!projecao.emRisco.length) {
+        corpo = `${resumo}<p class="lei-nota">Todos os ${projecao.totalCartoes} cartões ativos mantêm retenção estimada igual ou acima de ${metaPct} na data da prova.</p>`;
+      } else {
+        const visiveis = projecao.emRisco.slice(0, 8);
+        const restantes = projecao.emRisco.length - visiveis.length;
+        const itens = visiveis
+          .map((item) => {
+            const ret = Math.round(item.retencaoNaProva * 100) + "%";
+            const acao = item.dispositivo
+              ? `<button type="button" data-a="artigo/${html(item.dispositivo.id)}" data-lente="texto">Abrir na Lei</button>`
+              : "";
+            return `<li><span><strong>${html(item.titulo)}</strong><small>Estimativa na prova: ${ret}</small></span>${acao}</li>`;
+          })
+          .join("");
+        corpo = `${resumo}<p class="lei-nota"><strong>${html(plural(projecao.emRisco.length, "cartão", "cartões"))}</strong> cairão abaixo da meta (${metaPct}) até lá:</p>
+          <ul class="lista-data-alvo" data-em-risco>${itens}</ul>${restantes ? `<p class="lei-nota">Mais ${html(plural(restantes, "cartão", "cartões"))} abaixo da meta.</p>` : ""}`;
+      }
+    }
+  }
+  return secao(
+    "data-alvo",
+    "Data da prova",
+    `<p class="data-alvo-controle"><label for="campo-data-alvo">Data-alvo opcional</label>
+    <input type="date" id="campo-data-alvo" name="data-alvo" value="${html(dataAlvo)}"></p>
+    ${dataAlvo ? `<div class="acoes-copia">${btn("data-alvo-limpar", "Limpar data", false)}</div>` : ""}
+    ${corpo}`,
+    true,
+  );
+}
+
+// Visão e Caderno de Pontos Críticos (E07): perguntas com mais lapsos/falhas,
+// artigos de menor estabilidade, casos errados e contrastes errados.
+export function blocoPontosCriticos(criticos, catalogo) {
+  if (!criticos.total) {
+    return secao(
+      "pontos-criticos",
+      "Pontos críticos",
+      "<p>Nenhum ponto crítico detectado até agora. Perguntas com lapsos repetidos, artigos de menor estabilidade e casos errados aparecem aqui.</p>",
+      true,
+    );
+  }
+  const acoesCaderno = `<div class="acoes-copia" role="group" aria-label="Caderno de pontos críticos">
+    ${btn("caderno-criticos/imprimir", "Imprimir caderno de pontos críticos", false)}
+    ${btn("caderno-criticos/baixar", "Baixar caderno de pontos críticos", false)}
+  </div>`;
+  const resumo = `<p><strong>${html(plural(criticos.total, "ponto", "pontos"))}</strong> para reforço dirigido${criticos.totalLeeches ? ` (${html(plural(criticos.totalLeeches, "com lapsos repetidos", "com lapsos repetidos"))})` : ""}.</p>`;
+  const blocos = [];
+  if (criticos.perguntas.length) {
+    const itens = criticos.perguntas
+      .slice(0, 6)
+      .map((item) => {
+        const badge = item.leech
+          ? '<span class="etiqueta-critico">Ponto crítico</span> '
+          : "";
+        const d = catalogo.dispositivos.get(
+          item.pergunta.trecho?.fonte ?? item.pergunta.fontes?.[0],
+        );
+        const acao = d
+          ? `<button type="button" data-a="artigo/${html(d.id)}" data-lente="texto">Reler ${html(d.ref)}</button>`
+          : abrirTema(item.unidade);
+        return `<li><h3>${badge}${html(item.pergunta.texto)}</h3>
+          <p class="lei-nota">${html([plural(item.lapses, "lapso", "lapsos"), plural(item.falhas, "falha", "falhas"), item.unidade?.titulo].filter(Boolean).join(" · "))}</p>
+          ${acao}</li>`;
+      })
+      .join("");
+    blocos.push(
+      `<h3>Perguntas com mais lapsos</h3><ul class="lista-dificuldades">${itens}</ul>`,
+    );
+  }
+  if (criticos.artigos.length) {
+    const itens = criticos.artigos
+      .slice(0, 6)
+      .map((item) => {
+        const badge = item.leech
+          ? '<span class="etiqueta-critico">Ponto crítico</span> '
+          : "";
+        return `<li><h3>${badge}${html(item.dispositivo.ref)}</h3>
+          <p class="lei-nota">Estabilidade: ${item.estabilidade.toFixed(1).replace(".", ",")} dias${item.lapses ? ` · ${html(plural(item.lapses, "lapso", "lapsos"))}` : ""}</p>
+          <button type="button" data-a="artigo/${html(item.dispositivo.id)}" data-lente="texto">Abrir na Lei</button></li>`;
+      })
+      .join("");
+    blocos.push(
+      `<h3>Artigos de menor estabilidade</h3><ul class="lista-dificuldades">${itens}</ul>`,
+    );
+  }
+  if (criticos.casos.length) {
+    const itens = criticos.casos
+      .slice(0, 4)
+      .map((item) => {
+        const origem = item.unidade?.titulo ?? item.mapa?.titulo ?? "Caso";
+        return `<li><h3>${item.leech ? '<span class="etiqueta-critico">Ponto crítico</span> ' : ""}${html(origem)}</h3>
+          <p>${html(item.caso.fatos)}</p>
+          <p class="lei-nota">${html(plural(item.erros, "erro", "erros"))}${item.lapses ? ` · ${html(plural(item.lapses, "lapso", "lapsos"))}` : ""}</p>
+          ${abrirTema(item.unidade)}</li>`;
+      })
+      .join("");
+    blocos.push(
+      `<h3>Casos errados</h3><ul class="lista-dificuldades">${itens}</ul>`,
+    );
+  }
+  if (criticos.contrastes.length) {
+    const itens = criticos.contrastes
+      .slice(0, 4)
+      .map((item) => {
+        const etapa = item.contraste.etapas?.[0];
+        const acao = etapa
+          ? `<button type="button" data-a="etapa-mapa/${html(etapa)}" data-lente="instituto">Rever contraste no mapa</button>`
+          : "";
+        return `<li><h3>${item.leech ? '<span class="etiqueta-critico">Ponto crítico</span> ' : ""}${html(item.contraste.titulo)}</h3>
+          <p class="lei-nota">${html([plural(item.lapses, "lapso", "lapsos"), plural(item.falhas, "falha", "falhas")].filter(Boolean).join(" · "))}</p>
+          ${acao}</li>`;
+      })
+      .join("");
+    blocos.push(
+      `<h3>Contrastes para reforçar</h3><ul class="lista-dificuldades">${itens}</ul>`,
+    );
+  }
+  return secao(
+    "pontos-criticos",
+    "Pontos críticos",
+    resumo + acoesCaderno + blocos.join(""),
+    true,
+  );
+}
+
 // O Progresso termina em ações: o que fazer com o que os números mostram.
 function acoes(m) {
   const revisar = m.carga.agora ? btn("revisar", "Iniciar revisões") : "";
@@ -205,7 +353,14 @@ function acoes(m) {
   );
 }
 
-export function painelProgresso(db, catalogo, demonstracao, now, copia) {
+export function painelProgresso(
+  db,
+  catalogo,
+  demonstracao,
+  now,
+  copia,
+  dataAlvo = "",
+) {
   const m = indicadores(db, catalogo, now);
   const { perguntas } = catalogo;
   const avaliadas = perguntas.filter((p) =>
@@ -240,6 +395,10 @@ export function painelProgresso(db, catalogo, demonstracao, now, copia) {
     casosIntegrados(catalogo),
     contrastesDoAcervo(catalogo),
   );
+  const criticos = pontosCriticos(db, catalogo, now);
+  const projecao = dataAlvo
+    ? projecaoAteDataAlvo(db, catalogo, dataAlvo, now)
+    : null;
   const trilha = trilhaDoMetodo(db, catalogo, now, m.carga.agora);
   const cabecalho = cabecalhoDaPagina("Progresso", {
     objeto: "Seu histórico neste navegador",
@@ -258,9 +417,10 @@ export function painelProgresso(db, catalogo, demonstracao, now, copia) {
     ${secao("vade-mecum", "Mapa do vade-mécum", valeMecumHtml(mapaDoValeMecum(db, catalogo, now)))}
     ${secao("desempenho", "Desempenho por tipo de item", desempenhoHtml(desempenhoPorTipo(db)))}
     ${secao("integracao", "Integração por instituto", integracaoHtml(integracaoPorInstituto(db, catalogo, now)))}
+    ${blocoPontosCriticos(criticos, catalogo)}
     ${secao("dificuldades", "Dificuldades recentes", dificuldadesRecentes(m.dificuldades, catalogo), true)}
     ${acoes(m)}</div>
-    <div class="progresso-lateral" data-regiao="contexto">${copia ? blocoCopia(copia, now, Boolean(db.historico.length || db.casos.length || Object.keys(db.cards).length || Object.keys(db.revisoesArtigos ?? {}).length || (db.grifos?.length ?? 0) || (db.conclusoes?.length ?? 0) || db.sessao || db.pausa || (db.sessoesGuardadas?.length ?? 0))) : ""}${blocoRetencao()}${secao("carga", "Carga de revisões", cargaDeRevisoes(m.carga, cargaUnificada(db, catalogo, now, 14), descricaoFila(filaDoDia)) + agendamentos(db, perguntas, now), true)}</div></div>`
+    <div class="progresso-lateral" data-regiao="contexto">${copia ? blocoCopia(copia, now, Boolean(db.historico.length || db.casos.length || Object.keys(db.cards).length || Object.keys(db.revisoesArtigos ?? {}).length || (db.grifos?.length ?? 0) || (db.conclusoes?.length ?? 0) || db.sessao || db.pausa || (db.sessoesGuardadas?.length ?? 0))) : ""}${blocoRetencao()}${blocoDataAlvo(projecao, dataAlvo)}${secao("carga", "Carga de revisões", cargaDeRevisoes(m.carga, cargaUnificada(db, catalogo, now, 14), descricaoFila(filaDoDia)) + agendamentos(db, perguntas, now), true)}</div></div>`
   );
 }
 

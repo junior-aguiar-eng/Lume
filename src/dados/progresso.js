@@ -12,6 +12,9 @@ export const chaveVisita = demonstracao ? "lume.demo.visitou" : "lume.visitou";
 export const chaveRetencao = demonstracao
   ? "lume.demo.retencao"
   : "lume.retencao";
+export const chaveDataAlvo = demonstracao
+  ? "lume.demo.dataAlvo"
+  : "lume.dataAlvo";
 
 export class ConflitoDeGravacao extends Error {
   constructor() {

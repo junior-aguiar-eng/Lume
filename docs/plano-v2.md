@@ -141,12 +141,12 @@ Em 7 de dezembro de 2026, `npm run verify` aprovou 209 testes unitários e 110 c
 
 ### E07 · Motor FSRS avançado (`ts-fsrs` v6) e Caderno de Pontos Críticos
 
-- [ ] **Políticas nativas do `ts-fsrs` v6 (`src/dominio/revisao.js`):**
+- [x] **Políticas nativas do `ts-fsrs` v6 (`src/dominio/revisao.js`):**
   - Habilitar `Fuzzing` determinístico (evita "avalanches" de cartões estudados juntos vencendo no mesmo dia);
   - Detectar pontos críticos (`Leeches`, após _N_ lapsos) exibindo orientação sóbria em `Revisar` e `Progresso` para reler o artigo ou o contraste correspondente;
   - Adicionar ação temporária **"Desfazer"** (5 segundos após avaliar em `Revisar`, usando `rollback` sem corromper histórico ou revisão otimista).
-- [ ] **Caderno de Pontos Críticos (`src/interface/progresso.js`, `src/interface/caderno.js`):** gerar visão e caderno imprimível automático reunindo perguntas com mais lapsos, artigos de menor estabilidade e casos errados.
-- [ ] **Data-alvo opcional (`Progresso`):** permitir informar uma data de prova (salva em `localStorage`, fora do histórico) para projetar carga diária e listar cartões cuja retenção estimada cairá abaixo da meta até aquela data.
+- [x] **Caderno de Pontos Críticos (`src/interface/progresso.js`, `src/interface/caderno.js`):** gerar visão e caderno imprimível automático reunindo perguntas com mais lapsos, artigos de menor estabilidade e casos errados.
+- [x] **Data-alvo opcional (`Progresso`):** permitir informar uma data de prova (salva em `localStorage`, fora do histórico) para projetar carga diária e listar cartões cuja retenção estimada cairá abaixo da meta até aquela data.
 
 ### E08 · Leitura ativa: Oclusão na Lei, grifos livres, notas marginais e Quadro de Prazos
 
@@ -227,7 +227,7 @@ Em 7 de dezembro de 2026, `npm run verify` aprovou 209 testes unitários e 110 c
 | E04  | 2    | Contrato multi-diploma, tensões e Contraste no FSRS    | Concluída | `feat/e04-contrato-multidiploma-contraste` · `npm run verify` verde (199 unitários + 101 Playwright, V06–V07)                     |
 | E05  | 2    | Redesign de grafos, raias e Leitura Espelhada          | Concluída | `feat/e05-cerebro-conceitual-grafos-espelhada` · `npm run verify` verde (203 unitários + 104 Playwright, V08) + `/demo/` no Pages |
 | E06  | 2    | Diagnóstico por camada, Caderno do Mapa e degustação   | Concluída | `feat/e06-diagnostico-caderno-degustacao` · `npm run verify` verde (206 unitários + 107 Playwright)                               |
-| E07  | 3    | `ts-fsrs` v6 (`Fuzzing`, `Leeches`, `Desfazer`) + erro | Pendente  | —                                                                                                                                 |
+| E07  | 3    | `ts-fsrs` v6 (`Fuzzing`, `Leeches`, `Desfazer`) + erro | Concluída | `feat/e07-fsrs-avancado-pontos-criticos` · `npm run verify` verde (213 unitários + 112 Playwright, V09)                           |
 | E08  | 3    | Oclusão na Lei, grifos livres, nota marginal e prazos  | Pendente  | —                                                                                                                                 |
 | E09  | 3    | Redline legislativo, áudio offline e portabilidade     | Pendente  | —                                                                                                                                 |
 | E10  | 4    | Pipeline híbrido (Câmara/Planalto + Senado) e CLIs     | Pendente  | —                                                                                                                                 |
