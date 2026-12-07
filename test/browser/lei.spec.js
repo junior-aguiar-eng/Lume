@@ -190,6 +190,7 @@ test("a barra contextual grifa pela função e o painel da Lei mostra a cor", as
 }) => {
   await page.goto("/#/lei/civil.sucessoes.indignidade");
   await botao(page, "Iniciar leitura").click();
+  await expect(page.locator('main[data-view="sessão"]')).toBeVisible();
   const barra = page.getByRole("toolbar", { name: "Marca-texto" });
   await expect(barra).toBeHidden();
   const texto = page.locator(
@@ -436,6 +437,7 @@ test("Meus grifos agrupa por função, filtra e volta ao ponto do texto", async 
 }) => {
   await page.goto("/#/lei/civil.sucessoes.indignidade");
   await botao(page, "Iniciar leitura").click();
+  await expect(page.locator('main[data-view="sessão"]')).toBeVisible();
   const texto = page.locator(
     '[data-grifos="cc.1814.v1"] [data-texto-grifavel]',
   );
