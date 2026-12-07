@@ -5,7 +5,7 @@ import vm from "node:vm";
 import { URL } from "node:url";
 
 const { Response } = globalThis;
-import { criarLeis } from "../src/app/leis.js";
+import { criarLeis, dependeDaLeiIntegral } from "../src/app/leis.js";
 
 // Roda o src/sw.js num contexto isolado, com cache e rede simulados.
 function servico({ rede, guardados = {} }) {
@@ -124,4 +124,37 @@ test("a lei integral só fica pronta no último aviso, para a tela não ficar em
     ["B", "pronta"],
   ]);
   assert.equal(leis.estado(), "pronta");
+});
+
+test("só um progresso que cita dispositivos da lei integral pede o texto na abertura", () => {
+  const dispositivos = new Map([["cc.1814.v1", {}]]);
+  assert.equal(dependeDaLeiIntegral({}, dispositivos), false);
+  assert.equal(dependeDaLeiIntegral(undefined, dispositivos), false);
+  // Cartão de artigo e grifo de um dispositivo já no catálogo: nada a buscar.
+  assert.equal(
+    dependeDaLeiIntegral(
+      {
+        revisoesArtigos: { "cc.1814.v1@abc": {} },
+        grifos: [{ referenciaId: "cc.1814.v1" }],
+      },
+      dispositivos,
+    ),
+    false,
+  );
+  // Cartão de artigo que só a lei integral traz.
+  assert.equal(
+    dependeDaLeiIntegral(
+      { revisoesArtigos: { "cc.1.v1@abc": {} } },
+      dispositivos,
+    ),
+    true,
+  );
+  // Grifo em artigo que só a lei integral traz.
+  assert.equal(
+    dependeDaLeiIntegral(
+      { grifos: [{ referenciaId: "cpc.1072.v1" }] },
+      dispositivos,
+    ),
+    true,
+  );
 });
