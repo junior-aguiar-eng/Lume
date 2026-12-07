@@ -30,6 +30,7 @@ import { avaliacoes, editor, enunciadoDoItem, solucao } from "./itens.js";
 import {
   artigosDaRodada,
   cabecalhoRevisar,
+  contrastesDaRodada,
   revisarSessao,
   revisarVisao,
 } from "./tela-revisar.js";
@@ -42,9 +43,14 @@ import {
   casosIntegrados,
   estadoDoCaso,
 } from "../dominio/revisao-casos.js";
+import {
+  contrastesAgendados,
+  contrastesDoAcervo,
+  estadoDoContrasteSalvo,
+} from "../dominio/revisao-contrastes.js";
 export { lei } from "./entrada.js";
 
-// Próxima revisão de pergunta ou de artigo, a que vier primeiro.
+// Próxima revisão de pergunta, artigo, caso ou contraste, a que vier primeiro.
 function proximaRevisao(db, catalogo, proxima, now) {
   const artigo = artigosAgendados(db, catalogo)
     .map((d) => estadoDoArtigo(db, d).card.dueAt)
@@ -52,7 +58,12 @@ function proximaRevisao(db, catalogo, proxima, now) {
   const caso = casosAgendados(db, catalogo)
     .map(({ caso: c }) => estadoDoCaso(db, c).card.dueAt)
     .find((vencimento) => vencimento > now);
-  return [proxima, artigo, caso].filter(Boolean).sort((a, b) => a - b)[0];
+  const contraste = contrastesAgendados(db, catalogo)
+    .map(({ contraste: c }) => estadoDoContrasteSalvo(db, c).card.dueAt)
+    .find((vencimento) => vencimento > now);
+  return [proxima, artigo, caso, contraste]
+    .filter(Boolean)
+    .sort((a, b) => a - b)[0];
 }
 
 // Depois da nota, confirma o cartão salvo e o vencimento calculado. Some se
@@ -336,6 +347,7 @@ export function tela(
     lente,
     focoLei = false,
     retornoLei,
+    limiteResultados,
     abaRevisar = "todos",
     filtrosDeGrifos,
     etapaDoMapa,
@@ -364,6 +376,7 @@ export function tela(
     catalogo.dispositivos.values(),
     now,
     casosIntegrados(catalogo),
+    contrastesDoAcervo(catalogo),
   );
   // A rodada de revisão acontece em Revisar; a conclusão segue abaixo.
   const rodada = view === "Revisar" && s?.revisao ? s : undefined;
@@ -393,6 +406,7 @@ export function tela(
       lente,
       focoLei,
       retornoLei,
+      limiteResultados,
       filtrosDeGrifos,
       etapaDoMapa,
       contrastes,
@@ -424,7 +438,7 @@ export function tela(
       cabecalho +
       `<div class="estudo-central">
       <header class="estudo-titulo"><h1 tabindex="-1">${s.revisao ? "Revisão concluída" : "Rodada concluída"}</h1></header>
-      ${resumoDaSessao(db, s, catalogo)}${s.revisao ? artigosDaRodada(db, s, catalogo) : ""}
+      ${resumoDaSessao(db, s, catalogo)}${s.revisao ? artigosDaRodada(db, s, catalogo) + contrastesDaRodada(db, s, catalogo) : ""}
       <section id="agenda-sessao" class="estudo-agenda" data-agenda><h2>Agenda de revisões</h2>${agendaDeRevisoes(filaDoDia.length, proximaUnificada, descricaoDaFila(filaDoDia))}
       ${proximaRodada ? "<p>Itens que venceram durante a rodada entram na próxima.</p>" : filaDoDia.length ? "<p>Volte para Revisar para iniciar a próxima rodada.</p>" : "<p>Acompanhe suas próximas revisões em Hoje.</p>"}
       ${retomar ? "<p>Seu estudo está salvo no ponto em que você iniciou a revisão.</p>" : ""}</section>

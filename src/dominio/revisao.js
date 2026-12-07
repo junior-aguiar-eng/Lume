@@ -94,8 +94,13 @@ export function ajustarAgenda(db) {
     return novo;
   };
   for (const id of Object.keys(db.cards)) db.cards[id] = ajustar(db.cards[id]);
-  for (const registro of Object.values(db.revisoesArtigos ?? {}))
-    registro.card = ajustar(registro.card);
+  for (const mapa of [
+    db.revisoesArtigos,
+    db.revisoesCasos,
+    db.revisoesContrastes,
+  ])
+    for (const registro of Object.values(mapa ?? {}))
+      registro.card = ajustar(registro.card);
   return ajustados;
 }
 

@@ -13,6 +13,14 @@ import {
   chaveDoArtigo,
   estadoDoArtigo,
 } from "./revisao-artigos.js";
+import {
+  avaliarContraste,
+  chaveDoContraste,
+  contrasteDaChave,
+  contrastesDoAcervo,
+  ehContraste,
+  estadoDoContrasteSalvo,
+} from "./revisao-contrastes.js";
 
 export const fila = (db, perguntas, now = new Date()) => {
   const ids = new Set(perguntas.map((p) => p.id));
@@ -22,16 +30,17 @@ export const fila = (db, perguntas, now = new Date()) => {
 // Na rodada de Revisar, um artigo entra pela chave do seu cartão
 // (ID@versão do texto); uma pergunta, pelo seu ID, que não tem "@".
 export const ehArtigo = (id) => id.includes("@");
-export { ehCaso };
+export { ehCaso, ehContraste };
 
-// Fila do dia: perguntas e artigos vencidos, pelo vencimento e depois pelo
-// ID. Os cartões dos artigos continuam separados dos das perguntas.
+// Fila do dia: perguntas, artigos, casos integrados e contrastes vencidos,
+// pelo vencimento e depois pelo ID.
 export function filaDeRevisao(
   db,
   perguntas,
   dispositivos = [],
   now = new Date(),
   casos = [],
+  contrastes = [],
 ) {
   const itens = fila(db, perguntas, now).map((id) => [id, db.cards[id].dueAt]);
   for (const d of dispositivos) {
@@ -44,6 +53,12 @@ export function filaDeRevisao(
     const registro = estadoDoCaso(db, item.caso);
     if (registro && registro.card.dueAt <= now)
       itens.push([chaveDoCaso(item.caso), registro.card.dueAt]);
+  }
+  // O exercício de Contraste também entra na fila FSRS (revisao-contrastes.js).
+  for (const item of contrastes) {
+    const registro = estadoDoContrasteSalvo(db, item.contraste);
+    if (registro && registro.card.dueAt <= now)
+      itens.push([chaveDoContraste(item.contraste), registro.card.dueAt]);
   }
   return itens
     .sort(([a, va], [b, vb]) => va - vb || (a < b ? -1 : a > b ? 1 : 0))
@@ -472,6 +487,31 @@ async function revisaoDeCaso(db, s, a, casos, itemId, now) {
   return true;
 }
 
+// Contraste na rodada: tentar prever a diferença entre as hipóteses, revelar a
+// comparação com os fundamentos e escolher entre acerto e erro.
+async function revisaoDeContraste(db, s, a, mapas, itemId, now) {
+  const chave = perguntaAtual(s);
+  if (s.ids?.[s.i] !== itemId || chave !== itemId) return false;
+  const item = contrasteDaChave(chave, { mapas });
+  const registro = item && estadoDoContrasteSalvo(db, item.contraste);
+  const vencido = registro && registro.card.dueAt <= now;
+  if (a === "pular-indisponivel") {
+    if (vencido) return false;
+    avancarPergunta(s);
+    return true;
+  }
+  if (!vencido) return false;
+  if (a === "abrir") return revelar(s);
+  const escolha = { "contraste-acerto": "acertei", "contraste-erro": "errei" }[
+    a
+  ];
+  if (!s.aberta || !escolha) return false;
+  if (!(await avaliarContraste(db, item, escolha, now, s.id))) return false;
+  if (db.sessao !== s || perguntaAtual(s) !== chave) return false;
+  avancarPergunta(s);
+  return true;
+}
+
 // A migração identifica assim as sessões que só guardavam o cursor linear.
 export function percursoLinearLegado(s) {
   return s.id?.startsWith("legado.") === true;
@@ -572,6 +612,7 @@ export async function agir(
       dispositivos,
       now,
       casosIntegrados({ mapas }),
+      contrastesDoAcervo({ mapas }),
     );
     if (!ids.length) return "Revisar";
     if (a.startsWith("iniciar-revisao/")) {
@@ -641,6 +682,10 @@ export async function agir(
       }
       if (s.revisao && ehCaso(itemId)) {
         mudou = await revisaoDeCaso(db, s, a, mapas, itemId, now);
+        break;
+      }
+      if (s.revisao && ehContraste(itemId)) {
+        mudou = await revisaoDeContraste(db, s, a, mapas, itemId, now);
         break;
       }
       if (s.revisao && typeof itemId === "string" && ehArtigo(itemId)) {

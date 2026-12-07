@@ -106,17 +106,18 @@ export function resumirProgresso(estado) {
     (estado.sessao ? 1 : 0) +
     (estado.pausa ? 1 : 0) +
     estado.sessoesGuardadas.length;
-  // Artigos e casos integrados têm cartão próprio, com histórico.
-  const artigos = [
+  // Artigos, casos integrados e contrastes têm cartão próprio, com histórico.
+  const extras = [
     ...Object.values(estado.revisoesArtigos ?? {}),
     ...Object.values(estado.revisoesCasos ?? {}),
+    ...Object.values(estado.revisoesContrastes ?? {}),
   ];
   return {
     avaliacoes:
       estado.historico.length +
       estado.casos.length +
-      artigos.reduce((total, a) => total + a.historico.length, 0),
-    cartoes: Object.keys(estado.cards).length + artigos.length,
+      extras.reduce((total, a) => total + a.historico.length, 0),
+    cartoes: Object.keys(estado.cards).length + extras.length,
     sessoes,
     grifos: estado.grifos?.length ?? 0,
   };

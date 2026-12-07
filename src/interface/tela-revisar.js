@@ -1,8 +1,17 @@
 import { Rating } from "ts-fsrs";
 import { notas, previsoes, retencao } from "../dominio/revisao.js";
 import { estadoDoArtigo } from "../dominio/revisao-artigos.js";
-import { artigoDaChave, ehArtigo, ehCaso } from "../dominio/sessao.js";
+import {
+  artigoDaChave,
+  ehArtigo,
+  ehCaso,
+  ehContraste,
+} from "../dominio/sessao.js";
 import { casoDaChave, estadoDoCaso } from "../dominio/revisao-casos.js";
+import {
+  contrasteDaChave,
+  estadoDoContrasteSalvo,
+} from "../dominio/revisao-contrastes.js";
 import { btn, data, html, intervalo } from "./elementos.js";
 import { cabecalhoDaPagina } from "./esqueleto.js";
 import { artigoIntegral } from "./fundamentos.js";
@@ -14,7 +23,7 @@ import {
   solucao,
 } from "./itens.js";
 
-// Revisar (D11, seção 6.2): fila do dia à esquerda, item ao centro e o
+// Revisar (D11, seção 6.2, E04): fila do dia à esquerda, item ao centro e o
 // motivo do retorno à direita, tirado do histórico real de cada cartão.
 
 const dia = (d) =>
@@ -28,7 +37,7 @@ function inicioDoDia(now) {
   return inicio;
 }
 
-// Um item da fila: pergunta (dos três tipos) ou artigo avaliado na leitura.
+// Um item da fila: pergunta, artigo, caso integrado ou contraste do mapa.
 export function descreverItem(id, db, catalogo) {
   const dispositivos = catalogo.dispositivos;
   if (ehCaso(id)) {
@@ -39,6 +48,16 @@ export function descreverItem(id, db, catalogo) {
       mapa: item?.mapa,
       rotulo: "Caso integrado",
       card: item && estadoDoCaso(db, item.caso)?.card,
+    };
+  }
+  if (ehContraste(id)) {
+    const item = contrasteDaChave(id, catalogo);
+    return {
+      id,
+      contraste: item?.contraste,
+      mapa: item?.mapa,
+      rotulo: "Contraste",
+      card: item && estadoDoContrasteSalvo(db, item.contraste)?.card,
     };
   }
   if (ehArtigo(id)) {
@@ -56,16 +75,17 @@ export function descreverItem(id, db, catalogo) {
   };
 }
 
-function referencia({ d, caso }) {
+function referencia({ d, caso, contraste }) {
   if (caso)
     return `<span class="diploma diploma-cc">CC</span><span class="diploma diploma-cpc">CPC</span> Caso integrado`;
+  if (contraste) return `Contraste · ${html(contraste.titulo)}`;
   return d
     ? `<span class="diploma diploma-${html(d.sigla.toLowerCase())}">${html(d.sigla)}</span> Art. ${html(d.artigo)}`
     : "Item indisponível";
 }
 
-// Grupo de cada item da fila: artigo, pergunta atrasada (venceu antes de
-// hoje) ou pergunta de hoje.
+// Grupo de cada item da fila: artigo, item atrasado (venceu antes de hoje)
+// ou item de hoje.
 function grupoDoItem(item, inicio) {
   if (ehArtigo(item.id)) return "artigos";
   return item.card && item.card.dueAt < inicio ? "atrasadas" : "hoje";
@@ -87,7 +107,11 @@ function abas(itens, atual, now, abaAtiva = "todos") {
     (item) =>
       item.card &&
       item.card.dueAt <= now &&
-      (ehCaso(item.id) ? item.caso : !ehArtigo(item.id) || item.d),
+      (ehCaso(item.id)
+        ? item.caso
+        : ehContraste(item.id)
+          ? item.contraste
+          : !ehArtigo(item.id) || item.d),
   );
   const total = (aba) =>
     aba === "todos"
@@ -198,6 +222,15 @@ function motivos(db, item, now) {
         r.rating === Rating.Good ? "Acertei tudo" : "Errei algum",
         "Caso integrado",
       ]);
+  } else if (ehContraste(item.id)) {
+    const registro =
+      item.contraste && estadoDoContrasteSalvo(db, item.contraste);
+    for (const { registro: r } of registro?.historico ?? [])
+      eventos.push([
+        r.reviewTime,
+        r.rating === Rating.Good ? "Acertei a distinção" : "Preciso revisar",
+        "Contraste do mapa",
+      ]);
   } else if (ehArtigo(item.id)) {
     const registro = item.d && estadoDoArtigo(db, item.d);
     for (const { registro: r } of registro?.historico ?? [])
@@ -292,6 +325,39 @@ function casoAtual(s, item, catalogo, now) {
     <section class="estudo-avaliacao"><h3>Como foi o caso?</h3><div class="avaliacoes avaliacoes-artigo">${escolha("caso-acerto", "Acertei tudo", Rating.Good)}${escolha("caso-erro", "Errei algum", Rating.Again)}</div></section>`;
 }
 
+// Contraste do mapa do instituto: lembrar o efeito jurídico de cada hipótese
+// antes de revelar o quadro comparativo com a letra da lei.
+function contrasteAtual(s, item, catalogo, now) {
+  const { contraste, card } = item;
+  if (!contraste || !card || card.dueAt > now)
+    return `<p>${contraste ? "Este contraste já foi avaliado em outra tela." : "O contraste salvo está fora do acervo disponível. Seu histórico foi preservado."}</p>
+      <div class="revisar-acoes">${btn("pular-indisponivel", "Continuar", true, item.id)}</div>`;
+  const enunciado = `<article class="estudo-pergunta"><p class="item-tipo">Contraste · ${html(contraste.titulo)}</p><p>${html(contraste.cenario)}</p>
+    <p><strong>${html(contraste.pergunta)}</strong></p>
+    <ol>${contraste.hipoteses.map((h) => `<li><strong>${html(h.rotulo)}:</strong> ${html(h.fatoVariavel)}</li>`).join("")}</ol></article>`;
+  if (!s.aberta)
+    return `${enunciado}<p>Lembre o efeito jurídico em cada hipótese antes de conferir a comparação.</p>
+      <div class="revisar-acoes">${btn("abrir", "Revelar comparação", true, item.id)}</div>`;
+  const comparacao = contraste.hipoteses
+    .map((h) => {
+      const fontes = h.fontes
+        .map((id) => catalogo.dispositivos.get(id))
+        .filter(Boolean)
+        .map(
+          (d) =>
+            `<span class="diploma diploma-${html(d.sigla.toLowerCase())}">${html(d.sigla)}</span> <button type="button" data-a="artigo/${html((catalogo.artigo(d.sigla, d.artigo) ?? d).id)}">${html(d.ref)}</button>`,
+        )
+        .join(" · ");
+      return `<div class="mapa-resposta"><strong>${html(h.rotulo)} · ${html(h.resultado)}</strong><p>${html(h.comparacao ?? h.explicacao)}</p>${fontes ? `<div>${fontes}</div>` : ""}</div>`;
+    })
+    .join("");
+  const vencimentos = previsoes(card, now);
+  const escolha = (acao, rotulo, nota) =>
+    `<div><button data-a="${acao}" data-item="${html(item.id)}" aria-describedby="intervalo-${acao}">${rotulo}</button><small class="intervalo" id="intervalo-${acao}">Volta em ${intervalo(now, vencimentos.get(nota))}.</small></div>`;
+  return `${enunciado}<section class="letra-do-item" data-resposta tabindex="-1"><h3>Comparação das hipóteses</h3>${comparacao}</section>
+    <section class="estudo-avaliacao"><h3>Como foi a distinção?</h3><div class="avaliacoes avaliacoes-artigo">${escolha("contraste-acerto", "Acertei a distinção", Rating.Good)}${escolha("contraste-erro", "Preciso revisar", Rating.Again)}</div></section>`;
+}
+
 function perguntaAtualHtml(s, item, catalogo, now) {
   const { p, id, card } = item;
   if (!p)
@@ -361,9 +427,11 @@ export function revisarSessao(db, s, catalogo, now, abaAtiva = "todos") {
     .join(" · ");
   const centro = ehCaso(item.id)
     ? casoAtual(s, item, catalogo, now)
-    : ehArtigo(item.id)
-      ? artigoAtual(s, item, now)
-      : perguntaAtualHtml(s, item, catalogo, now);
+    : ehContraste(item.id)
+      ? contrasteAtual(s, item, catalogo, now)
+      : ehArtigo(item.id)
+        ? artigoAtual(s, item, now)
+        : perguntaAtualHtml(s, item, catalogo, now);
   const restantes = s.ids.length - s.i - 1;
   return `<div class="revisar">${fila(itens, s.i, now, true, abaEfetiva)}
     <section class="revisar-item" data-regiao="trabalho" aria-labelledby="titulo-item">
@@ -393,11 +461,14 @@ export function revisarVisao(
   const itens = filaDoDia.map((id) => descreverItem(id, db, catalogo));
   const artigos = itens.filter((item) => ehArtigo(item.id)).length;
   const casos = itens.filter((item) => ehCaso(item.id)).length;
-  const perguntas = itens.length - artigos - casos;
+  const contrastes = itens.filter((item) => ehContraste(item.id)).length;
+  const perguntas = itens.length - artigos - casos - contrastes;
   const partes = [
     perguntas && (perguntas === 1 ? "1 pergunta" : perguntas + " perguntas"),
     artigos && (artigos === 1 ? "1 artigo" : artigos + " artigos"),
     casos && (casos === 1 ? "1 caso integrado" : casos + " casos integrados"),
+    contrastes &&
+      (contrastes === 1 ? "1 contraste" : contrastes + " contrastes"),
   ].filter(Boolean);
   return `<div class="revisar" id="agenda-revisar" data-agenda>${fila(itens, -1, now, false, abaAtiva)}
     <section class="revisar-item" data-regiao="trabalho" aria-labelledby="titulo-inicio">
@@ -419,5 +490,21 @@ export function artigosDaRodada(db, s, catalogo) {
   const total = contagem.entendi + contagem.revisar;
   return total
     ? `<p>Artigos relidos nesta rodada · ${total} (Entendi ${contagem.entendi}, Preciso revisar ${contagem.revisar})</p>`
+    : "";
+}
+
+// Contrastes revisados na rodada, para o resumo.
+export function contrastesDaRodada(db, s, catalogo) {
+  const contagem = { acertei: 0, errei: 0 };
+  for (const id of s.ids.filter(ehContraste)) {
+    const item = contrasteDaChave(id, catalogo);
+    const registro = item && estadoDoContrasteSalvo(db, item.contraste);
+    const ultimo = registro?.historico.at(-1)?.registro;
+    if (ultimo && s.iniciadaEm && ultimo.reviewTime >= s.iniciadaEm)
+      contagem[registro.escolha] += 1;
+  }
+  const total = contagem.acertei + contagem.errei;
+  return total
+    ? `<p>Contrastes revisados nesta rodada · ${total} (Acertei ${contagem.acertei}, Preciso revisar ${contagem.errei})</p>`
     : "";
 }

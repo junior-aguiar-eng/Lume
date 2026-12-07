@@ -144,17 +144,21 @@ function proximaRevisao(proxima) {
 export function descricaoDaFila(filaDoDia) {
   const artigos = filaDoDia.filter((id) => id.includes("@")).length;
   const casos = filaDoDia.filter((id) => id.startsWith("caso:")).length;
-  const perguntas = filaDoDia.length - artigos - casos;
+  const contrastes = filaDoDia.filter((id) =>
+    id.startsWith("contraste:"),
+  ).length;
+  const perguntas = filaDoDia.length - artigos - casos - contrastes;
   return [
     perguntas && quantidade(perguntas, "pergunta", "perguntas"),
     artigos && quantidade(artigos, "artigo", "artigos"),
     casos && quantidade(casos, "caso integrado", "casos integrados"),
+    contrastes && quantidade(contrastes, "contraste", "contrastes"),
   ]
     .filter(Boolean)
     .join(" e ");
 }
 
-// Fila do dia: perguntas e artigos vencidos, revisados em Revisar.
+// Fila do dia: perguntas, artigos, casos e contrastes vencidos, revisados em Revisar.
 function cartaoDeRevisao(db, filaDoDia, unidades, seguinte) {
   const revisao = db.sessao?.revisao ? db.sessao : undefined;
   if (revisao) {
@@ -174,15 +178,23 @@ function cartaoDeRevisao(db, filaDoDia, unidades, seguinte) {
   ).length;
   const temArtigos = filaDoDia.some((id) => id.includes("@"));
   const temCasos = filaDoDia.some((id) => id.startsWith("caso:"));
+  const temContrastes = filaDoDia.some((id) => id.startsWith("contraste:"));
+  const tiposSemPergunta = [
+    temArtigos && "artigos",
+    temCasos && "casos integrados",
+    temContrastes && "contrastes",
+  ].filter(Boolean);
   const subtitulo = quantas
     ? "<p>" +
       quantidade(quantas, "unidade", "unidades") +
       " na revisão de hoje.</p>"
-    : temArtigos && temCasos
-      ? "<p>Artigos e casos integrados que voltaram hoje.</p>"
-      : temCasos
-        ? "<p>Casos integrados do mapa que voltaram hoje.</p>"
-        : "<p>Artigos lidos e avaliados que voltaram hoje.</p>";
+    : tiposSemPergunta.length > 1
+      ? `<p>${tiposSemPergunta[0][0].toUpperCase() + tiposSemPergunta[0].slice(1)} e ${tiposSemPergunta.slice(1).join(" e ")} que voltaram hoje.</p>`
+      : temContrastes
+        ? "<p>Contrastes do mapa que voltaram hoje.</p>"
+        : temCasos
+          ? "<p>Casos integrados do mapa que voltaram hoje.</p>"
+          : "<p>Artigos lidos e avaliados que voltaram hoje.</p>";
   return cartao(
     descricaoDaFila(filaDoDia) + " para revisar agora",
     subtitulo + seguinte,

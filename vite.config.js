@@ -87,15 +87,27 @@ function pluginAcervo(demonstracao) {
       );
       for (const d of acervo.dispositivos)
         d.versaoTexto = createHash("sha256").update(d.texto).digest("hex");
-      // A versão do caso integrado identifica seu cartão: mudar fatos ou
-      // quesitos cria outro cartão e retira o antigo da fila.
-      for (const mapa of acervo.mapas)
+      // A versão do caso integrado e do contraste identifica seu cartão:
+      // mudança material cria outro cartão e retira o antigo da fila.
+      for (const mapa of acervo.mapas) {
         for (const caso of mapa.casos)
           caso.versao = createHash("sha256")
             .update(
               JSON.stringify({ fatos: caso.fatos, quesitos: caso.quesitos }),
             )
             .digest("hex");
+        for (const contraste of mapa.contrastes ?? [])
+          contraste.versao = createHash("sha256")
+            .update(
+              JSON.stringify({
+                cenario: contraste.cenario,
+                pergunta: contraste.pergunta,
+                opcoes: contraste.opcoes,
+                hipoteses: contraste.hipoteses,
+              }),
+            )
+            .digest("hex");
+      }
       return (
         "export const demonstracao = " +
         demonstracao +

@@ -74,6 +74,7 @@ function relacaoCurta(l) {
   if (l.cita && l.citadoPor) return "se citam";
   if (l.cita) return "citado por este artigo";
   if (l.citadoPor) return "cita este artigo";
+  if (l.pontes?.length) return "ponte no mapa do instituto";
   return "estudado junto";
 }
 
@@ -86,6 +87,10 @@ function frase(centro, l) {
   for (const { unidade, secao, papel } of l.juntos)
     itens.push(
       `Estudado junto na seção “${secao.titulo}” da unidade “${unidade.titulo}”: ${papel}`,
+    );
+  for (const { etapa, tensao } of l.pontes ?? [])
+    itens.push(
+      `Ponte no mapa na etapa “${etapa.titulo}”: ${etapa.ponte}${tensao ? " (" + tensao + ")" : ""}.`,
     );
   return itens;
 }
