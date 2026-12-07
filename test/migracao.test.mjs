@@ -317,3 +317,46 @@ test("rejeita chaves reservadas de protótipo em cards, revisoesArtigos e rascun
   };
   assert.throws(() => validarEstado(comArtigo), /revisoesArtigos/);
 });
+
+test("E02: rejeita sessões de revisão com etapa incompatível, conclusão sem ids ou chave caso: malformada", () => {
+  const base = migrarLegado(undefined);
+  const casosInvalidos = [
+    { id: "r1", etapa: "conclusão", revisao: true },
+    { id: "r2", etapa: "conclusão", revisao: true, ids: [] },
+    { id: "r3", etapa: "leitura", revisao: true, ids: ["p1"] },
+    { id: "r4", etapa: "aplicação", revisao: true, ids: ["p1"] },
+    {
+      id: "r5",
+      etapa: "recuperação",
+      revisao: true,
+      ids: ["caso:invalido"],
+      i: 0,
+      perguntaId: "caso:invalido",
+    },
+    {
+      id: "e1",
+      etapa: "recuperação",
+      unidadeId: "u1",
+      ids: ["caso:c1:" + "a".repeat(64)],
+      i: 0,
+      perguntaId: "caso:c1:" + "a".repeat(64),
+    },
+  ];
+  for (const sessao of casosInvalidos) {
+    assert.throws(
+      () => validarEstado({ ...structuredClone(base), sessao }),
+      /sessao\.(etapa|ids)/,
+      sessao.id,
+    );
+  }
+  const valida = {
+    ...structuredClone(base),
+    sessao: {
+      id: "r-ok",
+      etapa: "conclusão",
+      revisao: true,
+      ids: ["caso:c1:" + "a".repeat(64)],
+    },
+  };
+  assert.doesNotThrow(() => validarEstado(valida));
+});

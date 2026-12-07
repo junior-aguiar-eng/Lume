@@ -113,8 +113,14 @@ export function criarPaleta(obter) {
     const comando = botao.dataset.comando;
     executou = true;
     dialogo.close();
-    if (comando === "tema") document.querySelector("#alternar-tema")?.click();
-    if (comando === "fonte") document.querySelector("#alternar-fonte")?.click();
+    if (comando === "tema") {
+      document.querySelector("#alternar-tema")?.click();
+      if (origem?.isConnected) origem.focus({ preventScroll: true });
+    }
+    if (comando === "fonte") {
+      document.querySelector("#alternar-fonte")?.click();
+      if (origem?.isConnected) origem.focus({ preventScroll: true });
+    }
   });
   return {
     aberta: () => dialogo.open,

@@ -234,3 +234,14 @@ test("V02 (E01): criarAgenda lê dispositivos incorporados depois da abertura no
   assert.match(contagem.innerHTML, /^1</);
   assert.equal(revisarAgora.hidden, false);
 });
+
+test("E02: criarLeis com lista vazia mantém estado pronta após carregarTodas()", async () => {
+  const leis = criarLeis({
+    catalogo: { incorporar() {}, dispositivos: new Map() },
+    leis: [],
+    aoIncorporar() {},
+  });
+  assert.equal(leis.estado(), "pronta");
+  await leis.carregarTodas();
+  assert.equal(leis.estado(), "pronta");
+});

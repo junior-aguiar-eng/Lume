@@ -12,6 +12,8 @@ import {
   resumirProgresso,
 } from "../dados/copia.js";
 import { migrarPercursos } from "../dominio/sessao.js";
+import { ajustarAgenda } from "../dominio/revisao.js";
+import { dependeDaLeiIntegral } from "./leis.js";
 import { data } from "../interface/elementos.js";
 
 function visitou() {
@@ -36,7 +38,13 @@ function baixar(nome, texto) {
   globalThis.setTimeout(() => globalThis.URL.revokeObjectURL(url), 1000);
 }
 
-export function criarCopia({ main, catalogo, render, confirmar }) {
+export function criarCopia({
+  main,
+  catalogo,
+  render,
+  confirmar,
+  pedirTextoIntegral,
+}) {
   let estado = {
     pendente: null,
     mensagem: null,
@@ -126,7 +134,10 @@ export function criarCopia({ main, catalogo, render, confirmar }) {
       if (!lida) return;
       const restaurado = globalThis.structuredClone(lida.estado);
       migrarPercursos(restaurado, catalogo.unidades);
+      ajustarAgenda(restaurado);
       await confirmar(restaurado);
+      if (dependeDaLeiIntegral(restaurado, catalogo.dispositivos))
+        pedirTextoIntegral?.();
       if (lida.visitou)
         try {
           globalThis.localStorage.setItem("lume.visitou", "1");

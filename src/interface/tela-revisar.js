@@ -103,8 +103,9 @@ function abas(itens, atual, now, abaAtiva = "todos") {
 
 // Mostra só os itens do grupo escolhido, move o foco entre as abas pelas
 // setas e avisa o controlador para sincronizar o item ao centro durante a rodada.
-export function instalarAbas(main, aoTrocarAba) {
+export function instalarAbas(main, aoTrocarAba, podeTrocar) {
   function selecionar(aba) {
+    if (podeTrocar && !podeTrocar()) return;
     const lista = aba.closest(".revisar-fila");
     for (const outra of lista.querySelectorAll('[role="tab"]')) {
       outra.setAttribute("aria-selected", String(outra === aba));
@@ -221,10 +222,16 @@ function motivos(db, item, now) {
     );
   if (item.card) {
     const vencimento = item.card.dueAt;
+    const futuro = vencimento > now;
     const atrasado = vencimento < inicioDoDia(now);
     const chance = retencao(item.card, now);
+    const rotuloVencimento = futuro
+      ? "Próxima revisão em " + dia(vencimento)
+      : atrasado
+        ? "Atrasado desde " + dia(vencimento)
+        : "Venceu hoje às " + hora(vencimento);
     linhas.push(
-      `<li class="${atrasado ? "motivo-alerta" : ""}"><strong>${atrasado ? "Atrasado desde " + dia(vencimento) : "Venceu hoje às " + hora(vencimento)}</strong><span>${chance === undefined ? "Sem estimativa de memória." : "Chance estimada de lembrar: " + Math.round(chance * 100) + "%"}</span></li>`,
+      `<li class="${atrasado ? "motivo-alerta" : ""}"><strong>${rotuloVencimento}</strong><span>${chance === undefined ? "Sem estimativa de memória." : "Chance estimada de lembrar: " + Math.round(chance * 100) + "%"}</span></li>`,
     );
   }
   const erros = eventos.filter(([, nota]) =>
@@ -341,6 +348,9 @@ export function cabecalhoRevisar(s, demonstracao, total = 0, trilha) {
 export function revisarSessao(db, s, catalogo, now, abaAtiva = "todos") {
   const itens = s.ids.map((id) => descreverItem(id, db, catalogo));
   const item = itens[s.i];
+  const grupoAtual = grupoDoItem(item, inicioDoDia(now));
+  const abaEfetiva =
+    abaAtiva !== "todos" && grupoAtual !== abaAtiva ? "todos" : abaAtiva;
   const unidade = unidadeDoItem(item, catalogo);
   const meta = [
     referencia(item),
@@ -355,7 +365,7 @@ export function revisarSessao(db, s, catalogo, now, abaAtiva = "todos") {
       ? artigoAtual(s, item, now)
       : perguntaAtualHtml(s, item, catalogo, now);
   const restantes = s.ids.length - s.i - 1;
-  return `<div class="revisar">${fila(itens, s.i, now, true, abaAtiva)}
+  return `<div class="revisar">${fila(itens, s.i, now, true, abaEfetiva)}
     <section class="revisar-item" data-regiao="trabalho" aria-labelledby="titulo-item">
       <p class="revisar-meta">${meta}</p>
       <h2 id="titulo-item" tabindex="-1" data-foco>Item ${s.i + 1} de ${s.ids.length}</h2>

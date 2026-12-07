@@ -251,3 +251,33 @@ test("o intervalo de cada nota é o que a avaliação agenda", async () => {
   for (const [ms, texto] of casos)
     assert.equal(intervalo(now, new Date(+now + ms)), texto);
 });
+
+test("E02: revisarSessao sincroniza aba com o item atual e não diz 'Venceu hoje' para cartão futuro", async () => {
+  const { revisarSessao } = await import("../src/interface/tela-revisar.js");
+  const now = new Date("2026-12-05T15:00:00Z");
+  const futuro = new Date("2026-12-08T15:00:00Z");
+  const [p] = catalogo.perguntas;
+  const { card } = await avaliar(undefined, 3, now);
+  card.dueAt = futuro;
+  const db = {
+    cards: { [p.id]: card },
+    historico: [],
+    casos: [],
+    grifos: [],
+    sessao: {
+      id: "rev-1",
+      etapa: "recuperação",
+      revisao: true,
+      ids: [p.id],
+      i: 0,
+      perguntaId: p.id,
+      aberta: false,
+    },
+  };
+  const saida = revisarSessao(db, db.sessao, catalogo, now, "artigos");
+  // Como o item atual é pergunta ("hoje"), a aba volta a "todos" e o item não fica oculto.
+  assert.match(saida, /id="aba-fila-todos"[^>]*aria-selected="true"/);
+  assert.doesNotMatch(saida, /aria-current="step"\s+hidden/);
+  assert.doesNotMatch(saida, /Venceu hoje/);
+  assert.match(saida, /Próxima revisão em/);
+});

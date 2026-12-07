@@ -1,5 +1,6 @@
 import { unidadesConcluidas } from "./conclusao.js";
 import { dominio, situacaoDoArtigo, estados } from "./lei.js";
+import { artigosAgendados, estadoDoArtigo } from "./revisao-artigos.js";
 import { casosIntegrados } from "./revisao-casos.js";
 import { etapaFraca, etapasDoMapa, integracao } from "./mapa-instituto.js";
 
@@ -131,8 +132,8 @@ export function cargaUnificada(db, catalogo, now, dias) {
   };
   for (const { id } of catalogo.perguntas)
     somar("perguntas", db.cards[id]?.dueAt);
-  for (const registro of Object.values(db.revisoesArtigos ?? {}))
-    somar("artigos", registro.card?.dueAt);
+  for (const d of artigosAgendados(db, catalogo))
+    somar("artigos", estadoDoArtigo(db, d)?.card?.dueAt);
   for (const { caso } of casosIntegrados(catalogo)) {
     const chave = "caso:" + caso.id + ":" + caso.versao;
     somar("casos", db.revisoesCasos?.[chave]?.card?.dueAt);
@@ -222,11 +223,10 @@ export function unidadesDoAcervo(db, catalogo, now) {
       .flatMap((s) => s.referencias.map((r) => catalogo.dispositivos.get(r.id)))
       .filter(Boolean)
       .map((d) => catalogo.artigo(d.sigla, d.artigo) ?? d);
-    const perguntas = artigos.flatMap((a) => catalogo.perguntasDoArtigo(a));
     return {
       unidade: u,
       siglas: [...new Set(artigos.map((a) => a.sigla))],
-      dominio: dominio(db.cards, perguntas, now),
+      dominio: dominio(db.cards, u.perguntas, now),
       concluida: unidadesConcluidas(db, [u]).size > 0,
     };
   });

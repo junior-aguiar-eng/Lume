@@ -61,6 +61,17 @@ test("os códigos vêm inteiros, com a situação de conferência de cada artigo
   await busca(page).fill("");
   await expect(resultados).toHaveCount(0);
 
+  // A busca ampla ("cc") pagina resultados sem renderizar 2.000+ botões de uma vez.
+  await busca(page).fill("cc");
+  await expect(resultados).toBeVisible();
+  await expect(resultados.locator("ol li")).toHaveCount(40);
+  const mostrarMais = resultados.locator(".lei-mais-resultados");
+  await expect(mostrarMais).toBeVisible();
+  await mostrarMais.click();
+  await expect(resultados.locator("ol li")).toHaveCount(80);
+  await busca(page).fill("");
+  await expect(resultados).toHaveCount(0);
+
   // O mapa do vade-mécum resume o que ainda não entrou em estudo.
   await botao(page, "Progresso").click();
   const mapa = page.locator(".vm-diploma").first();

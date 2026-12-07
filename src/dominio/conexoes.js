@@ -38,14 +38,10 @@ function indiceDeRemissoes(catalogo) {
     for (const alvo of alvos.values())
       citadoPor.set(alvo.id, [...(citadoPor.get(alvo.id) ?? []), d]);
   }
-  const indice = { cita, citadoPor, versao };
+  const posicoes = new Map(catalogo.artigos.map((d, i) => [d.id, i]));
+  const indice = { cita, citadoPor, posicoes, versao };
   indices.set(catalogo, indice);
   return indice;
-}
-
-function ordemNoCatalogo(catalogo) {
-  const posicoes = new Map(catalogo.artigos.map((d, i) => [d.id, i]));
-  return (a, b) => posicoes.get(a.id) - posicoes.get(b.id);
 }
 
 // Unidades que estudam o artigo, sem repetir.
@@ -98,11 +94,14 @@ export function conexoesDoArtigo(catalogo, artigo) {
     ausentes.set(d.sigla + "|" + chave, rotulo);
   for (const origem of indice.citadoPor.get(d.id) ?? [])
     ligacao(origem).citadoPor = true;
-  const ordem = ordemNoCatalogo(catalogo);
+  const { posicoes } = indice;
   return {
     artigo: d,
     unidades: unidadesDoArtigo(catalogo, d),
-    ligacoes: [...ligacoes.values()].sort((a, b) => ordem(a.artigo, b.artigo)),
+    ligacoes: [...ligacoes.values()].sort(
+      (a, b) =>
+        (posicoes.get(a.artigo.id) ?? 0) - (posicoes.get(b.artigo.id) ?? 0),
+    ),
     foraDoAcervo: [...ausentes.values()],
   };
 }

@@ -5,13 +5,16 @@
 // Sai com código 1 quando houver divergência. O comando não marca nada como
 // conferido: a conferência é humana, contra a publicação oficial.
 import { globSync, readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import process from "node:process";
 import { compararLeis, converterPagina } from "../src/dados/importacao-lei.js";
 import { diplomas } from "./diplomas.mjs";
 
+const raiz = resolve(import.meta.dirname, "..");
 const [sigla, ...resto] = process.argv.slice(2);
 const diploma = diplomas[sigla?.toUpperCase()];
-if (!diploma) {
+const i = resto.indexOf("--arquivo");
+if (!diploma || (i >= 0 && !resto[i + 1])) {
   process.stderr.write(
     "Uso: node scripts/conferir-lei.mjs <" +
       Object.keys(diplomas).join("|") +
@@ -21,11 +24,10 @@ if (!diploma) {
 }
 const guardada = JSON.parse(
   readFileSync(
-    `acervo/lei-integral/${diploma.sigla.toLowerCase()}.json`,
+    resolve(raiz, `acervo/lei-integral/${diploma.sigla.toLowerCase()}.json`),
     "utf8",
   ),
 );
-const i = resto.indexOf("--arquivo");
 let pagina;
 if (i >= 0) pagina = readFileSync(resto[i + 1], "utf8");
 else {
@@ -41,19 +43,33 @@ const fonte = converterPagina(pagina, {
   fonte: guardada.fonte,
 });
 const { comparados, divergencias } = compararLeis(guardada, fonte);
-// Dispositivos curados do mesmo diploma contra o texto guardado.
-const guardados = new Map(
-  guardada.capitulos.flatMap((c) => c.artigos.map((a) => [a.artigo, a.texto])),
+// Dispositivos curados do mesmo diploma contra a fonte recém-lida.
+const daFonte = new Map(
+  fonte.capitulos.flatMap((c) => c.artigos.map((a) => [a.artigo, a.texto])),
 );
 const normal = (t) => t.replace(/\s+/g, " ").trim();
-for (const arquivo of globSync("acervo/dispositivos/*.json")) {
+for (const arquivo of globSync(resolve(raiz, "acervo/dispositivos/*.json"))) {
   const d = JSON.parse(readFileSync(arquivo, "utf8"));
-  if (d.sigla !== guardada.sigla || d.tipo !== "literal") continue;
-  const texto = guardados.get(d.artigo);
-  if (texto !== undefined && normal(texto) !== normal(d.texto))
+  if (d.sigla !== guardada.sigla) continue;
+  const textoCurado =
+    d.tipo === "literal"
+      ? d.texto
+      : d.tipo === "recorte"
+        ? d.contexto
+        : undefined;
+  if (!textoCurado) continue;
+  const texto = daFonte.get(d.artigo);
+  if (texto === undefined) {
     divergencias.push({
       artigo: d.artigo,
-      tipo: "dispositivo curado difere do texto guardado (" + d.id + ")",
+      tipo: "dispositivo curado ausente na fonte (" + d.id + ")",
+    });
+    continue;
+  }
+  if (normal(texto) !== normal(textoCurado))
+    divergencias.push({
+      artigo: d.artigo,
+      tipo: "dispositivo curado difere da fonte (" + d.id + ")",
     });
 }
 const sair = (texto) => process.stdout.write(texto + "\n");

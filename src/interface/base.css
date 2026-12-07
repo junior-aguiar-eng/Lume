@@ -783,16 +783,24 @@ main > button + button {
   padding: 0 0.65rem;
 }
 .lista-disciplinas button {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: space-between;
+  gap: 0.2rem 0.75rem;
+  text-align: start;
   background: var(--suave);
   color: var(--texto);
   padding: 0.7rem 0.85rem;
   margin-top: 0.4rem;
 }
+.lista-disciplinas button > * {
+  grid-column: 1;
+  min-width: 0;
+}
 .lista-disciplinas button::after {
   content: "";
+  grid-column: 2;
+  grid-row: 1 / span 2;
   width: 0.4rem;
   height: 0.4rem;
   border-top: 1.5px solid;

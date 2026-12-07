@@ -187,3 +187,51 @@ test("zero rolagem horizontal em 320 px e 390 px nas quatro áreas e na sessão 
     }
   }
 });
+
+test("E02: paleta restaura foco em tema/fonte, .vm-no tem >= 24px, Unidades sem ID duplicado e caso do mapa mantém solução aberta", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await expect(page.locator("main")).toHaveAttribute("aria-busy", "false");
+  const acionador = page.getByRole("button", {
+    name: "Progresso",
+    exact: true,
+  });
+  await acionador.focus();
+  await page.keyboard.press("Control+K");
+  const paleta = page.getByRole("dialog", { name: "Paleta de comandos" });
+  await paleta.getByRole("searchbox").fill("tema");
+  await page.keyboard.press("Enter");
+  await expect(paleta).toBeHidden();
+  await expect(acionador).toBeFocused();
+
+  // Progresso: alvo tátil de .vm-no >= 24px (WCAG 2.5.8).
+  await acionador.click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Progresso");
+  const caixaNo = await page.locator(".vm-no").first().boundingBox();
+  expect(caixaNo.width).toBeGreaterThanOrEqual(24);
+  expect(caixaNo.height).toBeGreaterThanOrEqual(24);
+
+  // Lei -> lente Unidades em artigo compartilhado (cc.1811.v1): nenhum ID duplicado.
+  await page.goto("/#/lei?artigo=cc.1811.v1");
+  await botao(page, "Unidades").click();
+  const idsDuplicados = await page.evaluate(() => {
+    const vistos = new Set();
+    const repetidos = [];
+    for (const el of globalThis.document.querySelectorAll("[id]")) {
+      if (vistos.has(el.id)) repetidos.push(el.id);
+      vistos.add(el.id);
+    }
+    return repetidos;
+  });
+  expect(idsDuplicados).toEqual([]);
+
+  // Mapa do instituto: avaliar caso integrado mantém <details> aberto e confirma status.
+  await botao(page, "Instituto").click();
+  const solucao = page.locator("[data-solucao-caso]").first();
+  await solucao.locator("summary").click();
+  await expect(solucao).toHaveAttribute("open", "");
+  await solucao.getByRole("button", { name: "Acertei tudo" }).click();
+  await expect(solucao).toHaveAttribute("open", "");
+  await expect(solucao.locator(".mapa-caso-status")).toBeVisible();
+});
