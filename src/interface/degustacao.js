@@ -26,7 +26,7 @@ function blocoPonte(amostra, aberta) {
   const lados = amostra.artigos
     .map(
       (a) => `<article class="degustacao-lado">
-        <h4>${html(a.d.ref)}</h4>
+        <h3>${html(a.d.ref)}</h3>
         ${a.papel ? `<p class="lei-nota">${html(a.papel)}</p>` : ""}
         <blockquote class="degustacao-lei">${html(a.d.texto)}</blockquote>
       </article>`,

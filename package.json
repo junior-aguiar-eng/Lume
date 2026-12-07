@@ -7,12 +7,13 @@
     "test": "node --test test/*.test.mjs",
     "build": "vite build",
     "preview": "vite preview",
+    "preview:cloud": "vite build --outDir dist-cloud && vite preview --bypass-lock --outDir dist-cloud --host 0.0.0.0 --port 3000 --strictPort",
     "lint": "eslint . --max-warnings 0",
     "format": "prettier --write .",
     "check": "prettier --check . && npm run lint && npm test && npm run build",
     "verify": "npm run check && playwright test",
     "build:demo": "vite build --mode demonstracao --outDir dist-demonstracao",
-    "build:subdiretorio": "vite build --base=/Lume/ --outDir dist-subdiretorio"
+    "build:subdiretorio": "vite build --base=/Lume/ --outDir dist-subdiretorio && vite build --mode demonstracao --base=/Lume/demo/ --outDir dist-subdiretorio/demo"
   },
   "engines": {
     "node": ">=24"

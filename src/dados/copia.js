@@ -43,6 +43,33 @@ function restaurarInstantes(_chave, valor) {
   return valor;
 }
 
+// Dados de apresentação não fazem parte do contrato dos grifos da cópia.
+function estadoDaCopia(estado) {
+  if (estado.grifos === undefined) return estado;
+  return {
+    ...estado,
+    grifos: estado.grifos.map(
+      ({
+        referenciaId,
+        versaoNormativa,
+        versaoTexto,
+        inicio,
+        fim,
+        trecho,
+        funcao,
+      }) => ({
+        referenciaId,
+        versaoNormativa,
+        versaoTexto,
+        inicio,
+        fim,
+        trecho,
+        ...(funcao === undefined ? {} : { funcao }),
+      }),
+    ),
+  };
+}
+
 export function exportarCopia(estado, { agora = new Date(), visitou } = {}) {
   validarEstado(estado);
   return JSON.stringify(
@@ -51,7 +78,7 @@ export function exportarCopia(estado, { agora = new Date(), visitou } = {}) {
       esquema: esquemaCopia,
       exportadaEm: agora,
       visitou: Boolean(visitou),
-      estado,
+      estado: estadoDaCopia(estado),
     },
     marcarInstantes,
     2,
@@ -97,7 +124,7 @@ export function lerCopia(texto) {
   return {
     exportadaEm: copia.exportadaEm,
     visitou: copia.visitou,
-    estado: copia.estado,
+    estado: estadoDaCopia(copia.estado),
   };
 }
 

@@ -1,9 +1,17 @@
 import { createStore, update } from "idb-keyval";
 import { migrarLegado, validarEstado } from "./migracao.js";
 
-const usarStore = createStore("keyval-store", "keyval");
+const demonstracao = import.meta.env?.MODE === "demonstracao";
+const usarStore = createStore(
+  demonstracao ? "lume-demonstracao" : "keyval-store",
+  "keyval",
+);
 const chaveAnterior = "lume.amostra.1";
 const chaveAtual = "lume.progresso.2";
+export const chaveVisita = demonstracao ? "lume.demo.visitou" : "lume.visitou";
+export const chaveRetencao = demonstracao
+  ? "lume.demo.retencao"
+  : "lume.retencao";
 
 export class ConflitoDeGravacao extends Error {
   constructor() {
@@ -97,7 +105,9 @@ export async function salvar(estado, revisaoEsperada) {
 
 // A guarda persistente e a data da última cópia pertencem ao navegador, não
 // ao histórico: uma cópia restaurada em outro aparelho não as transporta.
-const chaveUltimaCopia = "lume.copia.exportadaEm";
+const chaveUltimaCopia = demonstracao
+  ? "lume.demo.copia.exportadaEm"
+  : "lume.copia.exportadaEm";
 
 export async function persistencia() {
   const armazenamento = globalThis.navigator?.storage;

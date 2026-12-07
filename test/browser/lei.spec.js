@@ -334,13 +334,11 @@ test("o painel mostra o mapa de conexões e a lista abre o artigo sem mudar a le
   });
   await expect(mapa).toBeVisible();
   // O desenho é apoio visual: seus nós ficam fora da acessibilidade e do Tab.
-  const nos = p.locator("a.mapa-no");
+  const nos = p.locator("g.mapa-no[data-remissao]");
   // O código inteiro chega depois da primeira tela: então as remissões do art.
   // 1.814 também alcançam o 1.962 e o 1.963.
   await expect(nos).toHaveCount(4);
-  for (const no of await nos.all())
-    await expect(no).toHaveAttribute("tabindex", "-1");
-  await expect(p.locator('g[aria-hidden="true"] a.mapa-no')).toHaveCount(4);
+  await expect(mapa.locator("a, [tabindex]")).toHaveCount(0);
   const lista = p.locator(".lei-conexoes.mapa-lista");
   await expect(
     lista.getByRole("link", { name: "CC, art. 1.815", exact: true }),
@@ -353,13 +351,13 @@ test("o painel mostra o mapa de conexões e a lista abre o artigo sem mudar a le
   });
   await abrirLink.scrollIntoViewIfNeeded();
   const antes = await page.evaluate(() => globalThis.scrollY);
-  await lista
-    .getByRole("link", { name: "CC, art. 1.815", exact: true })
-    .click();
+  await abrirLink.focus();
+  await page.keyboard.press("Enter");
   const dialogo = page.getByRole("dialog", { name: "CC, art. 1.815" });
   await expect(dialogo).toBeVisible();
   await dialogo.getByRole("button", { name: "Voltar ao texto" }).click();
   await expect(dialogo).toHaveCount(0);
+  await expect(abrirLink).toBeFocused();
   // A leitura continua no mesmo artigo e na mesma posição.
   await expect(page).toHaveURL(/\?artigo=cc\.1814\.v1$/);
   await expect(page.locator('[data-lei-artigo="cc.1814.v1"]')).toHaveAttribute(
@@ -368,7 +366,7 @@ test("o painel mostra o mapa de conexões e a lista abre o artigo sem mudar a le
   );
   expect(await page.evaluate(() => globalThis.scrollY)).toBe(antes);
   // O nó do desenho também abre o artigo.
-  await p.locator('a.mapa-no[data-remissao="cc.1815.v1"]').click();
+  await p.locator('g.mapa-no[data-remissao="cc.1815.v1"]').click();
   await expect(
     page.getByRole("dialog", { name: "CC, art. 1.815" }),
   ).toBeVisible();

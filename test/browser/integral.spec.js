@@ -145,7 +145,7 @@ test.describe("carga sob demanda do texto integral", () => {
     await expect.poll(() => vistos.length).toBe(2);
   });
 
-  test("um link direto para artigo de código carrega o texto antes de abrir", async ({
+  test("um link direto pede só o diploma do artigo até a busca precisar dos demais", async ({
     page,
   }) => {
     const vistos = monitorar(page);
@@ -153,7 +153,18 @@ test.describe("carga sob demanda do texto integral", () => {
     await expect(page.locator("[data-lei-artigo]").last()).toContainText(
       "Art. 1.072",
     );
-    expect(vistos.length).toBe(2);
+    await page.waitForLoadState("networkidle");
+    expect(vistos).toEqual([expect.stringMatching(/\/assets\/CPC-/)]);
+    await busca(page).fill("independentemente de título e boa-fé");
+    await expect(
+      page
+        .getByRole("region", { name: /^Na lei/ })
+        .getByRole("button", { name: /^CC Art\. 1\.238 / }),
+    ).toBeVisible();
+    expect(vistos).toEqual([
+      expect.stringMatching(/\/assets\/CPC-/),
+      expect.stringMatching(/\/assets\/CC-/),
+    ]);
   });
 
   test("progresso com artigo só da lei integral pede o texto já em Hoje", async ({

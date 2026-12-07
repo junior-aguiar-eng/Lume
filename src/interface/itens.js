@@ -42,11 +42,9 @@ function letraDestacada(d, trecho) {
   const texto =
     !trecho || integral.includes(trecho) ? integral : textoDoLeitor(d.texto);
   const inicio = trecho ? texto.indexOf(trecho) : -1;
-  const marcas =
-    inicio < 0
-      ? []
-      : [{ inicio, fim: inicio + trecho.length, classe: "decisivo" }];
-  return linhasDaNorma(texto, marcas, zonasDoTexto(texto, d));
+  const decisivo =
+    inicio < 0 ? undefined : { inicio, fim: inicio + trecho.length };
+  return linhasDaNorma(texto, [], zonasDoTexto(texto, d), decisivo);
 }
 
 // Depois de revelar: a letra da lei aberta, o trecho decisivo, a troca do

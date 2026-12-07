@@ -577,7 +577,7 @@ function resumoDoCabecalho(db, catalogo, d, now) {
 // Estado da carga da lei integral dos códigos (D12): o texto chega depois da
 // primeira tela e o estudante vê quando ainda falta ou falhou.
 function avisoDaCarga(integral) {
-  if (!integral || integral === "pronta") return "";
+  if (!integral || integral === "pronta" || integral === "pendente") return "";
   if (integral === "falhou")
     return `<div class="lei-nota" role="alert"><p>Não foi possível carregar o texto integral dos códigos.</p>${btn("lei-integral-tentar", "Tentar de novo")}</div>`;
   return '<p class="lei-nota" role="status">Carregando o texto integral dos códigos…</p>';

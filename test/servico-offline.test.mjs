@@ -55,6 +55,20 @@ function servico({ rede, guardados = {} }) {
 
 const abertura = "https://lume.test/Lume/index.html";
 
+test("o worker da raiz não serve seu HTML para a demonstração", async () => {
+  const sw = servico({
+    rede: async () => {
+      throw new TypeError("sem rede");
+    },
+    guardados: { [abertura]: new Response("estudo") },
+  });
+  assert.equal(
+    await sw.pedir("https://lume.test/Lume/demo/", "navigate"),
+    undefined,
+  );
+  assert.deepEqual(sw.chamadas, []);
+});
+
 test("a abertura do aplicativo vem da rede quando há conexão, para a versão nova aparecer", async () => {
   const sw = servico({
     rede: async () => new Response("versão nova"),
@@ -160,12 +174,18 @@ test("só um progresso que cita dispositivos da lei integral pede o texto na abe
   );
 });
 
-test("V05 (E01): SW encontra chunks com hash em cache lume-* de versão em waiting ao ficar offline", async () => {
+test("V05: o SW encontra chunks da versão em waiting e limpa só seu próprio escopo", async () => {
   const url = "https://lume.test/Lume/assets/CC-v2.js";
+  const cacheAtual = "lume:%2FLume%2F:teste";
+  const cacheNovo = "lume:%2FLume%2F:nova";
+  const cacheDemo = "lume:%2FLume%2Fdemo%2F:teste";
   const cachesSimulados = {
-    "lume-teste": new Map(),
-    "lume-nova": new Map([[url, new Response("chunk-v2")]]),
+    [cacheAtual]: new Map(),
+    [cacheDemo]: new Map([[url, new Response("cache da demo")]]),
+    "lume-legado": new Map([[url, new Response("cache legado")]]),
+    [cacheNovo]: new Map([[url, new Response("chunk-v2")]]),
   };
+  const removidos = [];
   const ouvintes = {};
   const sandbox = {
     URL,
@@ -177,7 +197,7 @@ test("V05 (E01): SW encontra chunks com hash em cache lume-* de versão em waiti
         addAll: async () => {},
       }),
       keys: async () => Object.keys(cachesSimulados),
-      delete: async () => {},
+      delete: async (nome) => removidos.push(nome),
     },
     registration: { scope: "https://lume.test/Lume/" },
     location: { origin: "https://lume.test" },
@@ -200,6 +220,10 @@ test("V05 (E01): SW encontra chunks com hash em cache lume-* de versão em waiti
     respondWith: (promessa) => (resposta = promessa),
   });
   assert.equal(await (await resposta).text(), "chunk-v2");
+  let ativacao;
+  ouvintes.activate({ waitUntil: (promessa) => (ativacao = promessa) });
+  await ativacao;
+  assert.deepEqual(removidos, [cacheNovo]);
 });
 
 test("V02 (E01): criarAgenda lê dispositivos incorporados depois da abertura no badge do cabeçalho", (t) => {

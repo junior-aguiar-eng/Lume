@@ -143,7 +143,7 @@ test("com muitas ligações o desenho se limita e a lista traz todas", () => {
   const d = catalogo.artigo("CC", "1");
   const saida = conexoesDoPainel(vazio(), catalogo, d, t);
   assert.equal(conexoesDoArtigo(catalogo, d).ligacoes.length, 11);
-  assert.equal(saida.match(/<a class="mapa-no"/g).length, 8);
+  assert.equal(saida.match(/<g class="mapa-no" data-remissao/g).length, 8);
   assert.equal(saida.match(/<a class="remissao"/g).length, 11);
   assert.match(saida, /O desenho mostra 8 dos 11 artigos ligados/);
   assert.match(saida, /<span class="lei-contador">11<\/span>/);
@@ -157,9 +157,8 @@ test("o desenho não entra na árvore de acessibilidade e resume as ligações e
     /<svg[^>]+role="img" aria-label="Mapa de conexões de CC, art\. 1\.814\./,
   );
   assert.match(saida, /<g aria-hidden="true">/);
-  // Os nós do desenho não entram na ordem de tabulação.
-  for (const no of saida.match(/<a class="mapa-no"[^>]*>/g))
-    assert.match(no, /tabindex="-1"/);
+  const desenho = /<svg[\s\S]+?<\/svg>/.exec(saida)[0];
+  assert.doesNotMatch(desenho, /<a\b|tabindex=/);
   assert.match(saida, /CC, art\. 1\.815, nova, cita este artigo/);
   assert.match(saida, /O CC, art\. 1\.815-A cita este artigo\./);
 });

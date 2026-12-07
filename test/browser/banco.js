@@ -1,5 +1,11 @@
+import { test } from "@playwright/test";
+
 const chaveLegada = "lume.amostra.1";
 export const chaveAtual = "lume.progresso.2";
+const bancoDoProjeto = () =>
+  test.info().project.name === "demonstração"
+    ? "lume-demonstracao"
+    : "keyval-store";
 
 // Uma página vazia na origem do teste permite preparar o banco antes de o Lume iniciar.
 export function semearLegado(page, estado) {
@@ -15,9 +21,9 @@ export async function semearBanco(page, chave, estado) {
   );
   await page.goto("/__preparar_banco__");
   await page.evaluate(
-    ({ chave, estado }) =>
+    ({ chave, estado, nome }) =>
       new Promise((resolve, reject) => {
-        const abrir = globalThis.indexedDB.open("keyval-store", 1);
+        const abrir = globalThis.indexedDB.open(nome, 1);
         abrir.onupgradeneeded = () => abrir.result.createObjectStore("keyval");
         abrir.onerror = () => reject(abrir.error);
         abrir.onsuccess = () => {
@@ -34,15 +40,19 @@ export async function semearBanco(page, chave, estado) {
           };
         };
       }),
-    { chave, estado },
+    { chave, estado, nome: bancoDoProjeto() },
   );
 }
 
-export async function lerBanco(page, chave = chaveAtual) {
+export async function lerBanco(
+  page,
+  chave = chaveAtual,
+  nome = bancoDoProjeto(),
+) {
   return page.evaluate(
-    (chave) =>
+    ({ chave, nome }) =>
       new Promise((resolve, reject) => {
-        const abrir = globalThis.indexedDB.open("keyval-store");
+        const abrir = globalThis.indexedDB.open(nome);
         abrir.onerror = () => reject(abrir.error);
         abrir.onsuccess = () => {
           const banco = abrir.result;
@@ -58,6 +68,6 @@ export async function lerBanco(page, chave = chaveAtual) {
           };
         };
       }),
-    chave,
+    { chave, nome },
   );
 }

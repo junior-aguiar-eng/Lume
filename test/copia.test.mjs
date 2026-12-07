@@ -72,6 +72,32 @@ test("a cópia restaura o progresso com as mesmas datas e campos", async () => {
   );
 });
 
+test("a cópia preserva grifos legados e descarta campos de apresentação", async () => {
+  const estado = await progresso();
+  const grifo = {
+    referenciaId: "cc.1814.v1",
+    versaoNormativa: "original",
+    versaoTexto: "a".repeat(64),
+    inicio: 0,
+    fim: 3,
+    trecho: "Art",
+  };
+  estado.grifos = [grifo, { ...grifo, funcao: "prazo" }];
+  const arquivo = JSON.parse(exportarCopia(estado, { agora }));
+  arquivo.estado.grifos[0].classe = "classe-externa";
+  arquivo.estado.grifos[0].chave = "chave-externa";
+  assert.deepEqual(
+    lerCopia(JSON.stringify(arquivo)).estado.grifos,
+    estado.grifos,
+  );
+  assert.deepEqual(
+    JSON.parse(
+      exportarCopia({ ...estado, grifos: arquivo.estado.grifos }, { agora }),
+    ).estado.grifos,
+    estado.grifos,
+  );
+});
+
 test("recusa arquivos que não são cópias válidas desta versão", async () => {
   const valida = JSON.parse(exportarCopia(await progresso(), { agora }));
   const casos = [

@@ -17,7 +17,7 @@ test("o app abre sem rede com a interface, o texto integral e o histórico prese
     const registro = await globalThis.navigator.serviceWorker.ready;
     if (!registro.active) throw new Error("Service Worker inativo");
     const [nome] = (await globalThis.caches.keys()).filter((n) =>
-      n.startsWith("lume-"),
+      n.startsWith("lume:%2F:"),
     );
     const guardados = await (await globalThis.caches.open(nome)).keys();
     const ativos = await (await globalThis.fetch("/sw.js")).text();

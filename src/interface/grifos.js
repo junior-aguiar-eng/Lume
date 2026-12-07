@@ -15,7 +15,8 @@ export function classeDaLinha(texto) {
 // Monta as linhas da norma com marcas de grifo e "zonas" que envolvem um
 // trecho sem alterar o texto: o número do artigo e as remissões. O texto
 // visível continua idêntico ao do acervo, de onde saem os offsets.
-export function linhasDaNorma(texto, grifos = [], zonas = []) {
+export function linhasDaNorma(texto, grifos = [], zonas = [], decisivo) {
+  const marcas = decisivo ? [...grifos, decisivo] : grifos;
   let inicio = 0;
   return texto
     .split(/(\n+)/)
@@ -29,7 +30,7 @@ export function linhasDaNorma(texto, grifos = [], zonas = []) {
       if (linha.startsWith("\n"))
         return '<span class="norma-quebra">' + linha + "</span>";
       const cortes = new Set([base, fim]);
-      for (const item of [...grifos, ...zonas])
+      for (const item of [...marcas, ...zonas])
         for (const ponto of [item.inicio, item.fim])
           if (ponto > base && ponto < fim) cortes.add(ponto);
       const pontos = [...cortes].sort((a, b) => a - b);
@@ -40,11 +41,15 @@ export function linhasDaNorma(texto, grifos = [], zonas = []) {
         if (zona?.inicio === de || (zona && de === base))
           conteudo += zona.abrir;
         const trecho = html(texto.slice(de, ate));
-        const grifo = grifos.find((g) => g.inicio <= de && ate <= g.fim);
-        // `classe` marca o trecho decisivo de um item, fora dos grifos.
-        conteudo += grifo
-          ? `<mark class="${grifo.classe ?? "grifo grifo-" + funcaoDoGrifo(grifo)}"${grifo.chave ? ` data-grifo="${html(grifo.chave)}"` : ""}>${trecho}</mark>`
-          : trecho;
+        const marca = marcas.find((g) => g.inicio <= de && ate <= g.fim);
+        if (!marca) conteudo += trecho;
+        else if (marca === decisivo)
+          conteudo += `<mark class="decisivo">${trecho}</mark>`;
+        else {
+          const funcao = funcaoDoGrifo(marca);
+          const classe = rotulosDeGrifo.has(funcao) ? funcao : "regra";
+          conteudo += `<mark class="grifo grifo-${classe}"${typeof marca.chave === "string" && marca.chave ? ` data-grifo="${html(marca.chave)}"` : ""}>${trecho}</mark>`;
+        }
         if (zona?.fim === ate || (zona && ate === fim)) conteudo += zona.fechar;
       }
       return (

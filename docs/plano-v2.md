@@ -2,13 +2,13 @@
 
 **Versão 1.0 · 6 de dezembro de 2026 · Plano complementar pós-estrutura original**
 
-| Campo                    | Delimitação                                                                                                                                            |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Responsável pelo produto | Boni                                                                                                                                                   |
-| Base canônica preservada | [`docs/implementacao.md`](implementacao.md) (`F00–F19`, normas `N01–N13` e decisões `D01–D22`) e [`docs/governanca.md`](governanca.md)                 |
-| Finalidade deste plano   | Organizar a evolução do Lume em 4 ondas sequenciais: **Estabilização**, **Microecossistema 2.0**, **Ferramentas da Lei Seca/FSRS** e **Escala**        |
-| Regra de convivência     | Não duplica nem revoga o histórico da v1; novas decisões (`D23–D29`) complementam a v1 e cada fase exige evidência verificável antes de integrar       |
-| Situação                 | **Onda 2 em andamento:** Onda 1 (`E01–E02`) e `E03` concluídas e verificadas; pronta para avançar à `E04` (contrato multi-diploma e Contraste no FSRS) |
+| Campo                    | Delimitação                                                                                                                                      |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Responsável pelo produto | Boni                                                                                                                                             |
+| Base canônica preservada | [`docs/implementacao.md`](implementacao.md) (`F00–F19`, normas `N01–N13` e decisões `D01–D22`) e [`docs/governanca.md`](governanca.md)           |
+| Finalidade deste plano   | Organizar a evolução do Lume em 4 ondas sequenciais: **Estabilização**, **Microecossistema 2.0**, **Ferramentas da Lei Seca/FSRS** e **Escala**  |
+| Regra de convivência     | Não duplica nem revoga o histórico da v1; novas decisões (`D23–D29`) complementam a v1 e cada fase exige evidência verificável antes de integrar |
+| Situação                 | **Ondas 1 e 2 concluídas:** `E01–E06` registradas. A estabilização pós-auditoria antecede a `E07`.                                               |
 
 ---
 
@@ -123,6 +123,15 @@ Todas as normas permanentes (`N01–N13`) e decisões estruturais (`D01–D22`) 
 - [x] **Degustação de 60 segundos enriquecida (`src/interface/degustacao.js`):** incorporar uma ponte interdiploma real ou mini-contraste na degustação do primeiro acesso (continuando 100% isolada do banco), demonstrando o diferencial do Lume no primeiro minuto.
 
 **Saída da E06.** O diferencial de microecossistema fica evidente do primeiro acesso até o painel de Progresso e o material imprimível.
+
+### Estabilização pós-E06 · Auditoria web
+
+- **Grifos e cópias (E02, D29, V14).** A cópia v2 conserva os campos persistidos dos grifos, inclusive marcas antigas sem função. O HTML usa classes internas para grifo e trecho decisivo, inclusive ao abrir registros já gravados.
+- **Estudo e demonstração na mesma origem (E01, D28, D29, V05).** Cada escopo usa seu próprio cache e só sua entrada recebe o fallback offline. Os nomes novos ficam fora do prefixo apagado pelos workers antigos. O banco de estudo e a chave `lume.progresso.2` permanecem disponíveis. As novas sessões de demonstração usam o banco `lume-demonstracao` com a mesma chave e o mesmo formato de cópia. O histórico preexistente permanece onde foi gravado, pois a origem de todos os eventos antigos não é identificável.
+- **Grafo e degustação (D24, D27, V08).** O SVG mantém as conexões visuais e o clique por ponteiro. As ações navegáveis ficam na lista textual equivalente, com abertura e retorno de foco por teclado. A degustação usa títulos de artigo no nível seguinte ao título da seção.
+- **Lei integral (E02, D28).** Links diretos carregam primeiro o diploma indicado no artigo. Busca e navegação geral ainda carregam o conjunto, e a instalação offline inclui todos os diplomas.
+
+Em 7 de dezembro de 2026, `npm run verify` aprovou 209 testes unitários e 110 cenários Playwright em Linux com Node 24 e Chromium 156. As regressões incluem a convivência das duas edições no mesmo servidor, recarga offline nas duas ordens de visita e uma avaliação da demonstração sem alteração do registro de estudo. O axe-core conferiu hierarquia de títulos, controles aninhados e foco oculto em 1440 px (tema claro) e 320 px (tema escuro). No Lighthouse móvel com gzip, o acesso direto ao art. 1º do CC solicitou 511 KiB de tráfego da página e teve LCP mediano de 4,24 s em três rodadas. O ensaio anterior tinha registrado 737 KiB e 5,52 s em uma rodada. O LCP ainda supera a referência de 2,5 s. Os valores são de laboratório.
 
 ---
 

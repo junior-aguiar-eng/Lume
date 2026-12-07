@@ -1,9 +1,21 @@
 import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
 import test from "node:test";
-import { alterarGrifos, grifosDoTexto } from "../src/dominio/grifos.js";
 import { migrarLegado, validarEstado } from "../src/dados/migracao.js";
-import { grifosDaSecao, textoGrifavel } from "../src/interface/grifos.js";
+import { alterarGrifos, grifosDoTexto } from "../src/dominio/grifos.js";
+import {
+  grifosDaSecao,
+  linhasDaNorma,
+  textoGrifavel,
+} from "../src/interface/grifos.js";
+
+test("a renderização de grifos antigos usa classes internas da interface", () => {
+  const faixa = { inicio: 0, fim: 3 };
+  const legado = { ...faixa, classe: "classe-externa" };
+  assert.match(linhasDaNorma("Art.", [legado]), /class="grifo grifo-regra"/);
+  assert.doesNotMatch(linhasDaNorma("Art.", [legado]), /classe-externa/);
+  assert.match(linhasDaNorma("Art.", [], [], faixa), /class="decisivo"/);
+});
 
 function preparar(texto = "regra mesma. regra mesma.") {
   const d = {
