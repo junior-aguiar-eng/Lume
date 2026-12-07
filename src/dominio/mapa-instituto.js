@@ -354,4 +354,131 @@ export function tensoesDoArtigo(catalogo, d) {
   return resultado;
 }
 
+function referenciaDoDispositivoNoMapa(mapa, etapaPreferida, dispositivoId) {
+  const camadas = camadasDoMapa(mapa);
+  const buscarEm = (etapa) => {
+    if (!etapa) return undefined;
+    for (const camada of camadas) {
+      const ref = referenciasDaCamada(etapa, camada.id).find(
+        (r) => r.id === dispositivoId,
+      );
+      if (ref) return ref;
+    }
+    return undefined;
+  };
+  const naPreferida = buscarEm(etapaPreferida);
+  if (naPreferida) return naPreferida;
+  for (const etapa of mapa.etapas) {
+    const achada = buscarEm(etapa);
+    if (achada) return achada;
+  }
+  return undefined;
+}
+
+// Nós conceituais do mapa (Cérebro Conceitual, E05): resolve dispositivos
+// reais, papéis, tensões, domínio FSRS e unidade vinculada. Em mapas v1 sem
+// `conceitos`, deriva nós diretamente das etapas que têm dispositivos.
+export function conceitosDoMapa(db, catalogo, mapa, now) {
+  const camadas = camadasDoMapa(mapa);
+  const fonte = mapa.conceitos?.length
+    ? mapa.conceitos
+    : mapa.etapas
+        .map((etapa, i) => {
+          const dispositivos = camadas
+            .flatMap((c) => referenciasDaCamada(etapa, c.id))
+            .map((r) => r.id)
+            .filter(Boolean);
+          const proxima = mapa.etapas[i + 1];
+          return {
+            id: etapa.id,
+            titulo: etapa.titulo,
+            resumo: etapa.orientacao,
+            dispositivos,
+            etapaId: etapa.id,
+            ...(etapa.unidadeLigadaId
+              ? { unidadeLigadaId: etapa.unidadeLigadaId }
+              : {}),
+            conexoes: proxima
+              ? [
+                  {
+                    para: proxima.id,
+                    rotulo: "segue para",
+                    tipo: "procedimento",
+                  },
+                ]
+              : [],
+          };
+        })
+        .filter((c) => c.dispositivos.length);
+
+  return fonte.map((conceito) => {
+    const etapa = conceito.etapaId
+      ? mapa.etapas.find((e) => e.id === conceito.etapaId)
+      : undefined;
+    const unidadeId = conceito.unidadeLigadaId ?? etapa?.unidadeLigadaId;
+    const unidade = unidadeId
+      ? catalogo.unidades.find((u) => u.id === unidadeId)
+      : undefined;
+    const itens = [];
+    for (const id of conceito.dispositivos) {
+      const d = catalogo.dispositivos.get(id);
+      if (!d) continue;
+      const canonico = catalogo.artigo(d.sigla, d.artigo) ?? d;
+      const situacao = situacaoDoArtigo(
+        db,
+        catalogo.perguntasDoArtigo(canonico),
+        canonico,
+        now,
+      );
+      const ref = referenciaDoDispositivoNoMapa(mapa, etapa, id);
+      const papelUnidade =
+        !ref?.papel && unidade
+          ? unidade.secoes
+              .flatMap((s) => s.referencias)
+              .find((r) => r.id === id)?.papel
+          : undefined;
+      itens.push({
+        id,
+        d,
+        canonico,
+        papel: ref?.papel ?? papelUnidade ?? "",
+        ...(ref?.relacao ? { relacao: ref.relacao } : {}),
+        ...(ref?.alvo ? { alvo: ref.alvo } : {}),
+        ...(ref?.tensao ? { tensao: ref.tensao } : {}),
+        ...situacao,
+      });
+    }
+    const valores = itens.map((i) => i.dominio).filter((v) => v !== undefined);
+    const dominio = valores.length
+      ? valores.reduce((soma, v) => soma + v, 0) / valores.length
+      : undefined;
+    const diplomas = [...new Set(itens.map((i) => i.d.sigla))];
+    return {
+      conceito,
+      etapa,
+      unidade,
+      itens,
+      notas: etapa?.notas ?? [],
+      dominio,
+      diplomas,
+      conexoes: conceito.conexoes ?? [],
+    };
+  });
+}
+
+// Conceitos do mapa em que um artigo aparece, para o painel do artigo e popover.
+export function conceitosDoArtigo(catalogo, d) {
+  const resultado = [];
+  for (const mapa of catalogo.mapas ?? []) {
+    for (const conceito of mapa.conceitos ?? []) {
+      const contem = conceito.dispositivos.some((id) => {
+        const x = catalogo.dispositivos.get(id);
+        return x && x.sigla === d.sigla && x.artigo === d.artigo;
+      });
+      if (contem) resultado.push({ mapa, conceito });
+    }
+  }
+  return resultado;
+}
+
 export { limiteDeDominio };

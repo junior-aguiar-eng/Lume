@@ -1,4 +1,5 @@
 import { textoDoLeitor } from "../dominio/grifos.js";
+import { pontesDoArtigo, tensoesDoArtigo } from "../dominio/mapa-instituto.js";
 import {
   citacoesDoTexto,
   resolverArtigoNoDiploma,
@@ -6,8 +7,9 @@ import {
 import { conterFocoNoDialogo, html } from "./elementos.js";
 import { linhasDaNorma } from "./grifos.js";
 
-// Apresentação da lei seca (N11): localização acima do texto, número do
-// artigo abrindo a redação, remissões navegáveis e proveniência abaixo.
+// Apresentação da lei seca (N11, E05): localização acima do texto, número do
+// artigo abrindo a redação, remissões navegáveis, cartão contextual com ponte
+// e tensão normativa, e ação para Leitura Espelhada no painel da Lei.
 
 export function localizacao(d) {
   const niveis = d.localizacao.filter((n) => n.nivel !== "Parte");
@@ -45,8 +47,8 @@ export function proveniencia(d, { fonte = true } = {}) {
 
 const numeroDoArtigo = /^Art\. ?[\d.]+(?:[º°])?(?:-[A-Z])?\.?/;
 
-// Zonas do texto apresentado: o número inicial e as remissões a artigos do
-// mesmo diploma que existem no acervo.
+// Zonas do texto apresentado: o número inicial e as remissões a artigos que
+// existem no acervo (no mesmo diploma ou em remissão interdiploma explícita).
 export function zonasDoTexto(texto, d, catalogo) {
   const zonas = [];
   const numero = numeroDoArtigo.exec(texto);
@@ -79,20 +81,44 @@ export function textoDaNorma(d, catalogo) {
   return linhasDaNorma(texto, [], zonasDoTexto(texto, d, catalogo));
 }
 
-function conteudoDaRemissao(d, catalogo) {
+function contextoDaRemissao(d, catalogo) {
+  const [ponte] = pontesDoArtigo(catalogo, d);
+  const [tensao] = tensoesDoArtigo(catalogo, d);
+  if (!ponte && !tensao) return "";
+  const partes = [];
+  if (ponte)
+    partes.push(
+      `<p><strong>Ponte · ${html(ponte.etapa.titulo)}:</strong> ${html(ponte.etapa.ponte)}</p>`,
+    );
+  if (tensao)
+    partes.push(
+      `<p><small class="lei-tensao">${html(tensao.rotulo)}</small></p>`,
+    );
+  return `<div class="remissao-contexto">${partes.join("")}</div>`;
+}
+
+function conteudoDaRemissao(d, catalogo, { mostrarEspelhar = false } = {}) {
   const { anterior, seguinte } = catalogo.vizinhos(d);
   const ir = (alvo, rotulo) =>
     alvo
       ? `<button type="button" data-remissao-ir="${html(alvo.id)}">${rotulo}: art. ${html(alvo.artigo)}</button>`
       : "";
+  const espelhar = mostrarEspelhar
+    ? `<button type="button" class="main" data-remissao-espelhar="${html(d.id)}">Comparar lado a lado</button>`
+    : "";
   return `<div class="contexto-conteudo">${localizacao(d)}
     <h2 tabindex="-1" id="remissao-titulo">${html(d.sigla)}, art. ${html(d.artigo)}</h2>
+    ${contextoDaRemissao(d, catalogo)}
     <div class="norma-integral">${textoDaNorma(d, catalogo)}</div>${proveniencia(d)}</div>
-    <footer>${ir(anterior, "Anterior")}${ir(seguinte, "Seguinte")}<button type="button" data-remissao-fechar>Voltar ao texto</button></footer>`;
+    <footer>${espelhar}${ir(anterior, "Anterior")}${ir(seguinte, "Seguinte")}<button type="button" data-remissao-fechar>Voltar ao texto</button></footer>`;
 }
 
 // Um único diálogo serve a todas as remissões da página.
-export function instalarRemissoes(documento, catalogo) {
+export function instalarRemissoes(
+  documento,
+  catalogo,
+  { podeEspelhar, aoEspelhar } = {},
+) {
   let dialogo;
   let origem;
   function mostrar(id) {
@@ -119,7 +145,10 @@ export function instalarRemissoes(documento, catalogo) {
       conterFocoNoDialogo(dialogo);
       documento.body.append(dialogo);
     }
-    dialogo.innerHTML = conteudoDaRemissao(d, catalogo);
+    const mostrarEspelhar = Boolean(
+      aoEspelhar && (!podeEspelhar || podeEspelhar()),
+    );
+    dialogo.innerHTML = conteudoDaRemissao(d, catalogo, { mostrarEspelhar });
     if (!dialogo.open) dialogo.showModal();
     dialogo.querySelector("h2").focus();
   }
@@ -133,6 +162,14 @@ export function instalarRemissoes(documento, catalogo) {
     }
     const ir = evento.target.closest?.("[data-remissao-ir]");
     if (ir) return mostrar(ir.dataset.remissaoIr);
+    const espelhar = evento.target.closest?.("[data-remissao-espelhar]");
+    if (espelhar) {
+      const id = espelhar.dataset.remissaoEspelhar;
+      origem = undefined;
+      dialogo?.close();
+      aoEspelhar?.(id);
+      return;
+    }
     if (evento.target.closest?.("[data-remissao-fechar]")) dialogo.close();
   });
   return {
