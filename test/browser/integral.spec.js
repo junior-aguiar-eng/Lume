@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { lerBanco } from "./banco.js";
 
 const botao = (page, name) => page.getByRole("button", { name, exact: true });
 const busca = (page) => page.getByRole("searchbox", { name: "Buscar na lei" });
@@ -150,16 +151,33 @@ test.describe("carga sob demanda do texto integral", () => {
     await page.goto("/#/lei?artigo=cc.1.v1");
     await expect(page.locator("[data-lei-artigo]").first()).toBeVisible();
     await botao(page, "Entendi").click();
-    // O cartão do artigo, que só existe na lei integral, fica salvo.
-    await expect(
-      page.locator("#lei-painel [data-avaliacao-artigo]").first(),
-    ).toBeVisible();
+    // Os botões já aparecem antes do clique: só o banco prova que o cartão,
+    // que existe apenas na lei integral, foi gravado antes de reabrir.
+    await expect
+      .poll(async () =>
+        Object.keys((await lerBanco(page))?.estado.revisoesArtigos ?? {}),
+      )
+      .toHaveLength(1);
+    // Abertura nova, de um documento em branco. O que a página carregou é
+    // lido do registro de recursos, que também conta o que veio do cache.
+    await page.goto("about:blank");
     await page.goto("/");
-    const vistos = monitorar(page);
-    await page.reload();
     await expect(
       page.getByRole("heading", { name: "Hoje", exact: true }),
     ).toBeVisible();
-    await expect.poll(() => vistos.length).toBe(2);
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () =>
+            globalThis.performance
+              .getEntriesByType("resource")
+              .filter((e) =>
+                /\/assets\/(CC|CPC)-[\w-]+\.js$/.test(
+                  new globalThis.URL(e.name).pathname,
+                ),
+              ).length,
+        ),
+      )
+      .toBe(2);
   });
 });
