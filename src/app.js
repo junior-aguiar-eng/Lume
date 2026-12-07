@@ -18,7 +18,11 @@ import { criarControleGrifos } from "./interface/grifos.js";
 import { filtrosIniciaisDeGrifos } from "./interface/meus-grifos.js";
 import { instalarContexto, usarAtalhoDeNota } from "./interface/estudo.js";
 import { instalarRemissoes } from "./interface/lei.js";
-import { instalarTesteRapido, temaDoArtigo } from "./interface/tela-lei.js";
+import {
+  LIMITE_RESULTADOS_LEI,
+  instalarTesteRapido,
+  temaDoArtigo,
+} from "./interface/tela-lei.js";
 import { instalarAbas } from "./interface/tela-revisar.js";
 import { caderno } from "./interface/caderno.js";
 import { comandos, criarPaleta } from "./interface/paleta.js";
@@ -77,6 +81,7 @@ let db,
   focoLei = false,
   retornoLei,
   abaRevisar = "todos",
+  limiteResultados = LIMITE_RESULTADOS_LEI,
   etapaDoMapa,
   contrastes = {},
   perfil = lerPerfil(),
@@ -99,8 +104,10 @@ const falhas = criarFalhas({
 });
 // A lei integral dos códigos chega em módulos próprios, depois da primeira tela.
 let incorporacaoPendente = false;
+let desligarPreCarga = () => {};
 function aoIncorporar() {
   dispositivos = [...catalogo.dispositivos.values()];
+  if (integral.estado() === "pronta") desligarPreCarga();
   // Com a aba oculta nada é redesenhado, como na agenda: a tela se atualiza
   // quando ela volta, com a hora daquele momento.
   if (document.hidden) {
@@ -142,26 +149,31 @@ const sincronizarContexto = instalarContexto(
 const controleGrifos = criarControleGrifos(main);
 const remissoes = instalarRemissoes(document, catalogo);
 instalarTesteRapido(main);
-instalarAbas(main, async (aba, acaoIr) => {
-  abaRevisar = aba;
-  if (!emRodada() || !acaoIr || interagindo || falhas.ativa() || !db?.sessao)
-    return;
-  interagindo = true;
-  try {
-    await confirmarRascunho();
-    await executar({
+instalarAbas(
+  main,
+  async (aba, acaoIr) => {
+    abaRevisar = aba;
+    if (!emRodada() || !acaoIr || interagindo || falhas.ativa() || !db?.sessao)
+      return;
+    const acao = {
       nome: acaoIr,
       itemId: db.sessao.perguntaId,
       focarAba: aba,
-    });
-    falhas.limpar();
-  } catch (erro) {
-    falhas.mostrar(erro);
-  } finally {
-    interagindo = false;
-    if (retornoPendente && !falhas.ativa()) await aplicarRetorno();
-  }
-});
+    };
+    interagindo = true;
+    try {
+      await confirmarRascunho();
+      await executar(acao);
+      falhas.limpar();
+    } catch (erro) {
+      falhas.mostrar(erro, acao);
+    } finally {
+      interagindo = false;
+      if (retornoPendente && !falhas.ativa()) await aplicarRetorno();
+    }
+  },
+  () => !interagindo && !falhas.ativa(),
+);
 
 const agenda = criarAgenda({
   main,
@@ -177,6 +189,7 @@ const copia = criarCopia({
   catalogo,
   render: () => render(),
   confirmar,
+  pedirTextoIntegral,
 });
 
 function conteudo(now) {
@@ -189,6 +202,7 @@ function conteudo(now) {
     focoLei,
     retornoLei,
     abaRevisar,
+    limiteResultados,
     filtrosDeGrifos,
     etapaDoMapa,
     contrastes,
@@ -264,14 +278,20 @@ function render(recolherIndice = false) {
 }
 
 function atualizarBusca() {
+  const alvo = main.querySelector("#resultados");
+  if (!alvo) {
+    render();
+    return;
+  }
   atualizarPorPartes(
-    main.querySelector("#resultados"),
+    alvo,
     lei(db, {
       ...acervo,
       modo: modoLei,
       lente: lenteLei,
       focoLei,
       retornoLei,
+      limiteResultados,
       filtrosDeGrifos,
       etapaDoMapa,
       contrastes,
@@ -545,6 +565,33 @@ async function executar(acao) {
   }
   if (nome === "artigo-entendi" || nome === "artigo-revisar")
     return registrarLeituraDoArtigo(acao);
+  const casoDoMapa = /^caso-mapa\/(acertei|errei)$/.exec(nome);
+  if (casoDoMapa) {
+    const item = casosIntegrados(catalogo).find(
+      ({ caso }) => caso.id === acao.casoId,
+    );
+    if (!item || view !== "Lei") return;
+    const proximo = globalThis.structuredClone(db);
+    if (!(await avaliarCaso(proximo, item, casoDoMapa[1], new Date()))) return;
+    await confirmar(proximo);
+    if (retornoPendente) return;
+    render();
+    agenda.atualizarVencimento(new Date());
+    const detalhes = main.querySelector(
+      `[data-solucao-caso="${globalThis.CSS.escape(item.caso.id)}"]`,
+    );
+    if (detalhes) {
+      detalhes.open = true;
+      const status = detalhes.querySelector(
+        ".mapa-caso-status, .mapa-caso-ultimo",
+      );
+      if (status) {
+        status.tabIndex = -1;
+        status.focus({ preventScroll: true });
+      }
+    }
+    return;
+  }
   if (nome === "grifar" || nome === "remover-grifo") {
     const proximo = globalThis.structuredClone(db);
     if (view === "sessão" && alterarGrifos(proximo, acao, catalogo)) {
@@ -568,19 +615,21 @@ async function executar(acao) {
   ) {
     await copia.executar(nome, db);
   } else if (areas.includes(nome)) {
-    if (nome === "Lei" && view !== "Lei" && campoBusca.value.trim())
+    if (nome === "Lei" && view !== "Lei" && campoBusca.value.trim()) {
+      limiteResultados = LIMITE_RESULTADOS_LEI;
       navegar("Lei", {
         consulta: campoBusca.value.trim(),
         selecao: undefined,
         artigo: undefined,
       });
-    else if (nome === "Lei" && view === "sessão" && db.sessao?.unidadeId) {
+    } else if (nome === "Lei" && view === "sessão" && db.sessao?.unidadeId) {
       retornoLei = {
         tipo: "sessao",
         unidadeId: db.sessao.unidadeId,
         rotulo: "← Voltar à Sessão",
       };
       lenteLei = "texto";
+      limiteResultados = LIMITE_RESULTADOS_LEI;
       navegar("Lei", {
         consulta: "",
         selecao: db.sessao.unidadeId,
@@ -646,6 +695,7 @@ main.addEventListener("submit", (e) => e.preventDefault());
 formBusca.addEventListener("submit", (e) => {
   e.preventDefault();
   if (view === "Lei" || interagindo || falhas.ativa() || !db) return;
+  limiteResultados = LIMITE_RESULTADOS_LEI;
   navegar("Lei", {
     consulta: campoBusca.value.trim(),
     selecao: undefined,
@@ -660,6 +710,7 @@ formBusca.addEventListener("submit", (e) => {
 let esperaDaBusca;
 campoBusca.addEventListener("input", () => {
   if (view !== "Lei" || interagindo || falhas.ativa() || !db) return;
+  limiteResultados = LIMITE_RESULTADOS_LEI;
   acervo = {
     consulta: campoBusca.value,
     selecao: undefined,
@@ -779,11 +830,22 @@ document.addEventListener("click", async (e) => {
     return;
   }
   if (nome === "limpar-busca") {
+    limiteResultados = LIMITE_RESULTADOS_LEI;
     acervo = { consulta: "", selecao: undefined, artigo: undefined };
     globalThis.history.replaceState({ acervo }, "", endereco("Lei"));
     campoBusca.value = "";
     atualizarBusca();
     campoBusca.focus();
+    return;
+  }
+  if (nome === "lei-mais-resultados") {
+    const antes = main.querySelectorAll(".lei-resultados ol li").length;
+    limiteResultados += LIMITE_RESULTADOS_LEI;
+    atualizarBusca();
+    const proximo =
+      main.querySelectorAll(".lei-resultados ol li button")[antes] ??
+      main.querySelector(".lei-mais-resultados");
+    proximo?.focus({ preventScroll: true });
     return;
   }
   // A degustação só mexe no estado da tela: nada vai ao banco.
@@ -896,30 +958,6 @@ document.addEventListener("click", async (e) => {
     if (destino) {
       if (!destino.matches("button, a, input")) destino.tabIndex = -1;
       destino.focus({ preventScroll: true });
-    }
-    return;
-  }
-  const casoDoMapa = /^caso-mapa\/(acertei|errei)$/.exec(nome);
-  if (casoDoMapa) {
-    const item = casosIntegrados(catalogo).find(
-      ({ caso }) => caso.id === alvo.dataset.caso,
-    );
-    if (!item || view !== "Lei") return;
-    interagindo = true;
-    try {
-      await confirmarRascunho();
-      const proximo = globalThis.structuredClone(db);
-      if (!(await avaliarCaso(proximo, item, casoDoMapa[1], new Date())))
-        return;
-      await confirmar(proximo);
-      if (retornoPendente) return;
-      render();
-      agenda.atualizarVencimento(new Date());
-    } catch (erro) {
-      falhas.mostrar(erro);
-    } finally {
-      interagindo = false;
-      if (retornoPendente && !falhas.ativa()) await aplicarRetorno();
     }
     return;
   }
@@ -1083,6 +1121,7 @@ document.addEventListener("click", async (e) => {
             nome,
             unidadeId: alvo.closest("[data-unidade]")?.dataset.unidade,
             itemId: alvo.dataset.item,
+            casoId: alvo.dataset.caso,
             versaoTexto: alvo.dataset.versao,
           };
   interagindo = true;
@@ -1135,20 +1174,34 @@ function entregarCaderno(unidade, como) {
     );
     link.href = url;
     link.download = "caderno-" + unidade.id + ".html";
+    link.hidden = true;
+    document.body.append(link);
     link.click();
+    link.remove();
     globalThis.setTimeout(() => globalThis.URL.revokeObjectURL(url), 1000);
     return;
   }
   const quadro = document.createElement("iframe");
   quadro.setAttribute("aria-hidden", "true");
+  quadro.tabIndex = -1;
+  quadro.inert = true;
   quadro.style.cssText = "position:fixed;width:0;height:0;border:0;";
   quadro.srcdoc = documento;
-  quadro.addEventListener("load", () => {
-    const janela = quadro.contentWindow;
-    janela.addEventListener("afterprint", () => quadro.remove());
-    janela.focus();
-    janela.print();
-  });
+  const remover = () => {
+    globalThis.clearTimeout(limite);
+    quadro.remove();
+  };
+  const limite = globalThis.setTimeout(remover, 60000);
+  quadro.addEventListener(
+    "load",
+    () => {
+      const janela = quadro.contentWindow;
+      janela.addEventListener("afterprint", remover, { once: true });
+      janela.focus();
+      janela.print();
+    },
+    { once: true },
+  );
   document.body.append(quadro);
 }
 
@@ -1236,17 +1289,25 @@ try {
 registrarOffline();
 // Sinais de que a Lei ou a busca vêm a seguir: o texto começa a chegar antes
 // do clique ou da primeira tecla (o Service Worker o guarda para o offline).
+const eventosDePreCarga = ["pointerover", "focusin", "touchstart"];
 const intencaoDaLei = (e) =>
   e.target instanceof globalThis.Element &&
   (e.target.closest('[data-a="Lei"]') || e.target.closest("#busca-lei"));
-for (const tipo of ["pointerover", "focusin", "touchstart"])
-  document.addEventListener(
-    tipo,
-    (e) => {
-      if (intencaoDaLei(e)) pedirTextoIntegral();
-    },
-    { passive: true },
-  );
+const ouvirPreCarga = (e) => {
+  if (integral.estado() === "pronta") {
+    desligarPreCarga();
+    return;
+  }
+  if (integral.estado() !== "pendente") return;
+  if (intencaoDaLei(e)) pedirTextoIntegral();
+};
+desligarPreCarga = () => {
+  for (const tipo of eventosDePreCarga)
+    document.removeEventListener(tipo, ouvirPreCarga);
+};
+if (integral.estado() === "pendente")
+  for (const tipo of eventosDePreCarga)
+    document.addEventListener(tipo, ouvirPreCarga, { passive: true });
 interagindo = true;
 try {
   await abrir();

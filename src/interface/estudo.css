@@ -19,7 +19,7 @@ main[data-view="sessão"]:not([hidden]) {
   margin-top: var(--espaco-3);
 }
 html:has(body[data-sessao="true"]) {
-  scroll-padding-block: 1rem 7rem;
+  scroll-padding-block: 5.5rem 7rem;
 }
 .etapas-estudo {
   display: flex;
@@ -91,7 +91,7 @@ main[data-view="sessão"] > :is(.estudo-central, .estudo-grade) {
 @media (min-width: 64rem) {
   .estudo-indice {
     position: sticky;
-    top: var(--espaco-2);
+    top: 5.5rem;
   }
 }
 .estudo-indice summary {
@@ -382,11 +382,23 @@ main section a.remissao,
   grid-row: 1 / span 4;
   margin: 0;
 }
-.lei-texto .acervo-previa > p:not(.lei-nota) {
+.lei-texto .acervo-previa > h2 + p {
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
+}
+@media (max-width: 40rem) {
+  .lei-texto .acervo-previa {
+    grid-template-columns: minmax(0, 1fr);
+    padding: var(--espaco-2);
+  }
+  .lei-texto .acervo-previa > button {
+    grid-column: 1;
+    grid-row: auto;
+    justify-self: start;
+    margin-top: 0.5rem;
+  }
 }
 .lei-texto .acervo-previa h2 {
   font-size: 1.2rem;
@@ -504,6 +516,12 @@ main section a.remissao,
 .lei-temas button:hover,
 .lei-resultados button:hover {
   background: var(--suave);
+}
+.lei-resultados .lei-mais-resultados {
+  margin-top: 0.5rem;
+  border: 1px solid var(--borda-controle);
+  text-align: center;
+  font-weight: 600;
 }
 .lei-capitulos [aria-current],
 .lei-temas [aria-pressed="true"],

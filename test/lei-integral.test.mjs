@@ -8,11 +8,13 @@ import {
   validarPerfis,
 } from "../src/dados/contrato.js";
 import {
+  blocosDaPagina,
   capitalizarTitulo,
   compararLeis,
   converterPagina,
   hashDoTexto,
   numeroDoArtigo,
+  ordemDoArtigo,
   separarNotas,
 } from "../src/dados/importacao-lei.js";
 import {
@@ -23,7 +25,7 @@ import {
 } from "../src/dados/lei-integral.js";
 import { mapaDoValeMecum } from "../src/dominio/painel.js";
 import { conferenciaDoArtigo } from "../src/dominio/lei.js";
-import { telaLei } from "../src/interface/tela-lei.js";
+import { LIMITE_RESULTADOS_LEI, telaLei } from "../src/interface/tela-lei.js";
 import {
   arquivoDispositivo,
   arquivoUnidade,
@@ -446,4 +448,64 @@ test("perfis de prova são opcionais, únicos e não filtram a lei seca", () => 
   assert.deepEqual(ids("pmal"), ["u.pmal", "u.livre"]);
   // O filtro vale para unidades; os artigos seguem os mesmos.
   assert.equal(catalogo.artigos.length, 1);
+});
+
+test("E02: ordemDoArtigo ordena sufixos duplos (-AA > -Z), entidades não herdam protótipo e busca pagina resultados", () => {
+  // Ordenação legislativa brasileira: 10 < 10-A < 10-Z < 10-AA < 10-AB < 10-BA < 11.
+  const artigos = ["10", "10-A", "10-Z", "10-AA", "10-AB", "10-BA", "11"];
+  const ordens = artigos.map(ordemDoArtigo);
+  for (let i = 1; i < ordens.length; i++)
+    assert.ok(ordens[i] > ordens[i - 1], `${artigos[i - 1]} < ${artigos[i]}`);
+
+  const catalogoOrdem = criarCatalogo({
+    unidades: [],
+    dispositivos: ["10-AA", "10-Z", "10-A", "10"].map((num) => ({
+      ...dispositivo("CC"),
+      id: "cc." + num.toLowerCase() + ".v1",
+      artigo: num,
+      ref: "CC, art. " + num,
+      texto: "Art. " + num + " Regra de teste.",
+    })),
+  });
+  assert.deepEqual(
+    catalogoOrdem.artigos.map((d) => d.artigo),
+    ["10", "10-A", "10-Z", "10-AA"],
+  );
+
+  // Entidades desconhecidas com nomes do protótipo não são substituídas por funções.
+  assert.deepEqual(
+    blocosDaPagina("<p>Art. 1º &constructor; &toString; &amp;</p>"),
+    ["Art. 1º &constructor; &toString; &"],
+  );
+
+  // Busca com mais de LIMITE_RESULTADOS_LEI artigos exibe botão "Mostrar mais".
+  const muitos = Array.from({ length: LIMITE_RESULTADOS_LEI + 5 }, (_, i) => ({
+    ...dispositivo("CC"),
+    id: `cc.${i + 1}.v1`,
+    artigo: String(i + 1),
+    ref: `CC, art. ${i + 1}`,
+    situacao: "importado",
+    consultadoEm: "2026-12-05",
+    fonteImportada: "Fonte de teste",
+    texto: `Art. ${i + 1} Disposição comum sobre sucessões.`,
+  }));
+  const catMuitos = criarCatalogo({ unidades: [], dispositivos: muitos });
+  const db = {
+    cards: {},
+    casos: [],
+    grifos: [],
+    historico: [],
+    revisoesArtigos: {},
+  };
+  const html = telaLei(
+    db,
+    catMuitos,
+    { consulta: "sucessoes", integral: "pronta" },
+    () => "",
+    new Date(),
+    false,
+  );
+  assert.match(html, /data-a="lei-mais-resultados"/);
+  assert.match(html, /5 artigos restantes/);
+  assert.doesNotMatch(html, /buscado e grifado/);
 });

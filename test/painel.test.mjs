@@ -286,3 +286,42 @@ test("Hoje unifica reforço na lateral, exibe fechamento após concluir unidade 
   assert.match(leiFoco, /Sair do modo foco/);
   assert.match(leiFoco, /← Voltar ao Mapa · Etapa 3/);
 });
+
+test("E02: cargaUnificada ignora revisões de artigos obsoletas e unidadesDoAcervo isola perguntas da unidade", async () => {
+  const db = vazio();
+  const artigo = catalogo.artigo("CC", "1.817");
+  // Versão obsoleta e artigo removido do catálogo não devem entrar como atrasados.
+  const { card: vencido } = await avaliar(undefined, Rating.Again, dias(-5));
+  db.revisoesArtigos = {
+    [artigo.id + "@" + "0".repeat(64)]: {
+      escolha: "revisar",
+      base: vencido,
+      card: vencido,
+      historico: [],
+    },
+    ["cc.99999.v1@" + "1".repeat(64)]: {
+      escolha: "revisar",
+      base: vencido,
+      card: vencido,
+      historico: [],
+    },
+  };
+  const carga = cargaUnificada(db, catalogo, agora, 7);
+  assert.equal(carga.atrasados.artigos, 0);
+  assert.equal(carga.total, 0);
+
+  // Avaliar apenas perguntas de uma unidade não deve contaminar o domínio de outra
+  // unidade que compartilha um artigo (ex.: cc.1811.v1).
+  const [u1, u2] = catalogo.unidades;
+  const exclusivamenteU1 = u1.perguntas.filter(
+    (p) => !u2.perguntas.some((q) => q.id === p.id),
+  );
+  assert.ok(exclusivamenteU1.length > 0);
+  for (const p of exclusivamenteU1)
+    db.cards[p.id] = (await avaliar(undefined, Rating.Easy, agora)).card;
+  const resumo = unidadesDoAcervo(db, catalogo, agora);
+  const r1 = resumo.find((x) => x.unidade.id === u1.id);
+  const r2 = resumo.find((x) => x.unidade.id === u2.id);
+  assert.ok(r1.dominio !== undefined);
+  assert.equal(r2.dominio, undefined);
+});

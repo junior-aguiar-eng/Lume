@@ -36,6 +36,7 @@ export function criarLeis({ catalogo, leis, aoIncorporar }) {
     })),
     estado: () => estado,
     carregarTodas() {
+      if (!leis.length) return Promise.resolve();
       if (!promessa) {
         estado = "carregando";
         promessa = carregar().catch((erro) => {

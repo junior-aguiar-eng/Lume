@@ -151,14 +151,13 @@ function termos(texto) {
   );
 }
 
-// "1.815-A" ordena depois de "1.815" e antes de "1.816".
+// "1.815-A" ordena depois de "1.815", e "-AA" depois de "-Z".
 function ordemDoArtigo(artigo) {
   const [, numero = "0", letra = ""] =
-    /^([\d.]+)(?:-([A-Z]))?/.exec(artigo) ?? [];
-  return (
-    Number(numero.replaceAll(".", "")) * 100 +
-    (letra ? letra.charCodeAt(0) - 64 : 0)
-  );
+    /^([\d.]+)(?:-([A-Z]{1,2}))?/.exec(artigo) ?? [];
+  let sufixo = 0;
+  for (const c of letra) sufixo = sufixo * 26 + (c.charCodeAt(0) - 64);
+  return Number(numero.replaceAll(".", "")) * 1000 + sufixo;
 }
 
 // Na leitura da lei, cada artigo aparece uma vez: a transcrição integral
@@ -376,7 +375,9 @@ export function criarCatalogo({
       };
       return artigos
         .filter((d) => atende(palavras, termosDaNorma(d)))
-        .sort((a, b) => pontuacao(b) - pontuacao(a));
+        .map((d) => [d, pontuacao(d)])
+        .sort((a, b) => b[1] - a[1])
+        .map(([d]) => d);
     },
     artigo(sigla, numero) {
       return canonicos.get(sigla + "|" + numero);

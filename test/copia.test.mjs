@@ -150,3 +150,44 @@ test("resume e nomeia a cópia", async () => {
     "lume-progresso-2026-12-05.json",
   );
 });
+
+test("E02: confirmar importação aplica ajustarAgenda e solicita texto integral quando necessário", async () => {
+  const { criarCopia } = await import("../src/app/copia.js");
+  const estado = await progresso();
+  // Simula cartão de pergunta com vencimento acima do teto (1000 dias).
+  const card = estado.cards[pergunta];
+  const muitoDistante = new Date(+card.lastReviewAt + 1000 * 864e5);
+  card.dueAt = muitoDistante;
+  // Simula avaliação de artigo presente apenas na lei integral.
+  const artigoIntegral = { id: "cc.1.v1", versaoTexto: "b".repeat(64) };
+  assert.ok(await avaliarArtigo(estado, artigoIntegral, "entendi", agora));
+  const texto = exportarCopia(estado, { agora });
+
+  let salvo;
+  let pediuIntegral = 0;
+  const copia = criarCopia({
+    main: { querySelector: () => null },
+    catalogo: { unidades: [], dispositivos: new Map() },
+    render: () => {},
+    confirmar: async (proximo) => {
+      salvo = proximo;
+    },
+    pedirTextoIntegral: () => {
+      pediuIntegral += 1;
+    },
+  });
+  const dbAtual = {
+    cards: {},
+    historico: [],
+    casos: [],
+    sessao: null,
+    pausa: null,
+    sessoesGuardadas: [],
+  };
+  await copia.selecionarArquivo({ text: async () => texto }, dbAtual);
+  assert.equal(copia.dados().mensagem, null);
+  await copia.executar("confirmar-importacao", dbAtual);
+  assert.ok(salvo);
+  assert.ok(salvo.cards[pergunta].dueAt < muitoDistante);
+  assert.equal(pediuIntegral, 1);
+});

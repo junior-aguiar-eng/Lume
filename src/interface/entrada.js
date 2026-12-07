@@ -73,8 +73,9 @@ function previa(db, u) {
         ? "<p>A releitura preserva as datas de revisão das perguntas.</p>"
         : "") + btn("ler", estudada ? "Reler unidade" : "Iniciar leitura");
   }
-  return `<section class="acervo-previa" data-unidade="${html(u.id)}" aria-labelledby="titulo-unidade">
-    <small>${html(u.ramo)} / ${html(u.instituto)}</small><h2 id="titulo-unidade" tabindex="-1">${html(u.titulo)}</h2>
+  const tituloId = "titulo-unidade-" + html(u.id);
+  return `<section class="acervo-previa" data-unidade="${html(u.id)}" aria-labelledby="${tituloId}">
+    <small>${html(u.ramo)} / ${html(u.instituto)}</small><h2 id="${tituloId}" tabindex="-1">${html(u.titulo)}</h2>
     <p>${html(u.objetivo)}</p>
     <ul class="unidade-meta" aria-label="Extensão da unidade"><li>${quantidade(u.secoes.length, "seção", "seções")}</li><li>${quantidade(u.perguntas.length, "pergunta", "perguntas")}</li><li>${quantidade(u.casos.length, "caso", "casos")}</li></ul>
     ${u.situacao === "amostra" ? "<p><small>Unidade demonstrativa com sínteses editoriais.</small></p>" : ""}
@@ -84,9 +85,13 @@ function previa(db, u) {
 
 function lateral(artigos, unidades, reforco = "") {
   // Cada diploma abre no seu primeiro artigo disponível.
-  const diplomas = artigos.filter(
-    (d, i) => artigos.findIndex((a) => a.sigla === d.sigla) === i,
-  );
+  const vistos = new Set();
+  const diplomas = [];
+  for (const d of artigos) {
+    if (vistos.has(d.sigla)) continue;
+    vistos.add(d.sigla);
+    diplomas.push(d);
+  }
   return `<aside class="hoje-lateral" data-regiao="contexto" aria-label="Explorar a lei"><h2>Explorar a lei</h2>
     <p>Use a busca no alto da página ou abra um diploma.</p>
     ${reforco}
@@ -321,6 +326,7 @@ export function lei(db, contexto) {
     contrastes,
     integral,
     perfil,
+    limiteResultados,
     demonstracao,
     now,
   } = contexto;
@@ -340,6 +346,7 @@ export function lei(db, contexto) {
       contrastes,
       integral,
       perfil,
+      limiteResultados,
       aRevisar: filaDoDia?.length ?? 0,
     },
     (u) => previa(db, u),

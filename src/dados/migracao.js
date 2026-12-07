@@ -103,21 +103,24 @@ function verificarSessao(s, campo, migrar) {
   for (const chave of ["secaoId", "casoId"]) {
     if (s[chave] !== undefined) id(s[chave], campo + "." + chave);
   }
+  if (s.revisao)
+    exigir(["recuperação", "conclusão"].includes(s.etapa), campo + ".etapa");
   if (s.ids !== undefined) {
     lista(s.ids, campo + ".ids").forEach((valor, i) =>
       id(valor, campo + ".ids[" + i + "]"),
     );
     exigir(new Set(s.ids).size === s.ids.length, campo + ".ids");
-    // Desde a F14, a rodada de Revisar inclui artigos pela chave ID@versão.
+    // Desde a F14/F16, a rodada de Revisar inclui artigos (ID@versão) e casos (caso:ID:versão).
     s.ids.forEach((valor, i) => {
-      if (!valor.includes("@")) return;
-      const [idArtigo, versaoTexto] = valor.split("@");
-      exigir(
-        s.revisao && chaveDoArtigo({ id: idArtigo, versaoTexto }) === valor,
-        campo + ".ids[" + i + "]",
-      );
+      if (valor.includes("@")) {
+        exigir(s.revisao && chaveDeArtigo(valor), campo + ".ids[" + i + "]");
+        return;
+      }
+      if (valor.includes(":"))
+        exigir(s.revisao && chaveDeCaso(valor), campo + ".ids[" + i + "]");
     });
   }
+  if (s.revisao) exigir(s.ids?.length, campo + ".ids");
   if (s.etapa === "recuperação") {
     exigir(s.ids?.length, campo + ".ids");
     if (migrar && s.perguntaId !== undefined) s.i = s.ids.indexOf(s.perguntaId);

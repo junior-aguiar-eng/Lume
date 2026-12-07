@@ -99,7 +99,18 @@ export function instalarRemissoes(documento, catalogo) {
       dialogo.className = "contexto-integral remissao-dialogo";
       dialogo.setAttribute("aria-labelledby", "remissao-titulo");
       dialogo.addEventListener("close", () => {
-        if (origem?.isConnected) origem.focus({ preventScroll: true });
+        if (origem?.isConnected && !origem.closest('[aria-hidden="true"]')) {
+          origem.focus({ preventScroll: true });
+          return;
+        }
+        const destino =
+          documento.querySelector(
+            "#painel-titulo, #titulo-mapa, main h1, main h2",
+          ) ?? documento.querySelector("main");
+        if (destino) {
+          if (!destino.hasAttribute("tabindex")) destino.tabIndex = -1;
+          destino.focus({ preventScroll: true });
+        }
       });
       conterFocoNoDialogo(dialogo);
       documento.body.append(dialogo);

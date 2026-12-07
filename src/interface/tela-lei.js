@@ -250,23 +250,54 @@ function estrutura(db, catalogo, d, temas, tema, modo, now, perfil) {
   return `<nav class="lei-estrutura" aria-label="Estrutura da lei">${seletorDeModo(modo)}${corpo}</nav>`;
 }
 
-function projetarGrifosNoContexto(lista, artigo, contexto) {
-  if (!artigo.contexto)
-    return lista.map((g) => ({ ...g, chave: g.referenciaId + ":" + g.inicio }));
-  const recorte = textoDoLeitor(artigo.texto);
+function grifosDoArtigoNaLei(db, catalogo, artigo) {
+  const fontes = [];
+  for (const d of catalogo.dispositivos.values()) {
+    if (d.sigla !== artigo.sigla || d.artigo !== artigo.artigo) continue;
+    for (const g of grifosDoTexto(db.grifos, d))
+      fontes.push({ grifo: g, origem: d });
+  }
+  return fontes;
+}
+
+function projetarGrifosNoContexto(entradas, artigo, contexto) {
   const projetados = [];
   const indiceUnico = (trecho) => {
     if (!trecho) return -1;
     const i = contexto.indexOf(trecho);
     return i >= 0 && contexto.indexOf(trecho, i + 1) === -1 ? i : -1;
   };
-  for (const g of lista) {
-    let inicio = indiceUnico(g.trecho);
-    if (inicio < 0) {
-      const pre = recorte.slice(Math.max(0, g.inicio - 20), g.inicio);
-      const pos = recorte.slice(g.fim, Math.min(recorte.length, g.fim + 20));
-      const k = indiceUnico(pre + g.trecho + pos);
-      if (k >= 0) inicio = k + pre.length;
+  for (const { grifo: g, origem } of entradas) {
+    let inicio;
+    if (!artigo.contexto && origem.id === artigo.id) {
+      inicio = g.inicio;
+    } else {
+      const recorte = textoDoLeitor(origem.texto);
+      inicio = indiceUnico(g.trecho);
+      if (inicio < 0) {
+        const pre = recorte.slice(Math.max(0, g.inicio - 20), g.inicio);
+        const pos = recorte.slice(g.fim, Math.min(recorte.length, g.fim + 20));
+        const preLinha = pre.includes("\n")
+          ? pre.slice(pre.lastIndexOf("\n") + 1)
+          : pre;
+        const posLinha = pos.includes("\n")
+          ? pos.slice(0, pos.indexOf("\n"))
+          : pos;
+        const tentativas = [
+          [pre, pos],
+          [preLinha, posLinha],
+          [preLinha, ""],
+          ["", posLinha],
+        ];
+        for (const [antes, depois] of tentativas) {
+          if (!antes && !depois) continue;
+          const k = indiceUnico(antes + g.trecho + depois);
+          if (k >= 0) {
+            inicio = k + antes.length;
+            break;
+          }
+        }
+      }
     }
     if (inicio < 0) continue;
     const fim = inicio + g.trecho.length;
@@ -278,13 +309,13 @@ function projetarGrifosNoContexto(lista, artigo, contexto) {
       chave: g.referenciaId + ":" + g.inicio,
     });
   }
-  return projetados;
+  return projetados.sort((a, b) => a.inicio - b.inicio);
 }
 
 function textoNoCapitulo(db, catalogo, artigo) {
   const texto = textoDoLeitor(artigo.contexto || artigo.texto);
   const grifos = projetarGrifosNoContexto(
-    grifosDoTexto(db.grifos, artigo),
+    grifosDoArtigoNaLei(db, catalogo, artigo),
     artigo,
     texto,
   );
@@ -308,7 +339,7 @@ function capitulo(db, catalogo, d, now) {
     .join("");
   const importados = lista.filter((a) => a.situacao === "importado");
   const aviso = importados.length
-    ? `<p class="lei-nota lei-importado">Texto importado em ${html(dataCurta(importados[0].consultadoEm))} (${html(importados[0].fonteImportada)}). A conferência com a publicação oficial está pendente: o texto pode ser lido, buscado e grifado, e ainda não gera perguntas.</p>`
+    ? `<p class="lei-nota lei-importado">Texto importado em ${html(dataCurta(importados[0].consultadoEm))} (${html(importados[0].fonteImportada)}). A conferência com a publicação oficial está pendente: o texto pode ser lido e buscado, e ainda não gera perguntas.</p>`
     : "";
   return `<section class="lei-capitulo" aria-labelledby="titulo-capitulo">
     <p class="lei-caminho">${html([d.sigla, ...caminho.map((n) => n.nivel + (n.numero ? " " + n.numero : ""))].join(" › "))} · ${html(intervalo(lista))}</p>
@@ -325,16 +356,23 @@ function trecho(d, busca) {
   return linha.length > 160 ? linha.slice(0, 157) + "…" : linha;
 }
 
-function resultados(achados, d, busca) {
+export const LIMITE_RESULTADOS_LEI = 40;
+
+function resultados(achados, d, busca, limite = LIMITE_RESULTADOS_LEI) {
   if (!achados.length) return "";
-  const itens = achados
+  const visiveis = achados.slice(0, Math.max(1, limite));
+  const restantes = achados.length - visiveis.length;
+  const itens = visiveis
     .map(
       (a) =>
         `<li><button type="button" data-a="artigo/${html(a.id)}" aria-pressed="${a.id === d.id}"><span class="diploma diploma-${html(a.sigla.toLowerCase())}">${html(a.sigla)}</span> <strong>Art. ${html(a.artigo)}</strong> <span class="lei-trecho">${html(trecho(a, busca))}</span></button></li>`,
     )
     .join("");
+  const mais = restantes
+    ? `<button type="button" class="lei-mais-resultados" data-a="lei-mais-resultados">Mostrar mais (${quantidade(restantes, "artigo restante", "artigos restantes")})</button>`
+    : "";
   return `<section class="lei-resultados" aria-labelledby="titulo-resultados">
-    <h2 id="titulo-resultados">Na lei · ${quantidade(achados.length, "artigo", "artigos")}</h2><ol>${itens}</ol></section>`;
+    <h2 id="titulo-resultados">Na lei · ${quantidade(achados.length, "artigo", "artigos")}</h2><ol>${itens}</ol>${mais}</section>`;
 }
 
 function testeRapido(db, d, perguntas, now) {
@@ -406,10 +444,13 @@ function historico(db, d, perguntas) {
     ${itens ? '<ol class="lei-historico">' + itens + "</ol>" : "<p>Nenhuma tentativa registrada.</p>"}</section>`;
 }
 
-function grifos(db, d) {
-  const lista = grifosDoTexto(db.grifos, d);
+function grifos(db, catalogo, d) {
+  const entradas = grifosDoArtigoNaLei(db, catalogo, d);
+  const lista = entradas.map(({ grifo }) => grifo);
+  const temRecorte =
+    d.contexto || entradas.some(({ origem }) => origem.id !== d.id);
   const nota =
-    lista.length && d.contexto
+    lista.length && temRecorte
       ? '<p class="lei-nota">Grifos feitos no recorte da unidade.</p>'
       : "";
   const todos = db.grifos?.length
@@ -426,7 +467,7 @@ function painel(db, catalogo, d, modo, now) {
     ${localizacao(d)}${modo === "unidade" ? `<button type="button" class="lei-ver-codigo" data-a="lei-modo/diploma">Ver na estrutura do ${html(d.sigla)}</button>` : ""}
     <h2 id="painel-titulo" tabindex="-1">${html(d.ref)}</h2>
     <p class="lei-situacao" data-lei-estado="${html(d.id)}">${etiquetaDeEstado(s.estado)}${s.dominio === undefined ? "" : " · " + rotuloDominio(s.dominio)}${etiquetaDeConferencia(catalogo, d)}</p>
-    ${conexoesDoPainel(db, catalogo, d, now)}${pontesDoPainel(catalogo, d)}${testeRapido(db, d, perguntas, now)}${caso(catalogo, d)}${historico(db, d, perguntas)}${grifos(db, d)}</aside>`;
+    ${conexoesDoPainel(db, catalogo, d, now)}${pontesDoPainel(catalogo, d)}${testeRapido(db, d, perguntas, now)}${caso(catalogo, d)}${historico(db, d, perguntas)}${grifos(db, catalogo, d)}</aside>`;
 }
 
 // Centro da tela, conforme a lente: o texto da lei continua sendo o padrão e
@@ -532,7 +573,7 @@ export function telaLei(db, catalogo, estado, cartaoDoTema, now, demonstracao) {
   if (busca && !temas.length && !achados.length)
     return `${cabecalho({})}<div class="estado-vazio"><h2>Nada encontrado na lei.</h2><p>Confira a grafia ou busque pelo número do artigo.</p>${btn("limpar-busca", "Limpar busca")}</div>`;
   return `${cabecalho(resumoDoCabecalho(db, catalogo, d, now))}<div class="lei${foco ? " lei-foco" : ""}" data-foco="${foco}">${estrutura(db, catalogo, d, temas, tema, modo, now, estado.perfil)}
-    <div class="lei-texto" data-regiao="trabalho">${barraRetorno}${carga}<div class="lei-barra">${seletorDeLentes(lente, comInstituto)}${botaoFoco}</div>${resultados(achados, d, busca)}${centro(db, catalogo, { lente, filtrosDeGrifos: estado.filtrosDeGrifos, etapaDoMapa: estado.etapaDoMapa, contrastes: estado.contrastes, mapaInstituto }, tema, d, cartaoDoTema, now)}</div>
+    <div class="lei-texto" data-regiao="trabalho">${barraRetorno}${carga}<div class="lei-barra">${seletorDeLentes(lente, comInstituto)}${botaoFoco}</div>${resultados(achados, d, busca, estado.limiteResultados)}${centro(db, catalogo, { lente, filtrosDeGrifos: estado.filtrosDeGrifos, etapaDoMapa: estado.etapaDoMapa, contrastes: estado.contrastes, mapaInstituto }, tema, d, cartaoDoTema, now)}</div>
     ${painel(db, catalogo, d, modo, now)}</div>`;
 }
 

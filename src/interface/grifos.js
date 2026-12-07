@@ -244,7 +244,9 @@ export function criarControleGrifos(main) {
       if (sessao?.etapa !== "leitura") return;
       const nome = alvo.dataset.a;
       if (nome !== "grifar" && nome !== "remover-grifo") return;
-      const faixa = selecionarArtigo(documento, main) ?? pendente;
+      const faixa = pendente?.campo
+        ? (selecionarCampo(main, pendente.campo) ?? pendente)
+        : (selecionarArtigo(documento, main) ?? pendente);
       if (!faixa?.bloco.isConnected) return;
       const {
         grifos: referenciaId,

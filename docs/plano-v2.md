@@ -8,7 +8,7 @@
 | Base canônica preservada | [`docs/implementacao.md`](implementacao.md) (`F00–F19`, normas `N01–N13` e decisões `D01–D22`) e [`docs/governanca.md`](governanca.md)           |
 | Finalidade deste plano   | Organizar a evolução do Lume em 4 ondas sequenciais: **Estabilização**, **Microecossistema 2.0**, **Ferramentas da Lei Seca/FSRS** e **Escala**  |
 | Regra de convivência     | Não duplica nem revoga o histórico da v1; novas decisões (`D23–D29`) complementam a v1 e cada fase exige evidência verificável antes de integrar |
-| Situação                 | **Onda 1 em andamento:** `E01` concluída e verificada (`npm run verify` verde); pronta para avançar à `E02`                                      |
+| Situação                 | **Onda 1 concluída:** `E01` e `E02` concluídas e verificadas (`npm run verify` verde); pronta para iniciar a Onda 2 (`E03`)                      |
 
 ---
 
@@ -64,12 +64,12 @@ Todas as normas permanentes (`N01–N13`) e decisões estruturais (`D01–D22`) 
 
 ### E02 · Correções moderadas, performance da lei integral, acessibilidade e CSS
 
-- [ ] **Cópia de segurança e migração (`src/app/copia.js`, `src/dados/migracao.js`):** rodar `ajustarAgenda` e `dependeDaLeiIntegral` ao confirmar importação; rejeitar sessões de revisão inválidas (`conclusão` sem `ids`, `revisao: true` em `leitura`/`aplicação`, chaves `caso:` malformadas).
-- [ ] **Consistência de indicadores (`src/dominio/painel.js`):** filtrar dispositivos obsoletos/inativos em `cargaUnificada`; deduplicar perguntas e restringi-las à própria unidade em `unidadesDoAcervo`.
-- [ ] **Performance com lei integral (3.100+ artigos):** paginar/limitar resultados renderizados na busca em `src/interface/tela-lei.js` (com botão `"Mostrar mais"`), cachear `ordemNoCatalogo` em `src/dominio/conexoes.js` e trocar a deduplicação $O(N^2)$ de diplomas em `src/interface/entrada.js` por `Set` ($O(N)$).
-- [ ] **Estabilidade de eventos e scripts:** limpar listeners de pré-carga em `app.js`/`leis.js` (evitando loop offline), guardar `#resultados` nulo quando catálogo estiver vazio, repassar `acao` a `falhas.mostrar` em abas e casos do mapa, remover `<iframe>` de impressão com fallback de timeout/ocultação de foco, corrigir ordenação de sufixos duplos (`-AA`) em `importacao-lei.js`/`catalogo.js`, e corrigir `scripts/conferir-lei.mjs` (comparar curados contra fonte recém-lida e incluir `recorte`) e `scripts/importar-lei.mjs` (validar com `validarLeiIntegral`).
-- [ ] **Grifos, Revisar e Caso do Mapa:** priorizar seleção ativa do teclado sobre seleção residual do mouse (`src/interface/grifos.js`), corrigir projeção em recortes/amostras e texto de aviso em artigos importados, sincronizar aba/item ao encerrar grupo em `Revisar`, corrigir texto `"Venceu hoje"` para vencimentos futuros e manter confirmação/foco ao avaliar caso no Mapa.
-- [ ] **Acessibilidade e responsividade:** eliminar `id="titulo-unidade"` duplicado na lente `Unidades`, restaurar foco ao usar ações da Paleta (`Ctrl/Cmd+K`), impedir foco em nós `aria-hidden` do Mapa, ajustar `.vm-no` para alvo acessível (`>= 24 px`), corrigir `.estudo-indice` sob `.cabecalho` sticky, alinhar cor de `.legenda-futuro` às barras reais e corrigir overflow em `320–360 px` (`.desempenho li`, `.carga-barras`, `.acervo-previa`, `.lista-disciplinas`).
+- [x] **Cópia de segurança e migração (`src/app/copia.js`, `src/dados/migracao.js`):** rodar `ajustarAgenda` e `dependeDaLeiIntegral` ao confirmar importação; rejeitar sessões de revisão inválidas (`conclusão` sem `ids`, `revisao: true` em `leitura`/`aplicação`, chaves `caso:` malformadas).
+- [x] **Consistência de indicadores (`src/dominio/painel.js`):** filtrar dispositivos obsoletos/inativos em `cargaUnificada`; deduplicar perguntas e restringi-las à própria unidade em `unidadesDoAcervo`.
+- [x] **Performance com lei integral (3.100+ artigos):** paginar/limitar resultados renderizados na busca em `src/interface/tela-lei.js` (com botão `"Mostrar mais"`), cachear `ordemNoCatalogo` em `src/dominio/conexoes.js` e trocar a deduplicação $O(N^2)$ de diplomas em `src/interface/entrada.js` por `Set` ($O(N)$).
+- [x] **Estabilidade de eventos e scripts:** limpar listeners de pré-carga em `app.js`/`leis.js` (evitando loop offline), guardar `#resultados` nulo quando catálogo estiver vazio, repassar `acao` a `falhas.mostrar` em abas e casos do mapa, remover `<iframe>` de impressão com fallback de timeout/ocultação de foco, corrigir ordenação de sufixos duplos (`-AA`) em `importacao-lei.js`/`catalogo.js`, e corrigir `scripts/conferir-lei.mjs` (comparar curados contra fonte recém-lida e incluir `recorte`) e `scripts/importar-lei.mjs` (validar com `validarLeiIntegral`).
+- [x] **Grifos, Revisar e Caso do Mapa:** priorizar seleção ativa do teclado sobre seleção residual do mouse (`src/interface/grifos.js`), corrigir projeção em recortes/amostras e texto de aviso em artigos importados, sincronizar aba/item ao encerrar grupo em `Revisar`, corrigir texto `"Venceu hoje"` para vencimentos futuros e manter confirmação/foco ao avaliar caso no Mapa.
+- [x] **Acessibilidade e responsividade:** eliminar `id="titulo-unidade"` duplicado na lente `Unidades`, restaurar foco ao usar ações da Paleta (`Ctrl/Cmd+K`), impedir foco em nós `aria-hidden` do Mapa, ajustar `.vm-no` para alvo acessível (`>= 24 px`), corrigir `.estudo-indice` sob `.cabecalho` sticky, alinhar cor de `.legenda-futuro` às barras reais e corrigir overflow em `320–360 px` (`.desempenho li`, `.carga-barras`, `.acervo-previa`, `.lista-disciplinas`).
 
 **Saída da E02.** Busca e navegação na lei integral fluidas, zero regressões WCAG 2.2 AA e base pronta para evoluir o microecossistema.
 
@@ -210,17 +210,17 @@ Todas as normas permanentes (`N01–N13`) e decisões estruturais (`D01–D22`) 
 
 ## 8. Controle de andamento (`E01–E12`)
 
-| Fase | Onda | Escopo resumido                                        | Situação  | Evidência / Commit                                                                       |
-| ---- | ---- | ------------------------------------------------------ | --------- | ---------------------------------------------------------------------------------------- |
-| E01  | 1    | Bugs críticos (FSRS, agenda, remissões, mapa, SW, DOM) | Concluída | `fix/e01-estabilizacao-critica` · `npm run verify` verde (187 unitários + 99 Playwright) |
-| E02  | 1    | Bugs moderados, performance lei integral, A11y e CSS   | Pendente  | —                                                                                        |
-| E03  | 2    | Curadoria pré-código: taxonomia + fichas de 3 pilotos  | Pendente  | —                                                                                        |
-| E04  | 2    | Contrato multi-diploma, tensões e Contraste no FSRS    | Pendente  | —                                                                                        |
-| E05  | 2    | Redesign de grafos, raias e Leitura Espelhada          | Pendente  | —                                                                                        |
-| E06  | 2    | Diagnóstico por camada, Caderno do Mapa e degustação   | Pendente  | —                                                                                        |
-| E07  | 3    | `ts-fsrs` v6 (`Fuzzing`, `Leeches`, `Desfazer`) + erro | Pendente  | —                                                                                        |
-| E08  | 3    | Oclusão na Lei, grifos livres, nota marginal e prazos  | Pendente  | —                                                                                        |
-| E09  | 3    | Redline legislativo, áudio offline e portabilidade     | Pendente  | —                                                                                        |
-| E10  | 4    | Pipeline híbrido (Câmara/Planalto + Senado) e CLIs     | Pendente  | —                                                                                        |
-| E11  | 4    | Expansão do catálogo e otimizador FSRS em WASM         | Pendente  | —                                                                                        |
-| E12  | 4    | Sync E2EE Desktop ↔ Celular e empacotamento comercial  | Pendente  | —                                                                                        |
+| Fase | Onda | Escopo resumido                                        | Situação  | Evidência / Commit                                                                         |
+| ---- | ---- | ------------------------------------------------------ | --------- | ------------------------------------------------------------------------------------------ |
+| E01  | 1    | Bugs críticos (FSRS, agenda, remissões, mapa, SW, DOM) | Concluída | `fix/e01-estabilizacao-critica` · `npm run verify` verde (187 unitários + 99 Playwright)   |
+| E02  | 1    | Bugs moderados, performance lei integral, A11y e CSS   | Concluída | `fix/e02-estabilizacao-moderada` · `npm run verify` verde (193 unitários + 100 Playwright) |
+| E03  | 2    | Curadoria pré-código: taxonomia + fichas de 3 pilotos  | Pendente  | —                                                                                          |
+| E04  | 2    | Contrato multi-diploma, tensões e Contraste no FSRS    | Pendente  | —                                                                                          |
+| E05  | 2    | Redesign de grafos, raias e Leitura Espelhada          | Pendente  | —                                                                                          |
+| E06  | 2    | Diagnóstico por camada, Caderno do Mapa e degustação   | Pendente  | —                                                                                          |
+| E07  | 3    | `ts-fsrs` v6 (`Fuzzing`, `Leeches`, `Desfazer`) + erro | Pendente  | —                                                                                          |
+| E08  | 3    | Oclusão na Lei, grifos livres, nota marginal e prazos  | Pendente  | —                                                                                          |
+| E09  | 3    | Redline legislativo, áudio offline e portabilidade     | Pendente  | —                                                                                          |
+| E10  | 4    | Pipeline híbrido (Câmara/Planalto + Senado) e CLIs     | Pendente  | —                                                                                          |
+| E11  | 4    | Expansão do catálogo e otimizador FSRS em WASM         | Pendente  | —                                                                                          |
+| E12  | 4    | Sync E2EE Desktop ↔ Celular e empacotamento comercial  | Pendente  | —                                                                                          |
