@@ -105,14 +105,14 @@ Todas as normas permanentes (`N01–N13`) e decisões estruturais (`D01–D22`) 
 
 ### E05 · Redesign visual: Cérebro Conceitual, grafos e Leitura Espelhada
 
-- [ ] **Escopo estritamente isolado (zero regressão):** restringir as mudanças de UI à lente `Instituto`, à lente `Mapa` e ao painel de conexões/leitura espelhada na `Lei`, sem alterar cabeçalho, `Hoje`, sessão guiada, `Revisar`, `Progresso` ou qualquer outro fluxo validado na v1.
-- [ ] **Lente `Instituto` — Mapa Conceitual ("Cérebro do instituto") + leitura completa abaixo:**
+- [x] **Escopo estritamente isolado (zero regressão):** restringir as mudanças de UI à lente `Instituto`, à lente `Mapa` e ao painel de conexões/leitura espelhada na `Lei`, sem alterar cabeçalho, `Hoje`, sessão guiada, `Revisar`, `Progresso` ou qualquer outro fluxo validado na v1.
+- [x] **Lente `Instituto` — Mapa Conceitual ("Cérebro do instituto") + leitura completa abaixo:**
   - Exibir o canvas de largura total com nós liderados pelo **conceito didático** (`Inter`), arestas suaves em curva Bézier com verbos curtos de relação e **chips compactos dos artigos multi-diploma** na base de cada nó (com barra fina de domínio FSRS);
   - Ao clicar em um card conceitual (ex.: _Abertura da sucessão_), abrir **logo abaixo do mapa** (fora do canvas) todos os **artigos completos** ancorados naquele conceito em `Source Serif 4` (grid limpo, papel de cada dispositivo, nota de divergência e atalho `"Abrir na Lei"` / `"Estudar unidade"`), cumprindo `N11`; clicar em um chip específico destaca e leva diretamente ao respectivo artigo na área abaixo;
   - Manter seletor limpo integrando `Mapa conceitual` | `Por etapas` (raias por camada) | `Contraste` | `Caso integrado`, com alternativa textual completa para teclado/leitor de tela.
-- [ ] **Painel do Artigo — Recorte conceitual / fluxo tipado (`src/interface/mapa.js`, `src/interface/mapa.css`):** substituir a elipse rígida de 340 px por um fluxo vertical limpo com curvas Bézier suaves mostrando o conceito onde o artigo se insere, sua base acima e seus desdobramentos/exceções abaixo; destaque em coral (`--principal`) e suavização dos demais nós ao focar/passar o mouse.
-- [ ] **Lente `Mapa` da unidade — Layout sem colisões:** substituir a grade de 4 colunas com setas atravessando retângulos por layout hierárquico/em raias sem sobreposição de linhas, preservando alternativa textual integral para acessibilidade.
-- [ ] **Popover contextual + Leitura Espelhada na `Lei`:** clicar em remissão ou ponte abre primeiro um cartão contextual compacto (trecho + papel da ponte + eventual tensão normativa) com ação **"Comparar lado a lado"**, fixando o artigo correlato no painel direito sem perder a posição da leitura.
+- [x] **Painel do Artigo — Recorte conceitual / fluxo tipado (`src/interface/mapa.js`, `src/interface/mapa.css`):** substituir a elipse rígida de 340 px por um fluxo vertical limpo com curvas Bézier suaves mostrando o conceito onde o artigo se insere, sua base acima e seus desdobramentos/exceções abaixo; destaque em coral (`--principal`) e suavização dos demais nós ao focar/passar o mouse.
+- [x] **Lente `Mapa` da unidade — Layout sem colisões:** substituir a grade de 4 colunas com setas atravessando retângulos por layout hierárquico/em raias sem sobreposição de linhas, preservando alternativa textual integral para acessibilidade.
+- [x] **Popover contextual + Leitura Espelhada na `Lei`:** clicar em remissão ou ponte abre primeiro um cartão contextual compacto (trecho + papel da ponte + eventual tensão normativa) com ação **"Comparar lado a lado"**, fixando o artigo correlato no painel direito sem perder a posição da leitura.
 
 **Saída da E05.** Cérebro conceitual integrado à leitura completa da lei abaixo do mapa, sem regressões fora do escopo e 100% fiel a `D24`.
 
@@ -210,17 +210,17 @@ Todas as normas permanentes (`N01–N13`) e decisões estruturais (`D01–D22`) 
 
 ## 8. Controle de andamento (`E01–E12`)
 
-| Fase | Onda | Escopo resumido                                        | Situação  | Evidência / Commit                                                                                            |
-| ---- | ---- | ------------------------------------------------------ | --------- | ------------------------------------------------------------------------------------------------------------- |
-| E01  | 1    | Bugs críticos (FSRS, agenda, remissões, mapa, SW, DOM) | Concluída | `fix/e01-estabilizacao-critica` · `npm run verify` verde (187 unitários + 99 Playwright)                      |
-| E02  | 1    | Bugs moderados, performance lei integral, A11y e CSS   | Concluída | `fix/e02-estabilizacao-moderada` · `npm run verify` verde (193 unitários + 100 Playwright)                    |
-| E03  | 2    | Curadoria pré-código: taxonomia + fichas de 3 pilotos  | Concluída | `docs/e03-curadoria-microecossistemas` · `docs/curadoria/` (padrão + 3 fichas) + `npm run check` verde        |
-| E04  | 2    | Contrato multi-diploma, tensões e Contraste no FSRS    | Concluída | `feat/e04-contrato-multidiploma-contraste` · `npm run verify` verde (199 unitários + 101 Playwright, V06–V07) |
-| E05  | 2    | Redesign de grafos, raias e Leitura Espelhada          | Pendente  | —                                                                                                             |
-| E06  | 2    | Diagnóstico por camada, Caderno do Mapa e degustação   | Pendente  | —                                                                                                             |
-| E07  | 3    | `ts-fsrs` v6 (`Fuzzing`, `Leeches`, `Desfazer`) + erro | Pendente  | —                                                                                                             |
-| E08  | 3    | Oclusão na Lei, grifos livres, nota marginal e prazos  | Pendente  | —                                                                                                             |
-| E09  | 3    | Redline legislativo, áudio offline e portabilidade     | Pendente  | —                                                                                                             |
-| E10  | 4    | Pipeline híbrido (Câmara/Planalto + Senado) e CLIs     | Pendente  | —                                                                                                             |
-| E11  | 4    | Expansão do catálogo e otimizador FSRS em WASM         | Pendente  | —                                                                                                             |
-| E12  | 4    | Sync E2EE Desktop ↔ Celular e empacotamento comercial  | Pendente  | —                                                                                                             |
+| Fase | Onda | Escopo resumido                                        | Situação  | Evidência / Commit                                                                                                                |
+| ---- | ---- | ------------------------------------------------------ | --------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| E01  | 1    | Bugs críticos (FSRS, agenda, remissões, mapa, SW, DOM) | Concluída | `fix/e01-estabilizacao-critica` · `npm run verify` verde (187 unitários + 99 Playwright)                                          |
+| E02  | 1    | Bugs moderados, performance lei integral, A11y e CSS   | Concluída | `fix/e02-estabilizacao-moderada` · `npm run verify` verde (193 unitários + 100 Playwright)                                        |
+| E03  | 2    | Curadoria pré-código: taxonomia + fichas de 3 pilotos  | Concluída | `docs/e03-curadoria-microecossistemas` · `docs/curadoria/` (padrão + 3 fichas) + `npm run check` verde                            |
+| E04  | 2    | Contrato multi-diploma, tensões e Contraste no FSRS    | Concluída | `feat/e04-contrato-multidiploma-contraste` · `npm run verify` verde (199 unitários + 101 Playwright, V06–V07)                     |
+| E05  | 2    | Redesign de grafos, raias e Leitura Espelhada          | Concluída | `feat/e05-cerebro-conceitual-grafos-espelhada` · `npm run verify` verde (203 unitários + 104 Playwright, V08) + `/demo/` no Pages |
+| E06  | 2    | Diagnóstico por camada, Caderno do Mapa e degustação   | Pendente  | —                                                                                                                                 |
+| E07  | 3    | `ts-fsrs` v6 (`Fuzzing`, `Leeches`, `Desfazer`) + erro | Pendente  | —                                                                                                                                 |
+| E08  | 3    | Oclusão na Lei, grifos livres, nota marginal e prazos  | Pendente  | —                                                                                                                                 |
+| E09  | 3    | Redline legislativo, áudio offline e portabilidade     | Pendente  | —                                                                                                                                 |
+| E10  | 4    | Pipeline híbrido (Câmara/Planalto + Senado) e CLIs     | Pendente  | —                                                                                                                                 |
+| E11  | 4    | Expansão do catálogo e otimizador FSRS em WASM         | Pendente  | —                                                                                                                                 |
+| E12  | 4    | Sync E2EE Desktop ↔ Celular e empacotamento comercial  | Pendente  | —                                                                                                                                 |

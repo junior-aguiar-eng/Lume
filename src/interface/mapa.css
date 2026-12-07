@@ -460,3 +460,322 @@
 .contraste-comparacao li small {
   color: var(--secundario);
 }
+
+/* Seletor de visões e Cérebro Conceitual do instituto (E05, D24). */
+.mapa-visoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.85rem;
+}
+.mapa-visoes button {
+  min-height: var(--alvo);
+  padding: 0.45rem 0.9rem;
+  border: 1px solid var(--borda);
+  border-radius: 999px;
+  background: var(--superficie);
+  color: var(--texto);
+  font: 600 0.85rem var(--interface);
+  cursor: pointer;
+}
+.mapa-visoes button[aria-pressed="true"] {
+  border-color: var(--principal);
+  background: var(--principal);
+  color: var(--sobre-principal);
+}
+.mapa-subtitulo {
+  margin: 0 0 0.75rem;
+  font-size: 1.05rem;
+  font-weight: 800;
+}
+.mapa-secao-etapas {
+  padding-top: var(--espaco-2);
+  border-top: 1px solid var(--borda);
+}
+.mapa-secao-etapas > * + * {
+  margin-top: var(--espaco-2);
+}
+
+.cerebro {
+  display: grid;
+  gap: var(--espaco-3);
+}
+.cerebro-intro h3 {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 800;
+}
+.cerebro-intro p {
+  margin: 0.25rem 0 0;
+}
+.cerebro-canvas {
+  position: relative;
+  padding: clamp(1rem, 2.2vw, 1.5rem);
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+  background: var(--suave);
+  overflow: hidden;
+}
+.cerebro-arestas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+}
+.cerebro-curva {
+  fill: none;
+  stroke: var(--borda-controle);
+  stroke-width: 1.6;
+  opacity: 0.65;
+  transition:
+    opacity 140ms ease,
+    stroke 140ms ease,
+    stroke-width 140ms ease;
+}
+.cerebro-aresta[data-tipo="excecao"] .cerebro-curva {
+  stroke-dasharray: 5 4;
+}
+.cerebro-seta-forma {
+  fill: var(--borda-controle);
+}
+.cerebro-aresta-ativa .cerebro-curva,
+.cerebro-aresta.cerebro-em-foco .cerebro-curva {
+  stroke: var(--principal);
+  stroke-width: 2.1;
+  opacity: 0.95;
+}
+.cerebro-rotulo-fundo {
+  fill: var(--superficie);
+  stroke: var(--borda);
+  stroke-width: 1;
+  opacity: 0.94;
+}
+.cerebro-rotulo {
+  fill: var(--secundario);
+  font: 600 10.5px var(--interface);
+  text-anchor: middle;
+}
+.cerebro-aresta-ativa .cerebro-rotulo,
+.cerebro-aresta.cerebro-em-foco .cerebro-rotulo {
+  fill: var(--principal-forte);
+}
+/* Dimming interativo: suaviza nós e arestas não relacionados ao card focado. */
+.cerebro-canvas[data-hover-conceito] .cerebro-no:not(.cerebro-em-foco) {
+  opacity: 0.42;
+}
+.cerebro-canvas[data-hover-conceito] .cerebro-aresta:not(.cerebro-em-foco) {
+  opacity: 0.16;
+}
+.cerebro-grade {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15.5rem, 1fr));
+  gap: clamp(1.25rem, 2.8vw, 2.25rem);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cerebro-no {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  min-width: 0;
+  padding: 0.9rem 1rem;
+  border: 1.5px solid var(--borda);
+  border-radius: var(--raio-controle);
+  background: var(--superficie);
+  box-shadow: var(--sombra-cartao);
+  transition:
+    border-color 140ms ease,
+    opacity 140ms ease,
+    box-shadow 140ms ease;
+}
+.cerebro-no-ativo {
+  border-color: var(--principal);
+  box-shadow:
+    0 0 0 1px var(--principal),
+    var(--sombra-cartao);
+}
+.cerebro-card-btn {
+  display: grid;
+  gap: 0.4rem;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.cerebro-card-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+.cerebro-card-titulo {
+  font-family: var(--interface);
+  font-size: 0.98rem;
+  font-weight: 800;
+  line-height: 1.3;
+  color: var(--texto);
+}
+.cerebro-card-resumo {
+  font-size: 0.84rem;
+  line-height: 1.45;
+  color: var(--secundario);
+}
+.cerebro-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  padding-top: 0.35rem;
+  border-top: 1px solid var(--borda);
+}
+.cerebro-chip {
+  min-height: 28px;
+  padding: 0.15rem 0.5rem;
+  border: 1px solid var(--borda-controle);
+  border-radius: 999px;
+  background: var(--fundo);
+  color: var(--texto);
+  font: 600 0.74rem var(--interface);
+  cursor: pointer;
+}
+.cerebro-chip:hover {
+  border-color: var(--principal);
+}
+.cerebro-chip-ativo {
+  border-color: var(--principal);
+  background: var(--principal);
+  color: var(--sobre-principal);
+}
+.diploma-borda-cc {
+  border-color: var(--cc);
+}
+.diploma-borda-cpc {
+  border-color: var(--cpc);
+}
+.diploma-borda-cf {
+  border-color: var(--cf);
+}
+.diploma-borda-cp {
+  border-color: var(--cp);
+}
+.diploma-borda-cdc {
+  border-color: var(--cdc);
+}
+.cerebro-ligacoes-texto {
+  display: grid;
+  gap: 0.2rem;
+  margin: 0;
+  padding: 0.35rem 0 0;
+  border-top: 1px dashed var(--borda);
+  list-style: none;
+  font-size: 0.76rem;
+  color: var(--secundario);
+}
+.cerebro-verbo {
+  font-weight: 700;
+  color: var(--texto);
+}
+
+/* Área de leitura completa dos artigos do conceito selecionado (fora do canvas). */
+.cerebro-leitura {
+  display: grid;
+  gap: var(--espaco-2);
+  padding: clamp(1rem, 2.2vw, 1.5rem);
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+  background: var(--fundo);
+}
+.cerebro-leitura-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.cerebro-leitura-eyebrow {
+  margin: 0 0 0.2rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--principal-forte);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.cerebro-leitura-topo h3 {
+  margin: 0;
+  font-size: 1.2rem;
+  font-weight: 800;
+}
+.cerebro-leitura-topo .lei-nota {
+  margin: 0.25rem 0 0;
+}
+.cerebro-artigos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: var(--espaco-2);
+}
+.cerebro-artigo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-width: 0;
+  padding: 1rem 1.15rem;
+  border: 1.5px solid var(--borda);
+  border-radius: var(--raio-controle);
+  background: var(--superficie);
+}
+.cerebro-artigo-destaque {
+  border-color: var(--principal);
+  box-shadow: 0 0 0 1px var(--principal);
+}
+.cerebro-artigo-topo {
+  display: grid;
+  gap: 0.35rem;
+}
+.cerebro-artigo-id {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+}
+.cerebro-artigo-id h4 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 800;
+}
+.cerebro-artigo-papel {
+  margin: 0;
+  font-size: 0.86rem;
+  color: var(--secundario);
+}
+.cerebro-artigo .norma-integral {
+  font-family: var(--editorial);
+  font-size: calc(1rem * var(--escala-lei, 1));
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+.cerebro-artigo-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: auto;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--borda);
+}
+
+@media (max-width: 700px) {
+  .cerebro-arestas {
+    display: none;
+  }
+  .cerebro-grade {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.85rem;
+  }
+}

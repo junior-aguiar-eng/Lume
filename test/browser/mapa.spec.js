@@ -240,3 +240,136 @@ test("V07 (E04): tensão normativa aparece na margem da Lei e Contraste persiste
   const depois = (await lerBanco(page)).estado;
   expect(Object.values(depois.revisoesContrastes)[0].historico).toHaveLength(2);
 });
+
+test("V08 (E05): Cérebro Conceitual abre artigos completos abaixo, destaca chips, aplica dimming e troca visões", async ({
+  page,
+}) => {
+  await page.goto(rota);
+  await botao(page, "Instituto").click();
+
+  const canvas = page.locator("[data-cerebro-canvas]");
+  await expect(canvas).toBeVisible();
+  await expect(canvas.locator("[data-conceito-no]")).toHaveCount(5);
+
+  // Curvas Bézier desenhadas com coordenadas reais em desktop.
+  await expect
+    .poll(() =>
+      canvas
+        .locator(".cerebro-curva")
+        .first()
+        .getAttribute("d")
+        .then((d) => (d ?? "").startsWith("M ")),
+    )
+    .toBe(true);
+
+  // Clica no card conceitual 'Abertura da sucessão e foro' e abre os 3 artigos completos logo abaixo.
+  await canvas.locator('[data-a="conceito-mapa/abertura-foro"]').click();
+  const leitura = page.locator("#cerebro-leitura");
+  await expect(leitura).toHaveAttribute("data-conceito-atual", "abertura-foro");
+  await expect(leitura.locator(".cerebro-artigo")).toHaveCount(3);
+  await expect(leitura).toContainText("CC, art. 1.784");
+  await expect(leitura).toContainText("CC, art. 1.785");
+  await expect(leitura).toContainText("CPC, art. 48");
+  await expect(leitura.locator(".norma-integral").first()).toBeVisible();
+
+  // Clicar no chip CPC 611 abre o conceito correspondente e destaca exatamente o artigo CPC 611.
+  await canvas
+    .locator('[data-a="conceito-artigo/via-prazo-inventario/cpc.611.v1"]')
+    .click();
+  await expect(leitura).toHaveAttribute(
+    "data-conceito-atual",
+    "via-prazo-inventario",
+  );
+  await expect(leitura.locator(".cerebro-artigo")).toHaveCount(5);
+  await expect(
+    leitura.locator('[data-conceito-artigo-card="cpc.611.v1"]'),
+  ).toHaveAttribute("data-artigo-destaque", "true");
+  await expect(leitura).toContainText("Superado na prática · CPC 611");
+
+  // Hover em um card ativa dimming no canvas.
+  await canvas.locator('[data-conceito-no="abertura-foro"]').hover();
+  await expect(canvas).toHaveAttribute("data-hover-conceito", "abertura-foro");
+
+  // Seletor limpo alterna visões e retorna ao Mapa conceitual.
+  await botao(page, "Contraste").click();
+  await expect(canvas).toHaveCount(0);
+  await expect(page.locator("[data-contraste]").first()).toBeVisible();
+  await botao(page, "Caso integrado").click();
+  await expect(page.locator("[data-caso-id]").first()).toBeVisible();
+  await botao(page, "Mapa conceitual").click();
+  await expect(canvas).toBeVisible();
+});
+
+test("V08 (E05): popover contextual oferece Leitura Espelhada no painel direito sem perder posição", async ({
+  page,
+}) => {
+  await page.goto(rota);
+  const painel = page.getByRole("complementary", { name: "CC, art. 1.796" });
+  await expect(painel).toBeVisible();
+
+  // Abre o cartão contextual da ponte para CPC, art. 611.
+  await painel
+    .locator('a.remissao[data-remissao="cpc.611.v1"]')
+    .first()
+    .click();
+  const dialogo = page.getByRole("dialog", { name: "CPC, art. 611" });
+  await expect(dialogo).toBeVisible();
+  await expect(dialogo.locator(".remissao-contexto")).toBeVisible();
+  await expect(
+    dialogo.getByRole("button", { name: "Comparar lado a lado" }),
+  ).toBeVisible();
+
+  const antesY = await page.evaluate(() => globalThis.scrollY);
+  await dialogo.getByRole("button", { name: "Comparar lado a lado" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+
+  const espelhada = painel.locator('[data-espelhada="cpc.611.v1"]');
+  await expect(espelhada).toBeVisible();
+  await expect(espelhada).toContainText("Leitura espelhada");
+  await expect(espelhada.locator(".norma-integral")).toBeVisible();
+  // O artigo principal e a posição de rolagem permanecem preservados.
+  await expect(painel.locator("#painel-titulo")).toHaveText("CC, art. 1.796");
+  expect(await page.evaluate(() => globalThis.scrollY)).toBe(antesY);
+
+  await espelhada.getByRole("button", { name: "Fechar comparação" }).click();
+  await expect(espelhada).toHaveCount(0);
+});
+
+test("V08 (E05): Cérebro Conceitual e Mapa em raias cabem em 320px/390px nos temas claro e escuro sem emojis", async ({
+  page,
+}) => {
+  const emoji = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}]/u;
+  for (const [largura, altura, tema] of [
+    [320, 640, "claro"],
+    [390, 844, "escuro"],
+  ]) {
+    await page.setViewportSize({ width: largura, height: altura });
+    await page.goto(rota);
+    await page.evaluate((t) => {
+      globalThis.document.documentElement.dataset.tema = t;
+    }, tema);
+
+    await botao(page, "Instituto").click();
+    await expect(page.locator("[data-cerebro-canvas]")).toBeVisible();
+    await expect(page.locator("#cerebro-leitura")).toBeVisible();
+    const semEstouroInstituto = await page.evaluate(
+      () =>
+        globalThis.document.documentElement.scrollWidth <=
+        globalThis.document.documentElement.clientWidth + 1,
+    );
+    expect(semEstouroInstituto).toBe(true);
+    const textoInstituto = await page.locator("main").innerText();
+    expect(emoji.test(textoInstituto)).toBe(false);
+
+    await botao(page, "Mapa").click();
+    await expect(
+      page.locator(".mapa-svg-unidade .mapa-raia").first(),
+    ).toBeVisible();
+    const semEstouroMapa = await page.evaluate(
+      () =>
+        globalThis.document.documentElement.scrollWidth <=
+        globalThis.document.documentElement.clientWidth + 1,
+    );
+    expect(semEstouroMapa).toBe(true);
+  }
+});

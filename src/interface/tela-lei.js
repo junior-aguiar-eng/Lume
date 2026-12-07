@@ -17,9 +17,15 @@ import { avaliacaoArtigo } from "./avaliacao-artigo.js";
 import { btn, data, html } from "./elementos.js";
 import { linhasDaNorma, rotulosDeGrifo } from "./grifos.js";
 import { cabecalhoDaPagina } from "./esqueleto.js";
-import { pontesDoArtigo } from "../dominio/mapa-instituto.js";
+import { pontesDoArtigo, tensoesDoArtigo } from "../dominio/mapa-instituto.js";
 import { trilhaDoMetodo } from "../dominio/painel.js";
-import { dataCurta, localizacao, proveniencia, zonasDoTexto } from "./lei.js";
+import {
+  dataCurta,
+  localizacao,
+  proveniencia,
+  textoDaNorma,
+  zonasDoTexto,
+} from "./lei.js";
 import {
   conexoesDoPainel,
   etiquetaDeEstado,
@@ -460,10 +466,33 @@ function grifos(db, catalogo, d) {
     ${lista.length ? '<ul class="lei-grifos">' + lista.map((g) => `<li><mark class="grifo grifo-${funcaoDoGrifo(g)}">${html(g.trecho)}</mark> <small>${rotulosDeGrifo.get(funcaoDoGrifo(g))}</small></li>`).join("") + "</ul>" + nota : "<p>Nenhum grifo neste artigo.</p>"}${todos}</section>`;
 }
 
-function painel(db, catalogo, d, modo, now) {
+function leituraEspelhada(catalogo, artigoEspelhado) {
+  const esp = artigoEspelhado && catalogo.dispositivos.get(artigoEspelhado);
+  if (!esp) return "";
+  const [tensao] = tensoesDoArtigo(catalogo, esp);
+  return `<section class="lei-espelhada" data-espelhada="${html(esp.id)}" aria-labelledby="espelhada-titulo">
+    <div class="lei-espelhada-topo">
+      <div>
+        <p class="lei-espelhada-eyebrow">Leitura espelhada</p>
+        ${localizacao(esp)}
+        <h3 id="espelhada-titulo" tabindex="-1">${html(esp.ref)}</h3>
+        ${tensao ? `<small class="lei-tensao">${html(tensao.rotulo)}</small>` : ""}
+      </div>
+    </div>
+    <div class="norma-integral">${textoDaNorma(esp, catalogo)}</div>
+    ${proveniencia(esp, { fonte: false })}
+    <div class="lei-espelhada-acoes">
+      <button type="button" data-a="artigo/${html(esp.id)}" data-lente="texto">Abrir na Lei</button>
+      <button type="button" data-a="espelhada-fechar">Fechar comparação</button>
+    </div>
+  </section>`;
+}
+
+function painel(db, catalogo, d, modo, now, artigoEspelhado) {
   const perguntas = catalogo.perguntasDoArtigo(d);
   const s = situacaoDoArtigo(db, perguntas, d, now);
   return `<aside class="lei-painel" id="lei-painel" data-regiao="contexto" aria-labelledby="painel-titulo">
+    ${leituraEspelhada(catalogo, artigoEspelhado)}
     ${localizacao(d)}${modo === "unidade" ? `<button type="button" class="lei-ver-codigo" data-a="lei-modo/diploma">Ver na estrutura do ${html(d.sigla)}</button>` : ""}
     <h2 id="painel-titulo" tabindex="-1">${html(d.ref)}</h2>
     <p class="lei-situacao" data-lei-estado="${html(d.id)}">${etiquetaDeEstado(s.estado)}${s.dominio === undefined ? "" : " · " + rotuloDominio(s.dominio)}${etiquetaDeConferencia(catalogo, d)}</p>
@@ -488,7 +517,16 @@ function mapaDaTela(catalogo, tema, d, etapaDoMapa) {
 function centro(
   db,
   catalogo,
-  { lente, filtrosDeGrifos, etapaDoMapa, contrastes, mapaInstituto },
+  {
+    lente,
+    filtrosDeGrifos,
+    etapaDoMapa,
+    visaoDoMapa,
+    conceitoDoMapa,
+    artigoDoConceito,
+    contrastes,
+    mapaInstituto,
+  },
   tema,
   d,
   cartaoDoTema,
@@ -508,6 +546,11 @@ function centro(
       etapaDoMapa,
       now,
       contrastes,
+      {
+        visao: visaoDoMapa,
+        conceitoId: conceitoDoMapa,
+        artigoConceitoId: artigoDoConceito,
+      },
     );
   if (lente === "grifos") return meusGrifosHtml(db, catalogo, filtrosDeGrifos);
   if (lente === "unidades") {
@@ -573,8 +616,8 @@ export function telaLei(db, catalogo, estado, cartaoDoTema, now, demonstracao) {
   if (busca && !temas.length && !achados.length)
     return `${cabecalho({})}<div class="estado-vazio"><h2>Nada encontrado na lei.</h2><p>Confira a grafia ou busque pelo número do artigo.</p>${btn("limpar-busca", "Limpar busca")}</div>`;
   return `${cabecalho(resumoDoCabecalho(db, catalogo, d, now))}<div class="lei${foco ? " lei-foco" : ""}" data-foco="${foco}">${estrutura(db, catalogo, d, temas, tema, modo, now, estado.perfil)}
-    <div class="lei-texto" data-regiao="trabalho">${barraRetorno}<div class="lei-carga" data-carga${carga ? "" : " hidden"}>${carga}</div><div class="lei-barra">${seletorDeLentes(lente, comInstituto)}${botaoFoco}</div>${resultados(achados, d, busca, estado.limiteResultados)}${centro(db, catalogo, { lente, filtrosDeGrifos: estado.filtrosDeGrifos, etapaDoMapa: estado.etapaDoMapa, contrastes: estado.contrastes, mapaInstituto }, tema, d, cartaoDoTema, now)}</div>
-    ${painel(db, catalogo, d, modo, now)}</div>`;
+    <div class="lei-texto" data-regiao="trabalho">${barraRetorno}<div class="lei-carga" data-carga${carga ? "" : " hidden"}>${carga}</div><div class="lei-barra">${seletorDeLentes(lente, comInstituto)}${botaoFoco}</div>${resultados(achados, d, busca, estado.limiteResultados)}${centro(db, catalogo, { lente, filtrosDeGrifos: estado.filtrosDeGrifos, etapaDoMapa: estado.etapaDoMapa, visaoDoMapa: estado.visaoDoMapa, conceitoDoMapa: estado.conceitoDoMapa, artigoDoConceito: estado.artigoDoConceito, contrastes: estado.contrastes, mapaInstituto }, tema, d, cartaoDoTema, now)}</div>
+    ${painel(db, catalogo, d, modo, now, estado.artigoEspelhado)}</div>`;
 }
 
 // "Próxima pergunta" troca o item sem redesenhar o painel.

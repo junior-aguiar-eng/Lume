@@ -27,6 +27,10 @@ import { filtrosIniciaisDeGrifos } from "./interface/meus-grifos.js";
 import { instalarContexto, usarAtalhoDeNota } from "./interface/estudo.js";
 import { instalarRemissoes } from "./interface/lei.js";
 import {
+  desenharArestasCerebro,
+  instalarCerebroConceitual,
+} from "./interface/mapa-instituto.js";
+import {
   LIMITE_RESULTADOS_LEI,
   instalarTesteRapido,
   temaDoArtigo,
@@ -91,6 +95,10 @@ let db,
   abaRevisar = "todos",
   limiteResultados = LIMITE_RESULTADOS_LEI,
   etapaDoMapa,
+  visaoDoMapa = "conceitos",
+  conceitoDoMapa,
+  artigoDoConceito,
+  artigoEspelhado,
   contrastes = {},
   perfil = lerPerfil(),
   trilha = lerTrilha(),
@@ -135,7 +143,11 @@ function aoIncorporar() {
   if (view === "Lei" && acervo.consulta) atualizarBusca();
   // Só as regiões que mudaram são trocadas: quem está lendo ou com o foco em
   // um controle não perde o lugar quando o texto integral termina de chegar.
-  else atualizarPorPartes(main, conteudo(agora), 4);
+  else {
+    atualizarPorPartes(main, conteudo(agora), 4);
+    if (view === "Lei" && lenteLei === "instituto")
+      desenharArestasCerebro(main);
+  }
 }
 const integral = criarLeis({ catalogo, leis, aoIncorporar });
 // O texto integral não carrega na abertura: só quando a Lei é aberta, quando
@@ -146,6 +158,15 @@ function pedirTextoIntegral() {
     if (view === "Lei" && db && !interagindo && !falhas.ativa()) render();
   });
 }
+function espelharArtigo(id) {
+  if (!catalogo.dispositivos.has(id) || view !== "Lei") return;
+  const y = globalThis.scrollY;
+  artigoEspelhado = id;
+  focoLei = false;
+  render();
+  globalThis.scrollTo(0, y);
+  main.querySelector("#espelhada-titulo")?.focus({ preventScroll: true });
+}
 const sincronizarContexto = instalarContexto(
   main,
   () =>
@@ -155,8 +176,12 @@ const sincronizarContexto = instalarContexto(
     !falhas.ativa(),
 );
 const controleGrifos = criarControleGrifos(main);
-const remissoes = instalarRemissoes(document, catalogo);
+const remissoes = instalarRemissoes(document, catalogo, {
+  podeEspelhar: () => view === "Lei",
+  aoEspelhar: espelharArtigo,
+});
 instalarTesteRapido(main);
+instalarCerebroConceitual(main);
 instalarAbas(
   main,
   async (aba, acaoIr) => {
@@ -213,6 +238,10 @@ function conteudo(now) {
     limiteResultados,
     filtrosDeGrifos,
     etapaDoMapa,
+    visaoDoMapa,
+    conceitoDoMapa,
+    artigoDoConceito,
+    artigoEspelhado,
     contrastes,
     integral: integral.estado(),
     perfil,
@@ -283,6 +312,10 @@ function render(recolherIndice = false) {
     else item.removeAttribute("aria-current");
   }
   agenda.atualizarVencimento(now);
+  if (view === "Lei" && lenteLei === "instituto") {
+    desenharArestasCerebro(main);
+    globalThis.requestAnimationFrame?.(() => desenharArestasCerebro(main));
+  }
 }
 
 function atualizarBusca() {
@@ -302,6 +335,10 @@ function atualizarBusca() {
       limiteResultados,
       filtrosDeGrifos,
       etapaDoMapa,
+      visaoDoMapa,
+      conceitoDoMapa,
+      artigoDoConceito,
+      artigoEspelhado,
       contrastes,
       integral: integral.estado(),
       perfil,
@@ -318,6 +355,7 @@ function atualizarBusca() {
       now: new Date(),
     }),
   );
+  if (view === "Lei" && lenteLei === "instituto") desenharArestasCerebro(main);
 }
 
 function entrarEmHoje() {
@@ -980,12 +1018,89 @@ document.addEventListener("click", async (e) => {
     etapaDoMapa = id;
     // Do painel do artigo, o botão abre a lente Instituto na etapa da ponte.
     const doPainel = alvo.dataset.lente === "instituto";
-    if (doPainel) lenteLei = "instituto";
+    if (doPainel) {
+      lenteLei = "instituto";
+      if (!["conceitos", "etapas"].includes(visaoDoMapa))
+        visaoDoMapa = "conceitos";
+    }
     render();
     const destino = doPainel
       ? main.querySelector("#titulo-etapa")
       : main.querySelector(`[data-a="${globalThis.CSS.escape(nome)}"]`);
     destino?.focus({ preventScroll: !doPainel });
+    return;
+  }
+  if (nome.startsWith("mapa-visao/")) {
+    const visao = nome.slice("mapa-visao/".length);
+    if (!["conceitos", "etapas", "contraste", "caso"].includes(visao)) return;
+    visaoDoMapa = visao;
+    render();
+    main.querySelector(`[data-a="${globalThis.CSS.escape(nome)}"]`)?.focus({
+      preventScroll: true,
+    });
+    return;
+  }
+  if (nome.startsWith("conceito-mapa/")) {
+    const cid = nome.slice("conceito-mapa/".length);
+    const achado = catalogo.mapas
+      .flatMap((m) => m.conceitos ?? [])
+      .find((c) => c.id === cid);
+    conceitoDoMapa = cid;
+    artigoDoConceito = undefined;
+    if (achado?.etapaId) etapaDoMapa = achado.etapaId;
+    render();
+    const leitura = main.querySelector("#titulo-cerebro-leitura");
+    if (leitura) {
+      leitura.focus({ preventScroll: true });
+      leitura.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    }
+    return;
+  }
+  const acaoChip = /^conceito-artigo\/([^/]+)\/([^/]+)$/.exec(nome);
+  if (acaoChip) {
+    const [, cid, aid] = acaoChip;
+    const achado = catalogo.mapas
+      .flatMap((m) => m.conceitos ?? [])
+      .find((c) => c.id === cid);
+    conceitoDoMapa = cid;
+    artigoDoConceito = aid;
+    if (achado?.etapaId) etapaDoMapa = achado.etapaId;
+    render();
+    const cartao = main.querySelector(
+      `[data-conceito-artigo-card="${globalThis.CSS.escape(aid)}"]`,
+    );
+    if (cartao) {
+      cartao.tabIndex = -1;
+      cartao.focus({ preventScroll: true });
+      cartao.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    }
+    return;
+  }
+  if (nome.startsWith("conceito-painel/")) {
+    const cid = nome.slice("conceito-painel/".length);
+    const achado = catalogo.mapas
+      .flatMap((m) => m.conceitos ?? [])
+      .find((c) => c.id === cid);
+    if (!achado) return;
+    lenteLei = "instituto";
+    visaoDoMapa = "conceitos";
+    conceitoDoMapa = cid;
+    artigoDoConceito = undefined;
+    if (achado.etapaId) etapaDoMapa = achado.etapaId;
+    render();
+    main.querySelector("#titulo-cerebro-leitura")?.focus();
+    return;
+  }
+  if (nome.startsWith("espelhar/")) {
+    espelharArtigo(nome.slice("espelhar/".length));
+    return;
+  }
+  if (nome === "espelhada-fechar") {
+    const y = globalThis.scrollY;
+    artigoEspelhado = undefined;
+    render();
+    globalThis.scrollTo(0, y);
+    main.querySelector("#painel-titulo")?.focus({ preventScroll: true });
     return;
   }
   const acaoContraste =

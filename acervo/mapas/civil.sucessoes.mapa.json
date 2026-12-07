@@ -331,5 +331,106 @@
         }
       ]
     }
+  ],
+  "conceitos": [
+    {
+      "id": "abertura-foro",
+      "titulo": "Abertura da sucessão e foro",
+      "resumo": "A morte transmite a herança de imediato e fixa a competência no último domicílio do falecido.",
+      "dispositivos": ["cc.1784.v1", "cc.1785.v1", "cpc.48.v1"],
+      "etapaId": "civil.sucessoes.mapa.foro",
+      "conexoes": [
+        {
+          "para": "via-prazo-inventario",
+          "rotulo": "exige abertura em",
+          "tipo": "procedimento"
+        }
+      ]
+    },
+    {
+      "id": "via-prazo-inventario",
+      "titulo": "Via, prazo e legitimados do inventário",
+      "resumo": "Articula a via judicial ou extrajudicial, o prazo de dois meses do CPC (superando 30 dias do CC) e quem requer o inventário.",
+      "dispositivos": [
+        "cc.1796.v1",
+        "cpc.610.v1",
+        "cpc.611.v1",
+        "cpc.615.v1",
+        "cpc.616.v1"
+      ],
+      "etapaId": "civil.sucessoes.mapa.abertura-inventario",
+      "conexoes": [
+        {
+          "para": "aceitacao-renuncia",
+          "rotulo": "abre escolha em",
+          "tipo": "complementa"
+        },
+        {
+          "para": "credores-dividas",
+          "rotulo": "habilita cobrança em",
+          "tipo": "procedimento"
+        }
+      ]
+    },
+    {
+      "id": "aceitacao-renuncia",
+      "titulo": "Aceitação e renúncia da herança",
+      "resumo": "Confirma ou afasta a transmissão da herança por ato irrevogável e indivisível, sem representação na renúncia.",
+      "dispositivos": [
+        "cc.1804.v1",
+        "cc.1805.v1",
+        "cc.1806.v1",
+        "cc.1807.v1",
+        "cc.1808.v1",
+        "cc.1809.v1",
+        "cc.1810.v1",
+        "cc.1811.v1",
+        "cc.1812.v1"
+      ],
+      "etapaId": "civil.sucessoes.mapa.aceitacao-credores",
+      "unidadeLigadaId": "civil.sucessoes.aceitacao-renuncia",
+      "conexoes": [
+        {
+          "para": "credores-dividas",
+          "rotulo": "limita renúncia em",
+          "tipo": "excecao"
+        },
+        {
+          "para": "exclusao-indignidade",
+          "rotulo": "contrasta quinhão com",
+          "tipo": "complementa"
+        }
+      ]
+    },
+    {
+      "id": "exclusao-indignidade",
+      "titulo": "Exclusão por indignidade",
+      "resumo": "Afasta o herdeiro por ato grave mediante sentença, com efeitos pessoais que preservam a representação dos descendentes.",
+      "dispositivos": [
+        "cc.1814.v1",
+        "cc.1815.v1",
+        "cc.1815-a.v1",
+        "cc.1816.v1",
+        "cc.1817.v1",
+        "cc.1818.v1"
+      ],
+      "etapaId": "civil.sucessoes.mapa.aceitacao-credores",
+      "unidadeLigadaId": "civil.sucessoes.indignidade",
+      "conexoes": [
+        {
+          "para": "aceitacao-renuncia",
+          "rotulo": "distingue representação de",
+          "tipo": "excecao"
+        }
+      ]
+    },
+    {
+      "id": "credores-dividas",
+      "titulo": "Credores do herdeiro e dívidas do espólio",
+      "resumo": "Separa a aceitação pelo credor do herdeiro renunciante da habilitação de dívidas vencidas do próprio espólio.",
+      "dispositivos": ["cc.1813.v1", "cpc.616.v1", "cpc.642.v1"],
+      "etapaId": "civil.sucessoes.mapa.dividas",
+      "conexoes": []
+    }
   ]
 }
