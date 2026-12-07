@@ -573,7 +573,7 @@ export function telaLei(db, catalogo, estado, cartaoDoTema, now, demonstracao) {
   if (busca && !temas.length && !achados.length)
     return `${cabecalho({})}<div class="estado-vazio"><h2>Nada encontrado na lei.</h2><p>Confira a grafia ou busque pelo número do artigo.</p>${btn("limpar-busca", "Limpar busca")}</div>`;
   return `${cabecalho(resumoDoCabecalho(db, catalogo, d, now))}<div class="lei${foco ? " lei-foco" : ""}" data-foco="${foco}">${estrutura(db, catalogo, d, temas, tema, modo, now, estado.perfil)}
-    <div class="lei-texto" data-regiao="trabalho">${barraRetorno}${carga}<div class="lei-barra">${seletorDeLentes(lente, comInstituto)}${botaoFoco}</div>${resultados(achados, d, busca, estado.limiteResultados)}${centro(db, catalogo, { lente, filtrosDeGrifos: estado.filtrosDeGrifos, etapaDoMapa: estado.etapaDoMapa, contrastes: estado.contrastes, mapaInstituto }, tema, d, cartaoDoTema, now)}</div>
+    <div class="lei-texto" data-regiao="trabalho">${barraRetorno}<div class="lei-carga" data-carga${carga ? "" : " hidden"}>${carga}</div><div class="lei-barra">${seletorDeLentes(lente, comInstituto)}${botaoFoco}</div>${resultados(achados, d, busca, estado.limiteResultados)}${centro(db, catalogo, { lente, filtrosDeGrifos: estado.filtrosDeGrifos, etapaDoMapa: estado.etapaDoMapa, contrastes: estado.contrastes, mapaInstituto }, tema, d, cartaoDoTema, now)}</div>
     ${painel(db, catalogo, d, modo, now)}</div>`;
 }
 

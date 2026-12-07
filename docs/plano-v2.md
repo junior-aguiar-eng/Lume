@@ -2,13 +2,13 @@
 
 **Versão 1.0 · 6 de dezembro de 2026 · Plano complementar pós-estrutura original**
 
-| Campo                    | Delimitação                                                                                                                                      |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Responsável pelo produto | Boni                                                                                                                                             |
-| Base canônica preservada | [`docs/implementacao.md`](implementacao.md) (`F00–F19`, normas `N01–N13` e decisões `D01–D22`) e [`docs/governanca.md`](governanca.md)           |
-| Finalidade deste plano   | Organizar a evolução do Lume em 4 ondas sequenciais: **Estabilização**, **Microecossistema 2.0**, **Ferramentas da Lei Seca/FSRS** e **Escala**  |
-| Regra de convivência     | Não duplica nem revoga o histórico da v1; novas decisões (`D23–D29`) complementam a v1 e cada fase exige evidência verificável antes de integrar |
-| Situação                 | **Onda 1 concluída:** `E01` e `E02` concluídas e verificadas (`npm run verify` verde); pronta para iniciar a Onda 2 (`E03`)                      |
+| Campo                    | Delimitação                                                                                                                                            |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Responsável pelo produto | Boni                                                                                                                                                   |
+| Base canônica preservada | [`docs/implementacao.md`](implementacao.md) (`F00–F19`, normas `N01–N13` e decisões `D01–D22`) e [`docs/governanca.md`](governanca.md)                 |
+| Finalidade deste plano   | Organizar a evolução do Lume em 4 ondas sequenciais: **Estabilização**, **Microecossistema 2.0**, **Ferramentas da Lei Seca/FSRS** e **Escala**        |
+| Regra de convivência     | Não duplica nem revoga o histórico da v1; novas decisões (`D23–D29`) complementam a v1 e cada fase exige evidência verificável antes de integrar       |
+| Situação                 | **Onda 2 em andamento:** Onda 1 (`E01–E02`) e `E03` concluídas e verificadas; pronta para avançar à `E04` (contrato multi-diploma e Contraste no FSRS) |
 
 ---
 
@@ -81,13 +81,13 @@ Todas as normas permanentes (`N01–N13`) e decisões estruturais (`D01–D22`) 
 
 ### E03 · Curadoria jurídica e padrão editorial de microecossistemas (pré-código)
 
-- [ ] **Taxonomia canônica de diplomas (`docs/`):** fixar a tabela de identificadores imutáveis de diplomas (`cc`, `cpc`, `cf`, `adct`, `cp`, `cpp`, `cdc`, `ctn`, `clt`, `eca`, `dl-<num>-<ano>`, `lc-<num>-<ano>`, `lei-<num>-<ano>`), nomes curtos de exibição, `urnLex` e política de dois níveis (`lei-integral` para códigos estruturais × `artigos-pontuais` para leis satélites).
-- [ ] **Fronteira normativa:** registrar formalmente o que entra como dispositivo literal (Constituição, Códigos, Leis Complementares/Ordinárias, Decretos-Leis, MPs vigentes) vs. o que entra exclusivamente como `nota` com fonte oficial (Resoluções do CNJ, jurisprudência STJ/STF, súmulas).
-- [ ] **Template de Ficha de Curadoria de Microecossistema:** modelo enxuto de 1 página contendo jornada em etapas, inventário de diplomas/camadas, matriz de pertinência, fronteiras de contraste, casos integrados e mapa de risco legislativo.
-- [ ] **Piloto 1 expandido (Sucessões completo):** preencher a Ficha Curatorial definindo quais artigos de `CF/88`, `LINDB`, `Lei 6.858/1980`, `CTN` e `Lei 6.015/1973` (além de `CC` e `CPC`) passam no teste de pertinência, mais a lista de novos Contrastes (ex.: _Credor do herdeiro × Credor do espólio_; _Via judicial × extrajudicial_).
-- [ ] **Stress-test em 2 pilotos futuros (apenas Ficha Curatorial, sem JSON ainda):**
-  - _Contratos, Vícios e Tutela do Consumidor_ (testa concorrência de 2 diplomas materiais: `CC` × `CDC` + `CPC` + lei especial);
-  - _Prisão, Liberdade e Medidas Cautelares_ (testa eixo processual fora do Civil: `CF` + `CPP` + `CP` + `Lei 7.960/89` + `Lei 8.072/90` + `Lei 13.869/19`).
+- [x] **Taxonomia canônica de diplomas ([`docs/curadoria/padrao-microecossistemas.md`](curadoria/padrao-microecossistemas.md)):** fixar a tabela de identificadores imutáveis de diplomas (`cc`, `cpc`, `cf`, `adct`, `cp`, `cpp`, `cdc`, `ctn`, `clt`, `eca`, `dl-<num>-<ano>`, `lc-<num>-<ano>`, `lei-<num>-<ano>`), nomes curtos de exibição, `urnLex` e política de dois níveis (`lei-integral` para códigos estruturais × `artigos-pontuais` para leis satélites).
+- [x] **Fronteira normativa ([`docs/curadoria/padrao-microecossistemas.md`](curadoria/padrao-microecossistemas.md)):** registrar formalmente o que entra como dispositivo literal (Constituição, Códigos, Leis Complementares/Ordinárias, Decretos-Leis, MPs vigentes) vs. o que entra exclusivamente como `nota` com fonte oficial (Resoluções do CNJ, jurisprudência STJ/STF, súmulas).
+- [x] **Template de Ficha de Curadoria de Microecossistema ([`docs/curadoria/padrao-microecossistemas.md`](curadoria/padrao-microecossistemas.md)):** modelo enxuto de 1 página contendo jornada em etapas, inventário de diplomas/camadas, matriz de pertinência, fronteiras de contraste, casos integrados e mapa de risco legislativo.
+- [x] **Piloto 1 expandido ([`docs/curadoria/piloto-1-sucessoes.md`](curadoria/piloto-1-sucessoes.md)):** preencher a Ficha Curatorial definindo quais artigos de `CF/88`, `LINDB`, `Lei 6.858/1980`, `CTN` e `Lei 6.015/1973` (além de `CC` e `CPC`) passam no teste de pertinência, mais a lista de novos Contrastes (ex.: _Credor do herdeiro × Credor do espólio_; _Via judicial × extrajudicial_; _Inventário × Alvará_).
+- [x] **Stress-test em 2 pilotos futuros (apenas Ficha Curatorial, sem JSON ainda):**
+  - [_Contratos, Vícios e Tutela do Consumidor_](curadoria/piloto-2-contratos-consumidor.md) (testa concorrência de 2 diplomas materiais: `CC` × `CDC` + `CPC` + `Lei 9.099/95`);
+  - [_Prisão, Liberdade e Medidas Cautelares_](curadoria/piloto-3-prisao-cautelares.md) (testa eixo processual fora do Civil: `CF` + `CPP` + `CP` + `Lei 7.960/89` + `Lei 8.072/90` + `Lei 13.869/19`).
 
 **Saída da E03.** Modelo jurídico validado contra 3 ramos distintos antes de alterar uma linha do contrato de dados.
 
@@ -210,17 +210,17 @@ Todas as normas permanentes (`N01–N13`) e decisões estruturais (`D01–D22`) 
 
 ## 8. Controle de andamento (`E01–E12`)
 
-| Fase | Onda | Escopo resumido                                        | Situação  | Evidência / Commit                                                                         |
-| ---- | ---- | ------------------------------------------------------ | --------- | ------------------------------------------------------------------------------------------ |
-| E01  | 1    | Bugs críticos (FSRS, agenda, remissões, mapa, SW, DOM) | Concluída | `fix/e01-estabilizacao-critica` · `npm run verify` verde (187 unitários + 99 Playwright)   |
-| E02  | 1    | Bugs moderados, performance lei integral, A11y e CSS   | Concluída | `fix/e02-estabilizacao-moderada` · `npm run verify` verde (193 unitários + 100 Playwright) |
-| E03  | 2    | Curadoria pré-código: taxonomia + fichas de 3 pilotos  | Pendente  | —                                                                                          |
-| E04  | 2    | Contrato multi-diploma, tensões e Contraste no FSRS    | Pendente  | —                                                                                          |
-| E05  | 2    | Redesign de grafos, raias e Leitura Espelhada          | Pendente  | —                                                                                          |
-| E06  | 2    | Diagnóstico por camada, Caderno do Mapa e degustação   | Pendente  | —                                                                                          |
-| E07  | 3    | `ts-fsrs` v6 (`Fuzzing`, `Leeches`, `Desfazer`) + erro | Pendente  | —                                                                                          |
-| E08  | 3    | Oclusão na Lei, grifos livres, nota marginal e prazos  | Pendente  | —                                                                                          |
-| E09  | 3    | Redline legislativo, áudio offline e portabilidade     | Pendente  | —                                                                                          |
-| E10  | 4    | Pipeline híbrido (Câmara/Planalto + Senado) e CLIs     | Pendente  | —                                                                                          |
-| E11  | 4    | Expansão do catálogo e otimizador FSRS em WASM         | Pendente  | —                                                                                          |
-| E12  | 4    | Sync E2EE Desktop ↔ Celular e empacotamento comercial  | Pendente  | —                                                                                          |
+| Fase | Onda | Escopo resumido                                        | Situação  | Evidência / Commit                                                                                     |
+| ---- | ---- | ------------------------------------------------------ | --------- | ------------------------------------------------------------------------------------------------------ |
+| E01  | 1    | Bugs críticos (FSRS, agenda, remissões, mapa, SW, DOM) | Concluída | `fix/e01-estabilizacao-critica` · `npm run verify` verde (187 unitários + 99 Playwright)               |
+| E02  | 1    | Bugs moderados, performance lei integral, A11y e CSS   | Concluída | `fix/e02-estabilizacao-moderada` · `npm run verify` verde (193 unitários + 100 Playwright)             |
+| E03  | 2    | Curadoria pré-código: taxonomia + fichas de 3 pilotos  | Concluída | `docs/e03-curadoria-microecossistemas` · `docs/curadoria/` (padrão + 3 fichas) + `npm run check` verde |
+| E04  | 2    | Contrato multi-diploma, tensões e Contraste no FSRS    | Pendente  | —                                                                                                      |
+| E05  | 2    | Redesign de grafos, raias e Leitura Espelhada          | Pendente  | —                                                                                                      |
+| E06  | 2    | Diagnóstico por camada, Caderno do Mapa e degustação   | Pendente  | —                                                                                                      |
+| E07  | 3    | `ts-fsrs` v6 (`Fuzzing`, `Leeches`, `Desfazer`) + erro | Pendente  | —                                                                                                      |
+| E08  | 3    | Oclusão na Lei, grifos livres, nota marginal e prazos  | Pendente  | —                                                                                                      |
+| E09  | 3    | Redline legislativo, áudio offline e portabilidade     | Pendente  | —                                                                                                      |
+| E10  | 4    | Pipeline híbrido (Câmara/Planalto + Senado) e CLIs     | Pendente  | —                                                                                                      |
+| E11  | 4    | Expansão do catálogo e otimizador FSRS em WASM         | Pendente  | —                                                                                                      |
+| E12  | 4    | Sync E2EE Desktop ↔ Celular e empacotamento comercial  | Pendente  | —                                                                                                      |
