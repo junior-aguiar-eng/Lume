@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
-import { lerBanco } from "./banco.js";
+import { avaliar } from "../../src/dominio/revisao.js";
+import { chaveAtual, lerBanco, semearBanco } from "./banco.js";
 
 test.use({ timezoneId: "America/Fortaleza" });
 const botao = (page, nome) =>
@@ -372,4 +373,81 @@ test("V08 (E05): Cérebro Conceitual e Mapa em raias cabem em 320px/390px nos te
     );
     expect(semEstouroMapa).toBe(true);
   }
+});
+
+test("E06: Progresso mostra equilíbrio por camada, aponta etapa mais frágil e Reforçar etapa abre o mapa na etapa", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await expect(page.locator("main")).toHaveAttribute("aria-busy", "false");
+  const envelope = await lerBanco(page);
+  const { card } = await avaliar(null, 3, new Date());
+  envelope.estado.cards["civil.sucessoes.aceitacao-renuncia.transmissao"] =
+    card;
+  await semearBanco(page, chaveAtual, envelope);
+
+  await page.goto("/#/progresso");
+  await expect(page.locator("main")).toHaveAttribute("aria-busy", "false");
+  const camadas = page.locator(".integracao-camadas");
+  await expect(camadas).toBeVisible();
+  await expect(camadas).toContainText("CC");
+  await expect(camadas).toContainText("%");
+  await expect(camadas).toContainText("CPC");
+  await expect(camadas).toContainText("sem medida");
+
+  const fragil = page.locator(".integracao-fragil");
+  await expect(fragil).toBeVisible();
+  await fragil.getByRole("button", { name: "Reforçar etapa" }).click();
+
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Lei");
+  await expect(page.locator(".lei-instituto")).toBeVisible();
+  await expect(page.locator("#titulo-etapa")).toBeVisible();
+});
+
+test("E06: Caderno do Microecossistema baixa como HTML completo a partir da lente Instituto", async ({
+  page,
+}) => {
+  await page.goto(rota);
+  await botao(page, "Instituto").click();
+
+  const download = page.waitForEvent("download");
+  await botao(page, "Baixar caderno do mapa").click();
+  const arquivo = await download;
+  expect(arquivo.suggestedFilename()).toBe(
+    "caderno-mapa-civil.sucessoes.mapa.html",
+  );
+  const caminho = await arquivo.path();
+  const { readFileSync } = await import("node:fs");
+  const conteudo = readFileSync(caminho, "utf8");
+  expect(conteudo).toContain("Quadro comparativo entre diplomas");
+  expect(conteudo).toContain("Mapa conceitual do instituto");
+  expect(conteudo).toContain("Superado na prática · CPC 611");
+  expect(conteudo).toContain("Exercícios de Contraste");
+  expect(conteudo).toContain("Casos integrados");
+});
+
+test("E06: degustação do primeiro acesso exibe ponte interdiploma e mini-contraste sem gravar no banco", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const caixa = page.locator("[data-degustacao]");
+  await expect(caixa).toBeVisible();
+  await caixa.getByRole("button", { name: "Ponte entre diplomas" }).click();
+  await expect(caixa).toContainText("Superado na prática · CPC 611");
+  await caixa
+    .getByRole("button", { name: "Revelar conexão na amostra" })
+    .click();
+
+  await expect(caixa.locator(".degustacao-lado")).toHaveCount(2);
+  await expect(caixa).toContainText("CC, art. 1.796");
+  await expect(caixa).toContainText("CPC, art. 611");
+  await expect(caixa.locator(".degustacao-contraste")).toContainText(
+    "Mini-contraste",
+  );
+  await expect(caixa.getByRole("status")).toContainText("Nada foi salvo");
+
+  const { estado } = await lerBanco(page);
+  expect(estado.historico).toEqual([]);
+  expect(estado.cards).toEqual({});
+  expect(estado.revisoesContrastes ?? {}).toEqual({});
 });

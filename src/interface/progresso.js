@@ -1,5 +1,6 @@
 import { indicadores } from "../dominio/indicadores.js";
 import { casosIntegrados } from "../dominio/revisao-casos.js";
+import { contrastesDoAcervo } from "../dominio/revisao-contrastes.js";
 import { filaDeRevisao } from "../dominio/sessao.js";
 import {
   notas,
@@ -69,12 +70,16 @@ function descricaoFila(filaDoDia) {
   if (!filaDoDia?.length) return "";
   const artigos = filaDoDia.filter((id) => id.includes("@")).length;
   const casos = filaDoDia.filter((id) => id.startsWith("caso:")).length;
-  const perguntas = filaDoDia.length - artigos - casos;
+  const contrastes = filaDoDia.filter((id) =>
+    id.startsWith("contraste:"),
+  ).length;
+  const perguntas = filaDoDia.length - artigos - casos - contrastes;
   const q = (n, um, varios) => n + " " + (n === 1 ? um : varios);
   return [
     perguntas && q(perguntas, "pergunta", "perguntas"),
     artigos && q(artigos, "artigo", "artigos"),
     casos && q(casos, "caso integrado", "casos integrados"),
+    contrastes && q(contrastes, "contraste", "contrastes"),
   ]
     .filter(Boolean)
     .join(" e ");
@@ -233,6 +238,7 @@ export function painelProgresso(db, catalogo, demonstracao, now, copia) {
     catalogo.dispositivos.values(),
     now,
     casosIntegrados(catalogo),
+    contrastesDoAcervo(catalogo),
   );
   const trilha = trilhaDoMetodo(db, catalogo, now, m.carga.agora);
   const cabecalho = cabecalhoDaPagina("Progresso", {

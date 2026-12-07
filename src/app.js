@@ -36,7 +36,7 @@ import {
   temaDoArtigo,
 } from "./interface/tela-lei.js";
 import { instalarAbas } from "./interface/tela-revisar.js";
-import { caderno } from "./interface/caderno.js";
+import { caderno, cadernoDoMapa } from "./interface/caderno.js";
 import { comandos, criarPaleta } from "./interface/paleta.js";
 import { filaDeRevisao } from "./dominio/sessao.js";
 import { criarAgenda } from "./app/agenda.js";
@@ -942,10 +942,23 @@ document.addEventListener("click", async (e) => {
   // A degustação só mexe no estado da tela: nada vai ao banco.
   if (nome.startsWith("degustar/")) {
     const passo = nome.slice("degustar/".length);
-    if (passo === "revelar") degustacao = { etapa: "resposta" };
+    if (passo === "revelar")
+      degustacao = { ...degustacao, modo: "pergunta", etapa: "resposta" };
     else if (passo === "nota")
-      degustacao = { etapa: "fim", nota: Number(alvo.dataset.item) };
-    else if (passo === "reiniciar") degustacao = { etapa: "pergunta" };
+      degustacao = {
+        ...degustacao,
+        modo: "pergunta",
+        etapa: "fim",
+        nota: Number(alvo.dataset.item),
+      };
+    else if (passo === "reiniciar")
+      degustacao = { ...degustacao, modo: "pergunta", etapa: "pergunta" };
+    else if (passo === "modo/pergunta")
+      degustacao = { ...degustacao, modo: "pergunta" };
+    else if (passo === "modo/ponte")
+      degustacao = { ...degustacao, modo: "ponte" };
+    else if (passo === "ponte-revelar")
+      degustacao = { ...degustacao, modo: "ponte", ponteAberta: true };
     else return;
     render();
     main.querySelector("[data-degustacao] h2")?.setAttribute("tabindex", "-1");
@@ -960,6 +973,12 @@ document.addEventListener("click", async (e) => {
   if (acaoDeCaderno) {
     const unidade = catalogo.unidades.find((u) => u.id === alvo.dataset.item);
     if (unidade) entregarCaderno(unidade, acaoDeCaderno[1]);
+    return;
+  }
+  const acaoDeCadernoMapa = /^caderno-mapa\/(imprimir|baixar)$/.exec(nome);
+  if (acaoDeCadernoMapa) {
+    const mapa = catalogo.mapas.find((m) => m.id === alvo.dataset.item);
+    if (mapa) entregarCadernoMapa(mapa, acaoDeCadernoMapa[1]);
     return;
   }
   if (nome.startsWith("lei-modo/")) {
@@ -1014,16 +1033,33 @@ document.addEventListener("click", async (e) => {
   }
   if (nome.startsWith("etapa-mapa/")) {
     const id = nome.slice("etapa-mapa/".length);
-    if (!catalogo.mapas.some((m) => m.etapas.some((e) => e.id === id))) return;
+    const mapa = catalogo.mapas.find((m) => m.etapas.some((e) => e.id === id));
+    if (!mapa) return;
     etapaDoMapa = id;
-    // Do painel do artigo, o botão abre a lente Instituto na etapa da ponte.
+    const conceitoLigado = (mapa.conceitos ?? []).find((c) => c.etapaId === id);
+    if (conceitoLigado) {
+      conceitoDoMapa = conceitoLigado.id;
+      artigoDoConceito = undefined;
+    }
+    // Do painel do artigo ou do Progresso, o botão abre a lente Instituto na etapa.
     const doPainel = alvo.dataset.lente === "instituto";
     if (doPainel) {
       lenteLei = "instituto";
       if (!["conceitos", "etapas"].includes(visaoDoMapa))
         visaoDoMapa = "conceitos";
     }
-    render();
+    if (doPainel && view !== "Lei") {
+      const unidade = catalogo.unidades.find(
+        (u) => catalogo.mapaDaUnidade(u) === mapa,
+      );
+      navegar("Lei", {
+        consulta: "",
+        selecao: unidade?.id,
+        artigo: undefined,
+      });
+    } else {
+      render();
+    }
     const destino = doPainel
       ? main.querySelector("#titulo-etapa")
       : main.querySelector(`[data-a="${globalThis.CSS.escape(nome)}"]`);
@@ -1331,15 +1367,14 @@ async function aplicarRetorno() {
 
 // O caderno sai do acervo disponível, sem rede: a impressão usa um quadro
 // invisível e o arquivo é gerado no navegador.
-function entregarCaderno(unidade, como) {
-  const documento = caderno(unidade, catalogo.dispositivos);
+function entregarDocumentoHtml(documento, nomeArquivo, como) {
   if (como === "baixar") {
     const link = document.createElement("a");
     const url = globalThis.URL.createObjectURL(
       new globalThis.Blob([documento], { type: "text/html" }),
     );
     link.href = url;
-    link.download = "caderno-" + unidade.id + ".html";
+    link.download = nomeArquivo;
     link.hidden = true;
     document.body.append(link);
     link.click();
@@ -1369,6 +1404,22 @@ function entregarCaderno(unidade, como) {
     { once: true },
   );
   document.body.append(quadro);
+}
+
+function entregarCaderno(unidade, como) {
+  entregarDocumentoHtml(
+    caderno(unidade, catalogo.dispositivos),
+    "caderno-" + unidade.id + ".html",
+    como,
+  );
+}
+
+function entregarCadernoMapa(mapa, como) {
+  entregarDocumentoHtml(
+    cadernoDoMapa(mapa, catalogo.dispositivos),
+    "caderno-mapa-" + mapa.id + ".html",
+    como,
+  );
 }
 
 const paleta = criarPaleta(() =>
