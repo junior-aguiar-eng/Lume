@@ -50,6 +50,7 @@ export async function avaliarCaso(
   { mapa, caso },
   escolha,
   now = new Date(),
+  sessaoId,
 ) {
   const chave = chaveDoCaso(caso);
   if (
@@ -80,6 +81,7 @@ export async function avaliarCaso(
   };
   db.casos.push({
     idEvento: globalThis.crypto.randomUUID(),
+    ...(sessaoId ? { sessaoId } : {}),
     unidadeId: mapa.id,
     casoId: caso.id,
     data: now,

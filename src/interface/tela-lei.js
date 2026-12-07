@@ -17,6 +17,7 @@ import { avaliacaoArtigo } from "./avaliacao-artigo.js";
 import { btn, data, html } from "./elementos.js";
 import { linhasDaNorma, rotulosDeGrifo } from "./grifos.js";
 import { cabecalhoDaPagina } from "./esqueleto.js";
+import { pontesDoArtigo } from "../dominio/mapa-instituto.js";
 import { trilhaDoMetodo } from "../dominio/painel.js";
 import { dataCurta, localizacao, proveniencia, zonasDoTexto } from "./lei.js";
 import {
@@ -430,10 +431,23 @@ function painel(db, catalogo, d, modo, now) {
 
 // Centro da tela, conforme a lente: o texto da lei continua sendo o padrão e
 // as conexões ficam no painel em todas elas.
+function mapaDaTela(catalogo, tema, d, etapaDoMapa) {
+  if (etapaDoMapa) {
+    const daEtapa = (catalogo.mapas ?? []).find((m) =>
+      m.etapas.some((e) => e.id === etapaDoMapa),
+    );
+    if (daEtapa) return daEtapa;
+  }
+  return (
+    catalogo.mapaDaUnidade(tema ?? unidadesDoArtigo(catalogo, d)[0]) ??
+    pontesDoArtigo(catalogo, d)[0]?.mapa
+  );
+}
+
 function centro(
   db,
   catalogo,
-  { lente, filtrosDeGrifos, etapaDoMapa, contrastes },
+  { lente, filtrosDeGrifos, etapaDoMapa, contrastes, mapaInstituto },
   tema,
   d,
   cartaoDoTema,
@@ -445,20 +459,15 @@ function centro(
       ? mapaDaUnidadeHtml(db, catalogo, unidade, now)
       : '<section class="lei-mapa"><h2 id="titulo-mapa" tabindex="-1">Mapa da unidade</h2><p>Este artigo não pertence a nenhuma unidade do acervo atual.</p></section>';
   }
-  if (lente === "instituto") {
-    const mapa = catalogo.mapaDaUnidade(
-      tema ?? unidadesDoArtigo(catalogo, d)[0],
+  if (lente === "instituto" && mapaInstituto)
+    return mapaDoInstitutoHtml(
+      db,
+      catalogo,
+      mapaInstituto,
+      etapaDoMapa,
+      now,
+      contrastes,
     );
-    if (mapa)
-      return mapaDoInstitutoHtml(
-        db,
-        catalogo,
-        mapa,
-        etapaDoMapa,
-        now,
-        contrastes,
-      );
-  }
   if (lente === "grifos") return meusGrifosHtml(db, catalogo, filtrosDeGrifos);
   if (lente === "unidades") {
     const unidades = unidadesDoArtigo(catalogo, d);
@@ -496,9 +505,8 @@ export function telaLei(db, catalogo, estado, cartaoDoTema, now, demonstracao) {
   if (!d)
     return `${cabecalhoDaPagina("Lei", { demonstracao })}<div class="estado-vazio">${carga || "<h2>Nenhum código disponível.</h2><p>O acervo ainda não tem artigos para ler.</p>"}</div>`;
   const modo = estado.modo === "diploma" ? "diploma" : "unidade";
-  const comInstituto = Boolean(
-    catalogo.mapaDaUnidade(tema ?? unidadesDoArtigo(catalogo, d)[0]),
-  );
+  const mapaInstituto = mapaDaTela(catalogo, tema, d, estado.etapaDoMapa);
+  const comInstituto = Boolean(mapaInstituto);
   const lente =
     lentesDaLei.some(([id]) => id === estado.lente) ||
     (comInstituto && estado.lente === "instituto")
@@ -524,7 +532,7 @@ export function telaLei(db, catalogo, estado, cartaoDoTema, now, demonstracao) {
   if (busca && !temas.length && !achados.length)
     return `${cabecalho({})}<div class="estado-vazio"><h2>Nada encontrado na lei.</h2><p>Confira a grafia ou busque pelo número do artigo.</p>${btn("limpar-busca", "Limpar busca")}</div>`;
   return `${cabecalho(resumoDoCabecalho(db, catalogo, d, now))}<div class="lei${foco ? " lei-foco" : ""}" data-foco="${foco}">${estrutura(db, catalogo, d, temas, tema, modo, now, estado.perfil)}
-    <div class="lei-texto" data-regiao="trabalho">${barraRetorno}${carga}<div class="lei-barra">${seletorDeLentes(lente, comInstituto)}${botaoFoco}</div>${resultados(achados, d, busca)}${centro(db, catalogo, { lente, filtrosDeGrifos: estado.filtrosDeGrifos, etapaDoMapa: estado.etapaDoMapa, contrastes: estado.contrastes }, tema, d, cartaoDoTema, now)}</div>
+    <div class="lei-texto" data-regiao="trabalho">${barraRetorno}${carga}<div class="lei-barra">${seletorDeLentes(lente, comInstituto)}${botaoFoco}</div>${resultados(achados, d, busca)}${centro(db, catalogo, { lente, filtrosDeGrifos: estado.filtrosDeGrifos, etapaDoMapa: estado.etapaDoMapa, contrastes: estado.contrastes, mapaInstituto }, tema, d, cartaoDoTema, now)}</div>
     ${painel(db, catalogo, d, modo, now)}</div>`;
 }
 

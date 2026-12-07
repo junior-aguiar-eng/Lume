@@ -35,6 +35,22 @@ sw.addEventListener("activate", (evento) => {
   );
 });
 
+async function buscarNosCaches(cacheAtual, pedido) {
+  const opcoes = { ignoreSearch: true, ignoreVary: true };
+  const guardado = await cacheAtual.match(pedido, opcoes);
+  if (guardado) return guardado;
+  // Se uma versão nova já instalou em waiting enquanto o navigate veio da rede,
+  // seus chunks com hash já estão no cache lume-<nova> e evitam falha offline.
+  const nomes = await sw.caches.keys();
+  for (const nome of nomes) {
+    if (!nome.startsWith("lume-") || nome === CACHE) continue;
+    const outro = await sw.caches.open(nome);
+    const achado = await outro.match(pedido, opcoes);
+    if (achado) return achado;
+  }
+  return undefined;
+}
+
 async function responder(pedido) {
   const cache = await sw.caches.open(CACHE);
   const abertura = () =>
@@ -48,10 +64,7 @@ async function responder(pedido) {
     return (await abertura()) ?? resposta ?? sw.Response.error();
   }
   // Os demais ativos têm o hash no nome: o guardado nunca fica velho.
-  const guardado = await cache.match(pedido, {
-    ignoreSearch: true,
-    ignoreVary: true,
-  });
+  const guardado = await buscarNosCaches(cache, pedido);
   if (guardado) return guardado;
   return sw.fetch(pedido).catch(() => sw.Response.error());
 }

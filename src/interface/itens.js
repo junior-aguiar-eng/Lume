@@ -52,22 +52,33 @@ function letraDestacada(d, trecho) {
 // Depois de revelar: a letra da lei aberta, o trecho decisivo, a troca do
 // certo ou errado e a pegadinha, quando o item a registra. Na sessão de
 // estudo, sem o atalho para a Lei, que interromperia o percurso.
-export function letraDoItem(p, dispositivos, abrirNaLei = true) {
-  const d = dispositivos.get(p.trecho?.fonte ?? p.fontes[0]);
-  if (!d) return "";
+function blocoDaLetra(d, trecho, abrirNaLei) {
   const titulo = `${html(d.sigla)}, art. ${html(d.artigo)}`;
+  const abrir = abrirNaLei
+    ? `<button type="button" data-a="artigo/${html(d.id)}">Abrir na Lei</button>`
+    : "";
+  return `<section class="letra-do-item" data-letra="${html(d.id)}"><h3>${titulo}</h3>
+    <div class="norma-integral">${letraDestacada(d, trecho)}</div>
+    <p class="letra-acoes">${abrir}<a href="${html(d.url)}" target="_blank" rel="noopener noreferrer">Fonte oficial · ${titulo}</a></p></section>`;
+}
+
+export function letraDoItem(p, dispositivos, abrirNaLei = true) {
+  const principalId = p.trecho?.fonte ?? p.fontes[0];
+  const d = dispositivos.get(principalId);
+  if (!d) return "";
+  const extras = (p.fontes ?? [])
+    .filter((id) => id !== principalId)
+    .map((id) => dispositivos.get(id))
+    .filter(Boolean)
+    .map((extra) => blocoDaLetra(extra, undefined, abrirNaLei))
+    .join("");
   const troca = p.troca
     ? `<p class="item-troca">A afirmação troca “${html(p.troca.de)}” por “${html(p.troca.para)}”.</p>`
     : "";
   const pegadinha = p.pegadinha
     ? `<p class="item-pegadinha"><strong>Pegadinha comum:</strong> ${html(p.pegadinha)}</p>`
     : "";
-  const abrir = abrirNaLei
-    ? `<button type="button" data-a="artigo/${html(d.id)}">Abrir na Lei</button>`
-    : "";
-  return `<section class="letra-do-item" data-letra="${html(d.id)}"><h3>${titulo}</h3>
-    <div class="norma-integral">${letraDestacada(d, p.trecho?.texto)}</div>
-    <p class="letra-acoes">${abrir}<a href="${html(d.url)}" target="_blank" rel="noopener noreferrer">Fonte oficial · ${titulo}</a></p></section>${troca}${pegadinha}`;
+  return `${blocoDaLetra(d, p.trecho?.texto, abrirNaLei)}${extras}${troca}${pegadinha}`;
 }
 
 // Com trecho decisivo (lacuna, certo ou errado), a letra da lei fica aberta.

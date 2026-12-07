@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { Rating } from "ts-fsrs";
 import { unidadesConcluidas } from "../src/dominio/conclusao.js";
+import { avaliar } from "../src/dominio/revisao.js";
 import { migrarLegado, validarEstado } from "../src/dados/migracao.js";
 import {
   agir,
@@ -924,4 +926,37 @@ test("fila clicável em Revisar inicia no item escolhido e puxa pendente sem per
     false,
   );
   validarEstado(db);
+});
+
+test("E01: rodada de revisão não trava se pergunta ficar sem cartão ou com vencimento futuro", async () => {
+  const agora = new Date("2026-12-10T12:00:00Z");
+  const futuro = new Date("2026-12-12T12:00:00Z");
+  const unidade = {
+    id: "u.deadlock",
+    revisaoEditorial: "1",
+    secoes: [{ id: "s1" }],
+    perguntas: [{ id: "p1", secaoId: "s1" }],
+    casos: [],
+  };
+  const db = migrarLegado(undefined);
+  db.cards.p1 = (await avaliar(undefined, Rating.Good, agora)).card;
+  db.cards.p1.dueAt = futuro;
+  db.sessao = {
+    id: "rev.1",
+    revisao: true,
+    etapa: "recuperação",
+    ids: ["p1"],
+    i: 0,
+    perguntaId: "p1",
+    aberta: true,
+  };
+  // Avaliar antes do vencimento continua bloqueado.
+  assert.equal(await clicar(db, "3", unidade, unidade.perguntas, agora), false);
+  assert.equal(db.sessao.etapa, "recuperação");
+  // Mas pular-indisponivel destrava a rodada e conclui.
+  assert.notEqual(
+    await clicar(db, "pular-indisponivel", unidade, unidade.perguntas, agora),
+    false,
+  );
+  assert.equal(db.sessao.etapa, "conclusão");
 });

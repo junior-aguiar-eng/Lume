@@ -5,6 +5,7 @@ import vm from "node:vm";
 import { URL } from "node:url";
 
 const { Response } = globalThis;
+import { criarAgenda } from "../src/app/agenda.js";
 import { criarLeis, dependeDaLeiIntegral } from "../src/app/leis.js";
 
 // Roda o src/sw.js num contexto isolado, com cache e rede simulados.
@@ -157,4 +158,79 @@ test("só um progresso que cita dispositivos da lei integral pede o texto na abe
     ),
     true,
   );
+});
+
+test("V05 (E01): SW encontra chunks com hash em cache lume-* de versão em waiting ao ficar offline", async () => {
+  const url = "https://lume.test/Lume/assets/CC-v2.js";
+  const cachesSimulados = {
+    "lume-teste": new Map(),
+    "lume-nova": new Map([[url, new Response("chunk-v2")]]),
+  };
+  const ouvintes = {};
+  const sandbox = {
+    URL,
+    Response,
+    caches: {
+      open: async (nome) => ({
+        match: async (pedido) =>
+          cachesSimulados[nome]?.get(pedido.url ?? String(pedido)),
+        addAll: async () => {},
+      }),
+      keys: async () => Object.keys(cachesSimulados),
+      delete: async () => {},
+    },
+    registration: { scope: "https://lume.test/Lume/" },
+    location: { origin: "https://lume.test" },
+    clients: { claim: async () => {} },
+    fetch: async () => {
+      throw new TypeError("offline");
+    },
+    addEventListener: (nome, funcao) => (ouvintes[nome] = funcao),
+  };
+  vm.createContext(sandbox);
+  vm.runInContext(
+    readFileSync("src/sw.js", "utf8")
+      .replace("__VERSAO__", "teste")
+      .replace('"__ATIVOS__"', "[]"),
+    sandbox,
+  );
+  let resposta;
+  ouvintes.fetch({
+    request: { url, method: "GET", mode: "no-cors" },
+    respondWith: (promessa) => (resposta = promessa),
+  });
+  assert.equal(await (await resposta).text(), "chunk-v2");
+});
+
+test("V02 (E01): criarAgenda lê dispositivos incorporados depois da abertura no badge do cabeçalho", (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const agora = new Date("2026-12-10T12:00:00Z");
+  const vencido = new Date("2026-12-10T11:00:00Z");
+  const d = { id: "cc.100.v1", versaoTexto: "a".repeat(64) };
+  const catalogo = { dispositivos: new Map(), mapas: [] };
+  const db = {
+    cards: {},
+    revisoesArtigos: {
+      [`${d.id}@${d.versaoTexto}`]: { card: { dueAt: vencido } },
+    },
+  };
+  const contagem = { hidden: true, innerHTML: "" };
+  const revisarAgora = { hidden: true, dataset: {} };
+  const agenda = criarAgenda({
+    main: {},
+    revisarAgora,
+    contagem,
+    catalogo,
+    perguntas: [],
+    estado: () => ({ db, view: "Hoje" }),
+    conteudo: () => "",
+  });
+  agenda.atualizarVencimento(agora);
+  assert.equal(contagem.hidden, true);
+  // Lei integral carrega depois da criação da agenda: o badge deve acusar 1 vencido.
+  catalogo.dispositivos.set(d.id, d);
+  agenda.atualizarVencimento(agora);
+  assert.equal(contagem.hidden, false);
+  assert.match(contagem.innerHTML, /^1</);
+  assert.equal(revisarAgora.hidden, false);
 });

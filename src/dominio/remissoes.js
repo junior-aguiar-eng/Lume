@@ -1,7 +1,9 @@
 // Remissões do texto legal a outros artigos do mesmo diploma. O analisador
 // serve à apresentação da lei (links no texto) e ao grafo de conexões.
 
-const remissao = /\barts?\. ?(\d{1,3}(?:\.\d{3})*(?:[º°])?(?:-[A-Z])?)/gi;
+const numeroRemissao =
+  "(?:\\d{1,3}(?:\\.\\d{3})+|\\d{1,4})(?!\\d)(?:[º°])?(?:-[A-Z]{1,2})?(?![A-Za-z])";
+const remissao = new RegExp(`\\barts?\\. ?(${numeroRemissao})`, "gi");
 const outroDiploma =
   /^\s*(?:,\s*(?:caput|par[aá]grafo\s+[uú]nico|§+\s*\d+[º°]?|incisos?\s+[IVXLCDM]+|[IVXLCDM]+|al[íi]neas?\s*["“]?[a-z]["”]?))*\s*,?\s*(?:d[oa]|nos termos d[oa])\s+(?:(CPC|CC|CF|CP|CDC|CLT|ECA|CTN)\b|(C[oó]digo\s+(?:Civil|Penal|de\s+Processo\s+\w+|de\s+Defesa\s+do\s+Consumidor|Tribut[aá]rio\s+Nacional)|Constitui[cç][aã]o(?:\s+Federal)?|Lei\b|Decreto\b|Estatuto\b))/i;
 
@@ -26,8 +28,10 @@ export function citacoesDoTexto(texto, d, apos = 0) {
     ];
     let fimDaCadeia = m.index + m[0].length;
     if (/^arts/i.test(m[0])) {
-      const sequencia =
-        /^(?:,\s*|\s+e\s+)(\d{1,3}(?:\.\d{3})*(?:[º°])?(?:-[A-Z])?)/i;
+      const sequencia = new RegExp(
+        `^(?:,\\s*|\\s+e\\s+)(${numeroRemissao})`,
+        "i",
+      );
       let resto = texto.slice(fimDaCadeia);
       let prox;
       while ((prox = sequencia.exec(resto))) {
@@ -45,14 +49,22 @@ export function citacoesDoTexto(texto, d, apos = 0) {
   return citacoes;
 }
 
-// "1.815-A", "1º" e "1°" chegam como no acervo: com o sinal ordinal e sem
-// espaços. Tenta o número com e sem "º".
+function comPontoMilhar(num) {
+  return num.replace(/^(\d+)(\d{3})((?:-[A-Z]{1,2})?)$/i, "$1.$2$3");
+}
+
+// "1.815-A", "1597", "1º" e "1°" chegam como no acervo: com ponto de milhar
+// quando há 4 dígitos, com o sinal ordinal e sem espaços.
 export function resolverArtigoNoDiploma(catalogo, sigla, bruto) {
   if (!catalogo || !sigla) return undefined;
   const num = bruto.replace("°", "º");
-  return (
-    catalogo.artigo(sigla, num) ??
-    catalogo.artigo(sigla, num.replace(/º$/, "")) ??
-    (num.endsWith("º") ? undefined : catalogo.artigo(sigla, num + "º"))
-  );
+  const candidatos = [num, comPontoMilhar(num)];
+  for (const c of candidatos) {
+    const achado =
+      catalogo.artigo(sigla, c) ??
+      catalogo.artigo(sigla, c.replace(/º$/, "")) ??
+      (c.endsWith("º") ? undefined : catalogo.artigo(sigla, c + "º"));
+    if (achado) return achado;
+  }
+  return undefined;
 }

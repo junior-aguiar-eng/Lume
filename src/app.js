@@ -108,6 +108,8 @@ function aoIncorporar() {
     return;
   }
   if (!db || interagindo || falhas.ativa()) return;
+  const agora = new Date();
+  agenda.atualizarVencimento(agora);
   // Revisar só muda se houver cartões de leitura de artigos, que agora podem
   // achar o texto; sem eles, a fila fica como está e as abas não se perdem.
   const muda =
@@ -118,7 +120,7 @@ function aoIncorporar() {
   if (view === "Lei" && acervo.consulta) atualizarBusca();
   // Só as regiões que mudaram são trocadas: quem está lendo ou com o foco em
   // um controle não perde o lugar quando o texto integral termina de chegar.
-  else atualizarPorPartes(main, conteudo(new Date()), 4);
+  else atualizarPorPartes(main, conteudo(agora), 4);
 }
 const integral = criarLeis({ catalogo, leis, aoIncorporar });
 // O texto integral não carrega na abertura: só quando a Lei é aberta, quando
@@ -728,6 +730,7 @@ main.addEventListener("change", async (e) => {
     await copia.selecionarArquivo(arquivo, db);
   } finally {
     interagindo = false;
+    if (retornoPendente && !falhas.ativa()) await aplicarRetorno();
   }
 });
 main.addEventListener("input", (e) => {
@@ -972,11 +975,13 @@ document.addEventListener("click", async (e) => {
       interagindo = true;
       try {
         await confirmarRascunho();
+        if (retornoPendente) return;
       } catch (erro) {
         falhas.mostrar(erro);
         return;
       } finally {
         interagindo = false;
+        if (retornoPendente && !falhas.ativa()) await aplicarRetorno();
       }
     }
     const consulta = view === "Lei" ? acervo.consulta : "";
@@ -1001,11 +1006,13 @@ document.addEventListener("click", async (e) => {
       interagindo = true;
       try {
         await confirmarRascunho();
+        if (retornoPendente) return;
       } catch (erro) {
         falhas.mostrar(erro);
         return;
       } finally {
         interagindo = false;
+        if (retornoPendente && !falhas.ativa()) await aplicarRetorno();
       }
     }
     const naLei = view === "Lei";
@@ -1059,9 +1066,11 @@ document.addEventListener("click", async (e) => {
     const destino = main.querySelector(
       estrutura ? "#titulo-capitulo" : "#painel-titulo",
     );
-    destino.tabIndex = -1;
-    destino.focus({ preventScroll: true });
-    destino.scrollIntoView({ block: "nearest" });
+    if (destino) {
+      destino.tabIndex = -1;
+      destino.focus({ preventScroll: true });
+      destino.scrollIntoView({ block: "nearest" });
+    }
     return;
   }
 

@@ -24,7 +24,12 @@ function indiceDeRemissoes(catalogo) {
     const alvos = new Map();
     const ausentes = new Map();
     const texto = textoDoLeitor(d.contexto || d.texto);
-    for (const { bruto } of citacoesDoTexto(texto, d)) {
+    const cabecalho = /^Art\. ?[\d.]+(?:[º°])?(?:-[A-Z]{1,2})?\.?/i.exec(texto);
+    for (const { bruto } of citacoesDoTexto(
+      texto,
+      d,
+      cabecalho?.[0].length ?? 0,
+    )) {
       const alvo = resolverArtigoNoDiploma(catalogo, d.sigla, bruto);
       if (!alvo) ausentes.set(bruto, d.sigla + ", art. " + bruto);
       else if (!mesmo(alvo, d)) alvos.set(alvo.id, alvo);

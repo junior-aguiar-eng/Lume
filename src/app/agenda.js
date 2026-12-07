@@ -19,7 +19,6 @@ export function criarAgenda({
   estado,
   conteudo,
 }) {
-  const dispositivos = [...catalogo.dispositivos.values()];
   let ultimoRender, proximaAtualizacao, fusoExibido, timerAgenda;
 
   function atualizarCabecalho(now) {
@@ -27,7 +26,7 @@ export function criarAgenda({
     const total = filaDeRevisao(
       db,
       perguntas,
-      dispositivos,
+      catalogo.dispositivos.values(),
       now,
       casosIntegrados(catalogo),
     ).length;

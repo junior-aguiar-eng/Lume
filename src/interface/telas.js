@@ -14,7 +14,7 @@ import {
 } from "../dominio/sessao.js";
 
 import { html, btn, data, fonte } from "./elementos.js";
-import { entrada } from "./entrada.js";
+import { descricaoDaFila, entrada } from "./entrada.js";
 import { trilhaDoMetodo } from "../dominio/painel.js";
 import {
   painelProgresso,
@@ -357,6 +357,7 @@ export function tela(
     return painelProgresso(db, catalogo, demonstracao, now, copia);
   const vencidas = fila(db, perguntas, now);
   const proxima = proximoVencimento(db.cards, perguntas, now);
+  const proximaUnificada = proximaRevisao(db, catalogo, proxima, now);
   const filaDoDia = filaDeRevisao(
     db,
     perguntas,
@@ -374,14 +375,7 @@ export function tela(
         filaDoDia.length,
         trilhaDoMetodo(db, catalogo, now, filaDoDia.length),
       ) +
-      revisarVisao(
-        db,
-        catalogo,
-        filaDoDia,
-        proximaRevisao(db, catalogo, proxima, now),
-        now,
-        abaRevisar,
-      )
+      revisarVisao(db, catalogo, filaDoDia, proximaUnificada, now, abaRevisar)
     );
   if (rodada?.etapa === "recuperação")
     return (
@@ -409,7 +403,7 @@ export function tela(
       now,
       vencidas,
       filaDoDia,
-      proxima,
+      proxima: proximaUnificada,
     });
   const aviso = demonstracao
     ? '<p class="aviso-demonstracao"><small>Demonstração</small></p>'
@@ -431,7 +425,7 @@ export function tela(
       `<div class="estudo-central">
       <header class="estudo-titulo"><h1 tabindex="-1">${s.revisao ? "Revisão concluída" : "Rodada concluída"}</h1></header>
       ${resumoDaSessao(db, s, catalogo)}${s.revisao ? artigosDaRodada(db, s, catalogo) : ""}
-      <section id="agenda-sessao" class="estudo-agenda" data-agenda><h2>Agenda de revisões</h2>${agendaDeRevisoes(vencidas.length, proxima)}
+      <section id="agenda-sessao" class="estudo-agenda" data-agenda><h2>Agenda de revisões</h2>${agendaDeRevisoes(filaDoDia.length, proximaUnificada, descricaoDaFila(filaDoDia))}
       ${proximaRodada ? "<p>Itens que venceram durante a rodada entram na próxima.</p>" : filaDoDia.length ? "<p>Volte para Revisar para iniciar a próxima rodada.</p>" : "<p>Acompanhe suas próximas revisões em Hoje.</p>"}
       ${retomar ? "<p>Seu estudo está salvo no ponto em que você iniciou a revisão.</p>" : ""}</section>
       ${rodape(comandos)}</div>`
