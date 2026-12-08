@@ -349,7 +349,7 @@ Receita para o próximo instituto (`D36`): ficha de curadoria; arquivo em `acerv
 | E14  | 5    | Corrigir a tela truncada                               | Concluída | PR #57 (fundido na `main`) · `npm run verify` verde (V15: 1440×780, 1093×614, 390×750 e 320 px)                                                         |
 | E15  | 5    | Importador do CC (Subtítulo e acentos) com migração    | Concluída | PR #58 (fundido na `main`) · `npm run verify` verde (V16, V17)                                                                                          |
 | E16  | 5    | Área → instituto → capítulo → artigo                   | Concluída | PR #59; apresentação refeita para tela larga (linhas em colunas, trilho do código, painel recolhido) · `npm run verify` verde (136 Playwright, V18–V20) |
-| E17  | 5    | Fixar o capítulo com casos                             | Concluída | PR da E17 · `npm run verify` verde (V21, V22 e 320 px; tabela da E17 travada no build público)                                                          |
+| E17  | 5    | Fixar o capítulo com casos                             | Concluída | PR #65 · `npm run verify` verde (V21, V22 e 320 px; tabela da E17 travada no build público)                                                             |
 | E18  | 5    | Laboratórios de partilha e legítima                    | Pendente  | —                                                                                                                                                       |
 | E19  | 5    | Progresso ampliado e motivo do erro                    | Pendente  | —                                                                                                                                                       |
 
