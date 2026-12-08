@@ -1,0 +1,168 @@
+import { expect, test } from "@playwright/test";
+
+// E16 (V18–V20): Lei por área, instituto, capítulo e artigo.
+
+const botao = (page, name, exact = true) =>
+  page.getByRole("button", { name, exact });
+const passo = (page) => page.locator("[data-lei-passo]");
+const barra = (page) => page.locator("[data-capitulo-barra]");
+
+async function abrirCapituloIV(page, { toque = false } = {}) {
+  const agir = (alvo) => (toque ? alvo.tap() : alvo.click());
+  await page.goto("/#/lei");
+  await agir(botao(page, "Por instituto"));
+  await expect(
+    page.getByRole("heading", { name: "O que você vai estudar?" }),
+  ).toBeVisible();
+  await agir(
+    page.locator(".lei-escolha").getByRole("button", { name: /Sucessões/ }),
+  );
+  await expect(page.getByRole("heading", { name: "Sucessões" })).toBeVisible();
+  await agir(
+    page.getByRole("button", { name: /Da Aceitação e Renúncia da Herança/ }),
+  );
+  await expect(barra(page)).toContainText("0 de 10 artigos estudados");
+}
+
+test("V18: do instituto ao art. 1.813 por teclado, com n de N correto", async ({
+  page,
+}) => {
+  await page.goto("/#/lei");
+  const modo = botao(page, "Por instituto");
+  await modo.focus();
+  await page.keyboard.press("Enter");
+
+  // Escolha: o instituto mostra o total do tronco quando o código chega.
+  const cartao = page
+    .locator(".lei-escolha")
+    .getByRole("button", { name: /Sucessões/ });
+  await expect(cartao).toContainText("CC, arts. 1.784 a 2.027");
+  await expect(cartao).toContainText("0 de 245 artigos estudados");
+  await cartao.focus();
+  await page.keyboard.press("Enter");
+
+  // Instituto: títulos e capítulos na ordem do código.
+  await expect(page.getByRole("heading", { name: "Sucessões" })).toBeFocused();
+  await expect(page.locator(".lei-instituto")).toContainText(
+    "Título I · Da Sucessão em Geral",
+  );
+  const capitulo = page.getByRole("button", {
+    name: /Da Aceitação e Renúncia da Herança/,
+  });
+  await expect(capitulo).toContainText("arts. 1.804 a 1.813");
+  await expect(capitulo).toContainText("0 de 10 artigos estudados");
+  await capitulo.focus();
+  await page.keyboard.press("Enter");
+
+  // Capítulo: barra n de N e o painel do artigo com as ações no alto.
+  await expect(barra(page)).toContainText("Capítulo IV · arts. 1.804 a 1.813");
+  await expect(barra(page)).toContainText("0 de 10 artigos estudados");
+  await expect(passo(page)).toContainText("CC, art. 1.804 · artigo 1 de 10");
+  for (let n = 1; n <= 9; n++) {
+    await botao(page, "Entendi, próximo").focus();
+    await page.keyboard.press("Enter");
+    await expect(passo(page)).toContainText(`artigo ${n + 1} de 10`);
+    await expect(barra(page)).toContainText(`${n} de 10 artigos estudados`);
+  }
+  await expect(passo(page)).toContainText("CC, art. 1.813 · artigo 10 de 10");
+  await expect(page).toHaveURL(/artigo=cc\.1813\.v1$/);
+  await expect(page.locator("#lei-painel [data-avaliacao-artigo]")).toHaveCount(
+    1,
+  );
+});
+
+test("V18: o último artigo do capítulo segue ao capítulo seguinte e o progresso persiste", async ({
+  page,
+}) => {
+  await abrirCapituloIV(page);
+  for (let n = 0; n < 10; n++) await botao(page, "Entendi, próximo").click();
+
+  // Sem o bloco de fixação (E17), a travessia segue ao capítulo seguinte.
+  await expect(page.locator("[data-aviso-instituto]")).toContainText(
+    "Capítulo concluído: Da Aceitação e Renúncia da Herança.",
+  );
+  await expect(barra(page)).toContainText("Capítulo V · arts. 1.814 a 1.818");
+  await expect(barra(page)).toContainText("0 de 6 artigos estudados");
+  await expect(passo(page)).toContainText("CC, art. 1.814 · artigo 1 de 6");
+
+  await page.getByRole("button", { name: /← Sucessões/ }).click();
+  const cap4 = page.getByRole("button", {
+    name: /Da Aceitação e Renúncia da Herança/,
+  });
+  await expect(cap4).toContainText("10 de 10 artigos estudados");
+  await expect(page.locator(".lei-instituto-resumo")).toContainText(
+    "10 de 245 artigos estudados",
+  );
+
+  // O registro é o do histórico: recarregar mantém a contagem e a retomada.
+  await page.reload();
+  await botao(page, "Por instituto").click();
+  await expect(
+    page.locator(".lei-escolha").getByRole("button", { name: /Sucessões/ }),
+  ).toContainText("10 de 245 artigos estudados");
+  await botao(page, "Continuar de onde parei · art. 1.814").click();
+  await expect(passo(page)).toContainText("CC, art. 1.814");
+});
+
+test("V18: 'Preciso revisar' grava o artigo para revisão e segue", async ({
+  page,
+}) => {
+  await abrirCapituloIV(page);
+  await botao(page, "Preciso revisar").click();
+  await expect(passo(page)).toContainText("CC, art. 1.805 · artigo 2 de 10");
+  await expect(barra(page)).toContainText("1 de 10 artigos estudados");
+  await botao(page, "← Anterior").click();
+  await expect(passo(page)).toContainText("CC, art. 1.804 · artigo 1 de 10");
+  await expect(
+    page
+      .locator("#lei-painel [data-avaliacao-artigo]")
+      .getByRole("button", { name: "Preciso revisar" }),
+  ).toHaveAttribute("aria-pressed", "true");
+});
+
+test.describe("toque", () => {
+  test.use({ hasTouch: true, viewport: { width: 390, height: 800 } });
+
+  test("V18: a travessia por toque mantém as ações à vista", async ({
+    page,
+  }) => {
+    await abrirCapituloIV(page, { toque: true });
+    for (let n = 1; n <= 9; n++) {
+      await expect(botao(page, "Entendi, próximo")).toBeInViewport();
+      await botao(page, "Entendi, próximo").tap();
+      // Um segundo toque seguido no mesmo ponto não conta: o app o ignora.
+      await page.waitForTimeout(450);
+      await expect(barra(page)).toContainText(`${n} de 10 artigos estudados`);
+    }
+    await expect(passo(page)).toContainText("CC, art. 1.813 · artigo 10 de 10");
+    const alvo = await botao(page, "Entendi, próximo").boundingBox();
+    expect(alvo.height).toBeGreaterThanOrEqual(44);
+  });
+});
+
+test("V19: links antigos, busca e Ctrl+K continuam funcionando", async ({
+  page,
+}) => {
+  await page.goto("/#/lei/civil.sucessoes.indignidade?artigo=cc.1815.v1");
+  await expect(botao(page, "Por unidade")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(
+    page.getByRole("heading", { name: "CC, art. 1.815", exact: true }),
+  ).toBeVisible();
+  await expect(page.locator("[data-lei-passo]")).toHaveCount(0);
+
+  await page.goto("/#/lei/civil.sucessoes.indignidade");
+  await expect(page.locator(".lei-estrutura")).toContainText(
+    "Unidades de estudo",
+  );
+
+  await page.keyboard.press("Control+K");
+  const paleta = page.getByRole("dialog", { name: "Paleta de comandos" });
+  await expect(paleta).toBeVisible();
+  await page.keyboard.press("Escape");
+
+  await page.getByRole("searchbox").first().fill("herança jacente");
+  await expect(page.locator(".lei-resultados")).toBeVisible();
+});

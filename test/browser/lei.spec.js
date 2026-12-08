@@ -342,14 +342,11 @@ test("o painel mostra o mapa de conexões e a lista abre o artigo sem mudar a le
   await expect(mapa.locator("a, [tabindex]")).toHaveCount(0);
   const lista = p.locator(".lei-conexoes.mapa-lista");
   await expect(
-    lista.getByRole("link", { name: "CC, art. 1.815", exact: true }),
+    lista.getByRole("link", { name: /CC, art\. 1\.815$/ }),
   ).toBeVisible();
   await expect(lista).toContainText("O CC, art. 1.815 cita este artigo.");
   await expect(lista).toContainText("Unidade: Indignidade sucessória");
-  const abrirLink = lista.getByRole("link", {
-    name: "CC, art. 1.815",
-    exact: true,
-  });
+  const abrirLink = lista.getByRole("link", { name: /CC, art\. 1\.815$/ });
   await abrirLink.scrollIntoViewIfNeeded();
   const antes = await page.evaluate(() => globalThis.scrollY);
   await abrirLink.focus();

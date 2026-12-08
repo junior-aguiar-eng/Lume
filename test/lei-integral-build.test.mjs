@@ -48,6 +48,7 @@ test("o build publica a lei integral em módulo próprio e recusa texto adultera
   const root = mkdtempSync(join(tmpdir(), "lume-lei-"));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   cpSync("src/dados", join(root, "src/dados"), { recursive: true });
+  cpSync("src/dominio/artigos.js", join(root, "src/dominio/artigos.js"));
   const gravar = (caminho, dado) => {
     const destino = join(root, caminho);
     mkdirSync(dirname(destino), { recursive: true });

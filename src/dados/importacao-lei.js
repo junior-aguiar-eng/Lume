@@ -1,4 +1,7 @@
 import { createHash } from "node:crypto";
+import { ordemDoArtigo } from "../dominio/artigos.js";
+
+export { ordemDoArtigo };
 
 // Conversão da página de um código na Legislação Informatizada da Câmara dos
 // Deputados para o arquivo da camada de lei integral (D12, seção 5.4).
@@ -128,16 +131,6 @@ const reArtigo =
 export function numeroDoArtigo(bloco) {
   const m = reArtigo.exec(bloco);
   return m && m[1] + (m[2] ? "-" + m[2] : "");
-}
-
-// Posição do artigo no código; "1.815-A" fica entre "1.815" e "1.816", e "-AA" depois de "-Z".
-export function ordemDoArtigo(artigo) {
-  const m = /^([\d.]+)(?:-([A-Z]{1,2}))?$/.exec(artigo);
-  if (!m) return 0;
-  const [, n, letra = ""] = m;
-  let sufixo = 0;
-  for (const c of letra) sufixo = sufixo * 26 + (c.charCodeAt(0) - 64);
-  return Number(n.replaceAll(".", "")) * 1000 + sufixo;
 }
 
 // "Arts. 757 a 777. (Revogados pela Lei ...)": a fonte funde faixas revogadas.

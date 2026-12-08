@@ -1,3 +1,6 @@
+import { diplomaPorSigla } from "./diplomas.js";
+import { ordemDoArtigo } from "../dominio/artigos.js";
+
 const situacoes = ["amostra", "pendente", "conferido", "retirado"];
 const tipos = ["literal", "recorte", "sintese"];
 // Hierarquia dos códigos, do nível mais amplo ao mais estreito.
@@ -775,7 +778,62 @@ export function validarLeiIntegral(lei, local) {
   }
 }
 
-export function validarAcervo(unidades, dispositivos, mapas = []) {
+// Instituto (E16): entrada da Lei por área e instituto. Só nomeia o tronco do
+// código; títulos e capítulos são derivados do próprio código, não cadastrados.
+const reNumeroDeArtigo = /^\d{1,4}(?:\.\d{3})?(?:-[A-Z]{1,2})?$/;
+
+function validarInstituto(instituto, local, unidades) {
+  objeto(instituto, local);
+  if (instituto.versaoFormato !== 1)
+    falhar(local + ".versaoFormato", "versão de formato incompatível");
+  textos(instituto, ["ramo", "titulo"], local);
+  const campo = local + ".tronco";
+  objeto(instituto.tronco, campo);
+  const { sigla, de, ate } = instituto.tronco;
+  if (!diplomaPorSigla(sigla))
+    falhar(campo + ".sigla", "diploma não cadastrado: " + sigla);
+  for (const [nome, valor] of [
+    ["de", de],
+    ["ate", ate],
+  ])
+    if (typeof valor !== "string" || !reNumeroDeArtigo.test(valor))
+      falhar(campo + "." + nome, "esperado número de artigo, como 1.784");
+  if (ordemDoArtigo(de) > ordemDoArtigo(ate))
+    falhar(campo, "o intervalo vai de um artigo maior a um menor");
+  // O instituto aponta para o mesmo assunto que as unidades já estudam.
+  if (
+    !unidades.some(
+      (u) => u.ramo === instituto.ramo && u.instituto === instituto.titulo,
+    )
+  )
+    falhar(local, "nenhuma unidade tem ramo e instituto iguais aos deste");
+}
+
+// O intervalo precisa existir no código importado: os dois extremos são artigos.
+export function validarInstitutoContraLei(instituto, lei, local) {
+  const { sigla, de, ate } = instituto.tronco;
+  if (lei.sigla !== sigla)
+    falhar(local + ".tronco.sigla", "a lei integral é de outro diploma");
+  const existentes = new Set(
+    lei.capitulos.flatMap((c) => c.artigos.map((a) => a.artigo)),
+  );
+  for (const [nome, valor] of [
+    ["de", de],
+    ["ate", ate],
+  ])
+    if (!existentes.has(valor))
+      falhar(
+        local + ".tronco." + nome,
+        "art. " + valor + " ausente da lei integral do " + sigla,
+      );
+}
+
+export function validarAcervo(
+  unidades,
+  dispositivos,
+  mapas = [],
+  institutos = [],
+) {
   const ids = new Map();
   const normas = new Map();
   for (const arquivo of dispositivos) {
@@ -806,6 +864,12 @@ export function validarAcervo(unidades, dispositivos, mapas = []) {
     const local = localDoArquivo(arquivo);
     registrar(arquivo.dado, local, ids);
     validarMapa(arquivo.dado, local, ids, normas, unidadesPorId);
+  }
+  const dadosDasUnidades = unidades.map((u) => u.dado);
+  for (const arquivo of institutos) {
+    const local = localDoArquivo(arquivo);
+    registrar(arquivo.dado, local, ids);
+    validarInstituto(arquivo.dado, local, dadosDasUnidades);
   }
   for (const { id, campo, fontes } of remissoes) {
     const pergunta = definicoes.get(id);

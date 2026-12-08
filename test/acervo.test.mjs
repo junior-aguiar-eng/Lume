@@ -15,6 +15,7 @@ test("integridade de todos os arquivos do acervo recebido", () => {
   const dispositivos = [];
   const unidades = [];
   const mapas = [];
+  const institutos = [];
   for (const arquivo of globSync("acervo/**/*.json")) {
     const caminho = arquivo.replaceAll("\\", "/");
     if (caminho.startsWith("acervo/lei-integral/")) continue;
@@ -22,10 +23,12 @@ test("integridade de todos os arquivos do acervo recebido", () => {
       ? dispositivos
       : caminho.startsWith("acervo/mapas/")
         ? mapas
-        : unidades;
+        : caminho.startsWith("acervo/institutos/")
+          ? institutos
+          : unidades;
     grupo.push({ caminho, dado: JSON.parse(readFileSync(arquivo, "utf8")) });
   }
-  validarAcervo(unidades, dispositivos, mapas);
+  validarAcervo(unidades, dispositivos, mapas, institutos);
 });
 
 test("a leitura de indignidade apresenta integralmente os seis dispositivos do capítulo Dos Excluídos da Sucessão", () => {
@@ -309,6 +312,7 @@ test("recorte editorial observa a situação e as vigências inclusive nos limit
     unidades: [],
     dispositivos: [],
     mapas: [],
+    institutos: [],
   });
 });
 

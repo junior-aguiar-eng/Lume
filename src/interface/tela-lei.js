@@ -39,6 +39,14 @@ import {
   pontesDoPainel,
 } from "./mapa-instituto.js";
 import { meusGrifosHtml } from "./meus-grifos.js";
+import {
+  barraDoCapitulo,
+  escolhaDoInstituto,
+  estruturaPorInstituto,
+  institutoEscolhido,
+  passoDoArtigo,
+  visaoDoInstituto,
+} from "./tela-instituto.js";
 
 // Tela Lei (seção 6.2): estrutura do código com domínio por capítulo,
 // texto contínuo com o estado de cada artigo na margem e painel do artigo.
@@ -122,6 +130,7 @@ function barra(valor, sigla) {
 const modosDaLei = [
   ["unidade", "Por unidade"],
   ["diploma", "Por diploma"],
+  ["instituto", "Por instituto"],
 ];
 
 // Lentes sobre o mesmo artigo: o texto legal, o mapa da unidade, os grifos
@@ -250,11 +259,23 @@ function estruturaDoDiploma(db, catalogo, d, now) {
     <h2>${html(d.diploma)}</h2><ol class="lei-capitulos">${capitulos}</ol>`;
 }
 
-function estrutura(db, catalogo, d, temas, tema, modo, now, perfil) {
+function estrutura(
+  db,
+  catalogo,
+  d,
+  temas,
+  tema,
+  modo,
+  now,
+  perfil,
+  institutoId,
+) {
   const corpo =
     modo === "diploma"
       ? estruturaDoDiploma(db, catalogo, d, now)
-      : unidadesDeEstudo(db, catalogo, temas, tema, now, perfil);
+      : modo === "instituto"
+        ? estruturaPorInstituto(catalogo, institutoId)
+        : unidadesDeEstudo(db, catalogo, temas, tema, now, perfil);
   return `<nav class="lei-estrutura" aria-label="Estrutura da lei">${seletorDeModo(modo)}${corpo}</nav>`;
 }
 
@@ -472,7 +493,7 @@ function resultados(achados, d, busca, limite = LIMITE_RESULTADOS_LEI) {
     <h2 id="titulo-resultados">Na lei · ${quantidade(achados.length, "artigo", "artigos")}</h2><ol>${itens}</ol>${mais}</section>`;
 }
 
-function testeRapido(db, d, perguntas, now) {
+function testeRapido(db, d, perguntas, now, comAvaliacao = true) {
   const disponiveis = perguntas.filter(
     (p) => !(Object.hasOwn(db.cards, p.id) && db.cards[p.id].dueAt <= now),
   );
@@ -495,7 +516,7 @@ function testeRapido(db, d, perguntas, now) {
       : "<p>Este artigo ainda não tem perguntas no acervo.</p>";
   return `<section class="lei-teste" aria-labelledby="painel-teste"><h3 id="painel-teste">Teste rápido</h3>
     ${itens ? '<ol class="teste-perguntas">' + itens + "</ol>" : ""}${disponiveis.length > 1 ? '<button type="button" data-teste-seguinte>Próxima pergunta</button>' : ""}${aviso}${vazio}
-    <p class="lei-nota">Como está este artigo para você?</p>${avaliacaoArtigo(db, d, now)}</section>`;
+    ${comAvaliacao ? `<p class="lei-nota">Como está este artigo para você?</p>${avaliacaoArtigo(db, d, now)}` : ""}</section>`;
 }
 
 function caso(catalogo, d) {
@@ -597,15 +618,24 @@ function notaMarginalHtml(db, d, notaStatus) {
   </section>`;
 }
 
-function painel(db, catalogo, d, modo, now, artigoEspelhado, notaStatus) {
+function painel(
+  db,
+  catalogo,
+  d,
+  modo,
+  now,
+  artigoEspelhado,
+  notaStatus,
+  passo = "",
+) {
   const perguntas = catalogo.perguntasDoArtigo(d);
   const s = situacaoDoArtigo(db, perguntas, d, now);
   return `<aside class="lei-painel" id="lei-painel" data-regiao="contexto" aria-labelledby="painel-titulo">
-    ${leituraEspelhada(catalogo, artigoEspelhado)}
+    ${passo}${leituraEspelhada(catalogo, artigoEspelhado)}
     ${localizacao(d)}${modo === "unidade" ? `<button type="button" class="lei-ver-codigo" data-a="lei-modo/diploma">Ver na estrutura do ${html(d.sigla)}</button>` : ""}
     <h2 id="painel-titulo" tabindex="-1">${html(d.ref)}</h2>
     <p class="lei-situacao" data-lei-estado="${html(d.id)}">${etiquetaDeEstado(s.estado)}${s.dominio === undefined ? "" : " · " + rotuloDominio(s.dominio)}${etiquetaDeConferencia(catalogo, d)}</p>
-    ${conexoesDoPainel(db, catalogo, d, now)}${pontesDoPainel(catalogo, d)}${testeRapido(db, d, perguntas, now)}${caso(catalogo, d)}${historico(db, d, perguntas)}${notaMarginalHtml(db, d, notaStatus)}${grifos(db, catalogo, d)}</aside>`;
+    ${conexoesDoPainel(db, catalogo, d, now)}${pontesDoPainel(catalogo, d)}${testeRapido(db, d, perguntas, now, !passo)}${caso(catalogo, d)}${historico(db, d, perguntas)}${notaMarginalHtml(db, d, notaStatus)}${grifos(db, catalogo, d)}</aside>`;
 }
 
 // Centro da tela, conforme a lente: o texto da lei continua sendo o padrão e
@@ -701,7 +731,24 @@ export function telaLei(db, catalogo, estado, cartaoDoTema, now, demonstracao) {
   const carga = avisoDaCarga(estado.integral);
   if (!d)
     return `${cabecalhoDaPagina("Lei", { demonstracao })}<div class="estado-vazio">${carga || "<h2>Nenhum código disponível.</h2><p>O acervo ainda não tem artigos para ler.</p>"}</div>`;
-  const modo = estado.modo === "diploma" ? "diploma" : "unidade";
+  const modo = ["diploma", "instituto"].includes(estado.modo)
+    ? estado.modo
+    : "unidade";
+  // Por instituto, a Lei tem três etapas: escolha, instituto e capítulo. Só a
+  // última mostra o texto e o painel do artigo (E16).
+  const instituto =
+    modo === "instituto"
+      ? institutoEscolhido(catalogo, estado.instituto?.id)
+      : undefined;
+  const etapa =
+    modo !== "instituto"
+      ? "texto"
+      : !instituto
+        ? "escolha"
+        : estado.instituto?.etapa === "capitulo"
+          ? "capitulo"
+          : "instituto";
+  const noTexto = etapa === "texto" || etapa === "capitulo";
   const mapaInstituto = mapaDaTela(catalogo, tema, d, estado.etapaDoMapa);
   const comInstituto = Boolean(mapaInstituto);
   const lente =
@@ -734,9 +781,59 @@ export function telaLei(db, catalogo, estado, cartaoDoTema, now, demonstracao) {
     });
   if (busca && !temas.length && !achados.length)
     return `${cabecalho({})}<div class="estado-vazio"><h2>Nada encontrado na lei.</h2><p>Confira a grafia ou busque pelo número do artigo.</p>${btn("limpar-busca", "Limpar busca")}</div>`;
-  return `${cabecalho(resumoDoCabecalho(db, catalogo, d, now))}<div class="lei${foco ? " lei-foco" : ""}" data-foco="${foco}">${estrutura(db, catalogo, d, temas, tema, modo, now, estado.perfil)}
-    <div class="lei-texto" data-regiao="trabalho">${barraRetorno}<div class="lei-carga" data-carga${carga ? "" : " hidden"}>${carga}</div><div class="lei-ferramentas">${seletorDeLentes(lente, comInstituto)}<div class="lei-ferramentas-acoes">${botaoOclusao}${botaoFoco}</div></div>${resultados(achados, d, busca, estado.limiteResultados)}${centro(db, catalogo, { lente, filtrosDeGrifos: estado.filtrosDeGrifos, etapaDoMapa: estado.etapaDoMapa, visaoDoMapa: estado.visaoDoMapa, conceitoDoMapa: estado.conceitoDoMapa, artigoDoConceito: estado.artigoDoConceito, contrastes: estado.contrastes, mapaInstituto, oclusao }, tema, d, cartaoDoTema, now)}</div>
-    ${painel(db, catalogo, d, modo, now, estado.artigoEspelhado, estado.notaStatus)}</div>`;
+  const miolo =
+    etapa === "escolha"
+      ? escolhaDoInstituto(db, catalogo)
+      : etapa === "instituto"
+        ? visaoDoInstituto(db, catalogo, instituto, estado.instituto?.aviso)
+        : (instituto && lente === "texto"
+            ? barraDoCapitulo(
+                db,
+                catalogo,
+                instituto,
+                d,
+                estado.instituto?.aviso,
+              )
+            : "") +
+          centro(
+            db,
+            catalogo,
+            {
+              lente,
+              filtrosDeGrifos: estado.filtrosDeGrifos,
+              etapaDoMapa: estado.etapaDoMapa,
+              visaoDoMapa: estado.visaoDoMapa,
+              conceitoDoMapa: estado.conceitoDoMapa,
+              artigoDoConceito: estado.artigoDoConceito,
+              contrastes: estado.contrastes,
+              mapaInstituto,
+              oclusao,
+            },
+            tema,
+            d,
+            cartaoDoTema,
+            now,
+          );
+  const ferramentas = noTexto
+    ? `<div class="lei-ferramentas">${seletorDeLentes(lente, comInstituto)}<div class="lei-ferramentas-acoes">${botaoOclusao}${botaoFoco}</div></div>`
+    : "";
+  const passo =
+    etapa === "capitulo" ? passoDoArtigo(db, catalogo, instituto, d, now) : "";
+  const lateral = noTexto
+    ? painel(
+        db,
+        catalogo,
+        d,
+        modo,
+        now,
+        estado.artigoEspelhado,
+        estado.notaStatus,
+        passo,
+      )
+    : "";
+  return `${cabecalho(noTexto ? resumoDoCabecalho(db, catalogo, d, now) : {})}<div class="lei${foco && noTexto ? " lei-foco" : ""}${noTexto ? "" : " lei-sem-painel"}${passo ? " lei-com-passo" : ""}" data-foco="${foco}" data-modo="${modo}">${estrutura(db, catalogo, d, temas, tema, modo, now, estado.perfil, instituto?.id)}
+    <div class="lei-texto" data-regiao="trabalho">${barraRetorno}<div class="lei-carga" data-carga${carga ? "" : " hidden"}>${carga}</div>${ferramentas}${resultados(achados, d, busca, estado.limiteResultados)}${miolo}</div>
+    ${lateral}</div>`;
 }
 
 // "Próxima pergunta" troca o item sem redesenhar o painel.

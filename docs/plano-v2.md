@@ -253,11 +253,11 @@ Em 7 de dezembro de 2026, `npm run verify` aprovou 209 testes unitários e 110 c
 
 ### E16 · Área → instituto → capítulo → artigo
 
-- [ ] Dado novo `acervo/institutos/civil.sucessoes.json` (`id`, `versaoFormato`, `ramo`, `titulo`, `tronco { sigla, de, ate }`), validado em `contrato.js`. Títulos e capítulos são derivados do código, não cadastrados. A ordenação por número de artigo passa a módulo utilizável no navegador, sem duplicar.
-- [ ] Telas dentro de `#/lei`: escolha (área e instituto, com “Continuar de onde parei”), instituto (títulos e capítulos com “n de N artigos estudados”, via `pedirTextoIntegral`), capítulo (lente Texto com a barra “n de N”) e artigo em foco, com “Entendi, próximo”, “Preciso revisar” e “anterior”. No último artigo, leva ao bloco “Fixar este capítulo” (E17) ou, antes dele, ao próximo capítulo.
-- [ ] “Artigo estudado” é o que tem registro em `revisoesArtigos` na versão atual do texto; rolar ou abrir não conta e não há campo novo de leitura.
-- [ ] Conexões nomeadas (`D33`): nome da lei acima do número, vindo de `diplomas.js`, com campo opcional `assunto` para lei especial.
-- [ ] Preservar a rota `#/lei/<unidade>?artigo=<id>`, o índice por diploma, a busca e `Ctrl+K`.
+- [x] Dado novo `acervo/institutos/civil.sucessoes.json` (`id`, `versaoFormato`, `ramo`, `titulo`, `tronco { sigla, de, ate }`), validado em `contrato.js`. Títulos e capítulos são derivados do código, não cadastrados. A ordenação por número de artigo passa a módulo utilizável no navegador, sem duplicar.
+- [x] Telas dentro de `#/lei`: escolha (área e instituto, com “Continuar de onde parei”), instituto (títulos e capítulos com “n de N artigos estudados”, via `pedirTextoIntegral`), capítulo (lente Texto com a barra “n de N”) e artigo em foco, com “Entendi, próximo”, “Preciso revisar” e “anterior”. No último artigo, leva ao bloco “Fixar este capítulo” (E17) ou, antes dele, ao próximo capítulo.
+- [x] “Artigo estudado” é o que tem registro em `revisoesArtigos` na versão atual do texto; rolar ou abrir não conta e não há campo novo de leitura.
+- [x] Conexões nomeadas (`D33`): nome da lei acima do número, vindo de `diplomas.js`, com campo opcional `assunto` para lei especial.
+- [x] Preservar a rota `#/lei/<unidade>?artigo=<id>`, o índice por diploma, a busca e `Ctrl+K`.
 - **Critério (`V18`–`V20`):** percorrer por teclado e toque da escolha até o art. 1.813; links antigos funcionam; nenhum teste de instituto no código.
 
 ### E17 · Fixar o capítulo
@@ -346,9 +346,9 @@ Receita para o próximo instituto (`D36`): ficha de curadoria; arquivo em `acerv
 | E11  | 4    | Expansão do catálogo e otimizador FSRS em WASM         | Pendente   | —                                                                                                                                 |
 | E12  | 4    | Sync E2EE Desktop ↔ Celular e empacotamento comercial  | Pendente   | —                                                                                                                                 |
 | E13  | 5    | Documentos e decisões `D30–D38`                        | Concluída  | PR #56 (fundido na `main`) · `npm run check` verde                                                                                |
-| E14  | 5    | Corrigir a tela truncada                               | Em revisão | `claude/lucid-davinci-ko8eag` · `npm run verify` verde (V15: 1440×780, 1093×614, 390×750 e 320 px)                                |
-| E15  | 5    | Importador do CC (Subtítulo e acentos) com migração    | Em revisão | `claude/lucid-davinci-ko8eag` · `npm run verify` verde (V16, V17)                                                                 |
-| E16  | 5    | Área → instituto → capítulo → artigo                   | Pendente   | —                                                                                                                                 |
+| E14  | 5    | Corrigir a tela truncada                               | Concluída  | PR #57 (fundido na `main`) · `npm run verify` verde (V15: 1440×780, 1093×614, 390×750 e 320 px)                                   |
+| E15  | 5    | Importador do CC (Subtítulo e acentos) com migração    | Concluída  | PR #58 (fundido na `main`) · `npm run verify` verde (V16, V17)                                                                    |
+| E16  | 5    | Área → instituto → capítulo → artigo                   | Em revisão | `claude/lucid-davinci-ko8eag` · `npm run verify` verde (237 unitários + 135 Playwright, V18–V20)                                  |
 | E17  | 5    | Fixar o capítulo com casos                             | Pendente   | —                                                                                                                                 |
 | E18  | 5    | Laboratórios de partilha e legítima                    | Pendente   | —                                                                                                                                 |
 | E19  | 5    | Progresso ampliado e motivo do erro                    | Pendente   | —                                                                                                                                 |

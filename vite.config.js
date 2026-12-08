@@ -2,7 +2,11 @@ import { createHash } from "node:crypto";
 import { globSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import { defineConfig, normalizePath } from "vite";
-import { validarAcervo, validarLeiIntegral } from "./src/dados/contrato.js";
+import {
+  validarAcervo,
+  validarInstitutoContraLei,
+  validarLeiIntegral,
+} from "./src/dados/contrato.js";
 import { hashDoTexto } from "./src/dados/importacao-lei.js";
 import { resumoDaLei } from "./src/dados/lei-integral.js";
 import { recortarAcervo } from "./src/dados/catalogo.js";
@@ -37,6 +41,7 @@ function pluginAcervo(demonstracao) {
       const unidades = [];
       const dispositivos = [];
       const mapas = [];
+      const institutos = [];
       if (compilacao) this.addWatchFile(join(raiz, "acervo"));
       for (const arquivo of globSync("acervo/**/*.json", {
         cwd: raiz,
@@ -65,7 +70,12 @@ function pluginAcervo(demonstracao) {
         if (partes[1] === "dispositivos" && partes.length === 3)
           destino = dispositivos;
         else if (partes[1] === "mapas" && partes.length === 3) destino = mapas;
-        else if (partes[1] !== "dispositivos" && partes.length === 4)
+        else if (partes[1] === "institutos" && partes.length === 3)
+          destino = institutos;
+        else if (
+          !["dispositivos", "institutos"].includes(partes[1]) &&
+          partes.length === 4
+        )
           destino = unidades;
         else throw new Error(caminho + ": caminho fora do contrato do acervo");
         const absoluto = resolve(raiz, arquivo);
@@ -79,11 +89,24 @@ function pluginAcervo(demonstracao) {
           });
         }
       }
-      validarAcervo(unidades, dispositivos, mapas);
+      validarAcervo(unidades, dispositivos, mapas, institutos);
+      // O intervalo do instituto precisa existir no código importado.
+      for (const { caminho, dado } of institutos) {
+        const lei = leis.get(dado.tronco.sigla);
+        if (!lei)
+          throw new Error(
+            caminho + ": sem lei integral do " + dado.tronco.sigla,
+          );
+        validarInstitutoContraLei(dado, lei, caminho);
+      }
       const acervo = recortarAcervo(
         unidades.map((u) => u.dado),
         dispositivos.map((d) => d.dado),
-        { demonstracao, mapas: mapas.map((m) => m.dado) },
+        {
+          demonstracao,
+          mapas: mapas.map((m) => m.dado),
+          institutos: institutos.map((i) => i.dado),
+        },
       );
       for (const d of acervo.dispositivos)
         d.versaoTexto = createHash("sha256").update(d.texto).digest("hex");

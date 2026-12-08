@@ -6,5 +6,6 @@ export const catalogo = criarCatalogo(
   recortarAcervo(acervo.unidades, acervo.dispositivos, {
     demonstracao,
     mapas: acervo.mapas,
+    institutos: acervo.institutos,
   }),
 );

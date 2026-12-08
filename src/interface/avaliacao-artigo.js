@@ -5,16 +5,22 @@ function horario(instante) {
   return `<time datetime="${instante.toISOString()}">${data(instante)}</time>`;
 }
 
-export function avaliacaoArtigo(db, dispositivo, now = new Date()) {
+// Com `avancar`, a avaliação também leva ao artigo seguinte (Lei por instituto).
+export function avaliacaoArtigo(
+  db,
+  dispositivo,
+  now = new Date(),
+  { avancar = false } = {},
+) {
   const registro = estadoDoArtigo(db, dispositivo);
   const vencimento = registro?.card.dueAt;
   const botoes = [
-    ["entendi", "Entendi"],
+    ["entendi", avancar ? "Entendi, próximo" : "Entendi"],
     ["revisar", "Preciso revisar"],
   ]
     .map(
       ([escolha, rotulo]) =>
-        `<button type="button" data-a="artigo-${escolha}" data-item="${html(dispositivo.id)}" data-versao="${html(dispositivo.versaoTexto)}" aria-pressed="${registro?.escolha === escolha}">${rotulo}</button>`,
+        `<button type="button" data-a="artigo-${escolha}" data-item="${html(dispositivo.id)}" data-versao="${html(dispositivo.versaoTexto)}"${avancar ? " data-avancar" : ""} aria-pressed="${registro?.escolha === escolha}">${rotulo}</button>`,
     )
     .join("");
   const proxima =
