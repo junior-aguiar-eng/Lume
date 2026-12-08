@@ -21,6 +21,7 @@ export default defineConfig({
         "offline.spec.js",
         "integral.spec.js",
         "instituto.spec.js",
+        "fixar-capitulo.spec.js",
         "primeira-tela.spec.js",
       ],
       use: { baseURL: estudo },

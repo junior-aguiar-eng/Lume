@@ -531,6 +531,36 @@ export function casosPendentes(db, s, unidade) {
   );
 }
 
+// O evento que um caso resolvido deixa em `db.casos`: o da aplicação guiada e o
+// do capítulo (E17) só diferem na base, que na sessão traz o `sessaoId`.
+function eventoDeCaso(base, caso, acerto) {
+  return {
+    ...base,
+    casoId: caso.id,
+    acerto,
+    fundamentacaoEsperada: globalThis.structuredClone(caso.quesitos),
+  };
+}
+
+// Caso de unidade resolvido pelo capítulo (E17): o mesmo evento da aplicação,
+// sem sessão. Sem `sessaoId`, não entra nos casos respondidos de nenhuma sessão
+// nem conta como conclusão de unidade, e a sessão aberta segue como estava.
+export function registrarCasoAvulso(db, unidade, caso, acerto, now) {
+  db.casos.push(
+    eventoDeCaso(
+      {
+        idEvento: globalThis.crypto.randomUUID(),
+        unidadeId: unidade.id,
+        revisaoEditorial: unidade.revisaoEditorial,
+        data: now,
+        revisao: false,
+      },
+      caso,
+      acerto,
+    ),
+  );
+}
+
 function aplicacao(db, s, a, unidade, now) {
   const pendentes = casosPendentes(db, s, unidade);
   const indice = posicaoSalva(pendentes, s.casoId);
@@ -553,12 +583,9 @@ function aplicacao(db, s, a, unidade, now) {
   if (a === "abrir") return revelar(s);
   if (!s.aberta || (a !== "acerto" && a !== "erro")) return false;
   const caso = pendentes[indice];
-  db.casos.push({
-    ...tentativa(s, unidade, caso.id, now),
-    casoId: caso.id,
-    acerto: a === "acerto",
-    fundamentacaoEsperada: globalThis.structuredClone(caso.quesitos),
-  });
+  db.casos.push(
+    eventoDeCaso(tentativa(s, unidade, caso.id, now), caso, a === "acerto"),
+  );
   s.aberta = false;
   const proximo =
     pendentes[indice + 1] ?? pendentes.find((c) => c.id !== caso.id);

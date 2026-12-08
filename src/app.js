@@ -8,6 +8,10 @@ import {
 import { catalogo, demonstracao, leis } from "./dados/unidade.js";
 import { ajustarAgenda, definirRetencaoAlvo } from "./dominio/revisao.js";
 import { avaliarArtigo } from "./dominio/revisao-artigos.js";
+import {
+  casoPelaChave,
+  registrarCasoDoCapitulo,
+} from "./dominio/casos-do-capitulo.js";
 import { avaliarCaso, casosIntegrados } from "./dominio/revisao-casos.js";
 import {
   avaliarContraste,
@@ -542,7 +546,10 @@ async function restaurarPagina(focar = true) {
     artigo: artigoValido,
   };
   // Voltar para um endereço sem artigo reabre o instituto, não um capítulo.
-  if (!artigoValido && ["capitulo", "artigo"].includes(institutoLei.etapa))
+  if (
+    !artigoValido &&
+    ["capitulo", "artigo", "caso"].includes(institutoLei.etapa)
+  )
     institutoLei = { ...institutoLei, etapa: "instituto" };
   const historica = globalThis.history.state;
   // Endereço do Acervo: troca pelo da Lei sem criar outra entrada.
@@ -738,19 +745,65 @@ function abrirArtigoDoInstituto(d, aviso, etapa = "capitulo") {
 
 function seguirNoInstituto(d, sentido) {
   const passo = passoNoInstituto(catalogo, institutoLei.id, d, sentido);
+  if (passo.fixar) return mostrarFixar(passo.aviso);
   if (passo.destino)
     return abrirArtigoDoInstituto(
       passo.destino,
-      passo.aviso,
+      undefined,
       institutoLei.etapa === "artigo" ? "artigo" : "capitulo",
     );
-  if (passo.fim) {
-    institutoLei = { ...institutoLei, etapa: "instituto", aviso: passo.aviso };
+}
+
+// Fixar o capítulo (E17): volta ao capítulo do artigo aberto e leva o foco ao
+// bloco dos casos, que fica depois dos artigos.
+function mostrarFixar(aviso) {
+  institutoLei = { id: institutoLei.id, etapa: "capitulo", aviso };
+  render();
+  const bloco = main.querySelector("#titulo-fixar");
+  bloco?.focus({ preventScroll: true });
+  bloco?.scrollIntoView({ block: "start" });
+}
+
+// Os casos do capítulo: abrir, conferir a solução e registrar o resultado. A
+// sessão guiada não é tocada; o registro vai direto a `db.casos`.
+async function casoDoCapitulo(nome, aberto) {
+  if (aberto) {
+    if (!casoPelaChave(catalogo, aberto[1], aberto[2])) return;
+    institutoLei = {
+      id: institutoLei.id,
+      etapa: "caso",
+      caso: [aberto[1], aberto[2]],
+      aberta: false,
+    };
     render();
-    const titulo = main.querySelector("#titulo-instituto");
-    titulo?.focus({ preventScroll: true });
+    main.querySelector("#titulo-caso")?.focus({ preventScroll: true });
     globalThis.scrollTo(0, 0);
+    return;
   }
+  if (nome === "instituto-voltar-fixar") return mostrarFixar();
+  const item =
+    institutoLei.etapa === "caso" &&
+    casoPelaChave(catalogo, ...institutoLei.caso);
+  if (!item) return;
+  if (nome === "instituto-caso-conferir") {
+    institutoLei = { ...institutoLei, aberta: true };
+    render();
+    main.querySelector("[data-resposta]")?.focus({ preventScroll: true });
+    return;
+  }
+  // A autoavaliação só vem depois de conferir a solução (D21).
+  if (!institutoLei.aberta) return;
+  const acerto = nome === "instituto-caso-acerto";
+  const proximo = globalThis.structuredClone(db);
+  if (!(await registrarCasoDoCapitulo(proximo, item, acerto, new Date())))
+    return;
+  await confirmar(proximo);
+  if (retornoPendente) return;
+  mostrarFixar(
+    acerto
+      ? "Resultado registrado: acertei."
+      : "Resultado registrado: preciso rever.",
+  );
 }
 
 async function executar(acao) {
@@ -1268,6 +1321,20 @@ document.addEventListener("click", async (e) => {
     main.querySelector(`[data-a="lei-modo/${modo}"]`)?.focus({
       preventScroll: true,
     });
+    return;
+  }
+  const casoAberto = /^instituto-caso\/([^/]+)\/([^/]+)$/.exec(nome);
+  if (
+    view === "Lei" &&
+    (casoAberto ||
+      [
+        "instituto-voltar-fixar",
+        "instituto-caso-conferir",
+        "instituto-caso-acerto",
+        "instituto-caso-erro",
+      ].includes(nome))
+  ) {
+    await casoDoCapitulo(nome, casoAberto);
     return;
   }
   const naEscolhaDoInstituto =

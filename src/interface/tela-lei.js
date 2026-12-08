@@ -50,6 +50,7 @@ import {
   trilhoDoInstituto,
   visaoDoInstituto,
 } from "./tela-instituto.js";
+import { fixarOCapitulo, telaDoCaso } from "./fixar-capitulo.js";
 
 // Tela Lei (seção 6.2): estrutura do código com domínio por capítulo,
 // texto contínuo com o estado de cada artigo na margem e painel do artigo.
@@ -752,7 +753,7 @@ export function telaLei(db, catalogo, estado, cartaoDoTema, now, demonstracao) {
       ? "texto"
       : !instituto
         ? "escolha"
-        : ["capitulo", "artigo"].includes(estado.instituto?.etapa)
+        : ["capitulo", "artigo", "caso"].includes(estado.instituto?.etapa)
           ? estado.instituto.etapa
           : "instituto";
   // O texto com lentes e painel é só da Lei por unidade e por diploma; no
@@ -815,28 +816,32 @@ export function telaLei(db, catalogo, estado, cartaoDoTema, now, demonstracao) {
               instituto,
               d,
               estado.instituto?.aviso,
-            ) + capituloEmCartoes(db, catalogo, instituto, d, textoDe)
-          : etapa === "artigo"
-            ? emFoco()
-            : centro(
-                db,
-                catalogo,
-                {
-                  lente,
-                  filtrosDeGrifos: estado.filtrosDeGrifos,
-                  etapaDoMapa: estado.etapaDoMapa,
-                  visaoDoMapa: estado.visaoDoMapa,
-                  conceitoDoMapa: estado.conceitoDoMapa,
-                  artigoDoConceito: estado.artigoDoConceito,
-                  contrastes: estado.contrastes,
-                  mapaInstituto,
-                  oclusao,
-                },
-                tema,
-                d,
-                cartaoDoTema,
-                now,
-              );
+            ) +
+            capituloEmCartoes(db, catalogo, instituto, d, textoDe) +
+            fixarOCapitulo(db, catalogo, instituto, d)
+          : etapa === "caso"
+            ? telaDoCaso(db, catalogo, instituto, d, estado.instituto, now)
+            : etapa === "artigo"
+              ? emFoco()
+              : centro(
+                  db,
+                  catalogo,
+                  {
+                    lente,
+                    filtrosDeGrifos: estado.filtrosDeGrifos,
+                    etapaDoMapa: estado.etapaDoMapa,
+                    visaoDoMapa: estado.visaoDoMapa,
+                    conceitoDoMapa: estado.conceitoDoMapa,
+                    artigoDoConceito: estado.artigoDoConceito,
+                    contrastes: estado.contrastes,
+                    mapaInstituto,
+                    oclusao,
+                  },
+                  tema,
+                  d,
+                  cartaoDoTema,
+                  now,
+                );
   const ferramentas = noTexto
     ? `<div class="lei-ferramentas">${seletorDeLentes(lente, comInstituto)}<div class="lei-ferramentas-acoes">${botaoOclusao}${botaoFoco}</div></div>`
     : "";
@@ -853,7 +858,7 @@ export function telaLei(db, catalogo, estado, cartaoDoTema, now, demonstracao) {
         estado.notaStatus,
       )
     : "";
-  return `${cabecalho(noTexto ? resumoDoCabecalho(db, catalogo, d, now) : {})}<div class="lei${foco && noTexto ? " lei-foco" : ""}${noTexto ? "" : " lei-sem-painel"}${etapa === "artigo" ? " lei-so-texto lei-com-passo" : ""}" data-foco="${foco}" data-modo="${modo}">${etapa === "artigo" ? "" : estrutura(db, catalogo, d, temas, tema, modo, now, estado.perfil, instituto?.id, etapa === "capitulo" ? trilhoDoInstituto(db, catalogo, instituto, d) : undefined)}
+  return `${cabecalho(noTexto ? resumoDoCabecalho(db, catalogo, d, now) : {})}<div class="lei${foco && noTexto ? " lei-foco" : ""}${noTexto ? "" : " lei-sem-painel"}${["artigo", "caso"].includes(etapa) ? " lei-so-texto" : ""}${etapa === "artigo" ? " lei-com-passo" : ""}" data-foco="${foco}" data-modo="${modo}">${["artigo", "caso"].includes(etapa) ? "" : estrutura(db, catalogo, d, temas, tema, modo, now, estado.perfil, instituto?.id, etapa === "capitulo" ? trilhoDoInstituto(db, catalogo, instituto, d) : undefined)}
     <div class="lei-texto" data-regiao="trabalho">${barraRetorno}<div class="lei-carga" data-carga${carga ? "" : " hidden"}>${carga}</div>${ferramentas}${resultados(achados, d, busca, estado.limiteResultados)}${miolo}</div>
     ${lateral}${passo}</div>`;
 }

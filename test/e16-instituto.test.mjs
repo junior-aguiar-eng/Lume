@@ -212,31 +212,39 @@ test("continuar de onde parei: começa, segue depois do último lido e fecha qua
   assert.equal(pontoDeRetomada(db, estrutura).tipo, "concluido");
 });
 
-test("vizinhos e passo atravessam capítulos e avisam no fim do instituto", () => {
+test("vizinhos e passo seguem dentro do capítulo e, no último artigo, levam a fixá-lo", () => {
   const catalogo = catalogoCom();
   const estrutura = estruturaDoInstituto(catalogo, instituto);
   const doze = artigo(catalogo, "12");
   assert.equal(vizinhosNoInstituto(estrutura, doze).seguinte.artigo, "13");
   assert.equal(capituloDoArtigo(estrutura, doze).titulo, "Um");
-  const passo = passoNoInstituto(catalogo, instituto.id, doze);
-  assert.equal(passo.destino.artigo, "13");
-  assert.match(
-    passo.aviso,
-    /^Capítulo concluído: Um\. Agora, Capítulo II · Dois\./,
+  // Dentro do capítulo, o passo vai ao artigo seguinte, sem aviso.
+  const dentro = passoNoInstituto(
+    catalogo,
+    instituto.id,
+    artigo(catalogo, "11"),
   );
-  // Dentro do capítulo, não há aviso; no primeiro artigo, não há anterior.
+  assert.equal(dentro.destino.artigo, "12");
+  assert.equal(dentro.aviso, undefined);
+  // No último artigo do capítulo, não segue ao capítulo vizinho: leva ao bloco
+  // de fixação, que decide o que vem depois (E17).
+  const fixar = passoNoInstituto(catalogo, instituto.id, doze);
+  assert.equal(fixar.fixar, true);
+  assert.equal(fixar.destino, undefined);
+  assert.match(fixar.aviso, /^Capítulo concluído: Um\. Fixe-o com os casos/);
+  // Voltar atravessa o limite do capítulo; no primeiro artigo, não há anterior.
   assert.equal(
-    passoNoInstituto(catalogo, instituto.id, artigo(catalogo, "10")).aviso,
-    undefined,
+    passoNoInstituto(catalogo, instituto.id, artigo(catalogo, "13"), -1).destino
+      .artigo,
+    "12",
   );
-  assert.equal(
-    passoNoInstituto(catalogo, instituto.id, artigo(catalogo, "10"), -1)
-      .destino,
-    undefined,
+  assert.deepEqual(
+    passoNoInstituto(catalogo, instituto.id, artigo(catalogo, "10"), -1),
+    {},
   );
+  // O último artigo do instituto também leva a fixar o capítulo.
   const fim = passoNoInstituto(catalogo, instituto.id, artigo(catalogo, "16"));
-  assert.equal(fim.destino, undefined);
-  assert.equal(fim.fim, true);
+  assert.equal(fim.fixar, true);
   assert.match(fim.aviso, /último artigo de Instituto sintético/);
 });
 

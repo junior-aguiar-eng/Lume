@@ -93,6 +93,10 @@ export function progressoDe(db, artigos) {
 export const capituloDoArtigo = (estrutura, d) =>
   estrutura.capitulos.find((c) => c.artigos.some((a) => a.id === d.id));
 
+// O capítulo que vem depois, para seguir da fixação ao estudo seguinte.
+export const capituloSeguinte = (estrutura, capitulo) =>
+  estrutura.capitulos[estrutura.capitulos.indexOf(capitulo) + 1];
+
 // Último artigo do instituto que o estudante avaliou, com a data da avaliação.
 function ultimoEstudado(db, artigos) {
   let ultimo;
