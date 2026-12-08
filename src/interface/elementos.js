@@ -7,6 +7,13 @@ const caracteres = {
 };
 export const html = (valor) =>
   String(valor).replace(/[&<>"']/g, (c) => caracteres[c]);
+// Sigla do diploma como sufixo de classe CSS (diploma-cc, diploma-cpc…).
+export const classeDaSigla = (sigla) =>
+  html(
+    String(sigla)
+      .toLowerCase()
+      .replace(/[^a-z0-9-]+/g, "-"),
+  );
 export function btn(acao, rotulo, principal = true, item, descricao) {
   const alvo = item === undefined ? "" : ` data-item="${html(item)}"`;
   const ajuda = descricao ? ` aria-describedby="${html(descricao)}"` : "";

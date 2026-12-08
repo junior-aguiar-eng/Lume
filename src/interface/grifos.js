@@ -5,7 +5,7 @@ import {
 } from "../dominio/grifos.js";
 import { html } from "./elementos.js";
 
-export function classeDaLinha(texto) {
+function classeDaLinha(texto) {
   if (/^\s*(§|Parágrafo único\b)/iu.test(texto)) return "norma-paragrafo";
   if (/^\s*[IVXLCDM]+\s*[-–—]/u.test(texto)) return "norma-inciso";
   if (/^\s*[a-z]\)/u.test(texto)) return "norma-alinea";

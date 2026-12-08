@@ -17,7 +17,7 @@ import {
   contrasteDaChave,
   estadoDoContrasteSalvo,
 } from "../dominio/revisao-contrastes.js";
-import { btn, data, html, intervalo } from "./elementos.js";
+import { btn, classeDaSigla, data, html, intervalo } from "./elementos.js";
 import { cabecalhoDaPagina } from "./esqueleto.js";
 import { artigoIntegral } from "./fundamentos.js";
 import {
@@ -85,7 +85,7 @@ function referencia({ d, caso, contraste }) {
     return `<span class="diploma diploma-cc">CC</span><span class="diploma diploma-cpc">CPC</span> Caso integrado`;
   if (contraste) return `Contraste · ${html(contraste.titulo)}`;
   return d
-    ? `<span class="diploma diploma-${html(d.sigla.toLowerCase())}">${html(d.sigla)}</span> Art. ${html(d.artigo)}`
+    ? `<span class="diploma diploma-${classeDaSigla(d.sigla)}">${html(d.sigla)}</span> Art. ${html(d.artigo)}`
     : "Item indisponível";
 }
 
@@ -327,7 +327,7 @@ function casoAtual(s, item, catalogo, now) {
         .filter(Boolean)
         .map(
           (d) =>
-            `<span class="diploma diploma-${html(d.sigla.toLowerCase())}">${html(d.sigla)}</span> <button type="button" data-a="artigo/${html((catalogo.artigo(d.sigla, d.artigo) ?? d).id)}">${html(d.ref)}</button>`,
+            `<span class="diploma diploma-${classeDaSigla(d.sigla)}">${html(d.sigla)}</span> <button type="button" data-a="artigo/${html((catalogo.artigo(d.sigla, d.artigo) ?? d).id)}">${html(d.ref)}</button>`,
         )
         .join(" · ");
       return `<div class="mapa-resposta"><strong>${i + 1}. ${html(q.resposta)}</strong><div>${fontes}</div></div>`;
@@ -360,7 +360,7 @@ function contrasteAtual(s, item, catalogo, now) {
         .filter(Boolean)
         .map(
           (d) =>
-            `<span class="diploma diploma-${html(d.sigla.toLowerCase())}">${html(d.sigla)}</span> <button type="button" data-a="artigo/${html((catalogo.artigo(d.sigla, d.artigo) ?? d).id)}">${html(d.ref)}</button>`,
+            `<span class="diploma diploma-${classeDaSigla(d.sigla)}">${html(d.sigla)}</span> <button type="button" data-a="artigo/${html((catalogo.artigo(d.sigla, d.artigo) ?? d).id)}">${html(d.ref)}</button>`,
         )
         .join(" · ");
       return `<div class="mapa-resposta"><strong>${html(h.rotulo)} · ${html(h.resultado)}</strong><p>${html(h.comparacao ?? h.explicacao)}</p>${fontes ? `<div>${fontes}</div>` : ""}</div>`;

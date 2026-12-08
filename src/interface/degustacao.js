@@ -1,4 +1,4 @@
-import { html, btn, intervalo } from "./elementos.js";
+import { html, btn, intervalo, classeDaSigla } from "./elementos.js";
 import { notas, previsoes } from "../dominio/revisao.js";
 
 // Degustação de 1 minuto no primeiro acesso (F16, E06): uma pergunta real com
@@ -11,7 +11,7 @@ function blocoPonte(amostra, aberta) {
   const siglas = amostra.artigos
     .map(
       (a) =>
-        `<span class="diploma diploma-${html(a.d.sigla.toLowerCase().replace(/[^a-z0-9-]+/g, "-"))}">${html(a.d.sigla)}</span>`,
+        `<span class="diploma diploma-${classeDaSigla(a.d.sigla)}">${html(a.d.sigla)}</span>`,
     )
     .join(" ");
   const tensao = amostra.tensao

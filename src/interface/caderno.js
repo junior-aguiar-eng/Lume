@@ -6,6 +6,7 @@ import {
   rotulosDeRelacao,
 } from "../dominio/mapa-instituto.js";
 import { html } from "./elementos.js";
+import { rotulosQuadro } from "./meus-grifos.js";
 
 // Caderno de revisão de uma unidade ou microecossistema: documento HTML
 // completo, com o texto legal integral em cada seção/etapa e no gabarito.
@@ -408,11 +409,6 @@ ${indice ? `<nav aria-label="Índice"><h2>Índice</h2><ol>${indice}</ol></nav>` 
 // autônomo e offline derivado dos grifos funcionais e dos metadados do acervo.
 export function cadernoDoQuadro(quadro, now = new Date()) {
   const dataHoje = now.toLocaleDateString("pt-BR");
-  const rotulos = new Map([
-    ["prazo", "Prazo"],
-    ["excecao", "Exceção"],
-    ["quem", "Legitimado / Quem age"],
-  ]);
   const origens = new Map([
     ["grifo", "Seu grifo"],
     ["conferido", "Acervo conferido"],
@@ -427,7 +423,7 @@ export function cadernoDoQuadro(quadro, now = new Date()) {
             <tbody>${g.itens
               .map(
                 (item) => `<tr>
-                  <td><strong>${html(rotulos.get(item.categoria) ?? item.categoria)}</strong></td>
+                  <td><strong>${html(rotulosQuadro.get(item.categoria) ?? item.categoria)}</strong></td>
                   <td>${html(item.trecho)}</td>
                   <td>${html(item.dispositivo.ref)}</td>
                   <td><small>${html(origens.get(item.origem) ?? item.origem)}</small></td>

@@ -29,7 +29,7 @@ function fontesDaUnidade(unidade) {
 }
 
 // Referências cadastradas do mapa; as pendentes ainda não têm ID.
-export function fontesDoMapa(mapa) {
+function fontesDoMapa(mapa) {
   const deEtapa = (etapa) => {
     const grupos = etapa.camadas
       ? Object.values(etapa.camadas)
@@ -172,7 +172,7 @@ function termos(texto) {
 // prevalece sobre o recorte, e este sobre a síntese editorial.
 const prioridade = { literal: 0, recorte: 1, sintese: 2 };
 
-export function chaveDoCapitulo(d) {
+function chaveDoCapitulo(d) {
   return (
     d.sigla +
     "|" +

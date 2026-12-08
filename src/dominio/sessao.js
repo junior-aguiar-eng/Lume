@@ -270,7 +270,7 @@ export function progressoLeitura(s, unidade) {
   };
 }
 
-export function secaoAnteriorPendente(s, unidade) {
+function secaoAnteriorPendente(s, unidade) {
   const indice = posicaoSalva(unidade.secoes, s.secaoId);
   return unidade.secoes.find(
     (secao, i) => i < indice && !s.secoesConcluidas?.includes(secao.id),

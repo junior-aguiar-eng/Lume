@@ -15,7 +15,7 @@ import {
 } from "../dominio/mapa-instituto.js";
 import { estadoDoCaso } from "../dominio/revisao-casos.js";
 import { estadoDoContrasteSalvo } from "../dominio/revisao-contrastes.js";
-import { data, html } from "./elementos.js";
+import { classeDaSigla, data, html } from "./elementos.js";
 import { artigoIntegral } from "./fundamentos.js";
 import { etiquetaDeEstado, remissaoNomeada } from "./mapa.js";
 
@@ -81,7 +81,7 @@ function listaDoLado(lado, sigla, etapaId) {
         <button type="button" data-a="artigo/${html(i.canonico.id)}" data-lente="texto">Abrir na Lei</button></details></li>`;
     })
     .join("");
-  return `<section class="mapa-coluna mapa-coluna-${html(sigla.toLowerCase().replace(/[^a-z0-9-]+/g, "-"))}" aria-label="${html(sigla)} nesta etapa"><h4>${html(sigla)}</h4><ul>${itens}</ul></section>`;
+  return `<section class="mapa-coluna mapa-coluna-${classeDaSigla(sigla)}" aria-label="${html(sigla)} nesta etapa"><h4>${html(sigla)}</h4><ul>${itens}</ul></section>`;
 }
 
 function notasLista(notas) {
@@ -134,7 +134,7 @@ function renderizarCaso(db, catalogo, caso, now) {
         .filter(Boolean)
         .map(
           (d) =>
-            `<span class="diploma diploma-${html(d.sigla.toLowerCase())}">${html(nome(d))}</span>`,
+            `<span class="diploma diploma-${classeDaSigla(d.sigla)}">${html(nome(d))}</span>`,
         )
         .join(" · ");
       return `<div class="mapa-resposta"><strong>${i + 1}. ${html(q.resposta)}</strong><div>${fontes}</div></div>`;
@@ -324,13 +324,13 @@ function cerebroConceitualHtml(db, conceitos, conceitoAtivo, artigoDestaqueId) {
       const diplomas = c.diplomas
         .map(
           (s) =>
-            `<span class="diploma diploma-${html(s.toLowerCase().replace(/[^a-z0-9-]+/g, "-"))}">${html(s)}</span>`,
+            `<span class="diploma diploma-${classeDaSigla(s)}">${html(s)}</span>`,
         )
         .join("");
       const chips = c.itens
         .map((item) => {
           const selecionado = ehAtivo && artigoDestaqueId === item.canonico.id;
-          return `<button type="button" class="cerebro-chip diploma-borda-${html(item.d.sigla.toLowerCase().replace(/[^a-z0-9-]+/g, "-"))}${selecionado ? " cerebro-chip-ativo" : ""}" data-a="conceito-artigo/${html(c.conceito.id)}/${html(item.canonico.id)}" aria-pressed="${selecionado}">${html(chipNome(item.d))}</button>`;
+          return `<button type="button" class="cerebro-chip diploma-borda-${classeDaSigla(item.d.sigla)}${selecionado ? " cerebro-chip-ativo" : ""}" data-a="conceito-artigo/${html(c.conceito.id)}/${html(item.canonico.id)}" aria-pressed="${selecionado}">${html(chipNome(item.d))}</button>`;
         })
         .join("");
       const ligacoesInline = c.conexoes
@@ -370,7 +370,7 @@ function cerebroConceitualHtml(db, conceitos, conceitoAtivo, artigoDestaqueId) {
       return `<article class="cerebro-artigo${destaque ? " cerebro-artigo-destaque" : ""}" data-conceito-artigo-card="${html(item.canonico.id)}"${destaque ? ' data-artigo-destaque="true"' : ""}>
         <header class="cerebro-artigo-topo">
           <div class="cerebro-artigo-id">
-            <span class="diploma diploma-${html(item.d.sigla.toLowerCase().replace(/[^a-z0-9-]+/g, "-"))}">${html(item.d.sigla)}</span>
+            <span class="diploma diploma-${classeDaSigla(item.d.sigla)}">${html(item.d.sigla)}</span>
             <h4>${html(nome(item.d))}</h4>
             ${etiquetaDeEstado(item.estado)}${tensao}
           </div>

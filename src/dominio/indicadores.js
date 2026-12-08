@@ -1,4 +1,5 @@
 import { unidadesConcluidas } from "./conclusao.js";
+import { diaLocal } from "./painel.js";
 import { artigosAgendados, estadoDoArtigo } from "./revisao-artigos.js";
 import { casosAgendados, estadoDoCaso } from "./revisao-casos.js";
 import {
@@ -7,12 +8,6 @@ import {
 } from "./revisao-contrastes.js";
 
 const diasDaJanela = 30;
-
-function diaLocal(data) {
-  const mes = String(data.getMonth() + 1).padStart(2, "0");
-  const dia = String(data.getDate()).padStart(2, "0");
-  return [data.getFullYear(), mes, dia].join("-");
-}
 
 function cargaDeRevisoes(db, catalogo, agora) {
   let disponiveis = 0;

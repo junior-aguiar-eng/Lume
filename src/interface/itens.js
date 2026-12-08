@@ -13,7 +13,7 @@ const rotulos = new Map([
   ["certo-errado", "Certo ou errado"],
 ]);
 
-export const tipoDoItem = (p) => p.tipo ?? "aberta";
+const tipoDoItem = (p) => p.tipo ?? "aberta";
 export const rotuloDoTipo = (p) => rotulos.get(tipoDoItem(p));
 
 export function enunciadoDoItem(p) {
@@ -60,7 +60,7 @@ function blocoDaLetra(d, trecho, abrirNaLei) {
     <p class="letra-acoes">${abrir}<a href="${html(d.url)}" target="_blank" rel="noopener noreferrer">Fonte oficial · ${titulo}</a></p></section>`;
 }
 
-export function letraDoItem(p, dispositivos, abrirNaLei = true) {
+function letraDoItem(p, dispositivos, abrirNaLei = true) {
   const principalId = p.trecho?.fonte ?? p.fontes[0];
   const d = dispositivos.get(principalId);
   if (!d) return "";

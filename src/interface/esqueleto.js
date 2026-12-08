@@ -19,7 +19,7 @@ function medida(passo) {
   return `<strong>${passo.valor}</strong> de ${passo.total} <span>${html(passo.unidade)}</span>`;
 }
 
-export function trilhaHtml(trilha, ativo) {
+function trilhaHtml(trilha, ativo) {
   return `<ol class="hero-trilha" aria-label="Trilha do método">${trilha
     .map((passo, i) => {
       const atual = passo.id === ativo;

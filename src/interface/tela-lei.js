@@ -16,7 +16,7 @@ import {
 import { notas } from "../dominio/revisao.js";
 import { estadoDoArtigo, notasDoArtigo } from "../dominio/revisao-artigos.js";
 import { avaliacaoArtigo } from "./avaliacao-artigo.js";
-import { btn, data, html } from "./elementos.js";
+import { btn, classeDaSigla, data, html } from "./elementos.js";
 import { grifosDaLei, linhasDaNorma, rotulosDeGrifo } from "./grifos.js";
 import { cabecalhoDaPagina } from "./esqueleto.js";
 import { pontesDoArtigo, tensoesDoArtigo } from "../dominio/mapa-instituto.js";
@@ -126,7 +126,7 @@ function perguntasDe(catalogo, artigos) {
 }
 
 function barra(valor, sigla) {
-  const classe = sigla ? ` class="diploma-${html(sigla.toLowerCase())}"` : "";
+  const classe = sigla ? ` class="diploma-${classeDaSigla(sigla)}"` : "";
   return `<span class="lei-barra" aria-hidden="true"><span${classe} style="width: ${valor === undefined ? 0 : porcento(valor)}"></span></span>`;
 }
 
@@ -138,7 +138,7 @@ const modosDaLei = [
 
 // Lentes sobre o mesmo artigo: o texto legal, o mapa da unidade, os grifos
 // do estudante e as unidades que estudam o artigo.
-export const lentesDaLei = [
+const lentesDaLei = [
   ["texto", "Texto"],
   ["mapa", "Mapa"],
   ["grifos", "Grifos"],
@@ -487,7 +487,7 @@ function resultados(achados, d, busca, limite = LIMITE_RESULTADOS_LEI) {
   const itens = visiveis
     .map(
       (a) =>
-        `<li><button type="button" data-a="artigo/${html(a.id)}" aria-pressed="${a.id === d.id}"><span class="diploma diploma-${html(a.sigla.toLowerCase())}">${html(a.sigla)}</span> <strong>Art. ${html(a.artigo)}</strong> <span class="lei-trecho">${html(trecho(a, busca))}</span></button></li>`,
+        `<li><button type="button" data-a="artigo/${html(a.id)}" aria-pressed="${a.id === d.id}"><span class="diploma diploma-${classeDaSigla(a.sigla)}">${html(a.sigla)}</span> <strong>Art. ${html(a.artigo)}</strong> <span class="lei-trecho">${html(trecho(a, busca))}</span></button></li>`,
     )
     .join("");
   const mais = restantes

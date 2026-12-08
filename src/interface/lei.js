@@ -4,7 +4,7 @@ import {
   citacoesDoTexto,
   resolverArtigoNoDiploma,
 } from "../dominio/remissoes.js";
-import { conterFocoNoDialogo, html } from "./elementos.js";
+import { classeDaSigla, conterFocoNoDialogo, html } from "./elementos.js";
 import { linhasDaNorma } from "./grifos.js";
 
 // Apresentação da lei seca (N11, E05): localização acima do texto, número do
@@ -17,7 +17,7 @@ export function localizacao(d) {
   const caminho = niveis
     .map((n) => html(n.nivel + (n.numero ? " " + n.numero : "")))
     .join(" › ");
-  return `<p class="lei-localizacao"><span class="diploma diploma-${html(d.sigla.toLowerCase())}">${html(d.sigla)}</span> ${caminho}${ultimo ? " · " + html(ultimo.titulo) : ""}</p>`;
+  return `<p class="lei-localizacao"><span class="diploma diploma-${classeDaSigla(d.sigla)}">${html(d.sigla)}</span> ${caminho}${ultimo ? " · " + html(ultimo.titulo) : ""}</p>`;
 }
 
 export function dataCurta(iso) {
