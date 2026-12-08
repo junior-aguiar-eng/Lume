@@ -13,7 +13,7 @@ import { html } from "./elementos.js";
 // interface, que imprimem ou baixam. Os dados chegam prontos; nada aqui acessa a rede.
 
 const estilo = `
-  :root { color-scheme: light; --fundo: #f7f5f3; --texto: #25262b; --secundario: #62666f; --linha: #ebe6e2; --lei: #fbf1ed; --acao: #c9281c; --acento: #92510a; }
+  :root { color-scheme: light; --fundo: #f6f8fa; --texto: #1f2430; --secundario: #5b6270; --linha: #e3e8ee; --lei: #eef3f8; --acao: #c9281c; --acento: #92510a; }
   @media (prefers-color-scheme: dark) {
     :root { color-scheme: dark; --fundo: #141211; --texto: #f4efed; --secundario: #b0a8a5; --linha: #322c2a; --lei: #262120; --acao: #ff9d8d; --acento: #f2c46e; }
   }
@@ -39,7 +39,7 @@ const estilo = `
   details { margin: .8rem 0; }
   summary { padding: .45rem 0; cursor: pointer; font-weight: 600; }
   li + li { margin-top: .25rem; }
-  @media print { :root { color-scheme: light; --fundo: #ffffff; --texto: #25262b; --secundario: #62666f; --linha: #ebe6e2; --lei: #fbf1ed; --acao: #c9281c; --acento: #92510a; } body { margin: 0; max-width: none; } h1, h2, h3, h4, summary { break-after: avoid; } }
+  @media print { :root { color-scheme: light; --fundo: #ffffff; --texto: #1f2430; --secundario: #5b6270; --linha: #e3e8ee; --lei: #eef3f8; --acao: #c9281c; --acento: #92510a; } body { margin: 0; max-width: none; } h1, h2, h3, h4, summary { break-after: avoid; } }
 `;
 
 function textoLegal(d) {

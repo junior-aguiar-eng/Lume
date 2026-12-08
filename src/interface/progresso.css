@@ -181,7 +181,7 @@ main[data-view="Progresso"]:not([hidden]) {
   align-items: center;
   gap: clamp(1rem, 3vw, 2.5rem);
   padding: clamp(1.25rem, 2.6vw, 2rem) clamp(1.25rem, 3vw, 2.4rem);
-  border: 1px solid color-mix(in srgb, var(--principal) 14%, var(--borda));
+  border: 1px solid var(--borda);
   border-radius: var(--raio-grande);
   background: var(--destaque);
   color: var(--tinta-destaque);

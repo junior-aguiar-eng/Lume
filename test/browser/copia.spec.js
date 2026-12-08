@@ -246,7 +246,7 @@ test("importação migra percurso legado e alternar tema atualiza theme-color", 
   const limpo = await contexto.newPage();
   await limpo.goto("/");
   const metaTema = limpo.locator('meta[name="theme-color"]');
-  await expect(metaTema).toHaveAttribute("content", /^#(ffffff|1c1a19)$/);
+  await expect(metaTema).toHaveAttribute("content", /^#(ffffff|191d23)$/);
   await limpo.locator("#alternar-tema").click();
   const corDepois = await metaTema.getAttribute("content");
   await limpo.locator("#alternar-tema").click();

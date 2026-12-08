@@ -645,7 +645,7 @@ main section a.remissao,
   margin-top: var(--espaco-2);
   padding: var(--espaco-2);
   border-radius: var(--raio);
-  background: var(--acento-lume-fundo);
+  background: var(--suave);
 }
 .lei-conexoes-bloco h3 {
   display: flex;

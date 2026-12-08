@@ -9,7 +9,7 @@ function aplicarTema() {
   raiz.dataset.tema = tema;
   document
     .querySelector('meta[name="theme-color"]')
-    ?.setAttribute("content", tema === "escuro" ? "#1c1a19" : "#ffffff");
+    ?.setAttribute("content", tema === "escuro" ? "#191d23" : "#ffffff");
   const rotulo = tema === "escuro" ? "Ativar tema claro" : "Ativar tema escuro";
   botao.setAttribute("aria-label", rotulo);
   botao.title = rotulo;

@@ -3,7 +3,7 @@
 Leia README.md e docs/governanca.md antes de alterar o projeto. Respeite o pedido atual e preserve o trabalho do usuário.
 
 - Mantenha a navegação Hoje, Lei, Revisar e Progresso. A sessão e o mapa do instituto são modos da Lei. Preserve o fluxo de leitura, recuperação, aplicação e conclusão. Revisões começam pela tentativa de recordar.
-- Siga a identidade visual e o contrato da seção 6 do plano (revisão 2.3; identidade visual 2.2, referência DOD Estudos): fundo quente, cartões brancos arredondados, coral como única cor de ação, títulos em Inter 800 e serifa só no texto da lei. Mantenha CSS puro modularizado por tela/modo em src/interface/ (sem framework CSS) e orientações curtas.
+- Siga a identidade visual e o contrato da seção 6 do plano (revisão 2.4; identidade visual 2.2, referência DOD Estudos, com base branco gelo): fundo branco gelo com tons frios leves, cartões brancos arredondados, coral como única cor de ação, títulos em Inter 800 e serifa só no texto da lei. Mantenha CSS puro modularizado por tela/modo em src/interface/ (sem framework CSS) e orientações curtas.
 - Coloque conteúdo em acervo/, regras em src/dominio/, persistência em src/dados/ e apresentação em src/interface/.
 - Preserve IDs, a chave de armazenamento e o histórico. Documente e teste qualquer migração. Não classifique conteúdo como conferido sem revisão da fonte oficial.
 - Evite abstrações sem uso, dependências redundantes e reformulações alheias à tarefa. Não duplique documentos canônicos.

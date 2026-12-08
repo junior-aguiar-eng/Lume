@@ -15,26 +15,26 @@
 
 :root {
   color-scheme: light;
-  /* Sistema visual da seção 6.3 do plano: fundo quente, cartões brancos e coral como cor de ação. */
-  --fundo: #f7f5f3;
+  /* Sistema visual da seção 6.3 do plano: fundo branco gelo, cartões brancos, tons frios leves e coral como cor de ação. */
+  --fundo: #f6f8fa;
   --superficie: #ffffff;
-  --suave: #fbf1ed;
-  --texto: #25262b;
-  --secundario: #62666f;
-  --borda: #ebe6e2;
-  --borda-controle: #8a8683;
+  --suave: #eef3f8;
+  --texto: #1f2430;
+  --secundario: #5b6270;
+  --borda: #e3e8ee;
+  --borda-controle: #7f8794;
   --principal: #c9281c;
   --principal-forte: #a91f15;
   --sobre-principal: #ffffff;
   --acento-lume: #c9281c;
   --acento-lume-fundo: #fdeae6;
-  --destaque: linear-gradient(120deg, #fdeee8 0%, #fbd8cd 100%);
+  --destaque: linear-gradient(120deg, #f2f6fb 0%, #e5edf7 100%);
   --tinta-destaque: var(--texto);
   --foco: #c9281c;
   --disco-topo: #f0634f;
   --disco-base: #b3261a;
   --sombra-cartao:
-    0 1px 2px rgba(60, 30, 20, 0.05), 0 10px 28px -14px rgba(60, 30, 20, 0.16);
+    0 1px 2px rgba(30, 45, 70, 0.05), 0 10px 28px -14px rgba(30, 45, 70, 0.16);
   /* Estado: sempre acompanhado de texto ou símbolo. */
   --erro: #b42318;
   --erro-fundo: #feeceb;
@@ -79,20 +79,20 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-tema="claro"]) {
     color-scheme: dark;
-    --fundo: #141211;
-    --superficie: #1c1a19;
-    --suave: #262120;
-    --texto: #f4efed;
-    --secundario: #b0a8a5;
-    --borda: #322c2a;
-    --borda-controle: #7a7370;
+    --fundo: #111418;
+    --superficie: #191d23;
+    --suave: #212730;
+    --texto: #eef1f5;
+    --secundario: #a6aebb;
+    --borda: #2c333d;
+    --borda-controle: #6e7785;
     --principal: #ff8a78;
     --principal-forte: #ffa89b;
     --sobre-principal: #2a0d08;
     --acento-lume: #ff9d8d;
     --acento-lume-fundo: #35201c;
     --foco: #ff9d8d;
-    --destaque: linear-gradient(120deg, #2e1d19 0%, #3d231d 100%);
+    --destaque: linear-gradient(120deg, #1a2129 0%, #212b36 100%);
     --disco-topo: #ff7a68;
     --disco-base: #a32a1c;
     --sombra-cartao: none;
@@ -115,20 +115,20 @@
 }
 :root[data-tema="escuro"] {
   color-scheme: dark;
-  --fundo: #141211;
-  --superficie: #1c1a19;
-  --suave: #262120;
-  --texto: #f4efed;
-  --secundario: #b0a8a5;
-  --borda: #322c2a;
-  --borda-controle: #7a7370;
+  --fundo: #111418;
+  --superficie: #191d23;
+  --suave: #212730;
+  --texto: #eef1f5;
+  --secundario: #a6aebb;
+  --borda: #2c333d;
+  --borda-controle: #6e7785;
   --principal: #ff8a78;
   --principal-forte: #ffa89b;
   --sobre-principal: #2a0d08;
   --acento-lume: #ff9d8d;
   --acento-lume-fundo: #35201c;
   --foco: #ff9d8d;
-  --destaque: linear-gradient(120deg, #2e1d19 0%, #3d231d 100%);
+  --destaque: linear-gradient(120deg, #1a2129 0%, #212b36 100%);
   --disco-topo: #ff7a68;
   --disco-base: #a32a1c;
   --sombra-cartao: none;
@@ -656,7 +656,7 @@ main > button + button {
   isolation: isolate;
   overflow: hidden;
   padding: clamp(1.5rem, 3vw, 2.4rem);
-  border: 1px solid color-mix(in srgb, var(--principal) 14%, var(--borda));
+  border: 1px solid var(--borda);
   border-radius: var(--raio-grande);
   background: var(--destaque);
   color: var(--tinta-destaque);
