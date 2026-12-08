@@ -107,20 +107,25 @@ test("V18: do instituto ao art. 1.813 por teclado, com n de N correto", async ({
   await expect(page.locator(".lei-lido")).toHaveCount(9);
 });
 
-test("V18: o último artigo do capítulo segue ao capítulo seguinte e o progresso persiste", async ({
+test("V18/V19: o último artigo leva à fixação, o próximo capítulo é opcional e o progresso persiste", async ({
   page,
 }) => {
   await abrirCapituloIV(page);
   await focarPrimeiro(page);
   for (let n = 0; n < 10; n++) await botao(page, "Entendi, próximo").click();
 
-  // Sem o bloco de fixação (E17), a travessia segue ao capítulo seguinte.
+  // O último artigo não segue sozinho ao capítulo vizinho: volta ao capítulo,
+  // no bloco "Fixar este capítulo", com o caminho para o seguinte.
+  await expect(
+    page.getByRole("heading", { name: "Fixar este capítulo" }),
+  ).toBeFocused();
   await expect(page.locator("[data-aviso-instituto]")).toContainText(
     "Capítulo concluído: Da Aceitação e Renúncia da Herança.",
   );
-  await expect(posicao(page)).toContainText("CC, art. 1.814 · artigo 1 de 6");
-
-  await page.getByRole("button", { name: /^‹ Dos Excluídos/ }).click();
+  await expect(barra(page)).toContainText("10 de 10 artigos estudados");
+  await page
+    .getByRole("button", { name: /^Próximo capítulo · Dos Excluídos/ })
+    .click();
   await expect(barra(page)).toContainText("Capítulo V · arts. 1.814 a 1.818");
   await expect(barra(page)).toContainText("0 de 6 artigos estudados");
   await page.getByRole("button", { name: /← Sucessões/ }).click();
