@@ -1,7 +1,19 @@
 const situacoes = ["amostra", "pendente", "conferido", "retirado"];
 const tipos = ["literal", "recorte", "sintese"];
 // Hierarquia dos códigos, do nível mais amplo ao mais estreito.
-const niveis = ["Parte", "Livro", "Título", "Capítulo", "Seção", "Subseção"];
+const niveis = [
+  "Parte",
+  "Livro",
+  "Título",
+  "Subtítulo",
+  "Capítulo",
+  "Seção",
+  "Subseção",
+];
+
+// Rótulo de cabeçalho, com ou sem acento, como a fonte o escreve sozinho em um bloco.
+const reCabecalhoColado =
+  /^(?:PARTE (?:GERAL|ESPECIAL)|(?:LIVRO|T[IÍ]TULO|SUBT[IÍ]TULO|CAP[IÍ]TULO|SE[CÇ][AÃ]O|SUBSE[CÇ][AÃ]O) (?:[IVXLCDM]+(?:-[A-Z])?|[UÚ]NIC[OA]))$/i;
 
 function falhar(campo, motivo) {
   throw new Error(campo + ": " + motivo);
@@ -749,6 +761,12 @@ export function validarLeiIntegral(lei, local) {
       textos(a, ["artigo", "texto"], c);
       if (!/^[a-f0-9]{64}$/.test(a.versaoTexto))
         falhar(c + ".versaoTexto", "esperado SHA-256 em hexadecimal");
+      // Um rótulo de estrutura no meio do texto indica cabeçalho que o importador não reconheceu.
+      if (a.texto.split("\n\n").some((p) => reCabecalhoColado.test(p.trim())))
+        falhar(
+          c + ".texto",
+          "cabeçalho da estrutura colado ao texto do artigo",
+        );
       if (vistos.has(a.artigo)) falhar(c + ".artigo", "artigo repetido");
       vistos.add(a.artigo);
       if (a.notasRedacao !== undefined)

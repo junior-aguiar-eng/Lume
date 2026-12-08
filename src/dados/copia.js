@@ -1,4 +1,5 @@
 import { validarEstado } from "./migracao.js";
+import { reancorarTextos } from "./reancoragem.js";
 
 // Formato do arquivo de cópia de segurança. O esquema acompanha a versão do
 // registro em lume.progresso.2 e só aceita o que esta versão sabe ler.
@@ -120,6 +121,9 @@ export function lerCopia(texto) {
     throw new CopiaInvalida("A cópia está incompleta.");
   try {
     validarEstado(copia.estado, { conferirFsrs: true });
+    // Cópias feitas antes da E15 trazem âncoras do texto antigo de sete artigos.
+    if (reancorarTextos(copia.estado))
+      validarEstado(copia.estado, { conferirFsrs: true });
   } catch (erro) {
     throw new CopiaInvalida("O progresso dentro da cópia está corrompido.", {
       cause: erro,

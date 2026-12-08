@@ -7,7 +7,7 @@
   "fonte": {
     "orgao": "Câmara dos Deputados, Legislação Informatizada",
     "url": "https://www2.camara.leg.br/legin/fed/lei/2002/lei-10406-10-janeiro-2002-432893-normaatualizada-pl.html",
-    "importadoEm": "2026-12-05"
+    "importadoEm": "2026-12-08"
   },
   "capitulos": [
     {
@@ -7399,8 +7399,8 @@
         },
         {
           "artigo": "985",
-          "texto": "Art. 985. A sociedade adquire personalidade jurídica com a inscrição, no registro próprio e na forma da lei, dos seus atos constitutivos (arts. 45 e 1.150).\n\nSUBTÍTULO I\n\nDA SOCIEDADE NÃO PERSONIFICADA",
-          "versaoTexto": "6ade8f8e4612053a168b88cdf7b3b1dd9da60739f62d3390ce9f60addfade8cc"
+          "texto": "Art. 985. A sociedade adquire personalidade jurídica com a inscrição, no registro próprio e na forma da lei, dos seus atos constitutivos (arts. 45 e 1.150).",
+          "versaoTexto": "828ebd61cf6ed3a4c2982d4d26ec02d910b22952b2c104cb7744d86d2d17bc46"
         }
       ]
     },
@@ -7409,6 +7409,11 @@
         { "nivel": "Parte", "titulo": "Parte Especial" },
         { "nivel": "Livro", "numero": "II", "titulo": "Do Direito de Empresa" },
         { "nivel": "Título", "numero": "II", "titulo": "Da Sociedade" },
+        {
+          "nivel": "Subtítulo",
+          "numero": "I",
+          "titulo": "Da Sociedade Não Personificada"
+        },
         {
           "nivel": "Capítulo",
           "numero": "I",
@@ -7449,6 +7454,11 @@
         { "nivel": "Livro", "numero": "II", "titulo": "Do Direito de Empresa" },
         { "nivel": "Título", "numero": "II", "titulo": "Da Sociedade" },
         {
+          "nivel": "Subtítulo",
+          "numero": "I",
+          "titulo": "Da Sociedade Não Personificada"
+        },
+        {
           "nivel": "Capítulo",
           "numero": "II",
           "titulo": "Da Sociedade em Conta de Participação"
@@ -7482,8 +7492,8 @@
         },
         {
           "artigo": "996",
-          "texto": "Art. 996. Aplica-se à sociedade em conta de participação, subsidiariamente e no que com ela for compatível, o disposto para a sociedade simples, e a sua liquidação rege-se pelas normas relativas à prestação de contas, na forma da lei processual.\n\nParágrafo único. Havendo mais de um sócio ostensivo, as respectivas contas serão prestadas e julgadas no mesmo processo.\n\nSUBTÍTULO II\n\nDA SOCIEDADE PERSONIFICADA",
-          "versaoTexto": "35e5eeeea61dd955306154185c8e385d52ba37d8b6cfd4f5dc55f123df425eca"
+          "texto": "Art. 996. Aplica-se à sociedade em conta de participação, subsidiariamente e no que com ela for compatível, o disposto para a sociedade simples, e a sua liquidação rege-se pelas normas relativas à prestação de contas, na forma da lei processual.\n\nParágrafo único. Havendo mais de um sócio ostensivo, as respectivas contas serão prestadas e julgadas no mesmo processo.",
+          "versaoTexto": "7072399cdd98002a99e6b09cc494df6e01be6e6fbc8b50e6d241c8569363666c"
         }
       ]
     },
@@ -7492,6 +7502,11 @@
         { "nivel": "Parte", "titulo": "Parte Especial" },
         { "nivel": "Livro", "numero": "II", "titulo": "Do Direito de Empresa" },
         { "nivel": "Título", "numero": "II", "titulo": "Da Sociedade" },
+        {
+          "nivel": "Subtítulo",
+          "numero": "II",
+          "titulo": "Da Sociedade Personificada"
+        },
         {
           "nivel": "Capítulo",
           "numero": "I",
@@ -7527,6 +7542,11 @@
         { "nivel": "Parte", "titulo": "Parte Especial" },
         { "nivel": "Livro", "numero": "II", "titulo": "Do Direito de Empresa" },
         { "nivel": "Título", "numero": "II", "titulo": "Da Sociedade" },
+        {
+          "nivel": "Subtítulo",
+          "numero": "II",
+          "titulo": "Da Sociedade Personificada"
+        },
         {
           "nivel": "Capítulo",
           "numero": "I",
@@ -7591,6 +7611,11 @@
         { "nivel": "Parte", "titulo": "Parte Especial" },
         { "nivel": "Livro", "numero": "II", "titulo": "Do Direito de Empresa" },
         { "nivel": "Título", "numero": "II", "titulo": "Da Sociedade" },
+        {
+          "nivel": "Subtítulo",
+          "numero": "II",
+          "titulo": "Da Sociedade Personificada"
+        },
         {
           "nivel": "Capítulo",
           "numero": "I",
@@ -7667,6 +7692,11 @@
         { "nivel": "Livro", "numero": "II", "titulo": "Do Direito de Empresa" },
         { "nivel": "Título", "numero": "II", "titulo": "Da Sociedade" },
         {
+          "nivel": "Subtítulo",
+          "numero": "II",
+          "titulo": "Da Sociedade Personificada"
+        },
+        {
           "nivel": "Capítulo",
           "numero": "I",
           "titulo": "Da Sociedade Simples"
@@ -7716,6 +7746,11 @@
         { "nivel": "Livro", "numero": "II", "titulo": "Do Direito de Empresa" },
         { "nivel": "Título", "numero": "II", "titulo": "Da Sociedade" },
         {
+          "nivel": "Subtítulo",
+          "numero": "II",
+          "titulo": "Da Sociedade Personificada"
+        },
+        {
           "nivel": "Capítulo",
           "numero": "I",
           "titulo": "Da Sociedade Simples"
@@ -7759,6 +7794,11 @@
         { "nivel": "Parte", "titulo": "Parte Especial" },
         { "nivel": "Livro", "numero": "II", "titulo": "Do Direito de Empresa" },
         { "nivel": "Título", "numero": "II", "titulo": "Da Sociedade" },
+        {
+          "nivel": "Subtítulo",
+          "numero": "II",
+          "titulo": "Da Sociedade Personificada"
+        },
         {
           "nivel": "Capítulo",
           "numero": "I",
@@ -7805,6 +7845,11 @@
         { "nivel": "Livro", "numero": "II", "titulo": "Do Direito de Empresa" },
         { "nivel": "Título", "numero": "II", "titulo": "Da Sociedade" },
         {
+          "nivel": "Subtítulo",
+          "numero": "II",
+          "titulo": "Da Sociedade Personificada"
+        },
+        {
           "nivel": "Capítulo",
           "numero": "II",
           "titulo": "Da Sociedade em Nome Coletivo"
@@ -7848,6 +7893,11 @@
         { "nivel": "Parte", "titulo": "Parte Especial" },
         { "nivel": "Livro", "numero": "II", "titulo": "Do Direito de Empresa" },
         { "nivel": "Título", "numero": "II", "titulo": "Da Sociedade" },
+        {
+          "nivel": "Subtítulo",
+          "numero": "II",
+          "titulo": "Da Sociedade Personificada"
+        },
         {
           "nivel": "Capítulo",
           "numero": "III",
@@ -7898,6 +7948,11 @@
         { "nivel": "Livro", "numero": "II", "titulo": "Do Direito de Empresa" },
         { "nivel": "Título", "numero": "II", "titulo": "Da Sociedade" },
         {
+          "nivel": "Subtítulo",
+          "numero": "II",
+          "titulo": "Da Sociedade Personificada"
+        },
+        {
           "nivel": "Capítulo",
           "numero": "IV",
           "titulo": "Da Sociedade Limitada"
@@ -7935,6 +7990,11 @@
         { "nivel": "Parte", "titulo": "Parte Especial" },
         { "nivel": "Livro", "numero": "II", "titulo": "Do Direito de Empresa" },
         { "nivel": "Título", "numero": "II", "titulo": "Da Sociedade" },
+        {
+          "nivel": "Subtítulo",
+          "numero": "II",
+          "titulo": "Da Sociedade Personificada"
+        },
         {
           "nivel": "Capítulo",
           "numero": "IV",
@@ -7975,6 +8035,11 @@
         { "nivel": "Parte", "titulo": "Parte Especial" },
         { "nivel": "Livro", "numero": "II", "titulo": "Do Direito de Empresa" },
         { "nivel": "Título", "numero": "II", "titulo": "Da Sociedade" },
+        {
+          "nivel": "Subtítulo",
+          "numero": "II",
+          "titulo": "Da Sociedade Personificada"
+        },
         {
           "nivel": "Capítulo",
           "numero": "IV",
@@ -8027,6 +8092,11 @@
         { "nivel": "Livro", "numero": "II", "titulo": "Do Direito de Empresa" },
         { "nivel": "Título", "numero": "II", "titulo": "Da Sociedade" },
         {
+          "nivel": "Subtítulo",
+          "numero": "II",
+          "titulo": "Da Sociedade Personificada"
+        },
+        {
           "nivel": "Capítulo",
           "numero": "IV",
           "titulo": "Da Sociedade Limitada"
@@ -8066,6 +8136,11 @@
         { "nivel": "Parte", "titulo": "Parte Especial" },
         { "nivel": "Livro", "numero": "II", "titulo": "Do Direito de Empresa" },
         { "nivel": "Título", "numero": "II", "titulo": "Da Sociedade" },
+        {
+          "nivel": "Subtítulo",
+          "numero": "II",
+          "titulo": "Da Sociedade Personificada"
+        },
         {
           "nivel": "Capítulo",
           "numero": "IV",
@@ -8147,6 +8222,11 @@
         { "nivel": "Livro", "numero": "II", "titulo": "Do Direito de Empresa" },
         { "nivel": "Título", "numero": "II", "titulo": "Da Sociedade" },
         {
+          "nivel": "Subtítulo",
+          "numero": "II",
+          "titulo": "Da Sociedade Personificada"
+        },
+        {
           "nivel": "Capítulo",
           "numero": "IV",
           "titulo": "Da Sociedade Limitada"
@@ -8186,6 +8266,11 @@
         { "nivel": "Livro", "numero": "II", "titulo": "Do Direito de Empresa" },
         { "nivel": "Título", "numero": "II", "titulo": "Da Sociedade" },
         {
+          "nivel": "Subtítulo",
+          "numero": "II",
+          "titulo": "Da Sociedade Personificada"
+        },
+        {
           "nivel": "Capítulo",
           "numero": "IV",
           "titulo": "Da Sociedade Limitada"
@@ -8218,6 +8303,11 @@
         { "nivel": "Livro", "numero": "II", "titulo": "Do Direito de Empresa" },
         { "nivel": "Título", "numero": "II", "titulo": "Da Sociedade" },
         {
+          "nivel": "Subtítulo",
+          "numero": "II",
+          "titulo": "Da Sociedade Personificada"
+        },
+        {
           "nivel": "Capítulo",
           "numero": "IV",
           "titulo": "Da Sociedade Limitada"
@@ -8237,7 +8327,17 @@
         { "nivel": "Parte", "titulo": "Parte Especial" },
         { "nivel": "Livro", "numero": "II", "titulo": "Do Direito de Empresa" },
         { "nivel": "Título", "numero": "II", "titulo": "Da Sociedade" },
-        { "nivel": "Capítulo", "numero": "V", "titulo": "Da Sociedade Anônima" }
+        {
+          "nivel": "Subtítulo",
+          "numero": "II",
+          "titulo": "Da Sociedade Personificada"
+        },
+        {
+          "nivel": "Capítulo",
+          "numero": "V",
+          "titulo": "Da Sociedade Anônima"
+        },
+        { "nivel": "Seção", "numero": "Única", "titulo": "Da Caracterização" }
       ],
       "artigos": [
         {
@@ -8257,6 +8357,11 @@
         { "nivel": "Parte", "titulo": "Parte Especial" },
         { "nivel": "Livro", "numero": "II", "titulo": "Do Direito de Empresa" },
         { "nivel": "Título", "numero": "II", "titulo": "Da Sociedade" },
+        {
+          "nivel": "Subtítulo",
+          "numero": "II",
+          "titulo": "Da Sociedade Personificada"
+        },
         {
           "nivel": "Capítulo",
           "numero": "VI",
@@ -8286,6 +8391,11 @@
         { "nivel": "Parte", "titulo": "Parte Especial" },
         { "nivel": "Livro", "numero": "II", "titulo": "Do Direito de Empresa" },
         { "nivel": "Título", "numero": "II", "titulo": "Da Sociedade" },
+        {
+          "nivel": "Subtítulo",
+          "numero": "II",
+          "titulo": "Da Sociedade Personificada"
+        },
         {
           "nivel": "Capítulo",
           "numero": "VII",
@@ -8320,6 +8430,11 @@
         { "nivel": "Parte", "titulo": "Parte Especial" },
         { "nivel": "Livro", "numero": "II", "titulo": "Do Direito de Empresa" },
         { "nivel": "Título", "numero": "II", "titulo": "Da Sociedade" },
+        {
+          "nivel": "Subtítulo",
+          "numero": "II",
+          "titulo": "Da Sociedade Personificada"
+        },
         {
           "nivel": "Capítulo",
           "numero": "VIII",
@@ -8359,6 +8474,11 @@
         { "nivel": "Parte", "titulo": "Parte Especial" },
         { "nivel": "Livro", "numero": "II", "titulo": "Do Direito de Empresa" },
         { "nivel": "Título", "numero": "II", "titulo": "Da Sociedade" },
+        {
+          "nivel": "Subtítulo",
+          "numero": "II",
+          "titulo": "Da Sociedade Personificada"
+        },
         {
           "nivel": "Capítulo",
           "numero": "IX",
@@ -8429,6 +8549,11 @@
         { "nivel": "Livro", "numero": "II", "titulo": "Do Direito de Empresa" },
         { "nivel": "Título", "numero": "II", "titulo": "Da Sociedade" },
         {
+          "nivel": "Subtítulo",
+          "numero": "II",
+          "titulo": "Da Sociedade Personificada"
+        },
+        {
           "nivel": "Capítulo",
           "numero": "X",
           "titulo": "Da Transformação, da Incorporação, da Fusão e da Cisão das Sociedades"
@@ -8493,6 +8618,11 @@
         { "nivel": "Livro", "numero": "II", "titulo": "Do Direito de Empresa" },
         { "nivel": "Título", "numero": "II", "titulo": "Da Sociedade" },
         {
+          "nivel": "Subtítulo",
+          "numero": "II",
+          "titulo": "Da Sociedade Personificada"
+        },
+        {
           "nivel": "Capítulo",
           "numero": "XI",
           "titulo": "Da Sociedade Dependente de Autorização"
@@ -8522,6 +8652,11 @@
         { "nivel": "Parte", "titulo": "Parte Especial" },
         { "nivel": "Livro", "numero": "II", "titulo": "Do Direito de Empresa" },
         { "nivel": "Título", "numero": "II", "titulo": "Da Sociedade" },
+        {
+          "nivel": "Subtítulo",
+          "numero": "II",
+          "titulo": "Da Sociedade Personificada"
+        },
         {
           "nivel": "Capítulo",
           "numero": "XI",
@@ -8577,6 +8712,11 @@
         { "nivel": "Parte", "titulo": "Parte Especial" },
         { "nivel": "Livro", "numero": "II", "titulo": "Do Direito de Empresa" },
         { "nivel": "Título", "numero": "II", "titulo": "Da Sociedade" },
+        {
+          "nivel": "Subtítulo",
+          "numero": "II",
+          "titulo": "Da Sociedade Personificada"
+        },
         {
           "nivel": "Capítulo",
           "numero": "XI",
@@ -12437,6 +12577,7 @@
         { "nivel": "Parte", "titulo": "Parte Especial" },
         { "nivel": "Livro", "numero": "IV", "titulo": "Do Direito de Família" },
         { "nivel": "Título", "numero": "I", "titulo": "Do Direito Pessoal" },
+        { "nivel": "Subtítulo", "numero": "I", "titulo": "Do Casamento" },
         { "nivel": "Capítulo", "numero": "I", "titulo": "Disposições Gerais" }
       ],
       "artigos": [
@@ -12477,6 +12618,7 @@
         { "nivel": "Parte", "titulo": "Parte Especial" },
         { "nivel": "Livro", "numero": "IV", "titulo": "Do Direito de Família" },
         { "nivel": "Título", "numero": "I", "titulo": "Do Direito Pessoal" },
+        { "nivel": "Subtítulo", "numero": "I", "titulo": "Do Casamento" },
         {
           "nivel": "Capítulo",
           "numero": "II",
@@ -12517,6 +12659,7 @@
         { "nivel": "Parte", "titulo": "Parte Especial" },
         { "nivel": "Livro", "numero": "IV", "titulo": "Do Direito de Família" },
         { "nivel": "Título", "numero": "I", "titulo": "Do Direito Pessoal" },
+        { "nivel": "Subtítulo", "numero": "I", "titulo": "Do Casamento" },
         { "nivel": "Capítulo", "numero": "III", "titulo": "Dos Impedimentos" }
       ],
       "artigos": [
@@ -12537,6 +12680,7 @@
         { "nivel": "Parte", "titulo": "Parte Especial" },
         { "nivel": "Livro", "numero": "IV", "titulo": "Do Direito de Família" },
         { "nivel": "Título", "numero": "I", "titulo": "Do Direito Pessoal" },
+        { "nivel": "Subtítulo", "numero": "I", "titulo": "Do Casamento" },
         {
           "nivel": "Capítulo",
           "numero": "IV",
@@ -12561,6 +12705,7 @@
         { "nivel": "Parte", "titulo": "Parte Especial" },
         { "nivel": "Livro", "numero": "IV", "titulo": "Do Direito de Família" },
         { "nivel": "Título", "numero": "I", "titulo": "Do Direito Pessoal" },
+        { "nivel": "Subtítulo", "numero": "I", "titulo": "Do Casamento" },
         {
           "nivel": "Capítulo",
           "numero": "V",
@@ -12615,6 +12760,7 @@
         { "nivel": "Parte", "titulo": "Parte Especial" },
         { "nivel": "Livro", "numero": "IV", "titulo": "Do Direito de Família" },
         { "nivel": "Título", "numero": "I", "titulo": "Do Direito Pessoal" },
+        { "nivel": "Subtítulo", "numero": "I", "titulo": "Do Casamento" },
         {
           "nivel": "Capítulo",
           "numero": "VI",
@@ -12679,6 +12825,7 @@
         { "nivel": "Parte", "titulo": "Parte Especial" },
         { "nivel": "Livro", "numero": "IV", "titulo": "Do Direito de Família" },
         { "nivel": "Título", "numero": "I", "titulo": "Do Direito Pessoal" },
+        { "nivel": "Subtítulo", "numero": "I", "titulo": "Do Casamento" },
         {
           "nivel": "Capítulo",
           "numero": "VII",
@@ -12718,6 +12865,7 @@
         { "nivel": "Parte", "titulo": "Parte Especial" },
         { "nivel": "Livro", "numero": "IV", "titulo": "Do Direito de Família" },
         { "nivel": "Título", "numero": "I", "titulo": "Do Direito Pessoal" },
+        { "nivel": "Subtítulo", "numero": "I", "titulo": "Do Casamento" },
         {
           "nivel": "Capítulo",
           "numero": "VIII",
@@ -12824,6 +12972,7 @@
         { "nivel": "Parte", "titulo": "Parte Especial" },
         { "nivel": "Livro", "numero": "IV", "titulo": "Do Direito de Família" },
         { "nivel": "Título", "numero": "I", "titulo": "Do Direito Pessoal" },
+        { "nivel": "Subtítulo", "numero": "I", "titulo": "Do Casamento" },
         {
           "nivel": "Capítulo",
           "numero": "IX",
@@ -12868,6 +13017,7 @@
         { "nivel": "Parte", "titulo": "Parte Especial" },
         { "nivel": "Livro", "numero": "IV", "titulo": "Do Direito de Família" },
         { "nivel": "Título", "numero": "I", "titulo": "Do Direito Pessoal" },
+        { "nivel": "Subtítulo", "numero": "I", "titulo": "Do Casamento" },
         {
           "nivel": "Capítulo",
           "numero": "X",
@@ -12942,6 +13092,7 @@
         { "nivel": "Parte", "titulo": "Parte Especial" },
         { "nivel": "Livro", "numero": "IV", "titulo": "Do Direito de Família" },
         { "nivel": "Título", "numero": "I", "titulo": "Do Direito Pessoal" },
+        { "nivel": "Subtítulo", "numero": "I", "titulo": "Do Casamento" },
         {
           "nivel": "Capítulo",
           "numero": "XI",
@@ -13008,8 +13159,8 @@
         },
         {
           "artigo": "1.590",
-          "texto": "Art. 1.590. As disposições relativas à guarda e prestação de alimentos aos filhos menores estendem-se aos maiores incapazes.\n\nSUBTÍTULO II\n\nDAS RELAÇÕES DE PARENTESCO",
-          "versaoTexto": "c697d0deb87bfdf09327e5c7c9f80fb6bd48132c1909940713054614e9c4fbfa"
+          "texto": "Art. 1.590. As disposições relativas à guarda e prestação de alimentos aos filhos menores estendem-se aos maiores incapazes.",
+          "versaoTexto": "43915dfed752805aee12ebf03b39fec01b3070311a675db49774882b01b4c825"
         }
       ]
     },
@@ -13018,6 +13169,11 @@
         { "nivel": "Parte", "titulo": "Parte Especial" },
         { "nivel": "Livro", "numero": "IV", "titulo": "Do Direito de Família" },
         { "nivel": "Título", "numero": "I", "titulo": "Do Direito Pessoal" },
+        {
+          "nivel": "Subtítulo",
+          "numero": "II",
+          "titulo": "Das Relações de Parentesco"
+        },
         { "nivel": "Capítulo", "numero": "I", "titulo": "Disposições Gerais" }
       ],
       "artigos": [
@@ -13053,6 +13209,11 @@
         { "nivel": "Parte", "titulo": "Parte Especial" },
         { "nivel": "Livro", "numero": "IV", "titulo": "Do Direito de Família" },
         { "nivel": "Título", "numero": "I", "titulo": "Do Direito Pessoal" },
+        {
+          "nivel": "Subtítulo",
+          "numero": "II",
+          "titulo": "Das Relações de Parentesco"
+        },
         { "nivel": "Capítulo", "numero": "II", "titulo": "Da Filiação" }
       ],
       "artigos": [
@@ -13118,6 +13279,11 @@
         { "nivel": "Parte", "titulo": "Parte Especial" },
         { "nivel": "Livro", "numero": "IV", "titulo": "Do Direito de Família" },
         { "nivel": "Título", "numero": "I", "titulo": "Do Direito Pessoal" },
+        {
+          "nivel": "Subtítulo",
+          "numero": "II",
+          "titulo": "Das Relações de Parentesco"
+        },
         {
           "nivel": "Capítulo",
           "numero": "III",
@@ -13187,6 +13353,11 @@
         { "nivel": "Parte", "titulo": "Parte Especial" },
         { "nivel": "Livro", "numero": "IV", "titulo": "Do Direito de Família" },
         { "nivel": "Título", "numero": "I", "titulo": "Do Direito Pessoal" },
+        {
+          "nivel": "Subtítulo",
+          "numero": "II",
+          "titulo": "Das Relações de Parentesco"
+        },
         { "nivel": "Capítulo", "numero": "IV", "titulo": "Da Adoção" }
       ],
       "revogados": [
@@ -13217,6 +13388,11 @@
         { "nivel": "Parte", "titulo": "Parte Especial" },
         { "nivel": "Livro", "numero": "IV", "titulo": "Do Direito de Família" },
         { "nivel": "Título", "numero": "I", "titulo": "Do Direito Pessoal" },
+        {
+          "nivel": "Subtítulo",
+          "numero": "II",
+          "titulo": "Das Relações de Parentesco"
+        },
         { "nivel": "Capítulo", "numero": "V", "titulo": "Do Poder Familiar" },
         { "nivel": "Seção", "numero": "I", "titulo": "Disposições Gerais" }
       ],
@@ -13248,6 +13424,11 @@
         { "nivel": "Parte", "titulo": "Parte Especial" },
         { "nivel": "Livro", "numero": "IV", "titulo": "Do Direito de Família" },
         { "nivel": "Título", "numero": "I", "titulo": "Do Direito Pessoal" },
+        {
+          "nivel": "Subtítulo",
+          "numero": "II",
+          "titulo": "Das Relações de Parentesco"
+        },
         { "nivel": "Capítulo", "numero": "V", "titulo": "Do Poder Familiar" },
         {
           "nivel": "Seção",
@@ -13275,6 +13456,11 @@
         { "nivel": "Parte", "titulo": "Parte Especial" },
         { "nivel": "Livro", "numero": "IV", "titulo": "Do Direito de Família" },
         { "nivel": "Título", "numero": "I", "titulo": "Do Direito Pessoal" },
+        {
+          "nivel": "Subtítulo",
+          "numero": "II",
+          "titulo": "Das Relações de Parentesco"
+        },
         { "nivel": "Capítulo", "numero": "V", "titulo": "Do Poder Familiar" },
         {
           "nivel": "Seção",
@@ -13317,6 +13503,11 @@
           "nivel": "Título",
           "numero": "II",
           "titulo": "Do Direito Patrimonial"
+        },
+        {
+          "nivel": "Subtítulo",
+          "numero": "I",
+          "titulo": "Do Regime de Bens entre os Cônjuges"
         },
         { "nivel": "Capítulo", "numero": "I", "titulo": "Disposições Gerais" }
       ],
@@ -13406,6 +13597,11 @@
           "titulo": "Do Direito Patrimonial"
         },
         {
+          "nivel": "Subtítulo",
+          "numero": "I",
+          "titulo": "Do Regime de Bens entre os Cônjuges"
+        },
+        {
           "nivel": "Capítulo",
           "numero": "II",
           "titulo": "Do Pacto Antenupcial"
@@ -13447,6 +13643,11 @@
           "nivel": "Título",
           "numero": "II",
           "titulo": "Do Direito Patrimonial"
+        },
+        {
+          "nivel": "Subtítulo",
+          "numero": "I",
+          "titulo": "Do Regime de Bens entre os Cônjuges"
         },
         {
           "nivel": "Capítulo",
@@ -13512,6 +13713,11 @@
           "titulo": "Do Direito Patrimonial"
         },
         {
+          "nivel": "Subtítulo",
+          "numero": "I",
+          "titulo": "Do Regime de Bens entre os Cônjuges"
+        },
+        {
           "nivel": "Capítulo",
           "numero": "IV",
           "titulo": "Do Regime de Comunhão Universal"
@@ -13553,6 +13759,11 @@
           "nivel": "Título",
           "numero": "II",
           "titulo": "Do Direito Patrimonial"
+        },
+        {
+          "nivel": "Subtítulo",
+          "numero": "I",
+          "titulo": "Do Regime de Bens entre os Cônjuges"
         },
         {
           "nivel": "Capítulo",
@@ -13648,6 +13859,11 @@
           "titulo": "Do Direito Patrimonial"
         },
         {
+          "nivel": "Subtítulo",
+          "numero": "I",
+          "titulo": "Do Regime de Bens entre os Cônjuges"
+        },
+        {
           "nivel": "Capítulo",
           "numero": "VI",
           "titulo": "Do Regime de Separação de Bens"
@@ -13661,9 +13877,27 @@
         },
         {
           "artigo": "1.688",
-          "texto": "Art. 1.688. Ambos os cônjuges são obrigados a contribuir para as despesas do casal na proporção dos rendimentos de seu trabalho e de seus bens, salvo estipulação em contrário no pacto antenupcial.\n\nSUBTÍTULO II\n\nDO USUFRUTO E DA ADMINISTRAÇÃO DOS BENS DE FILHOS MENORES",
-          "versaoTexto": "efe5579e0dc84ba15ff72b5893c305b43cd948b5e2898a726fc0b81e9622655d"
+          "texto": "Art. 1.688. Ambos os cônjuges são obrigados a contribuir para as despesas do casal na proporção dos rendimentos de seu trabalho e de seus bens, salvo estipulação em contrário no pacto antenupcial.",
+          "versaoTexto": "1500e575a663c8135197b9baed34612a5d39fb4ef8b346dc12fc6d76fd846c68"
+        }
+      ]
+    },
+    {
+      "localizacao": [
+        { "nivel": "Parte", "titulo": "Parte Especial" },
+        { "nivel": "Livro", "numero": "IV", "titulo": "Do Direito de Família" },
+        {
+          "nivel": "Título",
+          "numero": "II",
+          "titulo": "Do Direito Patrimonial"
         },
+        {
+          "nivel": "Subtítulo",
+          "numero": "II",
+          "titulo": "Do Usufruto e da Administração dos Bens de Filhos Menores"
+        }
+      ],
+      "artigos": [
         {
           "artigo": "1.689",
           "texto": "Art. 1.689. O pai e a mãe, enquanto no exercício do poder familiar:\n\nI - são usufrutuários dos bens dos filhos;\n\nII - têm a administração dos bens dos filhos menores sob sua autoridade.",
@@ -13686,9 +13920,23 @@
         },
         {
           "artigo": "1.693",
-          "texto": "Art. 1.693. Excluem-se do usufruto e da administração dos pais:\n\nI - os bens adquiridos pelo filho havido fora do casamento, antes do reconhecimento;\n\nII - os valores auferidos pelo filho maior de dezesseis anos, no exercício de atividade profissional e os bens com tais recursos adquiridos;\n\nIII - os bens deixados ou doados ao filho, sob a condição de não serem usufruídos, ou administrados, pelos pais;\n\nIV - os bens que aos filhos couberem na herança, quando os pais forem excluídos da sucessão.\n\nSUBTÍTULO III\n\nDOS ALIMENTOS",
-          "versaoTexto": "5d67ac9b7678eb706345d54229ad8265d1af07224aad7af2e6ef82f8070d1e2a"
+          "texto": "Art. 1.693. Excluem-se do usufruto e da administração dos pais:\n\nI - os bens adquiridos pelo filho havido fora do casamento, antes do reconhecimento;\n\nII - os valores auferidos pelo filho maior de dezesseis anos, no exercício de atividade profissional e os bens com tais recursos adquiridos;\n\nIII - os bens deixados ou doados ao filho, sob a condição de não serem usufruídos, ou administrados, pelos pais;\n\nIV - os bens que aos filhos couberem na herança, quando os pais forem excluídos da sucessão.",
+          "versaoTexto": "484286af6bdd4c87679ce18c05611bf67f628f307025f71a9061830f714785e0"
+        }
+      ]
+    },
+    {
+      "localizacao": [
+        { "nivel": "Parte", "titulo": "Parte Especial" },
+        { "nivel": "Livro", "numero": "IV", "titulo": "Do Direito de Família" },
+        {
+          "nivel": "Título",
+          "numero": "II",
+          "titulo": "Do Direito Patrimonial"
         },
+        { "nivel": "Subtítulo", "numero": "III", "titulo": "Dos Alimentos" }
+      ],
+      "artigos": [
         {
           "artigo": "1.694",
           "texto": "Art. 1.694. Podem os parentes, os cônjuges ou companheiros pedir uns aos outros os alimentos de que necessitem para viver de modo compatível com a sua condição social, inclusive para atender às necessidades de sua educação.\n\n§ 1º Os alimentos devem ser fixados na proporção das necessidades do reclamante e dos recursos da pessoa obrigada.\n\n§ 2º Os alimentos serão apenas os indispensáveis à subsistência, quando a situação de necessidade resultar de culpa de quem os pleiteia.",
@@ -13771,9 +14019,23 @@
         },
         {
           "artigo": "1.710",
-          "texto": "Art. 1.710. As prestações alimentícias, de qualquer natureza, serão atualizadas segundo índice oficial regularmente estabelecido.\n\nSUBTÍTULO IV\n\nDO BEM DE FAMÍLIA",
-          "versaoTexto": "995d9a9965ae9fac0968d6b3df49b728b687713d8290afdae59432d0208c2dcd"
+          "texto": "Art. 1.710. As prestações alimentícias, de qualquer natureza, serão atualizadas segundo índice oficial regularmente estabelecido.",
+          "versaoTexto": "582d9c87ae4295d0f7d70db44984691d95946b5d4809e6534cc665f349e015ec"
+        }
+      ]
+    },
+    {
+      "localizacao": [
+        { "nivel": "Parte", "titulo": "Parte Especial" },
+        { "nivel": "Livro", "numero": "IV", "titulo": "Do Direito de Família" },
+        {
+          "nivel": "Título",
+          "numero": "II",
+          "titulo": "Do Direito Patrimonial"
         },
+        { "nivel": "Subtítulo", "numero": "IV", "titulo": "Do Bem de Família" }
+      ],
+      "artigos": [
         {
           "artigo": "1.711",
           "texto": "Art. 1.711. Podem os cônjuges, ou a entidade familiar, mediante escritura pública ou testamento, destinar parte de seu patrimônio para instituir bem de família, desde que não ultrapasse um terço do patrimônio líquido existente ao tempo da instituição, mantidas as regras sobre a impenhorabilidade do imóvel residencial estabelecida em lei especial.\n\nParágrafo único. O terceiro poderá igualmente instituir bem de família por testamento ou doação, dependendo a eficácia do ato da aceitação expressa de ambos os cônjuges beneficiados ou da entidade familiar beneficiada.",
@@ -14876,9 +15138,31 @@
         },
         {
           "artigo": "1.856",
-          "texto": "Art. 1.856. O renunciante à herança de uma pessoa poderá representá-la na sucessão de outra.\n\nTITULO III\n\nDA SUCESSÃO TESTAMENTÁRIA\n\nCAPITULO I\n\nDO TESTAMENTO EM GERAL",
-          "versaoTexto": "bfe4b215ba59145a01e10e61bd1c7d1173e05cd207a9cd3c0fb06cfe69583c24"
+          "texto": "Art. 1.856. O renunciante à herança de uma pessoa poderá representá-la na sucessão de outra.",
+          "versaoTexto": "6ecbc09446e7117904dd917efbd4cf10f8d6be3f694c30e8429c22054d4d362e"
+        }
+      ]
+    },
+    {
+      "localizacao": [
+        { "nivel": "Parte", "titulo": "Parte Especial" },
+        {
+          "nivel": "Livro",
+          "numero": "V",
+          "titulo": "Do Direito das Sucessões"
         },
+        {
+          "nivel": "Título",
+          "numero": "III",
+          "titulo": "Da Sucessão Testamentária"
+        },
+        {
+          "nivel": "Capítulo",
+          "numero": "I",
+          "titulo": "Do Testamento em Geral"
+        }
+      ],
+      "artigos": [
         {
           "artigo": "1.857",
           "texto": "Art. 1.857. Toda pessoa capaz pode dispor, por testamento, da totalidade dos seus bens, ou de parte deles, para depois de sua morte.\n\n§ 1º A legítima dos herdeiros necessários não poderá ser incluída no testamento.\n\n§ 2º São válidas as disposições testamentárias de caráter não patrimonial, ainda que o testador somente a elas se tenha limitado.",
@@ -14904,7 +15188,11 @@
           "numero": "V",
           "titulo": "Do Direito das Sucessões"
         },
-        { "nivel": "Título", "numero": "II", "titulo": "Da Sucessão Legítima" },
+        {
+          "nivel": "Título",
+          "numero": "III",
+          "titulo": "Da Sucessão Testamentária"
+        },
         {
           "nivel": "Capítulo",
           "numero": "II",
@@ -14932,7 +15220,11 @@
           "numero": "V",
           "titulo": "Do Direito das Sucessões"
         },
-        { "nivel": "Título", "numero": "II", "titulo": "Da Sucessão Legítima" },
+        {
+          "nivel": "Título",
+          "numero": "III",
+          "titulo": "Da Sucessão Testamentária"
+        },
         {
           "nivel": "Capítulo",
           "numero": "III",
@@ -14961,7 +15253,11 @@
           "numero": "V",
           "titulo": "Do Direito das Sucessões"
         },
-        { "nivel": "Título", "numero": "II", "titulo": "Da Sucessão Legítima" },
+        {
+          "nivel": "Título",
+          "numero": "III",
+          "titulo": "Da Sucessão Testamentária"
+        },
         {
           "nivel": "Capítulo",
           "numero": "III",
@@ -15000,7 +15296,11 @@
           "numero": "V",
           "titulo": "Do Direito das Sucessões"
         },
-        { "nivel": "Título", "numero": "II", "titulo": "Da Sucessão Legítima" },
+        {
+          "nivel": "Título",
+          "numero": "III",
+          "titulo": "Da Sucessão Testamentária"
+        },
         {
           "nivel": "Capítulo",
           "numero": "III",
@@ -15059,7 +15359,11 @@
           "numero": "V",
           "titulo": "Do Direito das Sucessões"
         },
-        { "nivel": "Título", "numero": "II", "titulo": "Da Sucessão Legítima" },
+        {
+          "nivel": "Título",
+          "numero": "III",
+          "titulo": "Da Sucessão Testamentária"
+        },
         {
           "nivel": "Capítulo",
           "numero": "III",
@@ -15107,7 +15411,11 @@
           "numero": "V",
           "titulo": "Do Direito das Sucessões"
         },
-        { "nivel": "Título", "numero": "II", "titulo": "Da Sucessão Legítima" },
+        {
+          "nivel": "Título",
+          "numero": "III",
+          "titulo": "Da Sucessão Testamentária"
+        },
         { "nivel": "Capítulo", "numero": "IV", "titulo": "Dos Codicilos" }
       ],
       "artigos": [
@@ -15146,7 +15454,11 @@
           "numero": "V",
           "titulo": "Do Direito das Sucessões"
         },
-        { "nivel": "Título", "numero": "II", "titulo": "Da Sucessão Legítima" },
+        {
+          "nivel": "Título",
+          "numero": "III",
+          "titulo": "Da Sucessão Testamentária"
+        },
         {
           "nivel": "Capítulo",
           "numero": "V",
@@ -15175,7 +15487,11 @@
           "numero": "V",
           "titulo": "Do Direito das Sucessões"
         },
-        { "nivel": "Título", "numero": "II", "titulo": "Da Sucessão Legítima" },
+        {
+          "nivel": "Título",
+          "numero": "III",
+          "titulo": "Da Sucessão Testamentária"
+        },
         {
           "nivel": "Capítulo",
           "numero": "V",
@@ -15223,7 +15539,11 @@
           "numero": "V",
           "titulo": "Do Direito das Sucessões"
         },
-        { "nivel": "Título", "numero": "II", "titulo": "Da Sucessão Legítima" },
+        {
+          "nivel": "Título",
+          "numero": "III",
+          "titulo": "Da Sucessão Testamentária"
+        },
         {
           "nivel": "Capítulo",
           "numero": "V",
@@ -15262,7 +15582,11 @@
           "numero": "V",
           "titulo": "Do Direito das Sucessões"
         },
-        { "nivel": "Título", "numero": "II", "titulo": "Da Sucessão Legítima" },
+        {
+          "nivel": "Título",
+          "numero": "III",
+          "titulo": "Da Sucessão Testamentária"
+        },
         {
           "nivel": "Capítulo",
           "numero": "VI",
@@ -15355,7 +15679,11 @@
           "numero": "V",
           "titulo": "Do Direito das Sucessões"
         },
-        { "nivel": "Título", "numero": "II", "titulo": "Da Sucessão Legítima" },
+        {
+          "nivel": "Título",
+          "numero": "III",
+          "titulo": "Da Sucessão Testamentária"
+        },
         { "nivel": "Capítulo", "numero": "VII", "titulo": "Dos Legados" },
         { "nivel": "Seção", "numero": "I", "titulo": "Disposições Gerais" }
       ],
@@ -15425,7 +15753,11 @@
           "numero": "V",
           "titulo": "Do Direito das Sucessões"
         },
-        { "nivel": "Título", "numero": "II", "titulo": "Da Sucessão Legítima" },
+        {
+          "nivel": "Título",
+          "numero": "III",
+          "titulo": "Da Sucessão Testamentária"
+        },
         { "nivel": "Capítulo", "numero": "VII", "titulo": "Dos Legados" },
         {
           "nivel": "Seção",
@@ -15524,7 +15856,11 @@
           "numero": "V",
           "titulo": "Do Direito das Sucessões"
         },
-        { "nivel": "Título", "numero": "II", "titulo": "Da Sucessão Legítima" },
+        {
+          "nivel": "Título",
+          "numero": "III",
+          "titulo": "Da Sucessão Testamentária"
+        },
         { "nivel": "Capítulo", "numero": "VII", "titulo": "Dos Legados" },
         {
           "nivel": "Seção",
@@ -15553,7 +15889,11 @@
           "numero": "V",
           "titulo": "Do Direito das Sucessões"
         },
-        { "nivel": "Título", "numero": "II", "titulo": "Da Sucessão Legítima" },
+        {
+          "nivel": "Título",
+          "numero": "III",
+          "titulo": "Da Sucessão Testamentária"
+        },
         {
           "nivel": "Capítulo",
           "numero": "VIII",
@@ -15601,7 +15941,11 @@
           "numero": "V",
           "titulo": "Do Direito das Sucessões"
         },
-        { "nivel": "Título", "numero": "II", "titulo": "Da Sucessão Legítima" },
+        {
+          "nivel": "Título",
+          "numero": "III",
+          "titulo": "Da Sucessão Testamentária"
+        },
         { "nivel": "Capítulo", "numero": "IX", "titulo": "Das Substituições" },
         {
           "nivel": "Seção",
@@ -15640,7 +15984,11 @@
           "numero": "V",
           "titulo": "Do Direito das Sucessões"
         },
-        { "nivel": "Título", "numero": "II", "titulo": "Da Sucessão Legítima" },
+        {
+          "nivel": "Título",
+          "numero": "III",
+          "titulo": "Da Sucessão Testamentária"
+        },
         { "nivel": "Capítulo", "numero": "IX", "titulo": "Das Substituições" },
         {
           "nivel": "Seção",
@@ -15709,7 +16057,11 @@
           "numero": "V",
           "titulo": "Do Direito das Sucessões"
         },
-        { "nivel": "Título", "numero": "II", "titulo": "Da Sucessão Legítima" },
+        {
+          "nivel": "Título",
+          "numero": "III",
+          "titulo": "Da Sucessão Testamentária"
+        },
         { "nivel": "Capítulo", "numero": "X", "titulo": "Da Deserdação" }
       ],
       "artigos": [
@@ -15748,7 +16100,11 @@
           "numero": "V",
           "titulo": "Do Direito das Sucessões"
         },
-        { "nivel": "Título", "numero": "II", "titulo": "Da Sucessão Legítima" },
+        {
+          "nivel": "Título",
+          "numero": "III",
+          "titulo": "Da Sucessão Testamentária"
+        },
         {
           "nivel": "Capítulo",
           "numero": "XI",
@@ -15781,7 +16137,11 @@
           "numero": "V",
           "titulo": "Do Direito das Sucessões"
         },
-        { "nivel": "Título", "numero": "II", "titulo": "Da Sucessão Legítima" },
+        {
+          "nivel": "Título",
+          "numero": "III",
+          "titulo": "Da Sucessão Testamentária"
+        },
         {
           "nivel": "Capítulo",
           "numero": "XII",
@@ -15819,7 +16179,11 @@
           "numero": "V",
           "titulo": "Do Direito das Sucessões"
         },
-        { "nivel": "Título", "numero": "II", "titulo": "Da Sucessão Legítima" },
+        {
+          "nivel": "Título",
+          "numero": "III",
+          "titulo": "Da Sucessão Testamentária"
+        },
         {
           "nivel": "Capítulo",
           "numero": "XIII",
@@ -15852,7 +16216,11 @@
           "numero": "V",
           "titulo": "Do Direito das Sucessões"
         },
-        { "nivel": "Título", "numero": "II", "titulo": "Da Sucessão Legítima" },
+        {
+          "nivel": "Título",
+          "numero": "III",
+          "titulo": "Da Sucessão Testamentária"
+        },
         { "nivel": "Capítulo", "numero": "XIV", "titulo": "Do Testamenteiro" }
       ],
       "artigos": [

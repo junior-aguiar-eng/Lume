@@ -47,6 +47,7 @@ const niveis = [
   ["PARTE", "Parte"],
   ["LIVRO", "Livro"],
   ["TÍTULO", "Título"],
+  ["SUBTÍTULO", "Subtítulo"],
   ["CAPÍTULO", "Capítulo"],
   ["SEÇÃO", "Seção"],
   ["SUBSEÇÃO", "Subseção"],
@@ -68,19 +69,34 @@ export function capitalizarTitulo(titulo) {
     .join(" ");
 }
 
-// "PARTE GERAL", "LIVRO I", "TÍTULO I-A", "CAPÍTULO ÚNICO", "Seção II".
+const semAcento = (texto) => texto.normalize("NFD").replace(/\p{M}/gu, "");
+
+// "PARTE GERAL", "LIVRO I", "TÍTULO I-A", "SUBTÍTULO II", "CAPÍTULO ÚNICO",
+// "Seção Única". A fonte às vezes omite o acento ("TITULO", "CAPITULO"), então
+// o rótulo é reconhecido sem ele; o título que o acompanha vem do bloco original.
 function cabecalho(bloco) {
   const parte = /^PARTE (GERAL|ESPECIAL)$/i.exec(bloco);
   if (parte) return { k: 0, titulo: "Parte " + capitalizarTitulo(parte[1]) };
   if (/^LIVRO COMPLEMENTAR$/i.test(bloco)) return { k: 1, numero: undefined };
+  const original = bloco.normalize("NFC");
   const m =
-    /^(LIVRO|TÍTULO|CAPÍTULO|SEÇÃO|SUBSEÇÃO) ([IVXLCDM]+(?:-[A-Z])?|ÚNICO)(?: ([A-ZÀ-Ý][^,.;]*))?$/i.exec(
-      bloco,
+    /^(LIVRO|TITULO|SUBTITULO|CAPITULO|SECAO|SUBSECAO) ([IVXLCDM]+(?:-[A-Z])?|UNICO|UNICA)(?: ([A-ZÀ-Ý][^,.;]*))?$/i.exec(
+      semAcento(original),
     );
   if (!m) return;
-  const k = niveis.findIndex(([nome]) => nome === m[1].toUpperCase());
-  const numero = /^único$/i.test(m[2]) ? "Único" : m[2].toUpperCase();
-  return { k, numero, titulo: m[3] };
+  const k = niveis.findIndex(
+    ([nome]) => semAcento(nome) === m[1].toUpperCase(),
+  );
+  const numero = /^unic[oa]$/i.test(m[2])
+    ? m[2].toUpperCase().endsWith("A")
+      ? "Única"
+      : "Único"
+    : m[2].toUpperCase();
+  // A remoção dos acentos preserva as posições, então o título sai do original.
+  const titulo = m[3]
+    ? original.slice(original.length - m[3].length)
+    : undefined;
+  return { k, numero, titulo };
 }
 
 const marcaDeNota =

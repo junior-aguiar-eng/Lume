@@ -1,5 +1,6 @@
 import { createStore, update } from "idb-keyval";
 import { migrarLegado, validarEstado } from "./migracao.js";
+import { reancorarTextos } from "./reancoragem.js";
 
 const demonstracao = import.meta.env?.MODE === "demonstracao";
 const usarStore = createStore(
@@ -68,6 +69,13 @@ export function carregar() {
           if (cursor) {
             registro = cursor.value;
             validarRegistro(registro, { conferirFsrs: true });
+            // E15: leva o que ficou ancorado ao texto antigo de sete artigos
+            // para a versão corrigida, na mesma transação, e avisa as outras abas.
+            if (reancorarTextos(registro.estado)) {
+              registro.revisao += 1;
+              validarRegistro(registro);
+              store.put(registro, chaveAtual);
+            }
             return;
           }
           ler(chaveAnterior, (anterior) => {
