@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { avaliar } from "../../src/dominio/revisao.js";
 import { lerBanco, semearLegado } from "./banco.js";
+import { abrirLivroDe } from "./estrutura.js";
 
 const piloto = "civil.sucessoes.aceitacao-renuncia";
 const amostra = "civil.sucessoes.credores";
@@ -119,6 +120,7 @@ test("estrutura troca diploma e capítulo, e URL inválida permite voltar à Lei
   const pagamento = estrutura.getByRole("button", {
     name: /Do Pagamento das Dívidas/,
   });
+  await abrirLivroDe(estrutura, /Do Pagamento das Dívidas/);
   await pagamento.click();
   await expect(capitulo("Do Pagamento das Dívidas")).toBeFocused();
   await expect(pagamento).toHaveAttribute("aria-current", "location");

@@ -2354,3 +2354,37 @@ mark[data-grifo]:focus-visible {
   box-shadow: inset 3px 0 0 var(--principal);
   font-weight: 700;
 }
+/* Por diploma: um grupo por Parte ou Livro, só o do artigo atual aberto. */
+.lei-capitulos .lei-livro {
+  margin-top: 0.35rem;
+}
+.lei-capitulos .lei-livro summary {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.4rem 0;
+  cursor: pointer;
+}
+.lei-capitulos .lei-livro summary h3 {
+  margin: 0;
+}
+.lei-capitulos .lei-livro summary h3::before {
+  content: "▸ ";
+  content: "▸ " / "";
+  color: var(--secundario);
+}
+.lei-capitulos .lei-livro details[open] summary h3::before {
+  content: "▾ ";
+  content: "▾ " / "";
+}
+.lei-capitulos .lei-livro summary small {
+  color: var(--secundario);
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+.lei-capitulos-grupo {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
