@@ -2,19 +2,19 @@
 
 **Versão 1.0 · 6 de dezembro de 2026 · Plano complementar pós-estrutura original**
 
-| Campo                    | Delimitação                                                                                                                                      |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Responsável pelo produto | Boni                                                                                                                                             |
-| Base canônica preservada | [`docs/implementacao.md`](implementacao.md) (`F00–F19`, normas `N01–N13` e decisões `D01–D22`) e [`docs/governanca.md`](governanca.md)           |
-| Finalidade deste plano   | Organizar a evolução do Lume em 4 ondas sequenciais: **Estabilização**, **Microecossistema 2.0**, **Ferramentas da Lei Seca/FSRS** e **Escala**  |
-| Regra de convivência     | Não duplica nem revoga o histórico da v1; novas decisões (`D23–D29`) complementam a v1 e cada fase exige evidência verificável antes de integrar |
-| Situação                 | **Ondas 1 e 2 concluídas:** `E01–E06` registradas. A estabilização pós-auditoria antecede a `E07`.                                               |
+| Campo                    | Delimitação                                                                                                                                                                                                             |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Responsável pelo produto | Boni                                                                                                                                                                                                                    |
+| Base canônica preservada | [`docs/implementacao.md`](implementacao.md) (`F00–F19`, normas `N01–N13` e decisões `D01–D22`) e [`docs/governanca.md`](governanca.md)                                                                                  |
+| Finalidade deste plano   | Organizar a evolução do Lume em 5 ondas: **Estabilização**, **Microecossistema 2.0**, **Ferramentas da Lei Seca/FSRS**, **Escala** e **Estudo por capítulo, casos e laboratórios** (esta, executada antes de `E09–E12`) |
+| Regra de convivência     | Não duplica nem revoga o histórico da v1; novas decisões (`D23–D38`) complementam a v1 e cada fase exige evidência verificável antes de integrar                                                                        |
+| Situação                 | **Ondas 1 e 2 concluídas:** `E01–E06` registradas. A estabilização pós-auditoria antecede a `E07`. A Onda 5 (`E13–E19`) antecede `E09–E12`.                                                                             |
 
 ---
 
-## 1. Diretrizes e decisões complementares (`D23–D29`)
+## 1. Diretrizes e decisões complementares (`D23–D38`)
 
-Todas as normas permanentes (`N01–N13`) e decisões estruturais (`D01–D22`) de [`docs/implementacao.md`](implementacao.md) continuam válidas. As decisões abaixo governam o ciclo v2:
+Todas as normas permanentes (`N01–N13`) e decisões estruturais (`D01–D22`) de [`docs/implementacao.md`](implementacao.md) continuam válidas. As decisões `D23–D29` governam o ciclo v2; as decisões `D30–D38`, em 1.1, acrescentam o estudo por capítulo:
 
 | ID  | Decisão                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | Motivo                                                                                                                                              |
 | --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -26,16 +26,33 @@ Todas as normas permanentes (`N01–N13`) e decisões estruturais (`D01–D22`) 
 | D28 | **Pipeline legislativo híbrido (exclusivamente CLI local).** O app do aluno consome apenas JSON estático versionado no Git (SHA-256 + curadoria humana, captura via Câmara/Planalto), garantindo funcionamento 100% offline. A API de Dados Abertos do Senado (`legis.senado.leg.br`) e o `normas.leg.br` entram apenas nos scripts locais de auditoria (`conferir-lei.mjs`) para URN LexML, histórico de alterações, ADIs do STF e contraprova estruturada.                                                                                                                                                                                  | Evita dependência de API em tempo real (rate limits, indisponibilidade, quebra silenciosa de grifos) e automatiza o radar de mudanças               |
 | D29 | **Escala comercial sem trair o método.** Preservar o armazenamento `lume.progresso.2` (com migração idempotente e testada para novos campos opcionais), manter o núcleo estático/local-first e continuar excluindo chat/IA generativa em runtime, gamificação punitiva, rankings e redes sociais.                                                                                                                                                                                                                                                                                                                                             | Mantém o foco em estudo jurídico de alto desempenho e baixo custo estrutural                                                                        |
 
+### 1.1 Estudo por capítulo, casos e laboratórios (`D30–D38`)
+
+Registradas em 8 de dezembro de 2026, a partir da ordem de serviço do responsável (Boni). Em conflito com a v1, vale a decisão mais recente (`implementacao.md`, seção 12).
+
+| ID  | Decisão                                                                                                                                                                                                                                                                                                                  | Motivo                                                                            | Alternativa rejeitada                                    |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| D30 | O Lume se organiza em **ecossistemas temáticos**: um código como tronco, ligado às normas processuais e especiais que mudam a solução. O sentido é da lei para o caso e o estudo da lei seca é o centro. `D07` permanece: o produto não é específico do ENAM.                                                            | O foco é ler a lei; caso, revisão e laboratório servem para fixá-la               | Partir do caso ou da questão e só depois chegar à lei    |
+| D31 | A entrada na Lei pode ser feita por **área do direito e instituto**. Sucessões é o único piloto até dar certo.                                                                                                                                                                                                           | Validar o desenho em um instituto antes de multiplicá-lo                          | Cadastrar vários institutos antes de o piloto funcionar  |
+| D32 | A unidade de leitura na tela é o **capítulo** do código. O artigo em foco é um zoom, e “Entendi” avança para o artigo seguinte. A sessão guiada por seções (`D10`) não muda.                                                                                                                                             | O capítulo dá o contexto de cada dispositivo, e o avanço automático poupa cliques | Ler o artigo isolado, sem o capítulo ao redor            |
+| D33 | Toda conexão mostra, discretamente acima do número, o nome da lei e, para lei especial ou resolução, o assunto.                                                                                                                                                                                                          | Distingue o CPC do CC e identifica a lei especial pelo tema                       | Mostrar só o número do artigo                            |
+| D34 | O caso pertence aos artigos que seus quesitos citam. Pode ficar dentro de um capítulo ou cruzar capítulos, sem trava (coerente com `D19`). O caso que cruza aparece como sugestão, com os artigos ainda não estudados.                                                                                                   | Casos reais juntam normas de capítulos diferentes                                 | Bloquear o caso até estudar todos os capítulos           |
+| D35 | **Laboratórios** são calculadoras de possibilidades, com inclusão e retirada de familiares e valores digitados. São modo da Lei. O cálculo fica em `src/dominio/laboratorios/`; textos, premissas e fundamentos ficam no acervo. A interface escolhe o motor pelo campo `modelo` do JSON, nunca pelo nome do instituto.  | Fixar a lei variando os fatos, sem condicionar a interface ao instituto (`D22`)   | Tela própria na navegação; cálculo embutido na interface |
+| D36 | Os demais institutos seguem o mesmo padrão, inclusive com laboratório e esquemas visuais de treino (por exemplo, a linha do tempo da prescrição penal).                                                                                                                                                                  | Replicar o desenho com dados e modelos reutilizáveis                              | Laboratório sob medida, com código por instituto         |
+| D37 | O Progresso ganha mais métricas de estudo, em tela apenas de leitura.                                                                                                                                                                                                                                                    | Mostrar onde se estuda e por que se erra, sem pontos nem metas punitivas (`D29`)  | Pontuação, medalhas ou metas                             |
+| D38 | O protótipo `Lume · fluxo de estudo da lei seca` é referência de **fluxo**. Foi desenhado em 390 px, mas o destino é o site: três colunas no computador (`N13`) e menu no alto, no cabeçalho, nunca em barra inferior. Não substitui identidade visual, navegação de quatro itens, tipos de item nem ordem da fila FSRS. | Aproveitar o fluxo aprovado sem importar decisões próprias de uma tela de celular | Copiar o protótipo, CSS e barra inferior inclusive       |
+
 ---
 
-## 2. Visão geral das 4 ondas
+## 2. Visão geral das 5 ondas
 
-| Onda | Fases     | Objetivo central                                                                | Pré-requisito             |
-| ---- | --------- | ------------------------------------------------------------------------------- | ------------------------- |
-| 1    | `E01–E02` | **Estabilização:** corrigir bugs da auditoria, performance, SW e acessibilidade | Base v1 (`F00–F17d`)      |
-| 2    | `E03–E06` | **Microecossistema 2.0:** curadoria pré-código, multi-diploma e novos grafos    | Onda 1 concluída          |
-| 3    | `E07–E09` | **Lei Seca & FSRS:** oclusão, notas marginais, redline, áudio e FSRS avançado   | Onda 2 concluída          |
-| 4    | `E10–E12` | **Escala comercial:** fábrica editorial CLI, catálogo multi-ramo, WASM e sync   | Ondas 2 e 3 estabilizadas |
+| Onda | Fases     | Objetivo central                                                                                                                                                 | Pré-requisito                                    |
+| ---- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| 1    | `E01–E02` | **Estabilização:** corrigir bugs da auditoria, performance, SW e acessibilidade                                                                                  | Base v1 (`F00–F17d`)                             |
+| 2    | `E03–E06` | **Microecossistema 2.0:** curadoria pré-código, multi-diploma e novos grafos                                                                                     | Onda 1 concluída                                 |
+| 3    | `E07–E09` | **Lei Seca & FSRS:** oclusão, notas marginais, redline, áudio e FSRS avançado                                                                                    | Onda 2 concluída                                 |
+| 4    | `E10–E12` | **Escala comercial:** fábrica editorial CLI, catálogo multi-ramo, WASM e sync                                                                                    | Ondas 2 e 3 estabilizadas                        |
+| 5    | `E13–E19` | **Estudo por capítulo, casos e laboratórios:** área → instituto → capítulo → artigo, caso por capítulo, laboratórios de partilha e legítima e Progresso ampliado | `E01–E08` concluídas; executa antes de `E09–E12` |
 
 ---
 
@@ -196,7 +213,89 @@ Em 7 de dezembro de 2026, `npm run verify` aprovou 209 testes unitários e 110 c
 
 ---
 
-## 7. Matriz de aceitação da v2 (`V01–V14`)
+## 7. Onda 5 · Estudo por capítulo, casos e laboratórios (`E13–E19`)
+
+**Finalidade.** Organizar o estudo da lei seca em ecossistemas temáticos (`D30`): da lei para o caso, com o capítulo como unidade de leitura (`D32`) e Sucessões como único piloto (`D31`). Executa antes de `E09–E12`, que seguem pendentes e sem renumeração.
+
+**Regras de execução.** Uma fase, uma branch, um PR, sem merge: a `main` publica o site depois do fluxo `Qualidade`, e quem funde é o responsável. A fase seguinte parte da `main` com a anterior fundida. `npm run verify` verde antes do PR. Nenhum conteúdo é marcado como `conferido` (ato humano). Não alterar `lume.progresso.2`, IDs publicados nem histórico. A documentação que descreve comportamento só muda na fase que o entrega.
+
+**Resoluções obrigatórias.**
+
+- **Questão de prova de cinco alternativas:** não implementar. `D11` e o escopo (`implementacao.md`, seção 2) admitem só pergunta aberta, lacuna e certo ou errado; a decisão fica em aberto.
+- **Caso que cruza capítulos:** sugestão sempre clicável, com os artigos ainda não estudados. Sem trava (`D19`, `D34`).
+- **Capítulo e sessão:** capítulo é leitura livre na Lei. A sessão guiada por seções (`D10`) continua igual; não renomear `secao` nem migrar sessão.
+- **Revisar:** mantém a ordem por vencimento (`implementacao.md`, 4.1). Rótulo canônico: “Preciso revisar”.
+- **Identidade e telas:** vale a seção 6.3 da v1 (sem copiar CSS do protótipo). O artigo usa o painel existente (folha inferior no celular) e o modo foco; não há tela nova. No computador, três colunas (`N13`).
+- **Laboratório:** a interface escolhe o motor pelo campo `modelo`; nunca testa nome de instituto, unidade ou ramo (`D22`, `D35`).
+- **Menu:** fica no alto, no cabeçalho, em todas as larguras (`D38`).
+
+### E13 · Documentos e decisões
+
+- [ ] Registrar `D30–D38`, a Onda 5, `V15–V27` e o controle de andamento neste plano.
+- [ ] Alinhar `implementacao.md` (`N02`, escopo, seção 3.1, 6.2, 6.4 e 10) e `AGENTS.md` ao que já existe: laboratório como modo da Lei, nota marginal e “Meus grifos”, lente Instituto e publicação pelo Pages.
+- [ ] Criar a ficha `docs/curadoria/piloto-1b-sucessoes-vocacao-legitima.md` (`D25`) e a seção “Laboratórios” do padrão de microecossistemas.
+- **Critério:** `npm run check` verde e nenhum documento anuncia função ainda inexistente.
+
+### E14 · Tela truncada
+
+- [ ] Separar as classes: `.lei-barra` fica só para a barra de progresso (4 px, `overflow: hidden`) e a barra de ferramentas (lentes, oclusão, foco) passa a `.lei-ferramentas`, que hoje herda a altura de 4 px.
+- [ ] Na Lei e em Revisar, reduzir o cabeçalho grande a uma linha com caminho e estado, e compactar o cartão da unidade que precede o capítulo.
+- [ ] Mover a navegação do celular, hoje em barra fixa inferior, para o alto da página (`D38`).
+- [ ] Cenário Playwright nas três resoluções.
+- **Critério (`V15`):** em 1440×780, 1093×614 e 390×750, na lente Texto e sem rolar, as ferramentas aparecem inteiras e o início do primeiro artigo está visível; em Revisar, o enunciado está visível; sem rolagem horizontal em 320 px.
+
+### E15 · Importador do Código Civil
+
+- [ ] Em `src/dados/importacao-lei.js`, reconhecer cabeçalhos com e sem acento (`TITULO`, `CAPITULO`) e acrescentar o nível `Subtítulo` entre `Título` e `Capítulo` (também em `src/dados/contrato.js`). Hoje o cabeçalho não reconhecido é colado ao texto do artigo anterior, e a estrutura se perde (por exemplo, os arts. 1.857–1.859 caem no capítulo do Direito de Representação).
+- [ ] Rodar `scripts/conferir-lei.mjs` antes de reimportar e relatar divergências que não decorram do defeito. A situação do CC continua `importado`.
+- [ ] Migração idempotente, testada também na importação de cópia `lume.copia`, para os sete artigos cujo texto perde o cabeçalho colado (`cc.985`, `cc.996`, `cc.1590`, `cc.1688`, `cc.1693`, `cc.1710` e `cc.1856`, todos `.v1`): revisões, grifos e notas ancorados em `versaoTexto` passam ao novo hash. Se o hash esperado divergir, parar e relatar. Marca que alcance o trecho removido é descartada ou recortada, sem erro. Documentar em `governanca.md`.
+- **Critério (`V16`, `V17`):** teste do importador com `TITULO`, `CAPITULO` e `SUBTÍTULO`; teste que reprova cabeçalho dentro do texto de artigo; art. 1.857 em “Título III, Capítulo I”; marca, nota e “Entendi” do art. 1.856 preservados.
+
+### E16 · Área → instituto → capítulo → artigo
+
+- [ ] Dado novo `acervo/institutos/civil.sucessoes.json` (`id`, `versaoFormato`, `ramo`, `titulo`, `tronco { sigla, de, ate }`), validado em `contrato.js`. Títulos e capítulos são derivados do código, não cadastrados. A ordenação por número de artigo passa a módulo utilizável no navegador, sem duplicar.
+- [ ] Telas dentro de `#/lei`: escolha (área e instituto, com “Continuar de onde parei”), instituto (títulos e capítulos com “n de N artigos estudados”, via `pedirTextoIntegral`), capítulo (lente Texto com a barra “n de N”) e artigo em foco, com “Entendi, próximo”, “Preciso revisar” e “anterior”. No último artigo, leva ao bloco “Fixar este capítulo” (E17) ou, antes dele, ao próximo capítulo.
+- [ ] “Artigo estudado” é o que tem registro em `revisoesArtigos` na versão atual do texto; rolar ou abrir não conta e não há campo novo de leitura.
+- [ ] Conexões nomeadas (`D33`): nome da lei acima do número, vindo de `diplomas.js`, com campo opcional `assunto` para lei especial.
+- [ ] Preservar a rota `#/lei/<unidade>?artigo=<id>`, o índice por diploma, a busca e `Ctrl+K`.
+- **Critério (`V18`–`V20`):** percorrer por teclado e toque da escolha até o art. 1.813; links antigos funcionam; nenhum teste de instituto no código.
+
+### E17 · Fixar o capítulo
+
+- [ ] Função pura em `src/dominio/` que, para um capítulo, reúne os casos de unidade e os integrados cujos `quesitos[].fontes` tocam ao menos um artigo dele e os classifica em “Deste capítulo” e “Cruza capítulos” (listando as fontes de fora, com o nome da lei e marcando as não estudadas).
+- [ ] Ao abrir um caso de unidade pelo capítulo, reutilizar a etapa de aplicação de `src/dominio/sessao.js` (resposta oculta e “Conferir fundamento” antes da autoavaliação, `D21`), com o mesmo registro em `db.casos`, sem registrar conclusão da unidade e sem descartar sessão aberta. Capítulo sem caso diz isso em uma linha.
+- **Critério (`V21`, `V22`):** no build público atual, travado em teste:
+
+| Capítulo                                     | Deste capítulo                                          | Cruzam                                                     |
+| -------------------------------------------- | ------------------------------------------------------- | ---------------------------------------------------------- |
+| Aceitação e renúncia (1.804–1.813)           | `guarda-e-silencio`, `duas-sucessoes`, `duas-filhas`    | `duas-dividas` (CPC 615, 616, 642), `indignidade.caso-bia` |
+| Excluídos da sucessão (1.814–1.818, 1.815-A) | `caso-alice`, `caso-luisa`, `caso-elisa`, `caso-otavio` | `caso-bia` (CC 1.811)                                      |
+
+### E18 · Laboratórios de partilha e legítima
+
+- [ ] Dados em `acervo/laboratorios/<id>.json`, com o ciclo editorial dos mapas (`amostra` só na demonstração; `conferido` com data no build público; fontes vigentes e conferidas), filtro em `recortarAcervo` e validação em `contrato.js`.
+- [ ] Cálculo em funções puras `src/dominio/laboratorios/partilha.js` e `legitima.js`, que devolvem valores, IDs das regras aplicadas e avisos. Valores em centavos inteiros; sobra de divisão por regra determinística, com aviso.
+- [ ] Interface genérica por `modelo` (`src/interface/laboratorio.js` e `laboratorio.css`) e lente “Laboratório” na Lei, só quando houver laboratório disponível para o instituto. Nada é persistido: sem pontuação nem agenda.
+- [ ] A tela mostra sempre o que não foi considerado e o fundamento de cada linha, com a meação separada da herança. Antes de ver, o estudante pode arriscar o resultado (opcional, não gravado).
+- [ ] Os casos P1–P10 e L1–L3 estão na ficha `piloto-1b-sucessoes-vocacao-legitima.md`, que precisa existir antes do código (`D25`).
+- **Critério (`V23`–`V25`).**
+
+### E19 · Progresso e motivo do erro
+
+- [ ] Tela apenas de leitura, reaproveitando `painel.js` e `indicadores.js` (sem calcular a mesma coisa duas vezes): artigos estudados, lembrou na revisão, casos certos, dias estudados, reler agora, domínio por artigo e por tipo de item, 7 e 14 dias, data-alvo e “Por que você erra”.
+- [ ] Campo novo `motivo`, opcional, no registro de `db.casos` com `acerto: false` (`artigo`, `ligacao` ou `aplicacao`), perguntado depois da autoavaliação e podendo ser pulado. Vale para caso de unidade e para caso integrado. Validar em `migracao.js` quando presente; registros antigos seguem válidos. Testar a exportação e a importação da cópia.
+- [ ] Sem dado, mostrar a frase de ausência, nunca 0%.
+- **Critério (`V26`, `V27`).**
+
+### Curadoria humana e próximos institutos
+
+Os itens abaixo dependem do responsável e não são tarefa de agente: conferir `acervo/mapas/civil.sucessoes.mapa.json` (enquanto em `amostra`, a lente Instituto, as pontes CC × CPC e o caso da Ana não aparecem no site público), conferir a ficha 1b (laboratórios só na demonstração até lá), conferir os capítulos além de Aceitação/renúncia e Excluídos (têm texto, “Entendi” e grifos, sem perguntas nem casos) e as lacunas e itens de certo ou errado, hoje pendentes. Na ficha 1b, decidir também sobre a união estável (STF, Tema 809), fora do primeiro laboratório.
+
+Receita para o próximo instituto (`D36`): ficha de curadoria; arquivo em `acervo/institutos/`; dispositivos conferidos, unidades, casos e mapa; laboratório com um modelo existente. Se o problema for de outra natureza (linha do tempo, requisitos), cria-se o modelo uma vez, genérico, e reutiliza-se. Se isso exigir código por instituto, o desenho falhou. A prescrição penal usa o modelo `linha-do-tempo` (marcos interruptivos e suspensivos, prescrição intercorrente) e depende de importar o CP (`E10`).
+
+---
+
+## 8. Matriz de aceitação da v2 (`V01–V27`)
 
 | ID  | Onda | Cenário de verificação                                                                            | Resultado exigido                                                                                                 |
 | --- | ---- | ------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
@@ -214,22 +313,44 @@ Em 7 de dezembro de 2026, `npm run verify` aprovou 209 testes unitários e 110 c
 | V12 | 3    | Testar leitura em áudio em navegador com e sem vozes `pt-BR`                                      | Reprodução acompanha artigo com controle de velocidade; ausência de API oculta o controle sem erro                |
 | V13 | 4    | Rodar `conferir-lei.mjs` e `nova-unidade.mjs` sobre novo código (`CF` ou `CPP`)                   | Relatório lista alterações oficiais/ADIs e gera esqueleto válido sem marcar nada como conferido automaticamente   |
 | V14 | 4    | Migrar cópia de segurança v1 (`F17d`) para build v2 completo                                      | 100% dos cartões, eventos, sessões, conclusões e grifos preservados sem perda nem alteração de vencimento         |
+| V15 | 5    | Abrir Lei e Revisar em 1440×780, 1093×614 e 390×750                                               | Conteúdo visível sem rolar; sem rolagem horizontal em 320 px                                                      |
+| V16 | 5    | Importar página com cabeçalhos sem acento e Subtítulos                                            | Estrutura correta e nenhum cabeçalho dentro de artigo                                                             |
+| V17 | 5    | Atualizar com marcas nos sete artigos afetados                                                    | Marcas, notas e avaliações preservadas                                                                            |
+| V18 | 5    | Ir da área ao artigo por teclado e toque                                                          | Caminho completo, com “n de N” correto                                                                            |
+| V19 | 5    | “Entendi, próximo” até o fim do capítulo                                                          | Grava, avança e, no último artigo, leva à fixação                                                                 |
+| V20 | 5    | Ver conexões de um artigo com CPC e lei especial                                                  | Nome e assunto acima do número                                                                                    |
+| V21 | 5    | Abrir os dois capítulos do piloto                                                                 | Casos conforme a tabela da `E17`                                                                                  |
+| V22 | 5    | Resolver caso pelo capítulo com sessão aberta                                                     | Registro igual ao da sessão, sessão preservada e sem conclusão falsa                                              |
+| V23 | 5    | Rodar P1–P10 e L1–L3 (ficha 1b)                                                                   | Resultados exatos                                                                                                 |
+| V24 | 5    | Build público com laboratório em `amostra`                                                        | Lente ausente                                                                                                     |
+| V25 | 5    | Usar o laboratório em 320 px e por teclado                                                        | Sem rolagem horizontal; foco preservado ao recalcular                                                             |
+| V26 | 5    | Errar caso, informar e pular o motivo                                                             | Contagem correta; pular é aceito                                                                                  |
+| V27 | 5    | Importar cópia anterior à `E19`                                                                   | Nenhuma perda                                                                                                     |
 
 ---
 
-## 8. Controle de andamento (`E01–E12`)
+## 9. Controle de andamento (`E01–E19`)
 
-| Fase | Onda | Escopo resumido                                        | Situação  | Evidência / Commit                                                                                                                |
-| ---- | ---- | ------------------------------------------------------ | --------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| E01  | 1    | Bugs críticos (FSRS, agenda, remissões, mapa, SW, DOM) | Concluída | `fix/e01-estabilizacao-critica` · `npm run verify` verde (187 unitários + 99 Playwright)                                          |
-| E02  | 1    | Bugs moderados, performance lei integral, A11y e CSS   | Concluída | `fix/e02-estabilizacao-moderada` · `npm run verify` verde (193 unitários + 100 Playwright)                                        |
-| E03  | 2    | Curadoria pré-código: taxonomia + fichas de 3 pilotos  | Concluída | `docs/e03-curadoria-microecossistemas` · `docs/curadoria/` (padrão + 3 fichas) + `npm run check` verde                            |
-| E04  | 2    | Contrato multi-diploma, tensões e Contraste no FSRS    | Concluída | `feat/e04-contrato-multidiploma-contraste` · `npm run verify` verde (199 unitários + 101 Playwright, V06–V07)                     |
-| E05  | 2    | Redesign de grafos, raias e Leitura Espelhada          | Concluída | `feat/e05-cerebro-conceitual-grafos-espelhada` · `npm run verify` verde (203 unitários + 104 Playwright, V08) + `/demo/` no Pages |
-| E06  | 2    | Diagnóstico por camada, Caderno do Mapa e degustação   | Concluída | `feat/e06-diagnostico-caderno-degustacao` · `npm run verify` verde (206 unitários + 107 Playwright)                               |
-| E07  | 3    | `ts-fsrs` v6 (`Fuzzing`, `Leeches`, `Desfazer`) + erro | Concluída | `feat/e07-fsrs-avancado-pontos-criticos` · `npm run verify` verde (213 unitários + 112 Playwright, V09)                           |
-| E08  | 3    | Oclusão na Lei, grifos livres, nota marginal e prazos  | Concluída | `feat/e08-oclusao-grifos-notas-prazos` · `npm run verify` verde (217 unitários + 114 Playwright, V10)                             |
-| E09  | 3    | Redline legislativo, áudio offline e portabilidade     | Pendente  | —                                                                                                                                 |
-| E10  | 4    | Pipeline híbrido (Câmara/Planalto + Senado) e CLIs     | Pendente  | —                                                                                                                                 |
-| E11  | 4    | Expansão do catálogo e otimizador FSRS em WASM         | Pendente  | —                                                                                                                                 |
-| E12  | 4    | Sync E2EE Desktop ↔ Celular e empacotamento comercial  | Pendente  | —                                                                                                                                 |
+| Fase | Onda | Escopo resumido                                        | Situação   | Evidência / Commit                                                                                                                |
+| ---- | ---- | ------------------------------------------------------ | ---------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| E01  | 1    | Bugs críticos (FSRS, agenda, remissões, mapa, SW, DOM) | Concluída  | `fix/e01-estabilizacao-critica` · `npm run verify` verde (187 unitários + 99 Playwright)                                          |
+| E02  | 1    | Bugs moderados, performance lei integral, A11y e CSS   | Concluída  | `fix/e02-estabilizacao-moderada` · `npm run verify` verde (193 unitários + 100 Playwright)                                        |
+| E03  | 2    | Curadoria pré-código: taxonomia + fichas de 3 pilotos  | Concluída  | `docs/e03-curadoria-microecossistemas` · `docs/curadoria/` (padrão + 3 fichas) + `npm run check` verde                            |
+| E04  | 2    | Contrato multi-diploma, tensões e Contraste no FSRS    | Concluída  | `feat/e04-contrato-multidiploma-contraste` · `npm run verify` verde (199 unitários + 101 Playwright, V06–V07)                     |
+| E05  | 2    | Redesign de grafos, raias e Leitura Espelhada          | Concluída  | `feat/e05-cerebro-conceitual-grafos-espelhada` · `npm run verify` verde (203 unitários + 104 Playwright, V08) + `/demo/` no Pages |
+| E06  | 2    | Diagnóstico por camada, Caderno do Mapa e degustação   | Concluída  | `feat/e06-diagnostico-caderno-degustacao` · `npm run verify` verde (206 unitários + 107 Playwright)                               |
+| E07  | 3    | `ts-fsrs` v6 (`Fuzzing`, `Leeches`, `Desfazer`) + erro | Concluída  | `feat/e07-fsrs-avancado-pontos-criticos` · `npm run verify` verde (213 unitários + 112 Playwright, V09)                           |
+| E08  | 3    | Oclusão na Lei, grifos livres, nota marginal e prazos  | Concluída  | `feat/e08-oclusao-grifos-notas-prazos` · `npm run verify` verde (217 unitários + 114 Playwright, V10)                             |
+| E09  | 3    | Redline legislativo, áudio offline e portabilidade     | Pendente   | —                                                                                                                                 |
+| E10  | 4    | Pipeline híbrido (Câmara/Planalto + Senado) e CLIs     | Pendente   | —                                                                                                                                 |
+| E11  | 4    | Expansão do catálogo e otimizador FSRS em WASM         | Pendente   | —                                                                                                                                 |
+| E12  | 4    | Sync E2EE Desktop ↔ Celular e empacotamento comercial  | Pendente   | —                                                                                                                                 |
+| E13  | 5    | Documentos e decisões `D30–D38`                        | Em revisão | `claude/lucid-davinci-ko8eag` · `npm run check` verde                                                                             |
+| E14  | 5    | Corrigir a tela truncada                               | Pendente   | —                                                                                                                                 |
+| E15  | 5    | Importador do CC (Subtítulo e acentos) com migração    | Pendente   | —                                                                                                                                 |
+| E16  | 5    | Área → instituto → capítulo → artigo                   | Pendente   | —                                                                                                                                 |
+| E17  | 5    | Fixar o capítulo com casos                             | Pendente   | —                                                                                                                                 |
+| E18  | 5    | Laboratórios de partilha e legítima                    | Pendente   | —                                                                                                                                 |
+| E19  | 5    | Progresso ampliado e motivo do erro                    | Pendente   | —                                                                                                                                 |
+
+**Ordem de execução.** `E13 → E14` e `E15` (independentes entre si) `→ E16 → E17` e `E18` (esta também exige a ficha 1b) `→ E19`, antes de `E09–E12`. A branch de cada fase parte da `main` com a anterior fundida; se não estiver, avisar e declarar a dependência.

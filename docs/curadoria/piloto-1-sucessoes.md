@@ -45,6 +45,7 @@ O mapa preserva integralmente os 8 IDs de etapa da v1 e os agrupa em **6 nós co
 
 - **`CC, arts. 1.829–1.990` (ordem de vocação hereditária completa e testamentos detalhados):** pertencem a unidades/microecossistemas próprios (_Vocação Hereditária e Cônjuge/Companheiro_; _Testamentos e Legados_), para não transformar o mapa do ciclo do inventário em um código inteiro.
 - **`CPC, arts. 659–673` (arrolamento sumário/comum e sobrepartilha detalhada):** entram apenas como ressalva/etapa futura após fechar as 8 etapas nucleares.
+- **Vocação hereditária e legítima para laboratórios (`CC, arts. 1.789, 1.829, 1.830, 1.832, 1.836–1.839, 1.844–1.847, 1.967 e 2.002`):** a [ficha 1b](piloto-1b-sucessoes-vocacao-legitima.md) trata deles. O escopo desta ficha não muda.
 - **`Decreto nº 85.845/1981` (regulamento da Lei 6.858/80):** ato infralegal; se citado, entra exclusivamente como `nota` (Seção 2 do padrão).
 - **Legislação estadual de ITCMD:** varia por ente federativo; o mapa fixa apenas a moldura constitucional (`CF, art. 155, I e § 1º`) e a regra nacional do `CTN`.
 
