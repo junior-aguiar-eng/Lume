@@ -22,7 +22,7 @@ export const filtrosIniciaisDeGrifos = {
 
 const quantidade = (n, um, varios) => n + " " + (n === 1 ? um : varios);
 
-const rotulosQuadro = new Map([
+export const rotulosQuadro = new Map([
   ["prazo", "Prazo"],
   ["excecao", "Exceção"],
   ["quem", "Legitimado / Quem age"],

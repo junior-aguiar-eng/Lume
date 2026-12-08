@@ -144,7 +144,7 @@ function confirmarImportacao(pendente) {
   </div>`;
 }
 
-export function blocoCopia(copia, now, temHistorico) {
+function blocoCopia(copia, now, temHistorico) {
   const ultima = copia.ultima
     ? `<p>Última cópia exportada neste navegador: <time datetime="${copia.ultima.toISOString()}">${data(copia.ultima)}</time>.</p>`
     : "<p>Nenhuma cópia exportada neste navegador.</p>";
@@ -177,7 +177,7 @@ export function blocoCopia(copia, now, temHistorico) {
 }
 
 // Retenção-alvo do FSRS (F16): preferência deste aparelho, fora da cópia.
-export function blocoRetencao() {
+function blocoRetencao() {
   const alvo = Math.round(retencaoAlvo() * 100);
   const padrao = Math.round(retencaoPadrao * 100);
   return secao(
@@ -195,7 +195,7 @@ export function blocoRetencao() {
 const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
 
 // Data-alvo opcional da prova (E07): preferência deste aparelho, fora da cópia.
-export function blocoDataAlvo(projecao, dataAlvo = "") {
+function blocoDataAlvo(projecao, dataAlvo = "") {
   let corpo =
     '<p class="lei-nota">Informe uma data futura para projetar a carga diária média e listar os cartões cuja retenção cairá abaixo da meta até a prova.</p>';
   if (projecao?.passada) {
@@ -245,7 +245,7 @@ export function blocoDataAlvo(projecao, dataAlvo = "") {
 
 // Visão e Caderno de Pontos Críticos (E07): perguntas com mais lapsos/falhas,
 // artigos de menor estabilidade, casos errados e contrastes errados.
-export function blocoPontosCriticos(criticos, catalogo) {
+function blocoPontosCriticos(criticos, catalogo) {
   if (!criticos.total) {
     return secao(
       "pontos-criticos",

@@ -3,8 +3,8 @@ import { reancorarTextos } from "./reancoragem.js";
 
 // Formato do arquivo de cópia de segurança. O esquema acompanha a versão do
 // registro em lume.progresso.2 e só aceita o que esta versão sabe ler.
-export const formatoCopia = "lume.copia";
-export const esquemaCopia = 2;
+const formatoCopia = "lume.copia";
+const esquemaCopia = 2;
 export const limiteCopiaMiB = 32;
 export const limiteCopiaBytes = limiteCopiaMiB * 1024 * 1024;
 

@@ -4,8 +4,8 @@ const dia = 86400000;
 // depois da leitura e mede sobretudo a memória de curto prazo; por isso a
 // primeira volta ocorre em até um dia. O teto mantém todo item em circulação
 // durante a preparação para a prova.
-export const primeiroIntervaloDias = 1;
-export const intervaloMaximoDias = 60;
+const primeiroIntervaloDias = 1;
+const intervaloMaximoDias = 60;
 // Retenção-alvo (F16): a probabilidade de lembrar que o estudante quer ter
 // quando a revisão chegar. É preferência do aparelho, entre 85% e 95%; o
 // padrão do FSRS é 90%. Vale só para as próximas avaliações: cartões já
@@ -27,7 +27,7 @@ let alvoDeRetencao = retencaoPadrao;
 let motor = await criarMotor(alvoDeRetencao);
 
 export const retencaoAlvo = () => alvoDeRetencao;
-export const retencaoValida = (valor) =>
+const retencaoValida = (valor) =>
   Number.isFinite(valor) &&
   valor >= retencaoMinima - 1e-9 &&
   valor <= retencaoMaxima + 1e-9;

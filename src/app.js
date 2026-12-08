@@ -683,7 +683,7 @@ async function registrarLeituraDoArtigo(acao) {
   await confirmar(proximo);
   if (retornoPendente) return;
   if (acao.avancar && view === "Lei" && modoLei === "instituto")
-    return avancarNoInstituto(d);
+    return seguirNoInstituto(d, 1);
   if (acao.cartao && view === "Lei") {
     render();
     main
@@ -751,10 +751,6 @@ function seguirNoInstituto(d, sentido) {
     titulo?.focus({ preventScroll: true });
     globalThis.scrollTo(0, 0);
   }
-}
-
-function avancarNoInstituto(d) {
-  seguirNoInstituto(d, 1);
 }
 
 async function executar(acao) {

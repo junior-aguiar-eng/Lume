@@ -18,7 +18,7 @@ const classeDoEstado = new Map([
   ["dominada", "estado-dominado"],
 ]);
 
-export function estadoDoArtigoNaLei(db, catalogo, d, now) {
+function estadoDoArtigoNaLei(db, catalogo, d, now) {
   return situacaoDoArtigo(db, catalogo.perguntasDoArtigo(d), d, now).estado;
 }
 

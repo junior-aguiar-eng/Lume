@@ -9,7 +9,7 @@ import { estadoDoArtigo } from "./revisao-artigos.js";
 const niveisDeAgrupamento = ["Parte", "Livro"];
 const rotuloDoNivel = (n) => n.nivel + (n.numero ? " " + n.numero : "");
 
-export const artigoEstudado = (db, d) => Boolean(estadoDoArtigo(db, d));
+const artigoEstudado = (db, d) => Boolean(estadoDoArtigo(db, d));
 
 // Áreas (ramos) com seus institutos cadastrados, na ordem do cadastro.
 export function areasDoAcervo(catalogo) {

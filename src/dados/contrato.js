@@ -368,7 +368,7 @@ function validarUnidade(
 // Mapa do instituto (F15): etapas na ordem em que o problema acontece, com as
 // referências de cada diploma e uma função de ponte. Entra em acervo/mapas/ e
 // segue o ciclo de conferência das unidades.
-export const funcoesDeMapa = [
+const funcoesDeMapa = [
   "foro",
   "prazo",
   "quem-age",
@@ -379,12 +379,8 @@ export const funcoesDeMapa = [
   "excecao",
   "consequencia",
 ];
-export const naturezasDeNota = [
-  "interpretacao",
-  "jurisprudencia",
-  "regulamento",
-];
-export const relacoesDeMapa = [
+const naturezasDeNota = ["interpretacao", "jurisprudencia", "regulamento"];
+const relacoesDeMapa = [
   "fundamenta",
   "procedimento",
   "excecao",
