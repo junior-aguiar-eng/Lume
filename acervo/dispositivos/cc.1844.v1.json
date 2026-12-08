@@ -1,0 +1,34 @@
+{
+  "id": "cc.1844.v1",
+  "diploma": "Código Civil",
+  "sigla": "CC",
+  "artigo": "1.844",
+  "ref": "CC, art. 1.844",
+  "tipo": "literal",
+  "texto": "Art. 1.844. Não sobrevivendo cônjuge, ou companheiro, nem parente algum sucessível, ou tendo eles renunciado a herança, esta se devolve ao Município ou ao Distrito Federal, se localizada nas respectivas circunscrições, ou à União, quando situada em território federal.",
+  "url": "https://www2.camara.leg.br/legin/fed/lei/2002/lei-10406-10-janeiro-2002-432893-normaatualizada-pl.html#:~:text=Art.%201.844.%20N%C3%A3o%20sobrevivendo%20c%C3%B4njuge%2C%20ou%20companheiro%2C%20nem",
+  "localizacao": [
+    {
+      "nivel": "Parte",
+      "titulo": "Parte Especial"
+    },
+    {
+      "nivel": "Livro",
+      "numero": "V",
+      "titulo": "Do Direito das Sucessões"
+    },
+    {
+      "nivel": "Título",
+      "numero": "II",
+      "titulo": "Da Sucessão Legítima"
+    },
+    {
+      "nivel": "Capítulo",
+      "numero": "I",
+      "titulo": "Da Ordem da Vocação Hereditária"
+    }
+  ],
+  "notasRedacao": [],
+  "versaoNormativa": "Texto importado da lei integral do Código Civil em 2026-12-08, pendente de conferência na fonte oficial",
+  "consultadoEm": "2026-12-08"
+}

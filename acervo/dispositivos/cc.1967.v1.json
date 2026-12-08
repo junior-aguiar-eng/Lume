@@ -1,0 +1,34 @@
+{
+  "id": "cc.1967.v1",
+  "diploma": "Código Civil",
+  "sigla": "CC",
+  "artigo": "1.967",
+  "ref": "CC, art. 1.967",
+  "tipo": "literal",
+  "texto": "Art. 1.967. As disposições que excederem a parte disponível reduzir-se-ão aos limites dela, de conformidade com o disposto nos parágrafos seguintes.\n\n§ 1º Em se verificando excederem as disposições testamentárias a porção disponível, serão proporcionalmente reduzidas as quotas do herdeiro ou herdeiros instituídos, até onde baste, e, não bastando, também os legados, na proporção do seu valor.\n\n§ 2º Se o testador, prevenindo o caso, dispuser que se inteirem, de preferência, certos herdeiros e legatários, a redução far-se-á nos outros quinhões ou legados, observando-se a seu respeito a ordem estabelecida no parágrafo antecedente.",
+  "url": "https://www2.camara.leg.br/legin/fed/lei/2002/lei-10406-10-janeiro-2002-432893-normaatualizada-pl.html#:~:text=Art.%201.967.%20As%20disposi%C3%A7%C3%B5es%20que%20excederem%20a%20parte",
+  "localizacao": [
+    {
+      "nivel": "Parte",
+      "titulo": "Parte Especial"
+    },
+    {
+      "nivel": "Livro",
+      "numero": "V",
+      "titulo": "Do Direito das Sucessões"
+    },
+    {
+      "nivel": "Título",
+      "numero": "III",
+      "titulo": "Da Sucessão Testamentária"
+    },
+    {
+      "nivel": "Capítulo",
+      "numero": "XI",
+      "titulo": "Da Redução das Disposições Testamentárias"
+    }
+  ],
+  "notasRedacao": [],
+  "versaoNormativa": "Texto importado da lei integral do Código Civil em 2026-12-08, pendente de conferência na fonte oficial",
+  "consultadoEm": "2026-12-08"
+}

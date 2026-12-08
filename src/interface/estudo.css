@@ -575,6 +575,12 @@ main section a.remissao,
   font-weight: 800;
   font-size: 0.85rem;
 }
+/* Com seis lentes (Instituto e Laboratório incluídos), o rótulo vale mais que
+   a divisão igual: a barra quebra em duas linhas em vez de cortar o texto. */
+.lei-lentes button {
+  flex: 1 1 auto;
+  min-width: max-content;
+}
 .lei-diplomas [aria-pressed="true"] {
   background: var(--superficie);
   box-shadow: inset 0 -2px 0 currentColor;

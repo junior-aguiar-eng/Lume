@@ -1,0 +1,34 @@
+{
+  "id": "cc.1829.v1",
+  "diploma": "Código Civil",
+  "sigla": "CC",
+  "artigo": "1.829",
+  "ref": "CC, art. 1.829",
+  "tipo": "literal",
+  "texto": "Art. 1.829. A sucessão legítima defere-se na ordem seguinte:\n\nI - aos descendentes, em concorrência com o cônjuge sobrevivente, salvo se casado este com o falecido no regime da comunhão universal, ou no da separação obrigatória de bens (art. 1.640, parágrafo único); ou se, no regime da comunhão parcial, o autor da herança não houver deixado bens particulares;\n\nII - aos ascendentes, em concorrência com o cônjuge;\n\nIII - ao cônjuge sobrevivente;\n\nIV - aos colaterais.",
+  "url": "https://www2.camara.leg.br/legin/fed/lei/2002/lei-10406-10-janeiro-2002-432893-normaatualizada-pl.html#:~:text=Art.%201.829.%20A%20sucess%C3%A3o%20leg%C3%ADtima%20defere-se%20na%20ordem",
+  "localizacao": [
+    {
+      "nivel": "Parte",
+      "titulo": "Parte Especial"
+    },
+    {
+      "nivel": "Livro",
+      "numero": "V",
+      "titulo": "Do Direito das Sucessões"
+    },
+    {
+      "nivel": "Título",
+      "numero": "II",
+      "titulo": "Da Sucessão Legítima"
+    },
+    {
+      "nivel": "Capítulo",
+      "numero": "I",
+      "titulo": "Da Ordem da Vocação Hereditária"
+    }
+  ],
+  "notasRedacao": [],
+  "versaoNormativa": "Texto importado da lei integral do Código Civil em 2026-12-08, pendente de conferência na fonte oficial",
+  "consultadoEm": "2026-12-08"
+}

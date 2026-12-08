@@ -273,11 +273,11 @@ Em 7 de dezembro de 2026, `npm run verify` aprovou 209 testes unitários e 110 c
 
 ### E18 · Laboratórios de partilha e legítima
 
-- [ ] Dados em `acervo/laboratorios/<id>.json`, com o ciclo editorial dos mapas (`amostra` só na demonstração; `conferido` com data no build público; fontes vigentes e conferidas), filtro em `recortarAcervo` e validação em `contrato.js`.
-- [ ] Cálculo em funções puras `src/dominio/laboratorios/partilha.js` e `legitima.js`, que devolvem valores, IDs das regras aplicadas e avisos. Valores em centavos inteiros; sobra de divisão por regra determinística, com aviso.
-- [ ] Interface genérica por `modelo` (`src/interface/laboratorio.js` e `laboratorio.css`) e lente “Laboratório” na Lei, só quando houver laboratório disponível para o instituto. Nada é persistido: sem pontuação nem agenda.
-- [ ] A tela mostra sempre o que não foi considerado e o fundamento de cada linha, com a meação separada da herança. Antes de ver, o estudante pode arriscar o resultado (opcional, não gravado).
-- [ ] Os casos P1–P10 e L1–L3 estão na ficha `piloto-1b-sucessoes-vocacao-legitima.md`, que precisa existir antes do código (`D25`).
+- [x] Dados em `acervo/laboratorios/<id>.json`, com o ciclo editorial dos mapas (`amostra` só na demonstração; `conferido` com data no build público; fontes vigentes e conferidas), filtro em `recortarAcervo` e validação em `contrato.js`. Os dois laboratórios do piloto (`civil.sucessoes.laboratorio.partilha` e `.legitima`) estão em `amostra`, e os 14 dispositivos do CC que citam foram cadastrados a partir da lei integral importada, pendentes de conferência.
+- [x] Cálculo em funções puras `src/dominio/laboratorios/partilha.js` e `legitima.js`, que devolvem valores, IDs das regras aplicadas e avisos. Valores em centavos inteiros; sobra de divisão por regra determinística, com aviso.
+- [x] Interface genérica por `modelo` (`src/interface/laboratorio.js` e `laboratorio.css`) e lente “Laboratório” na Lei, só quando houver laboratório disponível para o instituto. Nada é persistido: sem pontuação nem agenda.
+- [x] A tela mostra sempre o que não foi considerado e o fundamento de cada linha, com a meação separada da herança. Antes de ver, o estudante pode arriscar o resultado (opcional, não gravado).
+- [x] Os casos P1–P10 e L1–L3 estão na ficha `piloto-1b-sucessoes-vocacao-legitima.md`, que precisa existir antes do código (`D25`).
 - **Critério (`V23`–`V25`).**
 
 ### E19 · Progresso e motivo do erro
@@ -350,7 +350,7 @@ Receita para o próximo instituto (`D36`): ficha de curadoria; arquivo em `acerv
 | E15  | 5    | Importador do CC (Subtítulo e acentos) com migração    | Concluída | PR #58 (fundido na `main`) · `npm run verify` verde (V16, V17)                                                                                          |
 | E16  | 5    | Área → instituto → capítulo → artigo                   | Concluída | PR #59; apresentação refeita para tela larga (linhas em colunas, trilho do código, painel recolhido) · `npm run verify` verde (136 Playwright, V18–V20) |
 | E17  | 5    | Fixar o capítulo com casos                             | Concluída | PR #65 · `npm run verify` verde (V21, V22 e 320 px; tabela da E17 travada no build público)                                                             |
-| E18  | 5    | Laboratórios de partilha e legítima                    | Pendente  | —                                                                                                                                                       |
+| E18  | 5    | Laboratórios de partilha e legítima                    | Concluída | PR #66 · `npm run verify` verde (V23, V24, V25 e 320 px; laboratórios em `amostra`, só na demonstração)                                                 |
 | E19  | 5    | Progresso ampliado e motivo do erro                    | Pendente  | —                                                                                                                                                       |
 
 **Ordem de execução.** `E13 → E14` e `E15` (independentes entre si) `→ E16 → E17` e `E18` (esta também exige a ficha 1b) `→ E19`, antes de `E09–E12`. A branch de cada fase parte da `main` com a anterior fundida; se não estiver, avisar e declarar a dependência.

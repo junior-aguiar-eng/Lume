@@ -7,5 +7,6 @@ export const catalogo = criarCatalogo(
     demonstracao,
     mapas: acervo.mapas,
     institutos: acervo.institutos,
+    laboratorios: acervo.laboratorios,
   }),
 );

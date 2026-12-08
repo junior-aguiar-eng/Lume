@@ -1,0 +1,127 @@
+{
+  "id": "civil.sucessoes.laboratorio.legitima",
+  "versaoFormato": 1,
+  "revisaoEditorial": 1,
+  "situacao": "amostra",
+  "conferencia": null,
+  "ordem": 2,
+  "modelo": "legitima",
+  "institutoId": "civil.sucessoes",
+  "titulo": "Legítima, parte disponível e redução do testamento",
+  "objetivo": "Variar os bens, as dívidas, a colação e o testamento e ver quanto é legítima, quanto o testador podia dispor e quanto do testamento será reduzido.",
+  "entradas": [
+    {
+      "id": "bens",
+      "tipo": "moeda",
+      "rotulo": "Bens existentes na abertura da sucessão (R$)",
+      "ajuda": "Sem a meação do cônjuge, que não é herança.",
+      "padrao": "1000000,00"
+    },
+    {
+      "id": "dividas",
+      "tipo": "moeda",
+      "rotulo": "Dívidas e despesas do funeral (R$)",
+      "padrao": "100000,00"
+    },
+    {
+      "id": "colacao",
+      "tipo": "moeda",
+      "rotulo": "Doações sujeitas a colação (R$)",
+      "ajuda": "Doações em vida a descendentes, a conferir no inventário.",
+      "padrao": "200000,00"
+    },
+    {
+      "id": "testamento",
+      "tipo": "moeda",
+      "rotulo": "Valor deixado em testamento a terceiro (R$)",
+      "padrao": "600000,00"
+    }
+  ],
+  "premissas": [
+    {
+      "texto": "Há herdeiros necessários (descendentes, ascendentes ou cônjuge).",
+      "fontes": ["cc.1845.v1"]
+    },
+    {
+      "texto": "O testamento beneficia terceiro, que não é herdeiro necessário.",
+      "fontes": ["cc.1789.v1"]
+    }
+  ],
+  "regras": [
+    {
+      "id": "legitima-abate-e-soma",
+      "texto": "A legítima se calcula sobre os bens existentes na abertura da sucessão, abatidas as dívidas e as despesas do funeral, e depois se adiciona o valor dos bens sujeitos a colação.",
+      "fontes": ["cc.1847.v1"]
+    },
+    {
+      "id": "metade-indisponivel",
+      "texto": "Havendo herdeiros necessários, metade da herança lhes pertence de pleno direito (a legítima), e o testador só pode dispor da outra metade.",
+      "fontes": ["cc.1789.v1", "cc.1846.v1"]
+    },
+    {
+      "id": "colacao-na-indisponivel",
+      "texto": "Para o cálculo da legítima, os bens conferidos são computados na parte indisponível, sem aumentar a disponível.",
+      "fontes": ["cc.2002.v1"],
+      "notas": [
+        {
+          "natureza": "interpretacao",
+          "texto": "O laboratório segue a literalidade do parágrafo único do art. 2.002: a colação soma-se só à parte indisponível. Há quem leia o art. 1.847 como base única, que também aumentaria a parte disponível.",
+          "fonte": "Pendente de conferência: doutrina e jurisprudência sobre a conjugação dos arts. 1.847 e 2.002, parágrafo único."
+        }
+      ]
+    },
+    {
+      "id": "reducao-excesso",
+      "texto": "A disposição testamentária que excede a parte disponível é reduzida aos limites dela.",
+      "fontes": ["cc.1967.v1"]
+    }
+  ],
+  "avisos": [
+    {
+      "id": "sobra-centavos",
+      "texto": "A metade deixou sobra de um centavo. Ele foi atribuído à legítima, que é a parte protegida."
+    },
+    {
+      "id": "heranca-insolvente",
+      "texto": "As dívidas superam os bens: a herança é insolvente e o laboratório não a calcula."
+    }
+  ],
+  "saidas": {
+    "grupos": [
+      { "id": "base", "titulo": "Base de cálculo" },
+      { "id": "resultado", "titulo": "Resultado" }
+    ],
+    "linhas": [
+      {
+        "id": "heranca-liquida",
+        "rotulo": "Herança líquida (bens menos dívidas)",
+        "grupo": "base"
+      },
+      {
+        "id": "legitima",
+        "rotulo": "Legítima (parte indisponível)",
+        "grupo": "resultado"
+      },
+      {
+        "id": "disponivel",
+        "rotulo": "Parte disponível",
+        "grupo": "resultado"
+      },
+      {
+        "id": "excesso",
+        "rotulo": "Excesso do testamento a reduzir",
+        "grupo": "resultado"
+      }
+    ]
+  },
+  "palpite": {
+    "linha": "excesso",
+    "pergunta": "Quanto do testamento você acha que será reduzido (R$)?"
+  },
+  "naoCobre": [
+    "Herança insolvente (dívidas maiores que os bens).",
+    "Cláusulas sobre a legítima, como inalienabilidade, e a deserdação.",
+    "A divisão da legítima entre os herdeiros necessários; para ela, veja o laboratório de partilha.",
+    "Redução proporcional entre vários herdeiros e legatários (CC, art. 1.967, §§ 1º e 2º)."
+  ]
+}

@@ -48,6 +48,14 @@ function fontesDoMapa(mapa) {
   ]);
 }
 
+// Dispositivos que sustentam as premissas e as regras do laboratório.
+function fontesDoLaboratorio(laboratorio) {
+  return new Set([
+    ...laboratorio.premissas.flatMap((p) => p.fontes),
+    ...laboratorio.regras.flatMap((r) => r.fontes),
+  ]);
+}
+
 function definicoesDePerguntas(unidades) {
   const definicoes = new Map();
   for (const unidade of unidades)
@@ -86,6 +94,7 @@ export function recortarAcervo(
     data = dataBrasilia(),
     mapas = [],
     institutos = [],
+    laboratorios = [],
   } = {},
 ) {
   const vigentes = new Map(
@@ -133,9 +142,21 @@ export function recortarAcervo(
       vigente(m, data) &&
       [...fontesDoMapa(m)].every((id) => vigentes.has(id)),
   );
+  // O laboratório segue o mesmo ciclo do mapa e exige todas as fontes vigentes.
+  const laboratoriosDisponiveis = laboratorios.filter(
+    (l) =>
+      ((l.situacao === "conferido" && l.conferencia.data <= data) ||
+        (demonstracao && l.situacao === "amostra")) &&
+      vigente(l, data) &&
+      [...fontesDoLaboratorio(l)].every((id) => vigentes.has(id)),
+  );
+  laboratoriosDisponiveis.sort(
+    (a, b) => a.ordem - b.ordem || comparar(a.id, b.id),
+  );
   const fontes = new Set([
     ...disponiveis.flatMap((u) => [...fontesDaUnidade(u)]),
     ...mapasDisponiveis.flatMap((m) => [...fontesDoMapa(m)]),
+    ...laboratoriosDisponiveis.flatMap((l) => [...fontesDoLaboratorio(l)]),
   ]);
   disponiveis.sort(
     (a, b) =>
@@ -149,6 +170,7 @@ export function recortarAcervo(
     mapas: mapasDisponiveis,
     // O instituto só organiza a entrada pelo código; não tem ciclo editorial.
     institutos,
+    laboratorios: laboratoriosDisponiveis,
   };
 }
 
@@ -185,6 +207,7 @@ export function criarCatalogo({
   dispositivos,
   mapas = [],
   institutos = [],
+  laboratorios = [],
 }) {
   const definicoes = definicoesDePerguntas(recebidas);
   const unidades = recebidas.map((u) => ({
@@ -341,6 +364,10 @@ export function criarCatalogo({
     unidades,
     mapas,
     institutos,
+    laboratorios,
+    // Laboratórios disponíveis do instituto, na ordem do acervo.
+    laboratoriosDoInstituto: (institutoId) =>
+      laboratorios.filter((l) => l.institutoId === institutoId),
     // O mapa do instituto a que a unidade pertence, quando houver.
     mapaDaUnidade: (unidade) =>
       mapas.find(

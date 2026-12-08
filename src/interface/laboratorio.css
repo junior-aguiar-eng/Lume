@@ -1,0 +1,185 @@
+/* Laboratório (E18): calculadora de hipóteses dentro da Lei. Sem cor própria:
+   o coral só marca a ação, e o estado vem dos tokens da identidade. */
+.lab {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--espaco-2);
+  padding: clamp(1rem, 2vw, 1.5rem);
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+  background: var(--superficie);
+  box-shadow: var(--sombra-cartao);
+}
+.lab > * {
+  margin: 0;
+}
+.lab h2 {
+  font: 800 1.5rem/1.2 var(--interface);
+}
+.lab h3 {
+  font: 800 1.05rem/1.3 var(--interface);
+}
+.lab-titulo {
+  font-size: 1.2rem;
+}
+.lab-situacao {
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--raio-controle);
+  background: var(--atencao-fundo);
+  color: var(--atencao);
+  font-size: 0.9rem;
+}
+.lab-bloco {
+  display: grid;
+  gap: 0.6rem;
+  padding-top: var(--espaco-2);
+  border-top: 1px solid var(--borda);
+}
+.lab-bloco > * {
+  margin: 0;
+}
+.lab-bloco ul {
+  margin: 0;
+  padding-left: 1.2rem;
+}
+.lab-escolha button {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.lab-campos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr));
+  gap: 0.75rem 1rem;
+}
+.lab-campo {
+  display: grid;
+  gap: 0.25rem;
+  align-content: start;
+}
+.lab-campo label,
+.lab-palpite label {
+  font: 700 0.9rem/1.3 var(--interface);
+}
+.lab-campo input,
+.lab-campo select,
+.lab-palpite input {
+  width: 100%;
+  min-height: var(--alvo);
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--borda-controle);
+  border-radius: var(--raio-controle);
+  background: var(--superficie);
+  color: var(--texto);
+  font: 400 1rem/1.3 var(--interface);
+}
+.lab-campo [aria-invalid="true"] {
+  border-color: var(--erro);
+}
+.lab-campo small {
+  color: var(--secundario);
+  font-size: 0.8rem;
+}
+.lab-campo .lab-erro {
+  color: var(--erro);
+}
+.lab-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+.lab-arriscar {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: var(--alvo);
+  font-size: 0.95rem;
+}
+.lab-palpite {
+  display: grid;
+  gap: 0.5rem;
+  max-width: 28rem;
+}
+.lab-grupo + .lab-grupo {
+  margin-top: var(--espaco-2);
+}
+.lab-grupo h4 {
+  margin: 0 0 0.3rem;
+  font: 700 0.9rem/1.3 var(--interface);
+  color: var(--secundario);
+}
+.lab-bloco .lab-linhas {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lab-linhas > li {
+  padding: 0.65rem 0.1rem;
+  border-top: 1px solid var(--borda);
+}
+.lab-linha-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.15rem 1rem;
+}
+.lab-nome {
+  font-weight: 700;
+}
+.lab-valor {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.lab-linhas details {
+  margin-top: 0.3rem;
+  font-size: 0.95rem;
+}
+.lab-linhas summary {
+  cursor: pointer;
+  color: var(--principal-forte);
+  font-weight: 600;
+}
+.lab-linhas li > small {
+  display: block;
+  color: var(--secundario);
+}
+.lab-regras {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0.4rem 0 0;
+  padding-left: 1.1rem;
+}
+.lab-fontes,
+.lab-nota small {
+  display: block;
+  color: var(--secundario);
+  font-size: 0.8rem;
+}
+.lab-nota {
+  margin: 0.3rem 0 0;
+  font-size: 0.85rem;
+}
+.lab-avisos {
+  display: grid;
+  gap: 0.4rem;
+  margin: var(--espaco-2) 0 0;
+  padding: 0.6rem 0.9rem 0.6rem 1.9rem;
+  border-radius: var(--raio-controle);
+  background: var(--atencao-fundo);
+  color: var(--atencao);
+  font-size: 0.9rem;
+}
+.lab-palpite-resultado {
+  margin: var(--espaco-2) 0 0;
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--raio-controle);
+  background: var(--suave);
+  font-weight: 600;
+}
+.lab-nao-cobre li {
+  color: var(--secundario);
+  font-size: 0.92rem;
+}

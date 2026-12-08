@@ -170,11 +170,14 @@ Cada microecossistema organiza seus artigos em **5 a 8 nós conceituais didátic
 
 O laboratório é uma calculadora de hipóteses ligada a um microecossistema: o estudante inclui e retira familiares ou digita valores e vê o resultado com o fundamento de cada linha. É modo da Lei, não guarda pontuação nem histórico e não agenda revisão. A ficha de curadoria vem antes do código (`D25`).
 
-Cada laboratório declara em `acervo/laboratorios/<id>.json`:
+Cada laboratório declara em `acervo/laboratorios/<id>.json`, com `institutoId` (o instituto cujos artigos o oferecem como lente) e `ordem` (qual abre primeiro):
 
 - **Modelo (`modelo`):** o tipo de problema (por exemplo, `partilha-conjugal`, `legitima`, e no futuro `linha-do-tempo`). A interface escolhe o motor por esse campo; o código nunca testa nome de instituto, unidade ou ramo. Um modelo novo só nasce quando o problema é de outra natureza, é genérico e é reutilizado por outros institutos.
+- **Entradas (`entradas`):** os campos do formulário, do tipo `opcao`, `moeda` (reais) ou `inteiro` (com `min` e `max`), com `padrao` e, se for o caso, `visivelQuando`. Campo oculto não vai ao motor. O ID da entrada é a chave que o motor lê.
 - **Premissas (`premissas`):** o que o cálculo supõe verdadeiro, com o dispositivo (por exemplo, casamento sem separação de fato).
-- **Regras (`regras`):** cada regra aplicada tem `id`, `texto`, `fontes` (IDs de dispositivos vigentes e conferidos) e `notas` (jurisprudência e interpretação, no formato dos mapas, sempre marcadas até a conferência).
+- **Regras (`regras`):** cada regra aplicada tem `id`, `texto`, `fontes` (IDs de dispositivos vigentes e conferidos) e `notas` (jurisprudência e interpretação, no formato dos mapas, sempre marcadas até a conferência). Regra cuja base legal ainda não está no acervo traz `fundamentoPendente` no lugar das fontes.
+- **Avisos (`avisos`) e saídas (`saidas`):** os textos dos avisos que o motor pode devolver e os grupos e linhas do resultado, com o rótulo de cada um. O motor devolve só IDs.
+- **Palpite (`palpite`, opcional):** a linha do resultado que o estudante pode arriscar antes de ver; a comparação não é gravada.
 - **O que não cobre (`naoCobre`):** hipóteses excluídas, mostradas ao estudante junto com o resultado.
 - **Situação:** o mesmo ciclo dos mapas. `amostra` aparece só na demonstração; `conferido` exige data e todas as fontes conferidas.
 
