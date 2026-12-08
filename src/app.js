@@ -61,7 +61,13 @@ import { filaDeRevisao } from "./dominio/sessao.js";
 import { criarAgenda } from "./app/agenda.js";
 import { criarCopia } from "./app/copia.js";
 import { criarFalhas } from "./app/falhas.js";
+import { passoNoInstituto } from "./app/instituto.js";
 import { criarLeis, dependeDaLeiIntegral } from "./app/leis.js";
+import {
+  estruturaDoInstituto,
+  institutoDoArtigo,
+  pontoDeRetomada,
+} from "./dominio/instituto.js";
 import { registrarOffline } from "./app/offline.js";
 import { atualizarPorPartes } from "./app/regioes.js";
 
@@ -126,6 +132,8 @@ let db,
   view = "Hoje",
   acervo = { consulta: "", selecao: undefined, artigo: undefined },
   modoLei = "unidade",
+  // Lei por instituto: instituto aberto, etapa (instituto ou capítulo) e aviso.
+  institutoLei = { id: undefined, etapa: "instituto", aviso: undefined },
   lenteLei = "texto",
   focoLei = false,
   oclusaoLei = {
@@ -300,6 +308,7 @@ function conteudo(now) {
     demonstracao,
     ...acervo,
     modo: modoLei,
+    instituto: institutoLei,
     lente: lenteLei,
     focoLei,
     retornoLei,
@@ -402,6 +411,7 @@ function atualizarBusca() {
     lei(db, {
       ...acervo,
       modo: modoLei,
+      instituto: institutoLei,
       lente: lenteLei,
       focoLei,
       retornoLei,
@@ -531,6 +541,9 @@ async function restaurarPagina(focar = true) {
         : selecaoSalva),
     artigo: artigoValido,
   };
+  // Voltar para um endereço sem artigo reabre o instituto, não um capítulo.
+  if (!artigoValido && institutoLei.etapa === "capitulo")
+    institutoLei = { ...institutoLei, etapa: "instituto" };
   const historica = globalThis.history.state;
   // Endereço do Acervo: troca pelo da Lei sem criar outra entrada.
   if (rota.antiga)
@@ -663,6 +676,8 @@ async function registrarLeituraDoArtigo(acao) {
   if (!(await avaliarArtigo(proximo, d, escolha, agora))) return;
   await confirmar(proximo);
   if (retornoPendente) return;
+  if (acao.avancar && view === "Lei" && modoLei === "instituto")
+    return avancarNoInstituto(d);
   if (view === "Lei") agenda.atualizarSituacaoNaLei(d.id, agora);
   // Troque apenas os controles deste artigo. A posição de leitura, o índice
   // e a seleção nativa do texto pertencem ao documento que já está na tela.
@@ -677,6 +692,52 @@ async function registrarLeituraDoArtigo(acao) {
         ?.focus({ preventScroll: true });
   }
   agenda.atualizarVencimento(agora);
+}
+
+// Lei por instituto: abre um artigo na etapa de capítulo, ou encerra a
+// travessia quando ele não existe.
+function abrirArtigoDoInstituto(d, aviso) {
+  const instituto = institutoDoArtigo(catalogo, d);
+  institutoLei = {
+    id: instituto?.id ?? institutoLei.id,
+    etapa: "capitulo",
+    aviso,
+  };
+  notaStatus = null;
+  lenteLei = "texto";
+  navegar(
+    "Lei",
+    {
+      consulta: "",
+      selecao: temaDoArtigo(catalogo, d, acervo.selecao),
+      artigo: d.id,
+    },
+    false,
+  );
+  main
+    .querySelector(".lei-artigo[aria-current]")
+    ?.scrollIntoView({ block: "nearest" });
+  const titulo = main.querySelector("#painel-passo");
+  if (titulo) {
+    titulo.tabIndex = -1;
+    titulo.focus({ preventScroll: true });
+  }
+}
+
+function seguirNoInstituto(d, sentido) {
+  const passo = passoNoInstituto(catalogo, institutoLei.id, d, sentido);
+  if (passo.destino) return abrirArtigoDoInstituto(passo.destino, passo.aviso);
+  if (passo.fim) {
+    institutoLei = { ...institutoLei, etapa: "instituto", aviso: passo.aviso };
+    render();
+    const titulo = main.querySelector("#titulo-instituto");
+    titulo?.focus({ preventScroll: true });
+    globalThis.scrollTo(0, 0);
+  }
+}
+
+function avancarNoInstituto(d) {
+  seguirNoInstituto(d, 1);
 }
 
 async function executar(acao) {
@@ -1088,7 +1149,14 @@ document.addEventListener("click", async (e) => {
   }
   const nome = alvo?.dataset.a;
   if (!nome || interagindo) return;
-  if (e.detail > 1 && !nome.startsWith("artigo-")) return;
+  // Um segundo clique seguido só vale onde repetir é inofensivo. "Entendi,
+  // próximo" fica de fora: o segundo toque cairia no mesmo lugar, já no artigo
+  // seguinte, e o avaliaria sem leitura. Abrir instituto e capítulo é seguro.
+  const repeticaoSegura =
+    (nome.startsWith("artigo-") && !alvo.hasAttribute("data-avancar")) ||
+    nome.startsWith("instituto/") ||
+    (nome.startsWith("artigo/") && alvo.closest(".lei-instituto"));
+  if (e.detail > 1 && !repeticaoSegura) return;
   if (falhas.ativa() && nome !== "tentar" && nome !== "carregar-versao") return;
   if (nome === "lei-integral-tentar") {
     integral.carregarTodas().catch(() => {
@@ -1179,13 +1247,62 @@ document.addEventListener("click", async (e) => {
   }
   if (nome.startsWith("lei-modo/")) {
     const modo = nome.slice("lei-modo/".length);
-    if (!["unidade", "diploma"].includes(modo)) return;
+    if (!["unidade", "diploma", "instituto"].includes(modo)) return;
     modoLei = modo;
-    if (modo === "diploma") pedirTextoIntegral();
+    if (modo !== "unidade") pedirTextoIntegral();
     render();
     main.querySelector(`[data-a="lei-modo/${modo}"]`)?.focus({
       preventScroll: true,
     });
+    return;
+  }
+  const naEscolhaDoInstituto =
+    /^(instituto|instituto-continuar)\/(.+)$/.exec(nome) ??
+    (nome === "instituto-voltar" ||
+    nome === "instituto-voltar-capitulos" ||
+    nome === "instituto-anterior" ||
+    nome === "instituto-proximo"
+      ? [nome, nome]
+      : undefined);
+  if (naEscolhaDoInstituto && view === "Lei") {
+    const [, comando, id] = naEscolhaDoInstituto;
+    const atual = acervo.artigo && catalogo.dispositivos.get(acervo.artigo);
+    if (comando === "instituto-anterior" || comando === "instituto-proximo") {
+      if (atual)
+        seguirNoInstituto(atual, comando === "instituto-proximo" ? 1 : -1);
+      return;
+    }
+    if (
+      comando === "instituto-voltar" ||
+      comando === "instituto-voltar-capitulos"
+    ) {
+      const escolha = comando === "instituto-voltar";
+      institutoLei = escolha
+        ? { id: undefined, etapa: "instituto" }
+        : { id: institutoLei.id, etapa: "instituto" };
+      render();
+      main
+        .querySelector(escolha ? "#titulo-escolha" : "#titulo-instituto")
+        ?.focus({ preventScroll: true });
+      globalThis.scrollTo(0, 0);
+      return;
+    }
+    const instituto = catalogo.institutos.find((i) => i.id === id);
+    if (!instituto) return;
+    if (comando === "instituto") {
+      modoLei = "instituto";
+      institutoLei = { id: instituto.id, etapa: "instituto" };
+      pedirTextoIntegral();
+      render();
+      main.querySelector("#titulo-instituto")?.focus({ preventScroll: true });
+      globalThis.scrollTo(0, 0);
+      return;
+    }
+    const estrutura = estruturaDoInstituto(catalogo, instituto);
+    const ponto = pontoDeRetomada(db, estrutura);
+    const destino =
+      ponto?.tipo === "concluido" ? estrutura.artigos[0] : ponto?.artigo;
+    if (destino) abrirArtigoDoInstituto(destino);
     return;
   }
   if (nome.startsWith("lei-lente/")) {
@@ -1529,7 +1646,18 @@ document.addEventListener("click", async (e) => {
     }
     // Os mapas e os grifos devolvem ao texto, no ponto do artigo ou do grifo.
     if (alvo.dataset.lente === "texto") lenteLei = "texto";
-    const estrutura = alvo.closest(".lei-estrutura");
+    const doInstituto = naLei && modoLei === "instituto";
+    if (doInstituto) {
+      const instituto = institutoDoArtigo(catalogo, d);
+      institutoLei = {
+        id: instituto?.id ?? institutoLei.id,
+        etapa: "capitulo",
+      };
+      if (alvo.closest(".lei-instituto, .lei-escolha")) lenteLei = "texto";
+    }
+    const estrutura =
+      alvo.closest(".lei-estrutura") ??
+      (doInstituto && alvo.closest(".lei-instituto"));
     navegar(
       "Lei",
       {
@@ -1574,6 +1702,7 @@ document.addEventListener("click", async (e) => {
             itemId: alvo.dataset.item,
             casoId: alvo.dataset.caso,
             versaoTexto: alvo.dataset.versao,
+            avancar: alvo.dataset.avancar !== undefined,
             ...(nome === "salvar-nota-marginal"
               ? {
                   texto:

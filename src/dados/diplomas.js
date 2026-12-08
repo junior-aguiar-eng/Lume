@@ -112,6 +112,7 @@ export const diplomasCanonicos = Object.freeze([
     id: "lei-6858-1980",
     sigla: "Lei 6.858/80",
     diploma: "Lei nº 6.858/1980",
+    assunto: "Valores não recebidos em vida pelo titular",
     nivel: "artigos-pontuais",
     urnLex: "urn:lex:br:federal:lei:1980-11-24;6858",
     semCapitulos: true,
@@ -184,3 +185,13 @@ export const diplomaPorId = (id) =>
 
 export const diplomaPorSigla = (sigla) =>
   typeof sigla === "string" ? porSigla.get(sigla.toUpperCase()) : undefined;
+
+// Nome da lei para quem lê uma conexão (D33): o diploma por extenso e, quando
+// o nome sozinho não diz do que a lei trata, o `assunto` do cadastro.
+export function nomeDaLei(dispositivo) {
+  const cadastro = diplomaPorSigla(dispositivo.sigla);
+  return {
+    nome: cadastro?.diploma ?? dispositivo.diploma,
+    assunto: cadastro?.assunto,
+  };
+}

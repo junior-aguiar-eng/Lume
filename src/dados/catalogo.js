@@ -1,3 +1,5 @@
+import { ordemDoArtigo } from "../dominio/artigos.js";
+
 const comparar = new Intl.Collator("pt-BR", {
   sensitivity: "base",
   numeric: true,
@@ -79,7 +81,12 @@ function conferirSubstituicoes(ativas, unidades) {
 export function recortarAcervo(
   unidades,
   dispositivos,
-  { demonstracao = false, data = dataBrasilia(), mapas = [] } = {},
+  {
+    demonstracao = false,
+    data = dataBrasilia(),
+    mapas = [],
+    institutos = [],
+  } = {},
 ) {
   const vigentes = new Map(
     dispositivos.filter((d) => vigente(d, data)).map((d) => [d.id, d]),
@@ -140,6 +147,8 @@ export function recortarAcervo(
     unidades: disponiveis,
     dispositivos: [...fontes].map((id) => vigentes.get(id)),
     mapas: mapasDisponiveis,
+    // O instituto só organiza a entrada pelo código; não tem ciclo editorial.
+    institutos,
   };
 }
 
@@ -159,15 +168,6 @@ function termos(texto) {
   );
 }
 
-// "1.815-A" ordena depois de "1.815", e "-AA" depois de "-Z".
-function ordemDoArtigo(artigo) {
-  const [, numero = "0", letra = ""] =
-    /^([\d.]+)(?:-([A-Z]{1,2}))?/.exec(artigo) ?? [];
-  let sufixo = 0;
-  for (const c of letra) sufixo = sufixo * 26 + (c.charCodeAt(0) - 64);
-  return Number(numero.replaceAll(".", "")) * 1000 + sufixo;
-}
-
 // Na leitura da lei, cada artigo aparece uma vez: a transcrição integral
 // prevalece sobre o recorte, e este sobre a síntese editorial.
 const prioridade = { literal: 0, recorte: 1, sintese: 2 };
@@ -184,6 +184,7 @@ export function criarCatalogo({
   unidades: recebidas,
   dispositivos,
   mapas = [],
+  institutos = [],
 }) {
   const definicoes = definicoesDePerguntas(recebidas);
   const unidades = recebidas.map((u) => ({
@@ -339,6 +340,7 @@ export function criarCatalogo({
   return {
     unidades,
     mapas,
+    institutos,
     // O mapa do instituto a que a unidade pertence, quando houver.
     mapaDaUnidade: (unidade) =>
       mapas.find(

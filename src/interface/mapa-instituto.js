@@ -17,7 +17,7 @@ import { estadoDoCaso } from "../dominio/revisao-casos.js";
 import { estadoDoContrasteSalvo } from "../dominio/revisao-contrastes.js";
 import { data, html } from "./elementos.js";
 import { artigoIntegral } from "./fundamentos.js";
-import { etiquetaDeEstado } from "./mapa.js";
+import { etiquetaDeEstado, remissaoNomeada } from "./mapa.js";
 
 // Mapa do instituto (F15, F17c, E04, E05): Cérebro Conceitual com leitura
 // completa dos artigos abaixo, etapas multi-camada em Consulta livre,
@@ -658,10 +658,7 @@ export function pontesDoPainel(catalogo, d) {
   const itens = pontes
     .map(({ mapa, etapa, artigos, pendentes, relacao, tensao }) => {
       const outros = [
-        ...artigos.map(
-          (a) =>
-            `<a class="remissao" href="#" data-remissao="${html(a.id)}" aria-haspopup="dialog">${html(nome(a))}</a>`,
-        ),
+        ...artigos.map(remissaoNomeada),
         ...pendentes.map((ref) => `${html(ref)} (cadastro pendente)`),
       ].join(", ");
       const marcaTensao =

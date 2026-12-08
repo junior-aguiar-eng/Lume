@@ -1,6 +1,7 @@
 import { conexoesDoArtigo, mapaDaUnidade } from "../dominio/conexoes.js";
 import { rotulosDeEstado, situacaoDoArtigo } from "../dominio/lei.js";
 import { conceitosDoArtigo } from "../dominio/mapa-instituto.js";
+import { nomeDaLei } from "../dados/diplomas.js";
 import { html } from "./elementos.js";
 
 // Mapas de estudo (F14a, E05): fluxo vertical tipado de conexões de um artigo
@@ -25,6 +26,12 @@ export function etiquetaDeEstado(estado) {
   return `<span class="${classeDoEstado.get(estado)}">${rotulosDeEstado.get(estado)}</span>`;
 }
 
+// Conexão nomeada (D33): o nome da lei, com o assunto quando o cadastro o
+// tem, fica acima do número do artigo.
+export function remissaoNomeada(d) {
+  const { nome: lei, assunto } = nomeDaLei(d);
+  return `<a class="remissao remissao-nomeada" href="#" data-remissao="${html(d.id)}" aria-haspopup="dialog"><span class="remissao-lei">${html(lei)}${assunto ? " · " + html(assunto) : ""}</span><span class="remissao-art">${html(nome(d))}</span></a>`;
+}
 function abrir(d) {
   return `<a class="remissao" href="#" data-remissao="${html(d.id)}" aria-haspopup="dialog">${html(nome(d))}</a>`;
 }
@@ -257,7 +264,7 @@ export function conexoesDoPainel(db, catalogo, artigo, now) {
       const unidadesDoOutro = l.unidades.length
         ? `<span class="mapa-unidade">Unidade: ${l.unidades.map((u) => html(u.titulo)).join("; ")}</span>`
         : "";
-      return `<li>${abrir(l.artigo)} <span class="mapa-estado" data-lei-estado="${html(l.artigo.id)}">${etiquetaDeEstado(estados.get(l.artigo.id))}</span>
+      return `<li>${remissaoNomeada(l.artigo)} <span class="mapa-estado" data-lei-estado="${html(l.artigo.id)}">${etiquetaDeEstado(estados.get(l.artigo.id))}</span>
         <ul class="mapa-relacoes">${frase(d, l)
           .map((texto) => `<li>${html(texto)}</li>`)
           .join("")}</ul>${unidadesDoOutro}</li>`;

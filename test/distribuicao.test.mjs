@@ -25,6 +25,7 @@ test("o build descobre novos arquivos, compartilha a fonte e separa a demonstraÃ
   const root = mkdtempSync(join(tmpdir(), "lume-acervo-"));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   cpSync("src/dados", join(root, "src/dados"), { recursive: true });
+  cpSync("src/dominio/artigos.js", join(root, "src/dominio/artigos.js"));
 
   function gravar({ caminho, dado }) {
     const destino = join(root, caminho);

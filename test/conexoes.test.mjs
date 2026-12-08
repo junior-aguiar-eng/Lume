@@ -144,7 +144,7 @@ test("com muitas ligações o desenho se limita e a lista traz todas", () => {
   const saida = conexoesDoPainel(vazio(), catalogo, d, t);
   assert.equal(conexoesDoArtigo(catalogo, d).ligacoes.length, 11);
   assert.equal(saida.match(/<g class="mapa-no" data-remissao/g).length, 8);
-  assert.equal(saida.match(/<a class="remissao"/g).length, 11);
+  assert.equal(saida.match(/<a class="remissao[ "]/g).length, 11);
   assert.match(saida, /O desenho mostra 8 dos 11 artigos ligados/);
   assert.match(saida, /<span class="lei-contador">11<\/span>/);
 });
