@@ -2115,12 +2115,15 @@ mark[data-grifo]:focus-visible {
   font-size: 0.75rem;
   font-weight: 600;
 }
-/* Barra do capítulo: uma linha, sem cartão. */
+/* Capítulo (protótipo): cabeçalho fino e um cartão por artigo. */
 .lei-capitulo-barra {
-  padding: 0.6rem var(--espaco-2) 0.7rem;
-  border: 1px solid var(--borda);
-  border-radius: var(--raio);
-  background: var(--superficie);
+  padding: 0.6rem 0 0.8rem;
+  border-bottom: 1px solid var(--borda);
+}
+.lei-legenda {
+  margin: 0;
+  color: var(--secundario);
+  font-size: 0.8rem;
 }
 .lei-capitulo-linha {
   display: flex;
@@ -2129,53 +2132,210 @@ mark[data-grifo]:focus-visible {
   justify-content: space-between;
   gap: 0.25rem var(--espaco-2);
 }
+.lei-capitulo-barra h2 {
+  margin: 0;
+  font-size: 1.35rem;
+}
 .lei-capitulo-contagem {
   margin: 0;
   color: var(--secundario);
-  font-size: 0.85rem;
+  font-size: 0.9rem;
 }
 .lei-capitulo-barra .lei-progresso {
-  margin-top: 0.4rem;
+  margin-top: 0.5rem;
 }
-/* Artigos do capítulo: a margem vira uma linha de marcas sob o texto. */
-.lei-capitulo-compacto .lei-artigo {
-  grid-template-columns: minmax(0, 1fr);
+.lei-cartoes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(26rem, 1fr));
+  align-items: start;
+  gap: 0.65rem;
+  margin-top: 0.8rem;
 }
-.lei-capitulo-compacto .lei-margem {
-  grid-column: 1;
-  grid-row: auto;
+/* O <article> global lê em serifa, com quebras preservadas e largura de
+   leitura; o cartão é interface, e só o texto da lei usa a serifa. */
+.lei-cartao-artigo,
+.lei-zoom-cartao {
+  max-width: none;
+  white-space: normal;
+  font: 400 0.95rem/1.4 var(--interface);
+}
+.lei-cartao-artigo .norma-integral,
+.lei-zoom-cartao .norma-integral {
+  font-family: var(--editorial);
+}
+.lei-cartao-artigo {
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+  background: var(--superficie);
+}
+.lei-cartao-artigo .norma-integral {
+  font-size: 1.0625rem;
+  line-height: 1.55;
+}
+.lei-cartao-artigo[aria-current="true"] {
+  border-color: var(--principal);
+}
+.lei-cartao-liga {
   display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.15rem 0.75rem;
-  justify-self: start;
+  flex-direction: column;
+  margin-top: 0.6rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--borda);
+}
+.lei-cartao-liga small {
+  color: var(--secundario);
+  font-size: 0.75rem;
+}
+.lei-cartao-liga strong {
+  font-size: 0.85rem;
+}
+.lei-cartao-acoes {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
   margin-top: 0.4rem;
-  padding: 0.2rem 0.55rem;
 }
-.lei-capitulo-compacto .lei-margem small {
-  display: inline;
+.lei-cartao-acoes button {
+  min-height: var(--alvo);
+  padding-inline: 0.9rem;
 }
-/* O passo do artigo: sempre à vista. Em tela larga fica colado ao topo da
-   coluna do painel; nas demais, em barra fixa na base da tela. */
-.lei-painel > .lei-passo {
-  padding: 0.75rem var(--espaco-2);
+.lei-foco-link {
+  border-color: transparent;
+  background: transparent;
+  color: var(--principal-forte);
+  font-weight: 600;
+}
+.lei-lido {
+  color: var(--secundario);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+/* Artigo em foco (D32): uma coluna de leitura e a barra de passo na base. */
+.lei.lei-so-texto {
+  display: block;
+  max-width: 50rem;
+  margin-inline: auto;
+  padding-bottom: 6rem;
+}
+.lei-zoom-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espaco-2);
+  min-height: var(--alvo);
+  color: var(--secundario);
+  font-size: 0.85rem;
+}
+.lei-zoom-cartao {
+  display: block;
+  padding: 1rem 1.25rem;
   border: 1px solid var(--borda);
   border-radius: var(--raio);
   background: var(--superficie);
   box-shadow: var(--sombra-cartao);
 }
-.lei-passo h3 {
+.lei-zoom-cartao h2 {
   margin: 0 0 0.5rem;
-  font-size: 0.85rem;
+  font-size: 0.95rem;
 }
-.lei-passo .avaliacao-artigo .escolhas-artigo {
+.lei-zoom-ferramentas {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
+  margin-top: 0.65rem;
+}
+.lei-zoom-ferramentas > button,
+.lei-zoom-ferramentas > details > summary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--alvo);
+  padding: 0 1.1rem;
+  border: 1px solid var(--borda-controle);
+  border-radius: var(--raio-controle);
+  background: var(--superficie);
+  font-weight: 600;
+  cursor: pointer;
+}
+.lei-zoom-ferramentas > details {
+  flex: 0 0 auto;
+}
+.lei-zoom-ferramentas > details[open] {
+  flex: 1 0 100%;
+  order: 2;
+}
+.lei-zoom-ferramentas > details[open] > summary {
+  display: inline-flex;
+  margin-bottom: 0.5rem;
+}
+.lei-zoom h3 {
+  margin: 1.1rem 0 0.4rem;
+  font-size: 1rem;
+}
+.lei-ligas {
+  display: grid;
+  gap: 0.4rem;
+}
+.lei-liga {
+  border: 1px solid var(--borda);
+  border-radius: var(--raio-controle);
+  background: var(--superficie);
+}
+.lei-liga summary {
+  display: flex;
+  flex-direction: column;
+  min-height: var(--alvo);
+  padding: 0.4rem 0.85rem;
+  justify-content: center;
+  cursor: pointer;
+}
+.lei-liga summary small {
+  color: var(--secundario);
+  font-size: 0.75rem;
+}
+.lei-liga-linha {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.lei-liga-linha span {
+  color: var(--secundario);
+  font-size: 0.8rem;
+}
+.lei-liga .norma-integral {
+  padding: 0 0.85rem 0.75rem;
+  font-size: 1rem;
+  line-height: 1.55;
+}
+/* Barra de passo: sempre à vista, na base da tela, como no protótipo. */
+.lei-passo {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.6rem max(1rem, calc((100vw - 50rem) / 2));
+  border-top: 1px solid var(--borda);
+  background: var(--fundo, var(--superficie));
+  box-shadow: 0 -4px 16px rgb(0 0 0 / 0.06);
+}
+.lei-passo .avaliacao-artigo {
+  flex: 1;
+}
+.lei-passo .escolhas-artigo {
+  display: flex;
+  gap: 0.5rem;
+}
+.lei-passo .escolhas-artigo button,
+.lei-passo-voltar {
+  min-height: 3rem;
 }
 .lei-passo .escolhas-artigo button {
-  flex: 1 1 auto;
-  min-height: var(--alvo);
+  flex: 1;
 }
 .lei-passo .escolhas-artigo button:first-child {
   border-color: var(--principal);
@@ -2183,63 +2343,11 @@ mark[data-grifo]:focus-visible {
   color: var(--sobre-principal);
   font-weight: 700;
 }
-.lei-passo-nav {
-  display: flex;
-  justify-content: space-between;
-  gap: 0.5rem;
-  margin-top: 0.4rem;
+.lei-passo-voltar {
+  width: 3rem;
 }
-.lei-passo-nav button {
-  min-height: var(--alvo);
-  border-color: transparent;
-  background: transparent;
-  color: var(--secundario);
-}
-/* Painel do artigo na travessia: conexões em linhas, o resto recolhido. */
-.lei[data-modo="instituto"] .lei-conexoes-bloco .mapa-svg,
-.lei[data-modo="instituto"] .lei-conexoes-bloco .mapa-legenda {
+.lei-passo .agenda-do-artigo {
   display: none;
-}
-.lei[data-modo="instituto"] .lei-conexoes-bloco .lei-conexoes > li {
-  padding-block: 0.5rem;
-  border-top: 1px solid var(--borda);
-}
-.lei-mais {
-  margin-top: var(--espaco-2);
-  border-top: 1px solid var(--borda);
-}
-.lei-mais > summary {
-  padding: 0.6rem 0;
-  font-weight: 700;
-  cursor: pointer;
-}
-@media (min-width: 80.01rem) {
-  .lei-painel > .lei-passo {
-    position: sticky;
-    top: 5rem;
-    z-index: 2;
-  }
-}
-@media (max-width: 80rem) {
-  .lei.lei-com-passo {
-    padding-bottom: 9.5rem;
-  }
-  .lei-painel > .lei-passo {
-    position: fixed;
-    inset: auto 0 0;
-    z-index: 5;
-    margin: 0;
-    border-width: 1px 0 0;
-    border-radius: 0;
-    box-shadow: 0 -4px 16px rgb(0 0 0 / 0.1);
-  }
-  .lei-passo .agenda-do-artigo,
-  .lei-passo .lei-nota {
-    display: none;
-  }
-}
-.lei-painel > .lei-passo {
-  margin-bottom: var(--espaco-2);
 }
 .lei-trilho-grupo .lei-temas button[aria-current="true"] {
   background: var(--suave);
