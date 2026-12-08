@@ -536,23 +536,34 @@ test("a lente Unidades lista as unidades que estudam o artigo", async ({
 test("E08/V10: Modo Oclusão na Lei oculta trechos grifados, filtra por função e revela por clique e teclado", async ({
   page,
 }) => {
-  await page.goto(
-    "/#/lei/civil.sucessoes.aceitacao-renuncia?artigo=cc.1806.v1",
-  );
-  // Grifa um trecho diretamente na Lei antes de entrar em Modo Oclusão.
-  await page.getByText("Grifar CC, art. 1.806 pelo teclado").click();
-  const campoGrifo = page.locator("[data-selecao-grifo]");
-  await campoGrifo.evaluate((el) => {
-    const alvo = "instrumento público ou termo judicial";
-    const i = el.value.indexOf(alvo);
-    el.focus();
-    el.setSelectionRange(i, i + alvo.length);
-    el.dispatchEvent(new globalThis.Event("select", { bubbles: true }));
+  const carga = Promise.withResolvers();
+  await page.route(/\/assets\/CC-[\w-]+\.js$/, async (rota) => {
+    await carga.promise;
+    await rota.continue();
   });
-  await page
-    .getByRole("toolbar", { name: "Marca-texto" })
-    .getByRole("button", { name: "Regra" })
-    .click();
+  const campoGrifo = page.locator("[data-selecao-grifo]");
+  const barra = page.getByRole("toolbar", { name: "Marca-texto" });
+  try {
+    await page.goto(
+      "/#/lei/civil.sucessoes.aceitacao-renuncia?artigo=cc.1806.v1",
+    );
+    // A versão integral chega entre a seleção e o clique no marca-texto.
+    await expect(page.locator("[data-carga]")).toBeVisible();
+    await page.getByText("Grifar CC, art. 1.806 pelo teclado").click();
+    await campoGrifo.evaluate((el) => {
+      const alvo = "instrumento público ou termo judicial";
+      const i = el.value.indexOf(alvo);
+      el.focus();
+      el.setSelectionRange(i, i + alvo.length);
+      el.dispatchEvent(new globalThis.Event("select", { bubbles: true }));
+    });
+    await expect(barra).toBeVisible();
+  } finally {
+    carga.resolve();
+  }
+  await expect(page.locator("[data-carga]")).toBeHidden();
+  await expect(campoGrifo).toBeFocused();
+  await barra.getByRole("button", { name: "Regra" }).click();
   await expect(
     page.locator('[data-lei-artigo="cc.1806.v1"] mark.grifo-regra'),
   ).toHaveText("instrumento público ou termo judicial");
