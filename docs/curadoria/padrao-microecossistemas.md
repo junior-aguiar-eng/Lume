@@ -161,3 +161,23 @@ Cada microecossistema organiza seus artigos em **5 a 8 nós conceituais didátic
 - **Riscos de alteração / ADIs:** <artigos sensíveis a reforma ou controle concentrado>.
 - **Requisitos validados para `E04`:** <o que esta ficha confirma ou tensiona no contrato de dados>.
 ```
+
+---
+
+## 5. Laboratórios
+
+**Fase:** `E18` · **Decisões:** `D35`, `D36` e `D22` (`docs/plano-v2.md`)
+
+O laboratório é uma calculadora de hipóteses ligada a um microecossistema: o estudante inclui e retira familiares ou digita valores e vê o resultado com o fundamento de cada linha. É modo da Lei, não guarda pontuação nem histórico e não agenda revisão. A ficha de curadoria vem antes do código (`D25`).
+
+Cada laboratório declara em `acervo/laboratorios/<id>.json`:
+
+- **Modelo (`modelo`):** o tipo de problema (por exemplo, `partilha-conjugal`, `legitima`, e no futuro `linha-do-tempo`). A interface escolhe o motor por esse campo; o código nunca testa nome de instituto, unidade ou ramo. Um modelo novo só nasce quando o problema é de outra natureza, é genérico e é reutilizado por outros institutos.
+- **Premissas (`premissas`):** o que o cálculo supõe verdadeiro, com o dispositivo (por exemplo, casamento sem separação de fato).
+- **Regras (`regras`):** cada regra aplicada tem `id`, `texto`, `fontes` (IDs de dispositivos vigentes e conferidos) e `notas` (jurisprudência e interpretação, no formato dos mapas, sempre marcadas até a conferência).
+- **O que não cobre (`naoCobre`):** hipóteses excluídas, mostradas ao estudante junto com o resultado.
+- **Situação:** o mesmo ciclo dos mapas. `amostra` aparece só na demonstração; `conferido` exige data e todas as fontes conferidas.
+
+O cálculo fica em funções puras de `src/dominio/laboratorios/`, que devolvem valores, IDs das regras aplicadas e avisos. A ficha lista os casos de teste com entrada e resultado exatos. Valores em centavos inteiros; quando a divisão deixa sobra, uma regra determinística a distribui e a tela avisa.
+
+Primeira aplicação: [ficha 1b](piloto-1b-sucessoes-vocacao-legitima.md). Laboratórios de outros ramos seguem este padrão; a prescrição penal usaria o modelo `linha-do-tempo` e depende da importação do `CP` (`E10`).
