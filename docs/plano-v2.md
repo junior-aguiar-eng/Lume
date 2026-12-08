@@ -288,6 +288,14 @@ Em 7 de dezembro de 2026, `npm run verify` aprovou 209 testes unitários e 110 c
 - [ ] Sem dado, mostrar a frase de ausência, nunca 0%.
 - **Critério (`V26`, `V27`).**
 
+### E20 · Microecossistema de ponta a ponta (`D39`)
+
+- [x] A Lei abre em “Por instituto”. O seletor fica com “Por instituto” e “Por diploma”; “Por unidade” sai. Os endereços `#/lei/<unidade>` continuam abrindo a unidade, e `#/lei?artigo=<id>` abre a leitura isolada.
+- [x] O instituto reúne o microecossistema: além dos capítulos, mostra o mapa, os laboratórios e as sessões guiadas (as unidades), com o total de perguntas e casos. O mapa e o laboratório abrem dentro do instituto, com volta para ele. A ligação vem do dado: a unidade e o mapa pertencem ao instituto quando citam artigos do tronco; o laboratório, pelo `institutoId`. Nenhum teste de nome de instituto.
+- [x] O capítulo tem três abas, abertas a qualquer momento (sem trava, `D19`): **Ler** (os cartões), **Recordar** (as perguntas cujas fontes tocam o capítulo) e **Aplicar** (os casos da `E17`). No Recordar, a resposta só aparece depois de “Mostrar resposta”. A primeira avaliação cria o cartão FSRS com o mesmo evento de histórico da sessão, sem `sessaoId`. A pergunta que já tem cartão fica para Revisar. O fim de Ler mantém “Fixar este capítulo”, e as abas ficam à vista no alto.
+- [x] Os botões “Ver unidade na Lei” (Hoje, mapa, painel, Progresso e paleta) levam ao instituto da unidade, com a sessão guiada em destaque.
+- **Critério (`V28`–`V30`).**
+
 ### Curadoria humana e próximos institutos
 
 Os itens abaixo dependem do responsável e não são tarefa de agente: conferir `acervo/mapas/civil.sucessoes.mapa.json` (enquanto em `amostra`, a lente Instituto, as pontes CC × CPC e o caso da Ana não aparecem no site público), conferir a ficha 1b (laboratórios só na demonstração até lá), conferir os capítulos além de Aceitação/renúncia e Excluídos (têm texto, “Entendi” e grifos, sem perguntas nem casos) e as lacunas e itens de certo ou errado, hoje pendentes. Na ficha 1b, decidir também sobre a união estável (STF, Tema 809), fora do primeiro laboratório.
@@ -296,7 +304,7 @@ Receita para o próximo instituto (`D36`): ficha de curadoria; arquivo em `acerv
 
 ---
 
-## 8. Matriz de aceitação da v2 (`V01–V27`)
+## 8. Matriz de aceitação da v2 (`V01–V30`)
 
 | ID  | Onda | Cenário de verificação                                                                            | Resultado exigido                                                                                                 |
 | --- | ---- | ------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
@@ -327,31 +335,35 @@ Receita para o próximo instituto (`D36`): ficha de curadoria; arquivo em `acerv
 | V25 | 5    | Usar o laboratório em 320 px e por teclado                                                        | Sem rolagem horizontal; foco preservado ao recalcular                                                             |
 | V26 | 5    | Errar caso, informar e pular o motivo                                                             | Contagem correta; pular é aceito                                                                                  |
 | V27 | 5    | Importar cópia anterior à `E19`                                                                   | Nenhuma perda                                                                                                     |
+| V28 | 5    | Abrir a Lei pelo menu e o instituto de Sucessões                                                  | Mapa, laboratórios e sessões guiadas no instituto; volta ao instituto sem perder o lugar                          |
+| V29 | 5    | Recordar no capítulo Aceitação e renúncia, sem ler os artigos                                     | Resposta oculta até mostrar; a primeira nota cria o cartão e aparece em Revisar; a sessão aberta não muda         |
+| V30 | 5    | Abrir endereços antigos `#/lei/<unidade>` e `#/lei?artigo=<id>`                                   | Continuam funcionando                                                                                             |
 
 ---
 
-## 9. Controle de andamento (`E01–E19`)
+## 9. Controle de andamento (`E01–E20`)
 
-| Fase | Onda | Escopo resumido                                        | Situação  | Evidência / Commit                                                                                                                                      |
-| ---- | ---- | ------------------------------------------------------ | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| E01  | 1    | Bugs críticos (FSRS, agenda, remissões, mapa, SW, DOM) | Concluída | `fix/e01-estabilizacao-critica` · `npm run verify` verde (187 unitários + 99 Playwright)                                                                |
-| E02  | 1    | Bugs moderados, performance lei integral, A11y e CSS   | Concluída | `fix/e02-estabilizacao-moderada` · `npm run verify` verde (193 unitários + 100 Playwright)                                                              |
-| E03  | 2    | Curadoria pré-código: taxonomia + fichas de 3 pilotos  | Concluída | `docs/e03-curadoria-microecossistemas` · `docs/curadoria/` (padrão + 3 fichas) + `npm run check` verde                                                  |
-| E04  | 2    | Contrato multi-diploma, tensões e Contraste no FSRS    | Concluída | `feat/e04-contrato-multidiploma-contraste` · `npm run verify` verde (199 unitários + 101 Playwright, V06–V07)                                           |
-| E05  | 2    | Redesign de grafos, raias e Leitura Espelhada          | Concluída | `feat/e05-cerebro-conceitual-grafos-espelhada` · `npm run verify` verde (203 unitários + 104 Playwright, V08) + `/demo/` no Pages                       |
-| E06  | 2    | Diagnóstico por camada, Caderno do Mapa e degustação   | Concluída | `feat/e06-diagnostico-caderno-degustacao` · `npm run verify` verde (206 unitários + 107 Playwright)                                                     |
-| E07  | 3    | `ts-fsrs` v6 (`Fuzzing`, `Leeches`, `Desfazer`) + erro | Concluída | `feat/e07-fsrs-avancado-pontos-criticos` · `npm run verify` verde (213 unitários + 112 Playwright, V09)                                                 |
-| E08  | 3    | Oclusão na Lei, grifos livres, nota marginal e prazos  | Concluída | `feat/e08-oclusao-grifos-notas-prazos` · `npm run verify` verde (217 unitários + 114 Playwright, V10)                                                   |
-| E09  | 3    | Redline legislativo, áudio offline e portabilidade     | Pendente  | —                                                                                                                                                       |
-| E10  | 4    | Pipeline híbrido (Câmara/Planalto + Senado) e CLIs     | Pendente  | —                                                                                                                                                       |
-| E11  | 4    | Expansão do catálogo e otimizador FSRS em WASM         | Pendente  | —                                                                                                                                                       |
-| E12  | 4    | Sync E2EE Desktop ↔ Celular e empacotamento comercial  | Pendente  | —                                                                                                                                                       |
-| E13  | 5    | Documentos e decisões `D30–D38`                        | Concluída | PR #56 (fundido na `main`) · `npm run check` verde                                                                                                      |
-| E14  | 5    | Corrigir a tela truncada                               | Concluída | PR #57 (fundido na `main`) · `npm run verify` verde (V15: 1440×780, 1093×614, 390×750 e 320 px)                                                         |
-| E15  | 5    | Importador do CC (Subtítulo e acentos) com migração    | Concluída | PR #58 (fundido na `main`) · `npm run verify` verde (V16, V17)                                                                                          |
-| E16  | 5    | Área → instituto → capítulo → artigo                   | Concluída | PR #59; apresentação refeita para tela larga (linhas em colunas, trilho do código, painel recolhido) · `npm run verify` verde (136 Playwright, V18–V20) |
-| E17  | 5    | Fixar o capítulo com casos                             | Concluída | PR #65 · `npm run verify` verde (V21, V22 e 320 px; tabela da E17 travada no build público)                                                             |
-| E18  | 5    | Laboratórios de partilha e legítima                    | Concluída | PR #66 · `npm run verify` verde (V23, V24, V25 e 320 px; laboratórios em `amostra`, só na demonstração)                                                 |
-| E19  | 5    | Progresso ampliado e motivo do erro                    | Pendente  | —                                                                                                                                                       |
+| Fase | Onda | Escopo resumido                                        | Situação     | Evidência / Commit                                                                                                                                      |
+| ---- | ---- | ------------------------------------------------------ | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| E01  | 1    | Bugs críticos (FSRS, agenda, remissões, mapa, SW, DOM) | Concluída    | `fix/e01-estabilizacao-critica` · `npm run verify` verde (187 unitários + 99 Playwright)                                                                |
+| E02  | 1    | Bugs moderados, performance lei integral, A11y e CSS   | Concluída    | `fix/e02-estabilizacao-moderada` · `npm run verify` verde (193 unitários + 100 Playwright)                                                              |
+| E03  | 2    | Curadoria pré-código: taxonomia + fichas de 3 pilotos  | Concluída    | `docs/e03-curadoria-microecossistemas` · `docs/curadoria/` (padrão + 3 fichas) + `npm run check` verde                                                  |
+| E04  | 2    | Contrato multi-diploma, tensões e Contraste no FSRS    | Concluída    | `feat/e04-contrato-multidiploma-contraste` · `npm run verify` verde (199 unitários + 101 Playwright, V06–V07)                                           |
+| E05  | 2    | Redesign de grafos, raias e Leitura Espelhada          | Concluída    | `feat/e05-cerebro-conceitual-grafos-espelhada` · `npm run verify` verde (203 unitários + 104 Playwright, V08) + `/demo/` no Pages                       |
+| E06  | 2    | Diagnóstico por camada, Caderno do Mapa e degustação   | Concluída    | `feat/e06-diagnostico-caderno-degustacao` · `npm run verify` verde (206 unitários + 107 Playwright)                                                     |
+| E07  | 3    | `ts-fsrs` v6 (`Fuzzing`, `Leeches`, `Desfazer`) + erro | Concluída    | `feat/e07-fsrs-avancado-pontos-criticos` · `npm run verify` verde (213 unitários + 112 Playwright, V09)                                                 |
+| E08  | 3    | Oclusão na Lei, grifos livres, nota marginal e prazos  | Concluída    | `feat/e08-oclusao-grifos-notas-prazos` · `npm run verify` verde (217 unitários + 114 Playwright, V10)                                                   |
+| E09  | 3    | Redline legislativo, áudio offline e portabilidade     | Pendente     | —                                                                                                                                                       |
+| E10  | 4    | Pipeline híbrido (Câmara/Planalto + Senado) e CLIs     | Pendente     | —                                                                                                                                                       |
+| E11  | 4    | Expansão do catálogo e otimizador FSRS em WASM         | Pendente     | —                                                                                                                                                       |
+| E12  | 4    | Sync E2EE Desktop ↔ Celular e empacotamento comercial  | Pendente     | —                                                                                                                                                       |
+| E13  | 5    | Documentos e decisões `D30–D38`                        | Concluída    | PR #56 (fundido na `main`) · `npm run check` verde                                                                                                      |
+| E14  | 5    | Corrigir a tela truncada                               | Concluída    | PR #57 (fundido na `main`) · `npm run verify` verde (V15: 1440×780, 1093×614, 390×750 e 320 px)                                                         |
+| E15  | 5    | Importador do CC (Subtítulo e acentos) com migração    | Concluída    | PR #58 (fundido na `main`) · `npm run verify` verde (V16, V17)                                                                                          |
+| E16  | 5    | Área → instituto → capítulo → artigo                   | Concluída    | PR #59; apresentação refeita para tela larga (linhas em colunas, trilho do código, painel recolhido) · `npm run verify` verde (136 Playwright, V18–V20) |
+| E17  | 5    | Fixar o capítulo com casos                             | Concluída    | PR #65 · `npm run verify` verde (V21, V22 e 320 px; tabela da E17 travada no build público)                                                             |
+| E18  | 5    | Laboratórios de partilha e legítima                    | Concluída    | PR #66 · `npm run verify` verde (V23, V24, V25 e 320 px; laboratórios em `amostra`, só na demonstração)                                                 |
+| E19  | 5    | Progresso ampliado e motivo do erro                    | Pendente     | —                                                                                                                                                       |
+| E20  | 5    | Microecossistema de ponta a ponta (`D39`)              | Em andamento | —                                                                                                                                                       |
 
 **Ordem de execução.** `E13 → E14` e `E15` (independentes entre si) `→ E16 → E17` e `E18` (esta também exige a ficha 1b) `→ E19`, antes de `E09–E12`. A branch de cada fase parte da `main` com a anterior fundida; se não estiver, avisar e declarar a dependência.

@@ -1,0 +1,152 @@
+/* Microecossistema (E20, D39): o instituto com mapa, laboratório e sessões
+   guiadas, e o capítulo com as abas Ler, Recordar e Aplicar. */
+
+.lei-micro {
+  margin-block: var(--espaco-2);
+}
+.lei-portas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lei-porta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0.8rem 1rem;
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+  background: var(--superficie);
+  box-shadow: var(--sombra-cartao);
+  color: var(--texto);
+  text-align: left;
+  font: 400 0.95rem/1.4 var(--interface);
+}
+button.lei-porta:hover {
+  border-color: var(--principal);
+}
+.lei-porta strong {
+  font-weight: 800;
+}
+.lei-porta small {
+  color: var(--secundario);
+  font-size: 0.82rem;
+}
+.lei-porta-info {
+  box-shadow: none;
+  background: transparent;
+}
+
+.lei-sessoes {
+  margin-top: var(--espaco-3);
+}
+.lei-sessoes-lista {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: 0.8rem;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+/* No instituto, cada sessão é um cartão em coluna: texto e ação empilhados. */
+.lei-texto .lei-sessoes-lista .acervo-previa {
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  height: 100%;
+  margin: 0;
+}
+.lei-texto .lei-sessoes-lista .acervo-previa > button {
+  grid-column: 1;
+  grid-row: auto;
+  justify-self: start;
+  margin-top: 0.5rem;
+}
+.lei-texto .lei-sessoes-lista .acervo-previa h2 {
+  font-size: 1.1rem;
+}
+.lei-sessao-destaque .acervo-previa {
+  border-color: var(--principal);
+  box-shadow: 0 0 0 2px var(--principal);
+}
+
+.lei-volta-instituto {
+  margin: 0 0 var(--espaco-2);
+}
+
+.lei-abas {
+  margin-block: var(--espaco-2);
+}
+.lei-abas button {
+  flex: 1 1 auto;
+  min-width: max-content;
+}
+.lei-aba-n {
+  margin-left: 0.25rem;
+  color: var(--secundario);
+  font-size: 0.8em;
+  font-weight: 600;
+}
+
+.lei-recordar {
+  display: grid;
+  gap: var(--espaco-2);
+  max-width: 50rem;
+}
+.lei-recordar > * {
+  margin: 0;
+}
+.lei-recordar h2 {
+  font: 800 1.25rem/1.25 var(--interface);
+}
+.lei-recordar-lista {
+  display: grid;
+  gap: 0.8rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lei-recordar-item {
+  display: grid;
+  gap: 0.6rem;
+  min-width: 0;
+  padding: clamp(0.9rem, 2vw, 1.25rem);
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+  background: var(--superficie);
+  box-shadow: var(--sombra-cartao);
+}
+.lei-recordar-item > * {
+  margin: 0;
+}
+.lei-recordar-item .solucao h2 {
+  font-size: 1rem;
+}
+.lei-recordar-enunciado {
+  font: 600 1.02rem/1.5 var(--interface);
+}
+.lei-recordar-acoes {
+  margin: 0;
+}
+.lei-notas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: 0.5rem;
+}
+.lei-notas button {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  white-space: normal;
+  text-align: left;
+}
+.lei-notas small {
+  color: var(--secundario);
+  font-size: 0.78rem;
+  font-weight: 400;
+}

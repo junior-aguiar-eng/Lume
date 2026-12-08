@@ -40,6 +40,7 @@ import {
 } from "./mapa-instituto.js";
 import { meusGrifosHtml } from "./meus-grifos.js";
 import {
+  abasDoCapitulo,
   artigoEmFoco,
   barraDoCapitulo,
   capituloEmCartoes,
@@ -47,9 +48,12 @@ import {
   estruturaPorInstituto,
   institutoEscolhido,
   passoDoArtigo,
+  recordarOCapitulo,
   trilhoDoInstituto,
   visaoDoInstituto,
+  voltaAoInstituto,
 } from "./tela-instituto.js";
+import { mapasDoInstituto } from "../dominio/microecossistema.js";
 import { fixarOCapitulo, telaDoCaso } from "./fixar-capitulo.js";
 import { institutoDoArtigo } from "../dominio/instituto.js";
 import { laboratorioHtml } from "./laboratorio.js";
@@ -133,10 +137,11 @@ function barra(valor, sigla) {
   return `<span class="lei-barra" aria-hidden="true"><span${classe} style="width: ${valor === undefined ? 0 : porcento(valor)}"></span></span>`;
 }
 
+// A unidade deixou de ser caminho próprio (D39): vive como sessão guiada do
+// instituto. O modo "unidade" só atende aos endereços antigos da unidade.
 const modosDaLei = [
-  ["unidade", "Por unidade"],
-  ["diploma", "Por diploma"],
   ["instituto", "Por instituto"],
+  ["diploma", "Por diploma"],
 ];
 
 // Lentes sobre o mesmo artigo: o texto legal, o mapa da unidade, os grifos
@@ -754,23 +759,48 @@ export function telaLei(db, catalogo, estado, cartaoDoTema, now, demonstracao) {
   const carga = avisoDaCarga(estado.integral);
   if (!d)
     return `${cabecalhoDaPagina("Lei", { demonstracao })}<div class="estado-vazio">${carga || "<h2>Nenhum código disponível.</h2><p>O acervo ainda não tem artigos para ler.</p>"}</div>`;
-  const modo = ["diploma", "instituto"].includes(estado.modo)
-    ? estado.modo
-    : "unidade";
+  // A busca é consulta: mostra as sessões e os artigos encontrados na leitura
+  // de texto, também quando se estuda pelo instituto.
+  const modo =
+    busca && estado.modo === "instituto"
+      ? "unidade"
+      : ["diploma", "instituto"].includes(estado.modo)
+        ? estado.modo
+        : "unidade";
   // Por instituto, a Lei tem três etapas: escolha, instituto e capítulo. Só a
   // última mostra o texto e o painel do artigo (E16).
   const instituto =
     modo === "instituto"
       ? institutoEscolhido(catalogo, estado.instituto?.id)
       : undefined;
+  // O mapa e o laboratório do instituto abrem dentro dele (E20), pela mesma
+  // lente que os abre na leitura isolada.
+  const mapaDoInstituto =
+    instituto &&
+    (mapasDoInstituto(catalogo, instituto).find((m) =>
+      m.etapas.some((e) => e.id === estado.etapaDoMapa),
+    ) ??
+      mapasDoInstituto(catalogo, instituto)[0]);
+  const labsDoInstituto = instituto
+    ? catalogo.laboratoriosDoInstituto(instituto.id)
+    : [];
   const etapa =
     modo !== "instituto"
       ? "texto"
       : !instituto
         ? "escolha"
-        : ["capitulo", "artigo", "caso"].includes(estado.instituto?.etapa)
+        : ["artigo", "caso"].includes(estado.instituto?.etapa)
           ? estado.instituto.etapa
-          : "instituto";
+          : estado.lente === "instituto" && mapaDoInstituto
+            ? "mapa"
+            : estado.lente === "laboratorio" && labsDoInstituto.length
+              ? "laboratorio"
+              : estado.instituto?.etapa === "capitulo"
+                ? "capitulo"
+                : "instituto";
+  const aba = ["recordar", "aplicar"].includes(estado.instituto?.aba)
+    ? estado.instituto.aba
+    : "ler";
   // O texto com lentes e painel é só da Lei por unidade e por diploma; no
   // instituto, capítulo e artigo têm telas próprias (D32).
   const noTexto = etapa === "texto";
@@ -824,46 +854,77 @@ export function telaLei(db, catalogo, estado, cartaoDoTema, now, demonstracao) {
       nota: notaMarginalHtml(db, d, estado.notaStatus),
     });
   };
+  const doCapitulo = () =>
+    barraDoCapitulo(db, catalogo, instituto, d, estado.instituto?.aviso) +
+    abasDoCapitulo(db, catalogo, instituto, d, aba) +
+    (aba === "recordar"
+      ? recordarOCapitulo(db, catalogo, instituto, d, estado.instituto, now)
+      : aba === "aplicar"
+        ? fixarOCapitulo(db, catalogo, instituto, d)
+        : capituloEmCartoes(db, catalogo, instituto, d, textoDe) +
+          fixarOCapitulo(db, catalogo, instituto, d));
   const miolo =
     etapa === "escolha"
       ? escolhaDoInstituto(db, catalogo)
       : etapa === "instituto"
-        ? visaoDoInstituto(db, catalogo, instituto, estado.instituto?.aviso)
-        : etapa === "capitulo"
-          ? barraDoCapitulo(
+        ? visaoDoInstituto(
+            db,
+            catalogo,
+            instituto,
+            estado.instituto?.aviso,
+            cartaoDoTema,
+            estado.instituto?.destaque,
+          )
+        : etapa === "mapa"
+          ? voltaAoInstituto(instituto) +
+            mapaDoInstitutoHtml(
               db,
               catalogo,
-              instituto,
-              d,
-              estado.instituto?.aviso,
-            ) +
-            capituloEmCartoes(db, catalogo, instituto, d, textoDe) +
-            fixarOCapitulo(db, catalogo, instituto, d)
-          : etapa === "caso"
-            ? telaDoCaso(db, catalogo, instituto, d, estado.instituto, now)
-            : etapa === "artigo"
-              ? emFoco()
-              : centro(
-                  db,
-                  catalogo,
-                  {
-                    lente,
-                    filtrosDeGrifos: estado.filtrosDeGrifos,
-                    etapaDoMapa: estado.etapaDoMapa,
-                    visaoDoMapa: estado.visaoDoMapa,
-                    conceitoDoMapa: estado.conceitoDoMapa,
-                    artigoDoConceito: estado.artigoDoConceito,
-                    contrastes: estado.contrastes,
-                    mapaInstituto,
-                    laboratorios,
-                    laboratorio: estado.laboratorio,
-                    oclusao,
-                  },
-                  tema,
-                  d,
-                  cartaoDoTema,
-                  now,
-                );
+              mapaDoInstituto,
+              estado.etapaDoMapa,
+              now,
+              estado.contrastes,
+              {
+                visao: estado.visaoDoMapa,
+                conceitoId: estado.conceitoDoMapa,
+                artigoConceitoId: estado.artigoDoConceito,
+              },
+            )
+          : etapa === "laboratorio"
+            ? voltaAoInstituto(instituto) +
+              laboratorioHtml(
+                catalogo,
+                labsDoInstituto,
+                estado.laboratorio?.id,
+                estado.laboratorio?.estados ?? new Map(),
+              )
+            : etapa === "capitulo"
+              ? doCapitulo()
+              : etapa === "caso"
+                ? telaDoCaso(db, catalogo, instituto, d, estado.instituto, now)
+                : etapa === "artigo"
+                  ? emFoco()
+                  : centro(
+                      db,
+                      catalogo,
+                      {
+                        lente,
+                        filtrosDeGrifos: estado.filtrosDeGrifos,
+                        etapaDoMapa: estado.etapaDoMapa,
+                        visaoDoMapa: estado.visaoDoMapa,
+                        conceitoDoMapa: estado.conceitoDoMapa,
+                        artigoDoConceito: estado.artigoDoConceito,
+                        contrastes: estado.contrastes,
+                        mapaInstituto,
+                        laboratorios,
+                        laboratorio: estado.laboratorio,
+                        oclusao,
+                      },
+                      tema,
+                      d,
+                      cartaoDoTema,
+                      now,
+                    );
   const ferramentas = noTexto
     ? `<div class="lei-ferramentas">${seletorDeLentes(lente, comInstituto, comLaboratorio)}<div class="lei-ferramentas-acoes">${botaoOclusao}${botaoFoco}</div></div>`
     : "";

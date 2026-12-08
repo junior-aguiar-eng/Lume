@@ -126,7 +126,13 @@ test("busca e controles da sessão cabem a 320 px com texto a 200%", async ({
   expect(await largura()).toBe(320);
 
   await botao("Escolher minha primeira unidade").click();
-  await botao("Iniciar leitura").click();
+  // A Lei abre por instituto; as sessões guiadas ficam no instituto (D39).
+  await page
+    .getByRole("button", { name: /^Sucessões/ })
+    .first()
+    .click();
+  expect(await largura()).toBe(320);
+  await botao("Iniciar leitura").first().click();
   await expect(botao("Salvar e sair")).toBeVisible();
   expect(await largura()).toBe(320);
   await botao("Salvar e sair").focus();

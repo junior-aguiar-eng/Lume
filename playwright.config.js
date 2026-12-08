@@ -42,6 +42,7 @@ export default defineConfig({
         "conexoes-nomeadas.spec.js",
         "painel.spec.js",
         "ergonomia.spec.js",
+        "microecossistema.spec.js",
         "primeira-tela.spec.js",
       ],
       use: { baseURL: demo },

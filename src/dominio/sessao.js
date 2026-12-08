@@ -561,6 +561,34 @@ export function registrarCasoAvulso(db, unidade, caso, acerto, now) {
   );
 }
 
+// Pergunta recordada pelo capítulo (E20): a primeira nota cria o cartão com o
+// mesmo evento da recuperação guiada, sem `sessaoId`. Pergunta que já tem
+// cartão fica para Revisar; devolve falso sem gravar nada.
+export async function registrarPerguntaAvulsa(
+  db,
+  unidade,
+  pergunta,
+  nota,
+  now,
+) {
+  if (Object.hasOwn(db.cards, pergunta.id)) return false;
+  const resultado = await avaliar(null, nota, now);
+  if (Object.hasOwn(db.cards, pergunta.id)) return false;
+  db.cards[pergunta.id] = resultado.card;
+  db.historico.push({
+    idEvento: globalThis.crypto.randomUUID(),
+    unidadeId: unidade.id,
+    revisaoEditorial: unidade.revisaoEditorial,
+    data: now,
+    revisao: false,
+    id: pergunta.id,
+    perguntaId: pergunta.id,
+    registro: resultado.revlog,
+    motor: resultado.motor,
+  });
+  return true;
+}
+
 function aplicacao(db, s, a, unidade, now) {
   const pendentes = casosPendentes(db, s, unidade);
   const indice = posicaoSalva(pendentes, s.casoId);
