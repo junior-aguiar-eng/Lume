@@ -4,6 +4,8 @@ import { validarEstado } from "./migracao.js";
 // registro em lume.progresso.2 e só aceita o que esta versão sabe ler.
 export const formatoCopia = "lume.copia";
 export const esquemaCopia = 2;
+export const limiteCopiaMiB = 32;
+export const limiteCopiaBytes = limiteCopiaMiB * 1024 * 1024;
 
 export class CopiaInvalida extends Error {
   constructor(mensagem, opcoes) {

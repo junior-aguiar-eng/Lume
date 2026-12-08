@@ -177,8 +177,30 @@ test("resume e nomeia a cópia", async () => {
   );
 });
 
-test("E02: confirmar importação aplica ajustarAgenda e solicita texto integral quando necessário", async () => {
+test("E02: confirmar importação aplica ajustarAgenda e solicita texto integral quando necessário", async (t) => {
   const { criarCopia } = await import("../src/app/copia.js");
+  let terminou = false;
+  const workerOriginal = globalThis.Worker;
+  globalThis.Worker = class {
+    constructor() {
+      globalThis.queueMicrotask(() =>
+        this.onmessage({ data: { pronto: true } }),
+      );
+    }
+    async postMessage(arquivo) {
+      const lida = lerCopia(await arquivo.text());
+      this.onmessage({
+        data: { ...lida, resumo: resumirProgresso(lida.estado) },
+      });
+    }
+    terminate() {
+      terminou = true;
+    }
+  };
+  t.after(() => {
+    if (workerOriginal === undefined) delete globalThis.Worker;
+    else globalThis.Worker = workerOriginal;
+  });
   const estado = await progresso();
   // Simula cartão de pergunta com vencimento acima do teto (1000 dias).
   const card = estado.cards[pergunta];
@@ -210,7 +232,8 @@ test("E02: confirmar importação aplica ajustarAgenda e solicita texto integral
     pausa: null,
     sessoesGuardadas: [],
   };
-  await copia.selecionarArquivo({ text: async () => texto }, dbAtual);
+  await copia.selecionarArquivo(new globalThis.Blob([texto]), dbAtual);
+  assert.equal(terminou, true);
   assert.equal(copia.dados().mensagem, null);
   await copia.executar("confirmar-importacao", dbAtual);
   assert.ok(salvo);

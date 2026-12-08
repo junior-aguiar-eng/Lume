@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
+import { limiteCopiaBytes } from "../../src/dados/copia.js";
 import { lerBanco } from "./banco.js";
 
 const amostra = "civil.sucessoes.credores";
@@ -61,6 +62,10 @@ test("exporta e restaura o progresso em um perfil limpo", async ({
   await expect(regiao(limpo, "Primeira recordação")).toContainText(
     "Ainda sem primeiras avaliações",
   );
+  await limpo.waitForFunction(
+    () => globalThis.navigator.serviceWorker.controller !== null,
+  );
+  await contexto.setOffline(true);
   await importar(limpo, "copia.json", texto);
   const confirmacao = limpo.getByRole("group", {
     name: "Substituir o progresso atual?",
@@ -87,6 +92,46 @@ test("exporta e restaura o progresso em um perfil limpo", async ({
     0,
   );
   await contexto.close();
+});
+
+test("a importação aceita o limite exato e recusa um byte a mais antes de abrir o worker", async ({
+  page,
+}) => {
+  await estudarUmaPergunta(page);
+  const antes = await lerBanco(page);
+  const texto = await exportar(page);
+  const selecionar = (tamanho) =>
+    page.locator('input[name="importar-copia"]').evaluate(
+      (campo, { texto, tamanho }) => {
+        const arquivo = new globalThis.File([texto], "copia.json");
+        // Simula o tamanho informado pelo seletor sem materializar 32 MiB.
+        Object.defineProperty(arquivo, "size", { value: tamanho });
+        Object.defineProperty(campo, "files", {
+          configurable: true,
+          value: [arquivo],
+        });
+        campo.dispatchEvent(new globalThis.Event("change", { bubbles: true }));
+        delete campo.files;
+      },
+      { texto, tamanho },
+    );
+  await selecionar(limiteCopiaBytes);
+  const confirmacao = page.getByRole("group", {
+    name: "Substituir o progresso atual?",
+  });
+  await expect(confirmacao).toBeVisible();
+
+  let workerIniciado = false;
+  page.on("worker", () => (workerIniciado = true));
+  await selecionar(limiteCopiaBytes + 1);
+  const mensagem = page.locator("[data-status-copia]");
+  await expect(mensagem).toContainText(
+    "O arquivo supera o limite de 32 MiB para importar uma cópia. Nada foi alterado.",
+  );
+  await expect(mensagem).toBeFocused();
+  await expect(confirmacao).toHaveCount(0);
+  expect(workerIniciado).toBe(false);
+  expect(await lerBanco(page)).toEqual(antes);
 });
 
 test("recusa arquivos inválidos e cancela sem alterar o progresso", async ({
