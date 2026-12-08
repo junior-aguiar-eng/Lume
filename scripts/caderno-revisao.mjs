@@ -11,6 +11,7 @@ function catalogoEditorial() {
   const dispositivos = [];
   const mapas = [];
   const institutos = [];
+  const laboratorios = [];
   for (const arquivo of globSync("acervo/**/*.json", { cwd: raiz }).sort()) {
     const caminho = arquivo.replaceAll("\\", "/");
     // A lei integral importada (F17) não é conteúdo editorial.
@@ -22,10 +23,12 @@ function catalogoEditorial() {
         ? mapas
         : caminho.startsWith("acervo/institutos/")
           ? institutos
-          : unidades;
+          : caminho.startsWith("acervo/laboratorios/")
+            ? laboratorios
+            : unidades;
     lista.push({ caminho, dado });
   }
-  validarAcervo(unidades, dispositivos, mapas, institutos);
+  validarAcervo(unidades, dispositivos, mapas, institutos, laboratorios);
   // A revisão inclui unidades e mapas pendentes. O recorte de estudo é independente.
   return criarCatalogo({
     unidades: unidades.map(({ dado }) => dado),

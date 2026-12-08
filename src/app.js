@@ -66,6 +66,7 @@ import { criarAgenda } from "./app/agenda.js";
 import { criarCopia } from "./app/copia.js";
 import { criarFalhas } from "./app/falhas.js";
 import { passoNoInstituto } from "./app/instituto.js";
+import { criarLaboratorio } from "./app/laboratorio.js";
 import { criarLeis, dependeDaLeiIntegral } from "./app/leis.js";
 import {
   estruturaDoInstituto,
@@ -298,6 +299,11 @@ const agenda = criarAgenda({
   estado: () => ({ db, view }),
   conteudo,
 });
+const laboratorio = criarLaboratorio({
+  main,
+  catalogo,
+  render: () => render(),
+});
 const copia = criarCopia({
   main,
   catalogo,
@@ -313,6 +319,7 @@ function conteudo(now) {
     ...acervo,
     modo: modoLei,
     instituto: institutoLei,
+    laboratorio: laboratorio.estado,
     lente: lenteLei,
     focoLei,
     retornoLei,
@@ -416,6 +423,7 @@ function atualizarBusca() {
       ...acervo,
       modo: modoLei,
       instituto: institutoLei,
+      laboratorio: laboratorio.estado,
       lente: lenteLei,
       focoLei,
       retornoLei,
@@ -1094,6 +1102,7 @@ async function mudarRetencao(percentual) {
   main.querySelector("#campo-retencao")?.focus({ preventScroll: true });
 }
 main.addEventListener("change", async (e) => {
+  if (laboratorio.aoMudar(e.target)) return;
   if (e.target.name === "retencao-alvo") {
     await mudarRetencao(Number(e.target.value));
     return;
@@ -1146,6 +1155,7 @@ main.addEventListener("change", async (e) => {
   }
 });
 main.addEventListener("input", (e) => {
+  if (laboratorio.aoDigitar(e.target)) return;
   if (e.target.hasAttribute?.("data-contraste-frase")) {
     const cid = e.target.dataset.contrasteId;
     const c = catalogo.mapas
@@ -1323,6 +1333,7 @@ document.addEventListener("click", async (e) => {
     });
     return;
   }
+  if (view === "Lei" && laboratorio.agir(nome)) return;
   const casoAberto = /^instituto-caso\/([^/]+)\/([^/]+)$/.exec(nome);
   if (
     view === "Lei" &&
@@ -1400,7 +1411,16 @@ document.addEventListener("click", async (e) => {
   }
   if (nome.startsWith("lei-lente/")) {
     const lente = nome.slice("lei-lente/".length);
-    if (!["texto", "mapa", "grifos", "unidades", "instituto"].includes(lente))
+    if (
+      ![
+        "texto",
+        "mapa",
+        "grifos",
+        "unidades",
+        "instituto",
+        "laboratorio",
+      ].includes(lente)
+    )
       return;
     lenteLei = lente;
     if (lente === "instituto" && retornoLei?.tipo === "mapa")

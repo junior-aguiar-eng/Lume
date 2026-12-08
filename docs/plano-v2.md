@@ -273,11 +273,11 @@ Em 7 de dezembro de 2026, `npm run verify` aprovou 209 testes unitários e 110 c
 
 ### E18 · Laboratórios de partilha e legítima
 
-- [ ] Dados em `acervo/laboratorios/<id>.json`, com o ciclo editorial dos mapas (`amostra` só na demonstração; `conferido` com data no build público; fontes vigentes e conferidas), filtro em `recortarAcervo` e validação em `contrato.js`.
-- [ ] Cálculo em funções puras `src/dominio/laboratorios/partilha.js` e `legitima.js`, que devolvem valores, IDs das regras aplicadas e avisos. Valores em centavos inteiros; sobra de divisão por regra determinística, com aviso.
-- [ ] Interface genérica por `modelo` (`src/interface/laboratorio.js` e `laboratorio.css`) e lente “Laboratório” na Lei, só quando houver laboratório disponível para o instituto. Nada é persistido: sem pontuação nem agenda.
-- [ ] A tela mostra sempre o que não foi considerado e o fundamento de cada linha, com a meação separada da herança. Antes de ver, o estudante pode arriscar o resultado (opcional, não gravado).
-- [ ] Os casos P1–P10 e L1–L3 estão na ficha `piloto-1b-sucessoes-vocacao-legitima.md`, que precisa existir antes do código (`D25`).
+- [x] Dados em `acervo/laboratorios/<id>.json`, com o ciclo editorial dos mapas (`amostra` só na demonstração; `conferido` com data no build público; fontes vigentes e conferidas), filtro em `recortarAcervo` e validação em `contrato.js`. Os dois laboratórios do piloto (`civil.sucessoes.laboratorio.partilha` e `.legitima`) estão em `amostra`, e os 14 dispositivos do CC que citam foram cadastrados a partir da lei integral importada, pendentes de conferência.
+- [x] Cálculo em funções puras `src/dominio/laboratorios/partilha.js` e `legitima.js`, que devolvem valores, IDs das regras aplicadas e avisos. Valores em centavos inteiros; sobra de divisão por regra determinística, com aviso.
+- [x] Interface genérica por `modelo` (`src/interface/laboratorio.js` e `laboratorio.css`) e lente “Laboratório” na Lei, só quando houver laboratório disponível para o instituto. Nada é persistido: sem pontuação nem agenda.
+- [x] A tela mostra sempre o que não foi considerado e o fundamento de cada linha, com a meação separada da herança. Antes de ver, o estudante pode arriscar o resultado (opcional, não gravado).
+- [x] Os casos P1–P10 e L1–L3 estão na ficha `piloto-1b-sucessoes-vocacao-legitima.md`, que precisa existir antes do código (`D25`).
 - **Critério (`V23`–`V25`).**
 
 ### E19 · Progresso e motivo do erro

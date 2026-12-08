@@ -42,6 +42,7 @@ function pluginAcervo(demonstracao) {
       const dispositivos = [];
       const mapas = [];
       const institutos = [];
+      const laboratorios = [];
       if (compilacao) this.addWatchFile(join(raiz, "acervo"));
       for (const arquivo of globSync("acervo/**/*.json", {
         cwd: raiz,
@@ -72,8 +73,10 @@ function pluginAcervo(demonstracao) {
         else if (partes[1] === "mapas" && partes.length === 3) destino = mapas;
         else if (partes[1] === "institutos" && partes.length === 3)
           destino = institutos;
+        else if (partes[1] === "laboratorios" && partes.length === 3)
+          destino = laboratorios;
         else if (
-          !["dispositivos", "institutos"].includes(partes[1]) &&
+          !["dispositivos", "institutos", "laboratorios"].includes(partes[1]) &&
           partes.length === 4
         )
           destino = unidades;
@@ -89,7 +92,7 @@ function pluginAcervo(demonstracao) {
           });
         }
       }
-      validarAcervo(unidades, dispositivos, mapas, institutos);
+      validarAcervo(unidades, dispositivos, mapas, institutos, laboratorios);
       // O intervalo do instituto precisa existir no código importado.
       for (const { caminho, dado } of institutos) {
         const lei = leis.get(dado.tronco.sigla);
@@ -106,6 +109,7 @@ function pluginAcervo(demonstracao) {
           demonstracao,
           mapas: mapas.map((m) => m.dado),
           institutos: institutos.map((i) => i.dado),
+          laboratorios: laboratorios.map((l) => l.dado),
         },
       );
       for (const d of acervo.dispositivos)

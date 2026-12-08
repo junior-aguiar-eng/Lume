@@ -51,6 +51,8 @@ import {
   visaoDoInstituto,
 } from "./tela-instituto.js";
 import { fixarOCapitulo, telaDoCaso } from "./fixar-capitulo.js";
+import { institutoDoArtigo } from "../dominio/instituto.js";
+import { laboratorioHtml } from "./laboratorio.js";
 
 // Tela Lei (seção 6.2): estrutura do código com domínio por capítulo,
 // texto contínuo com o estado de cada artigo na margem e painel do artigo.
@@ -146,13 +148,17 @@ const lentesDaLei = [
   ["unidades", "Unidades"],
 ];
 
-// O instituto só vira lente quando existe um mapa para ele.
+// O instituto só vira lente quando existe um mapa para ele, e o laboratório,
+// quando o instituto do artigo tem laboratório disponível (E18).
 const lenteDoInstituto = ["instituto", "Instituto"];
+const lenteDoLaboratorio = ["laboratorio", "Laboratório"];
 
-function seletorDeLentes(lente, comInstituto) {
-  const botoes = (
-    comInstituto ? [...lentesDaLei, lenteDoInstituto] : lentesDaLei
-  )
+function seletorDeLentes(lente, comInstituto, comLaboratorio) {
+  const botoes = [
+    ...lentesDaLei,
+    ...(comInstituto ? [lenteDoInstituto] : []),
+    ...(comLaboratorio ? [lenteDoLaboratorio] : []),
+  ]
     .map(
       ([id, rotulo]) =>
         `<button type="button" data-a="lei-lente/${id}" aria-pressed="${id === lente}">${rotulo}</button>`,
@@ -673,6 +679,8 @@ function centro(
     artigoDoConceito,
     contrastes,
     mapaInstituto,
+    laboratorios,
+    laboratorio,
     oclusao,
   },
   tema,
@@ -680,6 +688,13 @@ function centro(
   cartaoDoTema,
   now,
 ) {
+  if (lente === "laboratorio" && laboratorios.length)
+    return laboratorioHtml(
+      catalogo,
+      laboratorios,
+      laboratorio?.id,
+      laboratorio?.estados ?? new Map(),
+    );
   if (lente === "mapa") {
     const unidade = tema ?? unidadesDoArtigo(catalogo, d)[0];
     return unidade
@@ -761,9 +776,14 @@ export function telaLei(db, catalogo, estado, cartaoDoTema, now, demonstracao) {
   const noTexto = etapa === "texto";
   const mapaInstituto = mapaDaTela(catalogo, tema, d, estado.etapaDoMapa);
   const comInstituto = Boolean(mapaInstituto);
+  const laboratorios = catalogo.laboratoriosDoInstituto(
+    institutoDoArtigo(catalogo, d)?.id,
+  );
+  const comLaboratorio = laboratorios.length > 0;
   const lente =
     lentesDaLei.some(([id]) => id === estado.lente) ||
-    (comInstituto && estado.lente === "instituto")
+    (comInstituto && estado.lente === "instituto") ||
+    (comLaboratorio && estado.lente === "laboratorio")
       ? estado.lente
       : "texto";
   const foco = Boolean(estado.focoLei);
@@ -835,6 +855,8 @@ export function telaLei(db, catalogo, estado, cartaoDoTema, now, demonstracao) {
                     artigoDoConceito: estado.artigoDoConceito,
                     contrastes: estado.contrastes,
                     mapaInstituto,
+                    laboratorios,
+                    laboratorio: estado.laboratorio,
                     oclusao,
                   },
                   tema,
@@ -843,7 +865,7 @@ export function telaLei(db, catalogo, estado, cartaoDoTema, now, demonstracao) {
                   now,
                 );
   const ferramentas = noTexto
-    ? `<div class="lei-ferramentas">${seletorDeLentes(lente, comInstituto)}<div class="lei-ferramentas-acoes">${botaoOclusao}${botaoFoco}</div></div>`
+    ? `<div class="lei-ferramentas">${seletorDeLentes(lente, comInstituto, comLaboratorio)}<div class="lei-ferramentas-acoes">${botaoOclusao}${botaoFoco}</div></div>`
     : "";
   const passo =
     etapa === "artigo" ? passoDoArtigo(db, catalogo, instituto, d, now) : "";

@@ -1,0 +1,214 @@
+{
+  "id": "civil.sucessoes.laboratorio.partilha",
+  "versaoFormato": 1,
+  "revisaoEditorial": 1,
+  "situacao": "amostra",
+  "conferencia": null,
+  "ordem": 1,
+  "modelo": "partilha-conjugal",
+  "institutoId": "civil.sucessoes",
+  "titulo": "Partilha entre cônjuge, descendentes e ascendentes",
+  "objetivo": "Variar o regime de bens, os bens e a família do falecido e ver quanto é meação do cônjuge, quanto é herança e quem a recebe.",
+  "entradas": [
+    {
+      "id": "regime",
+      "tipo": "opcao",
+      "rotulo": "Regime de bens do casamento",
+      "padrao": "parcial",
+      "opcoes": [
+        { "valor": "parcial", "rotulo": "Comunhão parcial" },
+        { "valor": "universal", "rotulo": "Comunhão universal" },
+        { "valor": "separacao", "rotulo": "Separação convencional" },
+        { "valor": "sem-conjuge", "rotulo": "Sem cônjuge sobrevivente" }
+      ]
+    },
+    {
+      "id": "comuns",
+      "tipo": "moeda",
+      "rotulo": "Bens comuns (R$)",
+      "ajuda": "Bens do casal. Metade é meação do cônjuge.",
+      "padrao": "600000,00",
+      "visivelQuando": {
+        "campo": "regime",
+        "valores": ["parcial", "universal"]
+      }
+    },
+    {
+      "id": "particulares",
+      "tipo": "moeda",
+      "rotulo": "Bens particulares do falecido (R$)",
+      "ajuda": "Bens só do falecido. Na separação convencional, todos os bens dele.",
+      "padrao": "300000,00",
+      "visivelQuando": {
+        "campo": "regime",
+        "valores": ["parcial", "separacao", "sem-conjuge"]
+      }
+    },
+    {
+      "id": "filhosComuns",
+      "tipo": "inteiro",
+      "rotulo": "Filhos comuns (do falecido e do cônjuge)",
+      "padrao": "2",
+      "min": 0,
+      "max": 8,
+      "visivelQuando": {
+        "campo": "regime",
+        "valores": ["parcial", "universal", "separacao"]
+      }
+    },
+    {
+      "id": "filhosProprios",
+      "tipo": "inteiro",
+      "rotulo": "Filhos só do falecido",
+      "padrao": "0",
+      "min": 0,
+      "max": 8
+    },
+    {
+      "id": "pais",
+      "tipo": "inteiro",
+      "rotulo": "Pais vivos do falecido (0 a 2)",
+      "ajuda": "Só conta se o falecido não deixou filhos.",
+      "padrao": "0",
+      "min": 0,
+      "max": 2
+    }
+  ],
+  "premissas": [
+    {
+      "texto": "O casamento subsistia ao tempo da morte, sem separação judicial nem separação de fato por mais de dois anos.",
+      "fontes": ["cc.1830.v1"]
+    },
+    {
+      "texto": "Os filhos herdam por direito próprio e por cabeça; não há descendente de grau mais remoto nem herdeiro que tenha renunciado, sido excluído ou premorrido.",
+      "fontes": ["cc.1829.v1"]
+    },
+    {
+      "texto": "Os bens são os existentes na abertura da sucessão, já sem dívidas; não há testamento nem doação em vida.",
+      "fontes": ["cc.1846.v1"]
+    }
+  ],
+  "regras": [
+    {
+      "id": "ordem-da-vocacao",
+      "texto": "A sucessão legítima se defere, nesta ordem, aos descendentes, aos ascendentes, ao cônjuge sobrevivente e aos colaterais; descendentes e ascendentes concorrem com o cônjuge.",
+      "fontes": ["cc.1829.v1"]
+    },
+    {
+      "id": "meacao-regime",
+      "texto": "A meação pertence ao cônjuge pelo regime de bens e não integra a herança; só a outra metade dos bens comuns, somada aos bens particulares, é partilhada.",
+      "fontes": [],
+      "fundamentoPendente": "Regime de bens entre os cônjuges (CC, arts. 1.658 e seguintes), ainda não cadastrado no acervo."
+    },
+    {
+      "id": "parcial-particulares",
+      "texto": "Na comunhão parcial, o cônjuge concorre com os descendentes só nos bens particulares; sem bens particulares, não concorre.",
+      "fontes": ["cc.1829.v1"],
+      "notas": [
+        {
+          "natureza": "jurisprudencia",
+          "texto": "O STJ entende que, na comunhão parcial, o cônjuge concorre com os descendentes apenas quanto aos bens particulares do falecido.",
+          "fonte": "Pendente de conferência: REsp 1.368.123/SP (2ª Seção, j. 22/04/2015, DJe 08/06/2015). Ementa lida no índice do STJ em 8/12/2026; conferir o inteiro teor."
+        }
+      ]
+    },
+    {
+      "id": "universal-sem-concorrencia",
+      "texto": "Na comunhão universal, o cônjuge não concorre com os descendentes: ele já tem a meação de todos os bens comuns.",
+      "fontes": ["cc.1829.v1"]
+    },
+    {
+      "id": "separacao-convencional-concorre",
+      "texto": "Na separação convencional, o cônjuge concorre com os descendentes.",
+      "fontes": ["cc.1829.v1"],
+      "notas": [
+        {
+          "natureza": "jurisprudencia",
+          "texto": "A 2ª Seção do STJ firmou que, na separação convencional, o cônjuge concorre com os descendentes; a tese anterior em sentido contrário foi superada.",
+          "fonte": "Pendente de conferência: REsp 1.382.170/SP (2ª Seção, j. 22/04/2015, DJe 26/05/2015). O acórdão não foi devolvido pelo índice em 8/12/2026, apenas citado pelo REsp 1.830.753; conferir o inteiro teor e a superação do REsp 992.749/MS."
+        }
+      ]
+    },
+    {
+      "id": "quinhao-igual",
+      "texto": "O cônjuge que concorre com os descendentes recebe quinhão igual ao de cada um deles.",
+      "fontes": ["cc.1832.v1"]
+    },
+    {
+      "id": "reserva-quarta-parte",
+      "texto": "O quinhão do cônjuge não pode ser inferior à quarta parte da herança se ele for ascendente de todos os herdeiros com que concorrer, isto é, se todos os filhos forem comuns.",
+      "fontes": ["cc.1832.v1"],
+      "notas": [
+        {
+          "natureza": "interpretacao",
+          "texto": "Na comunhão parcial, o laboratório calcula a quarta parte sobre os bens em que o cônjuge concorre (os particulares). A base da reserva é objeto de leituras diversas.",
+          "fonte": "Pendente de conferência: doutrina e jurisprudência sobre a base de cálculo da reserva do art. 1.832 na comunhão parcial."
+        }
+      ]
+    },
+    {
+      "id": "filiacao-hibrida",
+      "texto": "Com filhos comuns e filhos só do falecido, a reserva de um quarto não se aplica: o cônjuge recebe quinhão igual ao dos descendentes.",
+      "fontes": ["cc.1832.v1"],
+      "notas": [
+        {
+          "natureza": "jurisprudencia",
+          "texto": "O entendimento de que a reserva não se aplica à filiação híbrida precisa de um julgado identificado antes de ser publicado como regra conferida.",
+          "fonte": "Pendente de conferência: julgado a identificar (a consulta ao índice do STJ em 8/12/2026 não o localizou). A V Jornada de Direito Civil (CJF) trata do tema; conferir o enunciado."
+        }
+      ]
+    },
+    {
+      "id": "ascendentes-um-terco-meio",
+      "texto": "Sem descendentes, o cônjuge concorre com os ascendentes sobre toda a herança: um terço com os dois pais, metade se houver só um ascendente.",
+      "fontes": ["cc.1829.v1", "cc.1836.v1", "cc.1837.v1"]
+    },
+    {
+      "id": "conjuge-herdeiro-unico",
+      "texto": "Sem descendentes nem ascendentes, a sucessão é deferida por inteiro ao cônjuge sobrevivente.",
+      "fontes": ["cc.1838.v1"]
+    }
+  ],
+  "avisos": [
+    {
+      "id": "sobra-centavos",
+      "texto": "A divisão deixou sobra de centavos. Cada centavo restante foi atribuído a um herdeiro, um por vez, na ordem em que a tabela os lista."
+    },
+    {
+      "id": "colaterais-nao-cobertos",
+      "texto": "Sem cônjuge, descendentes nem ascendentes, a herança vai aos colaterais até o quarto grau (CC, art. 1.839) e, na falta deles, ao Município ou ao Distrito Federal (CC, art. 1.844). O laboratório não calcula esses casos."
+    },
+    {
+      "id": "sem-bens",
+      "texto": "Sem bens a partilhar, não há o que calcular. Digite o valor dos bens."
+    }
+  ],
+  "saidas": {
+    "grupos": [
+      { "id": "meacao", "titulo": "Meação (não é herança)" },
+      { "id": "heranca", "titulo": "Herança" }
+    ],
+    "linhas": [
+      { "id": "meacao", "rotulo": "Meação do cônjuge", "grupo": "meacao" },
+      { "id": "conjuge", "rotulo": "Cônjuge", "grupo": "heranca" },
+      { "id": "ascendente", "rotulo": "Pai ou mãe", "grupo": "heranca" },
+      { "id": "filho-comum", "rotulo": "Filho comum", "grupo": "heranca" },
+      {
+        "id": "filho-proprio",
+        "rotulo": "Filho só do falecido",
+        "grupo": "heranca"
+      }
+    ]
+  },
+  "palpite": {
+    "linha": "conjuge",
+    "pergunta": "Quanto você acha que o cônjuge vai herdar (R$)?"
+  },
+  "naoCobre": [
+    "União estável e companheiro. O STF declarou inconstitucional o art. 1.790 do CC (RE 878.694, Tema 809); o primeiro laboratório não trata do companheiro.",
+    "Direito de representação, colaterais, Município e herança insolvente.",
+    "Ascendentes além dos pais (avós e demais): sem pais vivos, a classe é tratada como vazia.",
+    "Separação obrigatória de bens, em que o cônjuge não concorre (CC, art. 1.829, I).",
+    "Testamento e doações em vida; para a parte disponível e a legítima, veja o laboratório de legítima."
+  ]
+}

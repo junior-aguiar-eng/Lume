@@ -1,0 +1,34 @@
+{
+  "id": "cc.1846.v1",
+  "diploma": "Código Civil",
+  "sigla": "CC",
+  "artigo": "1.846",
+  "ref": "CC, art. 1.846",
+  "tipo": "literal",
+  "texto": "Art. 1.846. Pertence aos herdeiros necessários, de pleno direito, a metade dos bens da herança, constituindo a legítima.",
+  "url": "https://www2.camara.leg.br/legin/fed/lei/2002/lei-10406-10-janeiro-2002-432893-normaatualizada-pl.html#:~:text=Art.%201.846.%20Pertence%20aos%20herdeiros%20necess%C3%A1rios%2C%20de%20pleno",
+  "localizacao": [
+    {
+      "nivel": "Parte",
+      "titulo": "Parte Especial"
+    },
+    {
+      "nivel": "Livro",
+      "numero": "V",
+      "titulo": "Do Direito das Sucessões"
+    },
+    {
+      "nivel": "Título",
+      "numero": "II",
+      "titulo": "Da Sucessão Legítima"
+    },
+    {
+      "nivel": "Capítulo",
+      "numero": "II",
+      "titulo": "Dos Herdeiros Necessários"
+    }
+  ],
+  "notasRedacao": [],
+  "versaoNormativa": "Texto importado da lei integral do Código Civil em 2026-12-08, pendente de conferência na fonte oficial",
+  "consultadoEm": "2026-12-08"
+}

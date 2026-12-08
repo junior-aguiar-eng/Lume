@@ -824,11 +824,201 @@ export function validarInstitutoContraLei(instituto, lei, local) {
       );
 }
 
+const tiposDeEntrada = ["opcao", "moeda", "inteiro"];
+const reMoeda = /^(?:\d{1,3}(?:\.\d{3})+|\d+)(?:,\d{1,2})?$/;
+
+function validarEntradasDoLaboratorio(entradas, local) {
+  const porId = new Map();
+  for (const [i, entrada] of lista(entradas, local).entries()) {
+    const campo = local + "[" + i + "]";
+    objeto(entrada, campo);
+    // O ID da entrada é a chave que o motor lê, por isso admite camelCase.
+    if (
+      typeof entrada.id !== "string" ||
+      !/^[a-z][A-Za-z0-9]*$/.test(entrada.id) ||
+      Object.hasOwn(Object.prototype, entrada.id)
+    )
+      falhar(campo + ".id", "identificador inválido");
+    if (porId.has(entrada.id)) falhar(campo + ".id", "ID repetido");
+    porId.set(entrada.id, entrada);
+    if (!tiposDeEntrada.includes(entrada.tipo))
+      falhar(campo + ".tipo", "esperado " + tiposDeEntrada.join(", "));
+    textos(entrada, ["rotulo", "padrao"], campo);
+    if (entrada.ajuda !== undefined) texto(entrada.ajuda, campo + ".ajuda");
+    if (entrada.tipo === "opcao") {
+      const valores = new Set();
+      for (const [j, opcao] of lista(
+        entrada.opcoes,
+        campo + ".opcoes",
+      ).entries()) {
+        const origem = campo + ".opcoes[" + j + "]";
+        objeto(opcao, origem);
+        identificador(opcao.valor, origem + ".valor");
+        texto(opcao.rotulo, origem + ".rotulo");
+        if (valores.has(opcao.valor))
+          falhar(origem + ".valor", "valor repetido");
+        valores.add(opcao.valor);
+      }
+      if (!valores.has(entrada.padrao))
+        falhar(campo + ".padrao", "o padrão não está entre as opções");
+    } else if (entrada.tipo === "moeda") {
+      if (!reMoeda.test(entrada.padrao))
+        falhar(campo + ".padrao", "esperado valor em reais, como 1.000,00");
+    } else {
+      const { min, max } = entrada;
+      if (!Number.isSafeInteger(min) || !Number.isSafeInteger(max) || min > max)
+        falhar(campo, "esperado intervalo min e max de inteiros");
+      const padrao = Number(entrada.padrao);
+      if (!/^\d+$/.test(entrada.padrao) || padrao < min || padrao > max)
+        falhar(campo + ".padrao", "o padrão está fora do intervalo");
+    }
+  }
+  // A visibilidade depende de uma entrada de opção declarada antes.
+  for (const [i, entrada] of entradas.entries()) {
+    if (entrada.visivelQuando === undefined) continue;
+    const campo = local + "[" + i + "].visivelQuando";
+    objeto(entrada.visivelQuando, campo);
+    const alvo = porId.get(entrada.visivelQuando.campo);
+    if (!alvo || alvo.tipo !== "opcao" || alvo === entrada)
+      falhar(campo + ".campo", "esperada outra entrada do tipo opcao");
+    const validos = new Set(alvo.opcoes.map((o) => o.valor));
+    for (const valor of lista(
+      entrada.visivelQuando.valores,
+      campo + ".valores",
+    ))
+      if (!validos.has(valor))
+        falhar(campo + ".valores", "opção inexistente: " + valor);
+  }
+}
+
+function validarFontesDoLaboratorio(fontes, local, dispositivos) {
+  if (!Array.isArray(fontes))
+    falhar(local, "lista obrigatória, ainda que vazia");
+  for (const id of fontes) {
+    const d = dispositivos.get(id);
+    if (!d) falhar(local, "Referência ausente: " + id);
+    if (d.tipo === "sintese")
+      falhar(local, "síntese usada como texto normativo: " + id);
+  }
+}
+
+// O laboratório é uma calculadora de hipóteses (D35). O contrato valida o
+// dado; qual motor calcula é escolhido pelo `modelo`, nunca pelo instituto.
+function validarLaboratorio(lab, local, dispositivos, institutos) {
+  validarPerfis(lab, local);
+  textos(lab, ["titulo", "objetivo"], local);
+  identificador(lab.modelo, local + ".modelo");
+  if (lab.versaoFormato !== 1)
+    falhar(local + ".versaoFormato", "versão de formato incompatível");
+  if (!Number.isSafeInteger(lab.revisaoEditorial) || lab.revisaoEditorial < 1)
+    falhar(local + ".revisaoEditorial", "esperado inteiro positivo");
+  if (!situacoes.includes(lab.situacao))
+    falhar(local + ".situacao", "situação editorial inválida");
+  if (lab.situacao === "conferido" || lab.conferencia !== null) {
+    const campo = local + ".conferencia";
+    objeto(lab.conferencia, campo);
+    texto(lab.conferencia.responsavel, campo + ".responsavel");
+    data(lab.conferencia.data, campo + ".data");
+  }
+  vigencia(lab, local);
+  // A ordem decide qual laboratório abre primeiro quando o instituto tem vários.
+  if (!Number.isSafeInteger(lab.ordem) || lab.ordem < 1)
+    falhar(local + ".ordem", "esperado inteiro positivo");
+  if (!institutos.some((i) => i.id === lab.institutoId))
+    falhar(local + ".institutoId", "instituto inexistente: " + lab.institutoId);
+  validarEntradasDoLaboratorio(lab.entradas, local + ".entradas");
+  for (const [i, premissa] of lista(
+    lab.premissas,
+    local + ".premissas",
+  ).entries()) {
+    const campo = local + ".premissas[" + i + "]";
+    objeto(premissa, campo);
+    texto(premissa.texto, campo + ".texto");
+    lista(premissa.fontes, campo + ".fontes");
+    validarFontesDoLaboratorio(
+      premissa.fontes,
+      campo + ".fontes",
+      dispositivos,
+    );
+  }
+  const regras = new Set();
+  for (const [i, regra] of lista(lab.regras, local + ".regras").entries()) {
+    const campo = local + ".regras[" + i + "]";
+    objeto(regra, campo);
+    identificador(regra.id, campo + ".id");
+    if (regras.has(regra.id)) falhar(campo + ".id", "ID repetido: " + regra.id);
+    regras.add(regra.id);
+    texto(regra.texto, campo + ".texto");
+    validarFontesDoLaboratorio(regra.fontes, campo + ".fontes", dispositivos);
+    // Sem dispositivo cadastrado, a regra declara o fundamento que falta.
+    if (!regra.fontes.length)
+      texto(regra.fundamentoPendente, campo + ".fundamentoPendente");
+    else if (regra.fundamentoPendente !== undefined)
+      falhar(campo + ".fundamentoPendente", "só vale para regra sem fontes");
+    for (const [j, nota] of (regra.notas ?? []).entries()) {
+      const origem = campo + ".notas[" + j + "]";
+      objeto(nota, origem);
+      if (!naturezasDeNota.includes(nota.natureza))
+        falhar(origem + ".natureza", "esperado " + naturezasDeNota.join(", "));
+      textos(nota, ["texto", "fonte"], origem);
+    }
+  }
+  const avisos = new Set();
+  for (const [i, aviso] of lista(lab.avisos, local + ".avisos").entries()) {
+    const campo = local + ".avisos[" + i + "]";
+    objeto(aviso, campo);
+    identificador(aviso.id, campo + ".id");
+    if (avisos.has(aviso.id)) falhar(campo + ".id", "ID repetido: " + aviso.id);
+    avisos.add(aviso.id);
+    texto(aviso.texto, campo + ".texto");
+  }
+  objeto(lab.saidas, local + ".saidas");
+  const grupos = new Set();
+  for (const [i, grupo] of lista(
+    lab.saidas.grupos,
+    local + ".saidas.grupos",
+  ).entries()) {
+    const campo = local + ".saidas.grupos[" + i + "]";
+    objeto(grupo, campo);
+    identificador(grupo.id, campo + ".id");
+    if (grupos.has(grupo.id)) falhar(campo + ".id", "ID repetido: " + grupo.id);
+    grupos.add(grupo.id);
+    texto(grupo.titulo, campo + ".titulo");
+  }
+  const linhas = new Set();
+  for (const [i, linha] of lista(
+    lab.saidas.linhas,
+    local + ".saidas.linhas",
+  ).entries()) {
+    const campo = local + ".saidas.linhas[" + i + "]";
+    objeto(linha, campo);
+    identificador(linha.id, campo + ".id");
+    if (linhas.has(linha.id)) falhar(campo + ".id", "ID repetido: " + linha.id);
+    linhas.add(linha.id);
+    texto(linha.rotulo, campo + ".rotulo");
+    if (!grupos.has(linha.grupo))
+      falhar(campo + ".grupo", "grupo inexistente: " + linha.grupo);
+  }
+  if (lab.palpite !== undefined) {
+    const campo = local + ".palpite";
+    objeto(lab.palpite, campo);
+    if (!linhas.has(lab.palpite.linha))
+      falhar(
+        campo + ".linha",
+        "linha de saída inexistente: " + lab.palpite.linha,
+      );
+    texto(lab.palpite.pergunta, campo + ".pergunta");
+  }
+  for (const [i, item] of lista(lab.naoCobre, local + ".naoCobre").entries())
+    texto(item, local + ".naoCobre[" + i + "]");
+}
+
 export function validarAcervo(
   unidades,
   dispositivos,
   mapas = [],
   institutos = [],
+  laboratorios = [],
 ) {
   const ids = new Map();
   const normas = new Map();
@@ -866,6 +1056,12 @@ export function validarAcervo(
     const local = localDoArquivo(arquivo);
     registrar(arquivo.dado, local, ids);
     validarInstituto(arquivo.dado, local, dadosDasUnidades);
+  }
+  const dadosDosInstitutos = institutos.map((i) => i.dado);
+  for (const arquivo of laboratorios) {
+    const local = localDoArquivo(arquivo);
+    registrar(arquivo.dado, local, ids);
+    validarLaboratorio(arquivo.dado, local, normas, dadosDosInstitutos);
   }
   for (const { id, campo, fontes } of remissoes) {
     const pergunta = definicoes.get(id);

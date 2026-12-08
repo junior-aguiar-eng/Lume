@@ -1,0 +1,34 @@
+{
+  "id": "cc.1830.v1",
+  "diploma": "Código Civil",
+  "sigla": "CC",
+  "artigo": "1.830",
+  "ref": "CC, art. 1.830",
+  "tipo": "literal",
+  "texto": "Art. 1.830. Somente é reconhecido direito sucessório ao cônjuge sobrevivente se, ao tempo da morte do outro, não estavam separados judicialmente, nem separados de fato há mais de dois anos, salvo prova, neste caso, de que essa convivência se tornara impossível sem culpa do sobrevivente.",
+  "url": "https://www2.camara.leg.br/legin/fed/lei/2002/lei-10406-10-janeiro-2002-432893-normaatualizada-pl.html#:~:text=Art.%201.830.%20Somente%20%C3%A9%20reconhecido%20direito%20sucess%C3%B3rio%20ao",
+  "localizacao": [
+    {
+      "nivel": "Parte",
+      "titulo": "Parte Especial"
+    },
+    {
+      "nivel": "Livro",
+      "numero": "V",
+      "titulo": "Do Direito das Sucessões"
+    },
+    {
+      "nivel": "Título",
+      "numero": "II",
+      "titulo": "Da Sucessão Legítima"
+    },
+    {
+      "nivel": "Capítulo",
+      "numero": "I",
+      "titulo": "Da Ordem da Vocação Hereditária"
+    }
+  ],
+  "notasRedacao": [],
+  "versaoNormativa": "Texto importado da lei integral do Código Civil em 2026-12-08, pendente de conferência na fonte oficial",
+  "consultadoEm": "2026-12-08"
+}

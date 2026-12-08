@@ -1,7 +1,7 @@
 # Ficha de Curadoria · Piloto 1b — Direito Civil: Sucessões (vocação hereditária e legítima)
 
 - **ID previsto dos laboratórios:** `civil.sucessoes.laboratorio.partilha` (modelo `partilha-conjugal`) e `civil.sucessoes.laboratorio.legitima` (modelo `legitima`, nome proposto)
-- **Situação editorial:** `rascunho-curatorial` (pré-código, **pendente de conferência humana** com a fonte oficial). Nenhum dispositivo, regra ou julgado desta ficha é classificado como `conferido`.
+- **Situação editorial:** `rascunho-curatorial` (**pendente de conferência humana** com a fonte oficial). Os laboratórios correspondentes estão em `acervo/laboratorios/` com `situacao: "amostra"` e só aparecem na demonstração. Nenhum dispositivo, regra ou julgado desta ficha é classificado como `conferido`.
 - **Camadas:** 1. `Direito Material` (`CC`). Julgados e enunciados entram só como `notas`.
 - **Relação com a ficha 1:** a [ficha 1](piloto-1-sucessoes.md) (§2.2) exclui `CC, arts. 1.829–1.990` do ciclo do inventário e não muda de escopo. Esta ficha cobre só o que os laboratórios usam (`D25`: ficha antes do código; `D35`).
 - **Objetivo didático:** fazer o estudante variar os fatos (regime de bens, filhos, ascendentes, valores) e ver como o Código Civil distribui a herança, qual parte é indisponível e quando o testamento é reduzido.
@@ -46,22 +46,26 @@ Valores digitados, em centavos inteiros. Sobra de divisão: regra determinístic
 
 ## 3. Regras do motor (a conferir contra o texto de cada fonte)
 
-| ID da regra                       | Texto                                                                                                                     | Fontes                                   |
-| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
-| `parcial-particulares`            | Na comunhão parcial, o cônjuge concorre com os descendentes só nos bens particulares; sem bens particulares, não concorre | `cc.1829.v1`                             |
-| `universal-sem-concorrencia`      | Na comunhão universal, o cônjuge não concorre com os descendentes                                                         | `cc.1829.v1`                             |
-| `separacao-convencional-concorre` | Na separação convencional, o cônjuge concorre com os descendentes                                                         | `cc.1829.v1`                             |
-| `quinhao-igual`                   | O cônjuge recebe quinhão igual ao de cada descendente                                                                     | `cc.1832.v1`                             |
-| `reserva-quarta-parte`            | Mínimo de um quarto da herança, apenas se todos os descendentes forem filhos comuns                                       | `cc.1832.v1`                             |
-| `filiacao-hibrida`                | Com filhos comuns e filhos só do falecido, não há reserva de um quarto                                                    | `cc.1832.v1` (julgado a identificar)     |
-| `ascendentes-um-terco-meio`       | Com os dois pais, um terço ao cônjuge; com um só, metade. A concorrência recai sobre toda a herança                       | `cc.1829.v1`, `cc.1836.v1`, `cc.1837.v1` |
-| `conjuge-herdeiro-unico`          | Sem descendentes nem ascendentes, toda a herança ao cônjuge                                                               | `cc.1838.v1`                             |
-| `metade-indisponivel`             | Havendo herdeiros necessários, metade da herança é indisponível                                                           | `cc.1789.v1`, `cc.1846.v1`               |
-| `legitima-abate-e-soma`           | Abatem-se dívidas e funeral e depois soma-se a colação                                                                    | `cc.1847.v1`                             |
-| `colacao-na-indisponivel`         | A colação integra a indisponível, sem aumentar a disponível                                                               | `cc.2002.v1`                             |
-| `reducao-excesso`                 | A disposição que excede a disponível é reduzida                                                                           | `cc.1967.v1`                             |
+| ID da regra                       | Texto                                                                                                                     | Fontes                                                   |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| `parcial-particulares`            | Na comunhão parcial, o cônjuge concorre com os descendentes só nos bens particulares; sem bens particulares, não concorre | `cc.1829.v1`                                             |
+| `universal-sem-concorrencia`      | Na comunhão universal, o cônjuge não concorre com os descendentes                                                         | `cc.1829.v1`                                             |
+| `separacao-convencional-concorre` | Na separação convencional, o cônjuge concorre com os descendentes                                                         | `cc.1829.v1`                                             |
+| `quinhao-igual`                   | O cônjuge recebe quinhão igual ao de cada descendente                                                                     | `cc.1832.v1`                                             |
+| `reserva-quarta-parte`            | Mínimo de um quarto da herança, apenas se todos os descendentes forem filhos comuns                                       | `cc.1832.v1`                                             |
+| `filiacao-hibrida`                | Com filhos comuns e filhos só do falecido, não há reserva de um quarto                                                    | `cc.1832.v1` (julgado a identificar)                     |
+| `ascendentes-um-terco-meio`       | Com os dois pais, um terço ao cônjuge; com um só, metade. A concorrência recai sobre toda a herança                       | `cc.1829.v1`, `cc.1836.v1`, `cc.1837.v1`                 |
+| `conjuge-herdeiro-unico`          | Sem descendentes nem ascendentes, toda a herança ao cônjuge                                                               | `cc.1838.v1`                                             |
+| `metade-indisponivel`             | Havendo herdeiros necessários, metade da herança é indisponível                                                           | `cc.1789.v1`, `cc.1846.v1`                               |
+| `legitima-abate-e-soma`           | Abatem-se dívidas e funeral e depois soma-se a colação                                                                    | `cc.1847.v1`                                             |
+| `colacao-na-indisponivel`         | A colação integra a indisponível, sem aumentar a disponível                                                               | `cc.2002.v1`                                             |
+| `reducao-excesso`                 | A disposição que excede a disponível é reduzida                                                                           | `cc.1967.v1`                                             |
+| `ordem-da-vocacao`                | Descendentes, ascendentes, cônjuge e colaterais, nesta ordem; descendentes e ascendentes concorrem com o cônjuge          | `cc.1829.v1`                                             |
+| `meacao-regime`                   | A meação pertence ao cônjuge pelo regime de bens e não integra a herança                                                  | sem dispositivo cadastrado (CC, arts. 1.658 e seguintes) |
 
-A meação não é herança e aparece separada. Os IDs `cc.*.v1` valem se o dispositivo existir no acervo; os que ainda não existirem são importados da lei integral e permanecem não conferidos.
+A meação não é herança e aparece separada. Os dispositivos `cc.*.v1` desta ficha foram cadastrados em `acervo/dispositivos/` em 8/12/2026 a partir da lei integral importada e permanecem não conferidos. As regras `ordem-da-vocacao` e `meacao-regime` foram acrescentadas na `E18` para dar fundamento às linhas do descendente sem cônjuge e da meação; a segunda declara o fundamento que falta cadastrar em vez de inventar uma fonte.
+
+Escolhas do motor, a conferir: (1) a quarta parte do art. 1.832 é calculada sobre os bens em que o cônjuge concorre (os particulares, na comunhão parcial), e o arredondamento é para cima, para que o quinhão nunca fique abaixo dela; (2) sem pais vivos e sem descendentes, o cônjuge herda tudo e os ascendentes além dos pais não são considerados; (3) a divisão de centavos dá um centavo por vez aos primeiros da lista (cônjuge, pais, filhos comuns, filhos só do falecido), e o laboratório avisa; (4) na legítima, o centavo ímpar da metade fica com a parte indisponível.
 
 ---
 
