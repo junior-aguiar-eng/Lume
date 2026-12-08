@@ -140,6 +140,45 @@ test.describe("toque", () => {
   });
 });
 
+test.describe("tela larga", () => {
+  test.use({ viewport: { width: 1440, height: 900 } });
+
+  test("V18: o instituto cabe em colunas e o capítulo traz o trilho do código", async ({
+    page,
+  }) => {
+    await page.goto("/#/lei");
+    await botao(page, "Por instituto").click();
+    await page
+      .locator(".lei-escolha")
+      .getByRole("button", { name: /Sucessões/ })
+      .click();
+    const linhas = page.locator(".lei-instituto .lei-linha");
+    await expect(linhas).toHaveCount(39);
+    // Colunas: as linhas não formam uma fila única; a lista inteira cabe em
+    // menos de duas telas, sem cartão com borda por capítulo.
+    const caixas = await linhas.evaluateAll((els) =>
+      els.map((e) => e.getBoundingClientRect()),
+    );
+    expect(new Set(caixas.map((c) => Math.round(c.left))).size).toBeGreaterThan(
+      1,
+    );
+    const altura = await page
+      .locator(".lei-instituto")
+      .evaluate((e) => e.getBoundingClientRect().height);
+    expect(altura).toBeLessThan(1500);
+    await expect(linhas.first()).toHaveCSS("border-top-width", "0px");
+    await expect(page.locator(".lei-instituto progress")).toHaveCount(1);
+
+    await page.getByRole("button", { name: /Da Vocação Hereditária/ }).click();
+    const trilho = page.locator(".lei-estrutura");
+    await expect(
+      trilho.getByRole("button", { name: /Da Vocação Hereditária/ }),
+    ).toHaveAttribute("aria-current", "true");
+    await trilho.getByRole("button", { name: /Da Herança Jacente/ }).click();
+    await expect(passo(page)).toContainText("CC, art. 1.819");
+  });
+});
+
 test("V19: links antigos, busca e Ctrl+K continuam funcionando", async ({
   page,
 }) => {

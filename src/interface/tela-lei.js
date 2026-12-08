@@ -45,6 +45,7 @@ import {
   estruturaPorInstituto,
   institutoEscolhido,
   passoDoArtigo,
+  trilhoDoInstituto,
   visaoDoInstituto,
 } from "./tela-instituto.js";
 
@@ -269,12 +270,13 @@ function estrutura(
   now,
   perfil,
   institutoId,
+  trilho,
 ) {
   const corpo =
     modo === "diploma"
       ? estruturaDoDiploma(db, catalogo, d, now)
       : modo === "instituto"
-        ? estruturaPorInstituto(catalogo, institutoId)
+        ? (trilho ?? estruturaPorInstituto(catalogo, institutoId))
         : unidadesDeEstudo(db, catalogo, temas, tema, now, perfil);
   return `<nav class="lei-estrutura" aria-label="Estrutura da lei">${seletorDeModo(modo)}${corpo}</nav>`;
 }
@@ -436,7 +438,7 @@ function barraDeOclusao(oclusao, totalOclusoes) {
   </div>`;
 }
 
-function capitulo(db, catalogo, d, now, oclusao) {
+function capitulo(db, catalogo, d, now, oclusao, compacto = false) {
   const lista = catalogo.capitulo(d);
   const caminho = niveis(d);
   let totalOclusoes = 0;
@@ -459,8 +461,8 @@ function capitulo(db, catalogo, d, now, oclusao) {
   const aviso = importados.length
     ? `<p class="lei-nota lei-importado">Texto importado em ${html(dataCurta(importados[0].consultadoEm))} (${html(importados[0].fonteImportada)}). A conferência com a publicação oficial está pendente: o texto pode ser lido, buscado, grifado e anotado, e ainda não gera perguntas.</p>`
     : "";
-  return `<section class="lei-capitulo" aria-labelledby="titulo-capitulo">
-    <p class="lei-caminho">${html([d.sigla, ...caminho.map((n) => n.nivel + (n.numero ? " " + n.numero : ""))].join(" › "))} · ${html(intervalo(lista))}</p>
+  return `<section class="lei-capitulo${compacto ? " lei-capitulo-compacto" : ""}" aria-labelledby="titulo-capitulo">
+    ${compacto ? "" : `<p class="lei-caminho">${html([d.sigla, ...caminho.map((n) => n.nivel + (n.numero ? " " + n.numero : ""))].join(" › "))} · ${html(intervalo(lista))}</p>`}
     <h2 id="titulo-capitulo">${html(caminho.at(-1)?.titulo ?? d.diploma)}</h2>${barraDeOclusao(oclusao, totalOclusoes)}${oclusao?.ativa ? "" : grifosDaLei(d)}${aviso}${artigos}</section>`;
 }
 
@@ -618,6 +620,14 @@ function notaMarginalHtml(db, d, notaStatus) {
   </section>`;
 }
 
+// Na travessia por instituto, o teste, o histórico, a nota e os grifos ficam
+// recolhidos: o painel abre no que decide o passo seguinte.
+function maisDoArtigo(corpo, recolher) {
+  return recolher
+    ? `<details class="lei-mais"><summary>Teste rápido, histórico, nota e grifos</summary>${corpo}</details>`
+    : corpo;
+}
+
 function painel(
   db,
   catalogo,
@@ -635,7 +645,7 @@ function painel(
     ${localizacao(d)}${modo === "unidade" ? `<button type="button" class="lei-ver-codigo" data-a="lei-modo/diploma">Ver na estrutura do ${html(d.sigla)}</button>` : ""}
     <h2 id="painel-titulo" tabindex="-1">${html(d.ref)}</h2>
     <p class="lei-situacao" data-lei-estado="${html(d.id)}">${etiquetaDeEstado(s.estado)}${s.dominio === undefined ? "" : " · " + rotuloDominio(s.dominio)}${etiquetaDeConferencia(catalogo, d)}</p>
-    ${conexoesDoPainel(db, catalogo, d, now)}${pontesDoPainel(catalogo, d)}${testeRapido(db, d, perguntas, now, !passo)}${caso(catalogo, d)}${historico(db, d, perguntas)}${notaMarginalHtml(db, d, notaStatus)}${grifos(db, catalogo, d)}</aside>`;
+    ${conexoesDoPainel(db, catalogo, d, now)}${pontesDoPainel(catalogo, d)}${maisDoArtigo(`${testeRapido(db, d, perguntas, now, !passo)}${caso(catalogo, d)}${historico(db, d, perguntas)}${notaMarginalHtml(db, d, notaStatus)}${grifos(db, catalogo, d)}`, Boolean(passo))}</aside>`;
 }
 
 // Centro da tela, conforme a lente: o texto da lei continua sendo o padrão e
@@ -666,6 +676,7 @@ function centro(
     contrastes,
     mapaInstituto,
     oclusao,
+    compacto,
   },
   tema,
   d,
@@ -700,8 +711,9 @@ function centro(
       ${unidades.length ? unidades.map(cartaoDoTema).join("") : "<p>Este artigo não pertence a nenhuma unidade do acervo atual.</p>"}</section>`;
   }
   return (
-    (tema ? `<div class="lei-unidade-faixa">${cartaoDoTema(tema)}</div>` : "") +
-    capitulo(db, catalogo, d, now, oclusao)
+    (tema && !compacto
+      ? `<div class="lei-unidade-faixa">${cartaoDoTema(tema)}</div>`
+      : "") + capitulo(db, catalogo, d, now, oclusao, compacto)
   );
 }
 
@@ -808,6 +820,7 @@ export function telaLei(db, catalogo, estado, cartaoDoTema, now, demonstracao) {
               contrastes: estado.contrastes,
               mapaInstituto,
               oclusao,
+              compacto: Boolean(instituto),
             },
             tema,
             d,
@@ -831,7 +844,7 @@ export function telaLei(db, catalogo, estado, cartaoDoTema, now, demonstracao) {
         passo,
       )
     : "";
-  return `${cabecalho(noTexto ? resumoDoCabecalho(db, catalogo, d, now) : {})}<div class="lei${foco && noTexto ? " lei-foco" : ""}${noTexto ? "" : " lei-sem-painel"}${passo ? " lei-com-passo" : ""}" data-foco="${foco}" data-modo="${modo}">${estrutura(db, catalogo, d, temas, tema, modo, now, estado.perfil, instituto?.id)}
+  return `${cabecalho(noTexto ? resumoDoCabecalho(db, catalogo, d, now) : {})}<div class="lei${foco && noTexto ? " lei-foco" : ""}${noTexto ? "" : " lei-sem-painel"}${passo ? " lei-com-passo" : ""}" data-foco="${foco}" data-modo="${modo}">${estrutura(db, catalogo, d, temas, tema, modo, now, estado.perfil, instituto?.id, etapa === "capitulo" ? trilhoDoInstituto(db, catalogo, instituto, d) : undefined)}
     <div class="lei-texto" data-regiao="trabalho">${barraRetorno}<div class="lei-carga" data-carga${carga ? "" : " hidden"}>${carga}</div>${ferramentas}${resultados(achados, d, busca, estado.limiteResultados)}${miolo}</div>
     ${lateral}</div>`;
 }

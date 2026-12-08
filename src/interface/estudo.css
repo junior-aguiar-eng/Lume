@@ -1902,7 +1902,9 @@ mark[data-grifo]:focus-visible {
   white-space: nowrap;
 }
 
-/* Lei por instituto (E16): escolha, instituto, capítulo e passo do artigo. */
+/* Lei por instituto (E16): feita para a tela larga de um site. A escolha, o
+   instituto e o capítulo usam linhas com filete, colunas e uma barra fina, no
+   lugar de um cartão por item. */
 .lei.lei-sem-painel {
   grid-template-columns: minmax(16.25rem, 18.75rem) minmax(0, 1fr);
 }
@@ -1913,68 +1915,138 @@ mark[data-grifo]:focus-visible {
 }
 .lei-escolha,
 .lei-instituto {
-  padding: clamp(0.85rem, 1.6vw, 1.75rem);
+  padding: clamp(0.85rem, 1.4vw, 1.5rem);
   border: 1px solid var(--borda);
   border-radius: var(--raio);
   background: var(--superficie);
   box-shadow: var(--sombra-cartao);
 }
-.lei-escolha h2,
-.lei-instituto h2 {
-  margin-block: 0.15rem 0.5rem;
-  font-size: clamp(1.35rem, 1.9vw, 1.75rem);
-}
-.lei-escolha h3,
-.lei-instituto h3 {
-  margin-top: var(--espaco-3);
-  color: var(--secundario);
-  font: 700 0.85rem/1.4 var(--interface);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-}
-.lei-institutos {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
-  gap: var(--espaco-2);
-  margin: 0.5rem 0 0;
-  padding: 0;
-  list-style: none;
-}
-.lei-instituto-cartao {
-  display: block;
-  width: 100%;
-  min-height: var(--alvo);
-  padding: var(--espaco-2);
-  border: 1px solid var(--borda-controle);
-  border-radius: var(--raio-controle);
-  background: var(--superficie);
-  color: var(--texto);
-  text-align: left;
-}
-.lei-instituto-cartao:hover {
-  background: var(--suave);
-}
-.lei-instituto-cartao small {
-  display: block;
-  color: var(--secundario);
-  font-size: 0.8rem;
-}
-.lei-retomada {
+.lei-topo {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--espaco-2);
-  margin-top: var(--espaco-2);
-  padding: var(--espaco-2);
+}
+.lei-escolha h2,
+.lei-instituto h2 {
+  margin-block: 0;
+  font-size: clamp(1.35rem, 1.9vw, 1.75rem);
+}
+.lei-escolha > .lei-ajuda {
+  margin-block: 0.25rem 0;
+}
+.lei-caminho {
+  margin: 0;
+  color: var(--secundario);
+  font-size: 0.85rem;
+}
+.lei-instituto-resumo {
+  margin: 0.15rem 0 0;
+  color: var(--secundario);
+  font-size: 0.9rem;
+}
+.lei-rotulo-grupo {
+  margin: var(--espaco-2) 0 0.35rem;
+  color: var(--secundario);
+  font: 700 0.75rem/1.4 var(--interface);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.lei-subrotulo {
+  margin: 0.6rem 0 0.1rem;
+  color: var(--secundario);
+  font: 600 0.8rem/1.4 var(--interface);
+}
+.lei-linhas {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lei-linhas li + li {
+  border-top: 1px solid var(--borda);
+}
+.lei-linha {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  width: 100%;
+  min-height: 2.9rem;
+  padding: 0.25rem 0.5rem;
+  border: 0;
   border-radius: var(--raio-controle);
+  background: transparent;
+  color: var(--texto);
+  text-align: left;
+}
+.lei-linha:hover {
   background: var(--suave);
+}
+.lei-linha-texto {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.lei-linha .lei-cap-titulo {
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+.lei-linha small {
+  color: var(--secundario);
+  font-size: 0.78rem;
+}
+.lei-linha-fim {
+  margin-inline-start: auto;
+  color: var(--secundario);
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+.lei-linha-iniciado {
+  color: var(--principal-forte);
+  font-weight: 700;
+}
+.lei-seta {
+  color: var(--secundario);
+}
+/* O código em colunas: um grupo por Título, sem quebrar ao meio. */
+.lei-grupos {
+  columns: 19rem 3;
+  column-gap: var(--espaco-3);
+  margin-top: 0.25rem;
+}
+.lei-grupo {
+  break-inside: avoid-column;
+  margin-bottom: 0.5rem;
+}
+.lei-grupo:has(.lei-subrotulo) {
+  break-inside: auto;
+}
+.lei-grupo .lei-rotulo-grupo,
+.lei-subrotulo {
+  break-after: avoid;
+}
+.lei-grupo .lei-linhas:empty {
+  display: none;
+}
+.lei-retomada {
+  display: flex;
+  align-items: center;
+  gap: var(--espaco-2);
+}
+.lei-retomada p {
+  margin: 0;
+  line-height: 1.25;
+}
+.lei-retomada small {
+  display: block;
+  color: var(--secundario);
 }
 .lei-continuar {
   min-height: var(--alvo);
   padding: 0.5rem 1.1rem;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--raio-controle);
   background: var(--principal);
   color: var(--sobre-principal);
   font-weight: 700;
@@ -1982,40 +2054,22 @@ mark[data-grifo]:focus-visible {
 .lei-continuar:hover {
   background: var(--principal-forte);
 }
-.lei-instituto-resumo {
-  color: var(--secundario);
-}
-.lei-instituto .lei-continuar {
-  margin-top: var(--espaco-2);
-}
-.lei-instituto-capitulos {
-  margin-top: var(--espaco-2);
-}
-.lei-instituto-capitulos .lei-livro h3 {
-  margin-block: var(--espaco-2) 0;
-}
-.lei-instituto-capitulos .lei-nivel-1 h3 {
-  padding-inline-start: 0.65rem;
-  text-transform: none;
-  letter-spacing: 0;
-}
-.lei-instituto-capitulos button {
-  border: 1px solid var(--borda);
-}
 .lei-voltar {
   margin: 0;
-  padding: 0.1rem 0.5rem;
+  padding: 0.1rem 0;
   border: 0;
   background: transparent;
   color: var(--principal-forte);
   font-weight: 700;
+}
+.lei-voltar:hover {
   text-decoration: underline;
 }
 .lei-progresso {
   display: block;
   width: 100%;
-  height: 0.5rem;
-  margin-top: 0.4rem;
+  height: 0.3rem;
+  margin-top: 0.6rem;
   appearance: none;
   border: 0;
   border-radius: 1rem;
@@ -2031,20 +2085,80 @@ mark[data-grifo]:focus-visible {
 .lei-progresso::-moz-progress-bar {
   background: var(--principal);
 }
+/* Trilho do instituto na coluna da esquerda do capítulo. */
+.lei-trilho-grupo {
+  margin-top: 0.35rem;
+}
+.lei-trilho-grupo summary {
+  padding: 0.35rem 0;
+  color: var(--secundario);
+  font: 700 0.75rem/1.4 var(--interface);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  cursor: pointer;
+}
+.lei-trilho-grupo .lei-temas button {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-height: 2.5rem;
+  padding: 0.35rem 0.6rem;
+}
+.lei-trilho-grupo .lei-temas small {
+  margin: 0;
+  white-space: nowrap;
+}
+.lei-trilho-sub {
+  padding: 0.4rem 0 0.1rem;
+  color: var(--secundario);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+/* Barra do capítulo: uma linha, sem cartão. */
 .lei-capitulo-barra {
-  padding: 0.75rem var(--espaco-2);
+  padding: 0.6rem var(--espaco-2) 0.7rem;
   border: 1px solid var(--borda);
   border-radius: var(--raio);
   background: var(--superficie);
 }
+.lei-capitulo-linha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem var(--espaco-2);
+}
 .lei-capitulo-contagem {
-  margin-top: 0.25rem;
-  font-weight: 700;
+  margin: 0;
+  color: var(--secundario);
+  font-size: 0.85rem;
+}
+.lei-capitulo-barra .lei-progresso {
+  margin-top: 0.4rem;
+}
+/* Artigos do capítulo: a margem vira uma linha de marcas sob o texto. */
+.lei-capitulo-compacto .lei-artigo {
+  grid-template-columns: minmax(0, 1fr);
+}
+.lei-capitulo-compacto .lei-margem {
+  grid-column: 1;
+  grid-row: auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.15rem 0.75rem;
+  justify-self: start;
+  margin-top: 0.4rem;
+  padding: 0.2rem 0.55rem;
+}
+.lei-capitulo-compacto .lei-margem small {
+  display: inline;
 }
 /* O passo do artigo: sempre à vista. Em tela larga fica colado ao topo da
    coluna do painel; nas demais, em barra fixa na base da tela. */
 .lei-painel > .lei-passo {
-  padding: var(--espaco-2);
+  padding: 0.75rem var(--espaco-2);
   border: 1px solid var(--borda);
   border-radius: var(--raio);
   background: var(--superficie);
@@ -2052,7 +2166,7 @@ mark[data-grifo]:focus-visible {
 }
 .lei-passo h3 {
   margin: 0 0 0.5rem;
-  font-size: 0.9rem;
+  font-size: 0.85rem;
 }
 .lei-passo .avaliacao-artigo .escolhas-artigo {
   display: flex;
@@ -2073,11 +2187,31 @@ mark[data-grifo]:focus-visible {
   display: flex;
   justify-content: space-between;
   gap: 0.5rem;
-  margin-top: 0.5rem;
+  margin-top: 0.4rem;
 }
 .lei-passo-nav button {
   min-height: var(--alvo);
+  border-color: transparent;
   background: transparent;
+  color: var(--secundario);
+}
+/* Painel do artigo na travessia: conexões em linhas, o resto recolhido. */
+.lei[data-modo="instituto"] .lei-conexoes-bloco .mapa-svg,
+.lei[data-modo="instituto"] .lei-conexoes-bloco .mapa-legenda {
+  display: none;
+}
+.lei[data-modo="instituto"] .lei-conexoes-bloco .lei-conexoes > li {
+  padding-block: 0.5rem;
+  border-top: 1px solid var(--borda);
+}
+.lei-mais {
+  margin-top: var(--espaco-2);
+  border-top: 1px solid var(--borda);
+}
+.lei-mais > summary {
+  padding: 0.6rem 0;
+  font-weight: 700;
+  cursor: pointer;
 }
 @media (min-width: 80.01rem) {
   .lei-painel > .lei-passo {
@@ -2106,4 +2240,9 @@ mark[data-grifo]:focus-visible {
 }
 .lei-painel > .lei-passo {
   margin-bottom: var(--espaco-2);
+}
+.lei-trilho-grupo .lei-temas button[aria-current="true"] {
+  background: var(--suave);
+  box-shadow: inset 3px 0 0 var(--principal);
+  font-weight: 700;
 }
