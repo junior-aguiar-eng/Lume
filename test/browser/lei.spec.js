@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { abrirLivroDe } from "./estrutura.js";
 
 const botao = (page, name) => page.getByRole("button", { name, exact: true });
 const titulo = (page) => page.getByRole("heading", { level: 1 });
@@ -613,6 +614,7 @@ test("E08/V10: grifo livre e nota marginal em artigo importado persistem após r
   const cap1 = estrutura.getByRole("button", {
     name: /Da Personalidade e da Capacidade/,
   });
+  await abrirLivroDe(estrutura, /Da Personalidade e da Capacidade/);
   await expect(cap1).toBeVisible();
   await cap1.click();
 

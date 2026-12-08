@@ -38,6 +38,10 @@ test("os códigos vêm inteiros, com a situação de conferência de cada artigo
   await expect(
     estrutura.getByRole("heading", { name: /^Parte Especial › Livro V/ }),
   ).toBeVisible();
+  // Só o Livro do artigo aberto começa aberto: a coluna não vira uma fila de
+  // centenas de capítulos.
+  await expect(estrutura.locator("details[open]")).toHaveCount(1);
+  await expect(estrutura.locator("details[open]")).toContainText("Livro V");
   await estrutura
     .getByLabel("Diploma")
     .selectOption({ label: "CPC · Código de Processo Civil" });

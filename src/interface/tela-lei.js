@@ -232,30 +232,42 @@ function estruturaDoDiploma(db, catalogo, d, now) {
     )
     .join("");
   const atual = catalogo.capitulo(d);
-  const capitulos = [...catalogo.capitulos.values()]
-    .filter((lista) => lista[0].sigla === d.sigla)
-    .map((lista, i, todas) => {
-      const valor = dominio(db.cards, perguntasDe(catalogo, lista), now);
-      const caminho = niveis(lista[0]);
-      // O índice do código inteiro ganha um cabeçalho a cada Parte ou Livro.
-      const livro = (l) =>
-        l[0].localizacao
-          .filter((n) => ["Parte", "Livro"].includes(n.nivel))
-          .map((n) =>
-            n.nivel === "Parte"
-              ? n.titulo
-              : n.nivel + (n.numero ? " " + n.numero : "") + " · " + n.titulo,
-          )
-          .join(" › ");
-      const cabecalho =
-        livro(lista) && (!i || livro(todas[i - 1]) !== livro(lista))
-          ? `<li class="lei-livro" role="presentation"><h3>${html(livro(lista))}</h3></li>`
-          : "";
-      return `${cabecalho}<li><button type="button" data-a="artigo/${html(lista[0].id)}"${lista === atual ? ' aria-current="location"' : ""}>
-        <small>${html(caminho.map((n) => n.nivel + (n.numero ? " " + n.numero : "")).join(" › "))}</small>
-        <span class="lei-cap-titulo">${html(caminho.at(-1)?.titulo ?? d.diploma)}</span>
-        <small>${html(intervalo(lista))} · ${rotuloDominio(valor)}</small>${barra(valor, d.sigla)}</button></li>`;
-    })
+  // O índice do código inteiro agrupa os capítulos a cada Parte ou Livro; só o
+  // grupo do artigo aberto começa aberto, para a coluna não virar uma fila de
+  // centenas de capítulos.
+  const livro = (l) =>
+    l[0].localizacao
+      .filter((n) => ["Parte", "Livro"].includes(n.nivel))
+      .map((n) =>
+        n.nivel === "Parte"
+          ? n.titulo
+          : n.nivel + (n.numero ? " " + n.numero : "") + " · " + n.titulo,
+      )
+      .join(" › ");
+  const grupos = [];
+  for (const lista of catalogo.capitulos.values()) {
+    if (lista[0].sigla !== d.sigla) continue;
+    const rotulo = livro(lista);
+    if (!grupos.length || grupos.at(-1).rotulo !== rotulo)
+      grupos.push({ rotulo, listas: [] });
+    grupos.at(-1).listas.push(lista);
+  }
+  const linha = (lista) => {
+    const valor = dominio(db.cards, perguntasDe(catalogo, lista), now);
+    const caminho = niveis(lista[0]).filter(
+      (n) => !["Parte", "Livro"].includes(n.nivel),
+    );
+    const onde = caminho.slice(0, -1);
+    return `<li><button type="button" data-a="artigo/${html(lista[0].id)}"${lista === atual ? ' aria-current="location"' : ""}>
+        <span class="lei-cap-titulo">${html((caminho.at(-1) ?? niveis(lista[0]).at(-1))?.titulo ?? d.diploma)}</span>
+        <small>${onde.length ? html(onde.map((n) => n.nivel + (n.numero ? " " + n.numero : "")).join(" › ")) + " · " : ""}${html(intervalo(lista))} · ${rotuloDominio(valor)}</small></button></li>`;
+  };
+  const capitulos = grupos
+    .map((g) =>
+      g.rotulo
+        ? `<li class="lei-livro"><details${g.listas.includes(atual) ? " open" : ""}><summary><h3>${html(g.rotulo)}</h3><small>${g.listas.length} ${g.listas.length === 1 ? "capítulo" : "capítulos"}</small></summary><ol class="lei-capitulos-grupo">${g.listas.map(linha).join("")}</ol></details></li>`
+        : g.listas.map(linha).join(""),
+    )
     .join("");
   return `<label class="lei-rotulo" for="lei-diploma">Diploma</label>
     <select id="lei-diploma" name="lei-diploma">${opcoes}</select>
