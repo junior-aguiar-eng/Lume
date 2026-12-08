@@ -1,3 +1,4 @@
+/* global Worker, URL */
 import {
   persistencia,
   pedirPersistencia,
@@ -8,7 +9,8 @@ import {
 import {
   CopiaInvalida,
   exportarCopia,
-  lerCopia,
+  limiteCopiaBytes,
+  limiteCopiaMiB,
   nomeDaCopia,
   resumirProgresso,
 } from "../dados/copia.js";
@@ -25,10 +27,8 @@ function visitou() {
   }
 }
 
-function baixar(nome, texto) {
-  const url = globalThis.URL.createObjectURL(
-    new globalThis.Blob([texto], { type: "application/json" }),
-  );
+function baixar(nome, arquivo) {
+  const url = globalThis.URL.createObjectURL(arquivo);
   const link = document.createElement("a");
   link.href = url;
   link.download = nome;
@@ -37,6 +37,34 @@ function baixar(nome, texto) {
   link.click();
   link.remove();
   globalThis.setTimeout(() => globalThis.URL.revokeObjectURL(url), 1000);
+}
+
+async function lerArquivo(arquivo) {
+  if (arquivo.size > limiteCopiaBytes)
+    throw new CopiaInvalida(
+      `O arquivo supera o limite de ${limiteCopiaMiB} MiB para importar uma cópia.`,
+    );
+  const worker = new Worker(new URL("./copia.worker.js", import.meta.url), {
+    type: "module",
+  });
+  try {
+    return await new Promise((resolve, reject) => {
+      worker.onmessage = ({ data }) => {
+        if (data.pronto) {
+          try {
+            worker.postMessage(arquivo);
+          } catch (erro) {
+            reject(erro);
+          }
+        } else if (data.erro) reject(new CopiaInvalida(data.erro));
+        else resolve(data);
+      };
+      worker.onerror = reject;
+      worker.onmessageerror = reject;
+    });
+  } finally {
+    worker.terminate();
+  }
 }
 
 export function criarCopia({
@@ -75,13 +103,12 @@ export function criarCopia({
     },
     async selecionarArquivo(arquivo, db) {
       try {
-        const lida = lerCopia(await arquivo.text());
+        const lida = await lerArquivo(arquivo);
         estado = {
           ...estado,
           mensagem: null,
           pendente: {
             ...lida,
-            resumo: resumirProgresso(lida.estado),
             atual: resumirProgresso(db),
           },
         };
@@ -105,12 +132,24 @@ export function criarCopia({
       if (nome === "exportar-copia") {
         const agora = new Date();
         const nomeArquivo = nomeDaCopia(agora);
-        baixar(nomeArquivo, exportarCopia(db, { agora, visitou: visitou() }));
+        const arquivo = new globalThis.Blob(
+          [exportarCopia(db, { agora, visitou: visitou() })],
+          { type: "application/json" },
+        );
+        baixar(nomeArquivo, arquivo);
         registrarCopia(agora);
         estado = {
           ...estado,
           pendente: null,
-          mensagem: { texto: "Cópia exportada: " + nomeArquivo + "." },
+          mensagem: {
+            texto:
+              "Cópia exportada: " +
+              nomeArquivo +
+              "." +
+              (arquivo.size > limiteCopiaBytes
+                ? ` O arquivo supera o limite de importação de ${limiteCopiaMiB} MiB.`
+                : ""),
+          },
         };
         return mostrarCopia("[data-status-copia]");
       }

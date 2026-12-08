@@ -181,5 +181,7 @@ export default defineConfig(({ mode }) => ({
   // O texto integral de cada código é um módulo próprio, carregado sob
   // demanda e guardado pelo Service Worker; o aviso de tamanho não se aplica.
   build: { chunkSizeWarningLimit: 1200 },
+  // A validação de cópias usa o esquema do FSRS em módulos ES.
+  worker: { format: "es" },
   plugins: [pluginAcervo(mode === "demonstracao"), pluginServiceWorker()],
 }));
