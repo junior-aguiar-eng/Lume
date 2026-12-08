@@ -261,6 +261,124 @@ main[data-view="Progresso"]:not([hidden]) {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Hero em linha (E14): Lei e Revisar mostram caminho e estado numa linha e a
+   trilha em passos pequenos, sem a medida por extenso. */
+.pagina-cabecalho-linha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 0.6rem;
+  margin-bottom: var(--espaco-3);
+}
+.pagina-cabecalho-linha h1 {
+  font-size: 1.4rem;
+}
+.pagina-cabecalho-linha > :where(p, small) {
+  margin-top: 0;
+}
+.pagina-cabecalho-linha > :where(p, small)::before {
+  content: "·";
+  margin-inline-end: 0.6rem;
+  color: var(--secundario);
+}
+/* O contador da rodada já diz "n de N feitos": o estado repetido sai. */
+.pagina-cabecalho-linha:has(.revisar-progresso) .pagina-estado {
+  display: none;
+}
+.pagina-cabecalho-linha > .revisar-progresso::before {
+  content: none;
+}
+.pagina-hero-linha {
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--espaco-2) clamp(1rem, 3vw, 2rem);
+  padding: 0.6rem clamp(1rem, 2vw, 1.4rem);
+  margin-bottom: var(--espaco-3);
+  box-shadow: none;
+}
+.pagina-hero-linha .hero-texto {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 0.6rem;
+}
+.pagina-hero-linha h1 {
+  font-size: 1.4rem;
+}
+.pagina-hero-linha .hero-texto > :where(p, small) {
+  margin-top: 0;
+}
+.pagina-hero-linha .hero-texto > :where(p, small)::before {
+  content: "·";
+  margin-inline-end: 0.6rem;
+  color: var(--secundario);
+}
+.pagina-hero-linha .hero-trilha {
+  grid-template-columns: repeat(4, auto);
+  column-gap: clamp(0.75rem, 1.6vw, 1.25rem);
+}
+.pagina-hero-linha .hero-passo:not(:last-child)::after {
+  display: none;
+}
+.pagina-hero-linha .hero-no {
+  grid-auto-flow: column;
+  align-items: center;
+  justify-items: start;
+  gap: 0.4rem;
+  padding: 0;
+  font-size: 0.85rem;
+}
+.pagina-hero-linha .hero-marca {
+  width: 1.55rem;
+  height: 1.55rem;
+  font-size: 0.8rem;
+}
+.pagina-hero-linha .hero-valor {
+  max-width: none;
+  white-space: nowrap;
+  font-size: 0.8rem;
+}
+.pagina-hero-linha .hero-valor span {
+  display: inline;
+}
+@media (max-width: 80rem) {
+  /* Sem espaço para a medida: ela continua lida pelos leitores de tela. */
+  .pagina-hero-linha .hero-valor {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+@media (max-width: 52rem) {
+  .pagina-hero-linha {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pagina-hero-linha .hero-trilha {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@media (max-width: 40rem) {
+  /* No celular, o hero é só o título, o caminho e o estado; a trilha fica em Hoje e Progresso. */
+  .pagina-hero-linha {
+    padding-block: 0.5rem;
+    margin-bottom: var(--espaco-2);
+  }
+  .pagina-hero-linha .hero-trilha {
+    display: none;
+  }
+  .pagina-hero-linha .hero-texto {
+    column-gap: 0.4rem;
+  }
+  .pagina-hero-linha .hero-texto > :where(p, small)::before,
+  .pagina-cabecalho-linha > :where(p, small)::before {
+    margin-inline-end: 0.4rem;
+  }
+  .pagina-hero-linha .pagina-objeto {
+    font-size: 0.95rem;
+  }
+}
 @media (max-width: 30rem) {
   .hero-rotulo {
     font-size: 0.82rem;

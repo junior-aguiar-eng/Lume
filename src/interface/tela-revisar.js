@@ -418,6 +418,7 @@ export function cabecalhoRevisar(s, demonstracao, total = 0, trilha) {
     : "";
   return cabecalhoDaPagina("Revisar", {
     ...resumo,
+    compacto: true,
     demonstracao,
     extra: progresso,
     trilha,
