@@ -231,17 +231,17 @@ Em 7 de dezembro de 2026, `npm run verify` aprovou 209 testes unitários e 110 c
 
 ### E13 · Documentos e decisões
 
-- [ ] Registrar `D30–D38`, a Onda 5, `V15–V27` e o controle de andamento neste plano.
-- [ ] Alinhar `implementacao.md` (`N02`, escopo, seção 3.1, 6.2, 6.4 e 10) e `AGENTS.md` ao que já existe: laboratório como modo da Lei, nota marginal e “Meus grifos”, lente Instituto e publicação pelo Pages.
-- [ ] Criar a ficha `docs/curadoria/piloto-1b-sucessoes-vocacao-legitima.md` (`D25`) e a seção “Laboratórios” do padrão de microecossistemas.
+- [x] Registrar `D30–D38`, a Onda 5, `V15–V27` e o controle de andamento neste plano.
+- [x] Alinhar `implementacao.md` (`N02`, escopo, seção 3.1, 6.2, 6.4 e 10) e `AGENTS.md` ao que já existe: laboratório como modo da Lei, nota marginal e “Meus grifos”, lente Instituto e publicação pelo Pages.
+- [x] Criar a ficha `docs/curadoria/piloto-1b-sucessoes-vocacao-legitima.md` (`D25`) e a seção “Laboratórios” do padrão de microecossistemas.
 - **Critério:** `npm run check` verde e nenhum documento anuncia função ainda inexistente.
 
 ### E14 · Tela truncada
 
-- [ ] Separar as classes: `.lei-barra` fica só para a barra de progresso (4 px, `overflow: hidden`) e a barra de ferramentas (lentes, oclusão, foco) passa a `.lei-ferramentas`, que hoje herda a altura de 4 px.
-- [ ] Na Lei e em Revisar, reduzir o cabeçalho grande a uma linha com caminho e estado, e compactar o cartão da unidade que precede o capítulo.
-- [ ] Mover a navegação do celular, hoje em barra fixa inferior, para o alto da página (`D38`).
-- [ ] Cenário Playwright nas três resoluções.
+- [x] Separar as classes: `.lei-barra` fica só para a barra de progresso (4 px, `overflow: hidden`) e a barra de ferramentas (lentes, oclusão, foco) passa a `.lei-ferramentas`, que hoje herda a altura de 4 px.
+- [x] Na Lei e em Revisar, reduzir o cabeçalho grande a uma linha com caminho e estado, e compactar o cartão da unidade que precede o capítulo.
+- [x] Mover a navegação do celular, hoje em barra fixa inferior, para o alto da página (`D38`).
+- [x] Cenário Playwright nas três resoluções.
 - **Critério (`V15`):** em 1440×780, 1093×614 e 390×750, na lente Texto e sem rolar, as ferramentas aparecem inteiras e o início do primeiro artigo está visível; em Revisar, o enunciado está visível; sem rolagem horizontal em 320 px.
 
 ### E15 · Importador do Código Civil
@@ -345,8 +345,8 @@ Receita para o próximo instituto (`D36`): ficha de curadoria; arquivo em `acerv
 | E10  | 4    | Pipeline híbrido (Câmara/Planalto + Senado) e CLIs     | Pendente   | —                                                                                                                                 |
 | E11  | 4    | Expansão do catálogo e otimizador FSRS em WASM         | Pendente   | —                                                                                                                                 |
 | E12  | 4    | Sync E2EE Desktop ↔ Celular e empacotamento comercial  | Pendente   | —                                                                                                                                 |
-| E13  | 5    | Documentos e decisões `D30–D38`                        | Em revisão | `claude/lucid-davinci-ko8eag` · `npm run check` verde                                                                             |
-| E14  | 5    | Corrigir a tela truncada                               | Pendente   | —                                                                                                                                 |
+| E13  | 5    | Documentos e decisões `D30–D38`                        | Concluída  | PR #56 (fundido na `main`) · `npm run check` verde                                                                                |
+| E14  | 5    | Corrigir a tela truncada                               | Em revisão | `claude/lucid-davinci-ko8eag` · `npm run verify` verde (V15: 1440×780, 1093×614, 390×750 e 320 px)                                |
 | E15  | 5    | Importador do CC (Subtítulo e acentos) com migração    | Pendente   | —                                                                                                                                 |
 | E16  | 5    | Área → instituto → capítulo → artigo                   | Pendente   | —                                                                                                                                 |
 | E17  | 5    | Fixar o capítulo com casos                             | Pendente   | —                                                                                                                                 |

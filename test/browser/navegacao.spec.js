@@ -257,12 +257,14 @@ test("Hoje e Lei cabem de 320 a 1920 px com controles alcançáveis", async ({
         ).toBeLessThanOrEqual(width + 1);
       }
       if (width <= 640) {
-        // No celular, a navegação inferior ocupa toda a largura.
+        // No celular, a navegação fica no topo (D38), acima do conteúdo e na largura útil.
         const barra = await page
           .getByRole("navigation", { name: "Navegação principal" })
           .boundingBox();
-        expect(barra.x).toBe(0);
-        expect(barra.width).toBe(width);
+        const principal = await page.locator("main").boundingBox();
+        expect(barra.y + barra.height).toBeLessThanOrEqual(principal.y + 1);
+        expect(barra.x).toBeGreaterThanOrEqual(0);
+        expect(barra.width).toBeGreaterThan(width - 48);
       }
       if (caminho.includes("lei")) {
         await botao(page, "Por diploma").click();

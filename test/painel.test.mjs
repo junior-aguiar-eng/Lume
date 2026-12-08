@@ -151,7 +151,13 @@ test("Hoje, Revisar e Progresso abrem com o hero em trilha, sem números fictíc
     ["Progresso", contexto({ copia: { persistencia: "indisponivel" } })],
   ]) {
     const saida = tela(db, area, ctx);
-    assert.match(saida, /class="pagina-cabecalho pagina-hero"/, area);
+    // Hoje e Progresso mantêm o hero completo; Revisar o reduz a uma linha (E14).
+    const classe = area === "Revisar" ? " pagina-hero-linha" : "";
+    assert.match(
+      saida,
+      new RegExp(`class="pagina-cabecalho pagina-hero${classe}"`),
+      area,
+    );
     assert.match(
       saida,
       /<ol class="hero-trilha" aria-label="Trilha do método">/,
@@ -240,7 +246,7 @@ test("Hoje mostra Seu dia depois do primeiro acesso e a Lei abre com o hero", as
   assert.match(saida, /<strong>1<\/strong> dia seguido</);
   assert.match(saida, /aria-label="Últimos 7 dias"/);
   const lei = tela(db, "Lei", contexto());
-  assert.match(lei, /class="pagina-cabecalho pagina-hero"/);
+  assert.match(lei, /class="pagina-cabecalho pagina-hero pagina-hero-linha"/);
   assert.match(lei, /aria-current="step"[^>]*>\s*<span[^>]*>1<\/span>/);
   assert.equal(lei.match(/class="hero-no/g).length, 4);
 });

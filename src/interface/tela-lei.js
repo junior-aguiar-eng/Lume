@@ -670,7 +670,8 @@ function centro(
       ${unidades.length ? unidades.map(cartaoDoTema).join("") : "<p>Este artigo não pertence a nenhuma unidade do acervo atual.</p>"}</section>`;
   }
   return (
-    (tema ? cartaoDoTema(tema) : "") + capitulo(db, catalogo, d, now, oclusao)
+    (tema ? `<div class="lei-unidade-faixa">${cartaoDoTema(tema)}</div>` : "") +
+    capitulo(db, catalogo, d, now, oclusao)
   );
 }
 
@@ -726,6 +727,7 @@ export function telaLei(db, catalogo, estado, cartaoDoTema, now, demonstracao) {
   const cabecalho = (resumo) =>
     cabecalhoDaPagina("Lei", {
       ...resumo,
+      compacto: true,
       demonstracao,
       trilha: trilhaDoMetodo(db, catalogo, now, estado.aRevisar ?? 0),
       ativo: "ler",
@@ -733,7 +735,7 @@ export function telaLei(db, catalogo, estado, cartaoDoTema, now, demonstracao) {
   if (busca && !temas.length && !achados.length)
     return `${cabecalho({})}<div class="estado-vazio"><h2>Nada encontrado na lei.</h2><p>Confira a grafia ou busque pelo número do artigo.</p>${btn("limpar-busca", "Limpar busca")}</div>`;
   return `${cabecalho(resumoDoCabecalho(db, catalogo, d, now))}<div class="lei${foco ? " lei-foco" : ""}" data-foco="${foco}">${estrutura(db, catalogo, d, temas, tema, modo, now, estado.perfil)}
-    <div class="lei-texto" data-regiao="trabalho">${barraRetorno}<div class="lei-carga" data-carga${carga ? "" : " hidden"}>${carga}</div><div class="lei-barra">${seletorDeLentes(lente, comInstituto)}<div class="lei-barra-acoes">${botaoOclusao}${botaoFoco}</div></div>${resultados(achados, d, busca, estado.limiteResultados)}${centro(db, catalogo, { lente, filtrosDeGrifos: estado.filtrosDeGrifos, etapaDoMapa: estado.etapaDoMapa, visaoDoMapa: estado.visaoDoMapa, conceitoDoMapa: estado.conceitoDoMapa, artigoDoConceito: estado.artigoDoConceito, contrastes: estado.contrastes, mapaInstituto, oclusao }, tema, d, cartaoDoTema, now)}</div>
+    <div class="lei-texto" data-regiao="trabalho">${barraRetorno}<div class="lei-carga" data-carga${carga ? "" : " hidden"}>${carga}</div><div class="lei-ferramentas">${seletorDeLentes(lente, comInstituto)}<div class="lei-ferramentas-acoes">${botaoOclusao}${botaoFoco}</div></div>${resultados(achados, d, busca, estado.limiteResultados)}${centro(db, catalogo, { lente, filtrosDeGrifos: estado.filtrosDeGrifos, etapaDoMapa: estado.etapaDoMapa, visaoDoMapa: estado.visaoDoMapa, conceitoDoMapa: estado.conceitoDoMapa, artigoDoConceito: estado.artigoDoConceito, contrastes: estado.contrastes, mapaInstituto, oclusao }, tema, d, cartaoDoTema, now)}</div>
     ${painel(db, catalogo, d, modo, now, estado.artigoEspelhado, estado.notaStatus)}</div>`;
 }
 

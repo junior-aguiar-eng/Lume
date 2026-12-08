@@ -7,6 +7,8 @@ import { html } from "./elementos.js";
 // Com `trilha`, o cabeçalho vira o hero (F16): os quatro passos do método
 // (ler, recordar, aplicar, revisar), cada um com a medida real do estudante.
 // A trilha informa; não repete a navegação. Sem dado, o passo diz isso.
+// Na Lei e em Revisar, o hero é compacto (`compacto`, E14): o caminho e o
+// estado ficam numa linha, para o texto e o item de estudo aparecerem sem rolar.
 
 function medida(passo) {
   if (passo.id === "revisar")
@@ -40,9 +42,11 @@ export function cabecalhoDaPagina(
     extra = "",
     trilha,
     ativo,
+    compacto = false,
   } = {},
 ) {
   const texto = `<h1>${titulo}</h1>${demonstracao ? "<small>Demonstração</small>" : ""}${objeto ? `<p class="pagina-objeto">${objeto}</p>` : ""}${estado ? `<p class="pagina-estado">${estado}</p>` : ""}${extra}`;
-  if (!trilha) return `<header class="pagina-cabecalho">${texto}</header>`;
-  return `<header class="pagina-cabecalho pagina-hero"><div class="hero-texto">${texto}</div>${trilhaHtml(trilha, ativo)}</header>`;
+  if (!trilha)
+    return `<header class="pagina-cabecalho${compacto ? " pagina-cabecalho-linha" : ""}">${texto}</header>`;
+  return `<header class="pagina-cabecalho pagina-hero${compacto ? " pagina-hero-linha" : ""}"><div class="hero-texto">${texto}</div>${trilhaHtml(trilha, ativo)}</header>`;
 }
