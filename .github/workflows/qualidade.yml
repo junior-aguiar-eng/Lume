@@ -9,7 +9,9 @@ jobs:
   verificar:
     name: Verificar Lume
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # O limite do job cobre a soma dos passos; cada passo lento tem o seu, para
+    # que um espelho apt lento não consuma o tempo da verificação.
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
         with:
@@ -27,7 +29,9 @@ jobs:
           fi
       - run: npm ci
       - run: npx playwright install --with-deps chromium
+        timeout-minutes: 15
       - run: npm run verify
+        timeout-minutes: 10
       - name: Confirmar que a verificação deixou a árvore limpa
         run: |
           git status --short
