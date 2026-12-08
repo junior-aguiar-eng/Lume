@@ -7,8 +7,12 @@ import {
   pontoDeRetomada,
   vizinhosNoInstituto,
 } from "../dominio/instituto.js";
+import { nomeDaLei } from "../dados/diplomas.js";
+import { conexoesDoArtigo } from "../dominio/conexoes.js";
+import { estadoDoArtigo } from "../dominio/revisao-artigos.js";
 import { avaliacaoArtigo } from "./avaliacao-artigo.js";
 import { html } from "./elementos.js";
+import { textoDaNorma } from "./lei.js";
 
 // Lei por instituto (E16, D31): área → instituto → capítulo → artigo. Estas
 // funções só desenham; o que é estudado e a ordem vêm de dominio/instituto.js.
@@ -165,18 +169,95 @@ export function visaoDoInstituto(db, catalogo, instituto, aviso) {
     <div class="lei-grupos">${grupos}</div></section>`;
 }
 
-// Barra do capítulo aberto: uma linha com a volta, o caminho e "n de N".
+// Cabeçalho do capítulo (protótipo): a volta, a lei e o Título em pequeno, o
+// nome do capítulo com "n de N" e uma barra fina.
 export function barraDoCapitulo(db, catalogo, instituto, d, aviso) {
   const estrutura = estruturaDoInstituto(catalogo, instituto);
   const capitulo = capituloDoArtigo(estrutura, d);
   if (!capitulo) return "";
-  return `<div class="lei-capitulo-barra" data-capitulo-barra>
+  const titulo = gruposDoInstituto(estrutura).find((g) =>
+    g.itens.some((i) => i.capitulo === capitulo),
+  )?.rotulo;
+  return `<header class="lei-capitulo-barra" data-capitulo-barra>
+    <p class="lei-caminho"><button type="button" class="lei-voltar" data-a="instituto-voltar-capitulos">← ${html(instituto.titulo)}</button></p>
+    <p class="lei-legenda">${html(nomeDaLei(d).nome)}${titulo ? " · " + html(titulo) : ""} · ${html(capitulo.rotulo)} · ${html(faixa(capitulo.artigos))}</p>
     <div class="lei-capitulo-linha">
-      <p class="lei-caminho"><button type="button" class="lei-voltar" data-a="instituto-voltar-capitulos">← ${html(instituto.titulo)}</button> <span>${html(capitulo.rotulo)} · ${html(faixa(capitulo.artigos))}</span></p>
+      <h2 id="titulo-capitulo" tabindex="-1">${html(capitulo.titulo)}</h2>
       <p class="lei-capitulo-contagem" data-capitulo-contagem>${html(contagem(db, estrutura, capitulo.artigos))}</p>
     </div>
     ${progresso(db, estrutura, capitulo.artigos)}
-    ${aviso ? `<p class="lei-nota" role="status" data-aviso-instituto>${html(aviso)}</p>` : ""}</div>`;
+    ${aviso ? `<p class="lei-nota" role="status" data-aviso-instituto>${html(aviso)}</p>` : ""}</header>`;
+}
+
+const verboDaLigacao = (l) =>
+  l.cita && l.citadoPor
+    ? "cita e é citado"
+    : l.cita
+      ? "cita"
+      : l.citadoPor
+        ? "citado por"
+        : "mesma unidade";
+
+// Capítulo: um cartão por artigo, com o texto, a primeira norma ligada e as
+// duas ações do protótipo, "Estudar com foco" e "Entendi".
+export function capituloEmCartoes(db, catalogo, instituto, d, textoDe) {
+  const estrutura = estruturaDoInstituto(catalogo, instituto);
+  const capitulo = capituloDoArtigo(estrutura, d);
+  if (!capitulo) return "";
+  const cartoes = capitulo.artigos
+    .map((a) => {
+      const { ligacoes } = conexoesDoArtigo(catalogo, a);
+      const [primeira] = ligacoes;
+      const ligacao = primeira
+        ? `<div class="lei-cartao-liga"><small>${html(nomeDaLei(primeira.artigo).nome)}</small><strong>Art. ${html(primeira.artigo.artigo)} · ${verboDaLigacao(primeira)}${ligacoes.length > 1 ? " · mais " + (ligacoes.length - 1) : ""}</strong></div>`
+        : "";
+      const lido = Boolean(estadoDoArtigo(db, a));
+      return `<article class="lei-cartao-artigo" data-cartao-artigo="${html(a.id)}"${a.id === d.id ? ' aria-current="true"' : ""}>
+        <div class="norma-integral">${textoDe(a)}</div>${ligacao}
+        <div class="lei-cartao-acoes">
+          <button type="button" class="lei-foco-link" data-a="instituto-artigo/${html(a.id)}">Estudar com foco ›<span class="oculto"> ${html(a.ref)}</span></button>
+          ${
+            lido
+              ? '<span class="lei-lido">Lido</span>'
+              : `<button type="button" data-a="artigo-entendi" data-item="${html(a.id)}" data-versao="${html(a.versaoTexto)}" data-cartao>Entendi<span class="oculto"> ${html(a.ref)}</span></button>`
+          }
+        </div></article>`;
+    })
+    .join("");
+  return `<div class="lei-cartoes">${cartoes}</div>`;
+}
+
+// Artigo em foco (D32, protótipo): o texto, Ocultar, Grifar e Anotar, e o que
+// mexe no artigo, com a barra de passo na base da tela.
+export function artigoEmFoco(db, catalogo, instituto, d, partes) {
+  const estrutura = estruturaDoInstituto(catalogo, instituto);
+  const capitulo = capituloDoArtigo(estrutura, d);
+  if (!capitulo) return "";
+  const posicao = capitulo.artigos.findIndex((a) => a.id === d.id) + 1;
+  const { ligacoes } = conexoesDoArtigo(catalogo, d);
+  const liga = ligacoes
+    .map(
+      (l) => `<details class="lei-liga">
+        <summary><small>${html(nomeDaLei(l.artigo).nome)}</small><span class="lei-liga-linha"><strong>Art. ${html(l.artigo.artigo)}</strong><span>${verboDaLigacao(l)}</span></span></summary>
+        <div class="norma-integral">${textoDaNorma(l.artigo, catalogo)}</div></details>`,
+    )
+    .join("");
+  return `<section class="lei-zoom" aria-labelledby="titulo-artigo">
+    <div class="lei-zoom-topo">
+      <button type="button" class="lei-voltar" data-a="instituto-voltar-artigos">‹ ${html(capitulo.titulo)}</button>
+      <span data-lei-posicao>${html(d.ref)} · artigo ${posicao} de ${capitulo.artigos.length}</span>
+    </div>
+    ${partes.aviso ? `<p class="lei-nota" role="status" data-aviso-instituto>${html(partes.aviso)}</p>` : ""}
+    <article class="lei-artigo lei-zoom-cartao" data-lei-artigo="${html(d.id)}" data-grifos="${html(d.id)}" data-versao-normativa="${html(d.versaoNormativa)}" data-versao-texto="${html(d.versaoTexto)}" data-faixas="${partes.faixas}" aria-current="true">
+      <h2 id="titulo-artigo" tabindex="-1">${html(d.ref)}</h2>
+      <div class="norma-integral" data-texto-grifavel tabindex="-1">${partes.texto}</div>
+    </article>
+    <div class="lei-zoom-ferramentas">
+      <button type="button" data-a="lei-oclusao" aria-pressed="${partes.oculto}">${partes.oculto ? "Mostrar" : "Ocultar"}</button>
+      <details><summary>Grifar</summary>${partes.grifos}</details>
+      <details><summary>Anotar</summary>${partes.nota}</details>
+    </div>
+    ${liga ? `<h3>O que mexe neste artigo</h3><div class="lei-ligas">${liga}</div>` : ""}</section>`;
 }
 
 // Coluna da esquerda no capítulo: o instituto em árvore, com o Título atual
@@ -204,28 +285,13 @@ export function trilhoDoInstituto(db, catalogo, instituto, d) {
   return `<h2>${html(instituto.titulo)}</h2><p class="lei-ajuda">${html(instituto.tronco.sigla)}, arts. ${html(instituto.tronco.de)} a ${html(instituto.tronco.ate)}</p>${grupos}`;
 }
 
-// Alto do painel: onde o estudante está e como seguir. "Entendi, próximo" e
-// "Preciso revisar" gravam a leitura e passam ao artigo seguinte do instituto.
+// Barra de base do artigo: voltar um artigo e as duas avaliações, que gravam
+// a leitura e levam ao artigo seguinte do instituto.
 export function passoDoArtigo(db, catalogo, instituto, d, now) {
   const estrutura = estruturaDoInstituto(catalogo, instituto);
-  const capitulo = capituloDoArtigo(estrutura, d);
-  if (!capitulo) return "";
-  const { anterior, seguinte } = vizinhosNoInstituto(estrutura, d);
-  const posicao = capitulo.artigos.findIndex((a) => a.id === d.id) + 1;
-  const ultimo = !seguinte;
-  const destino = ultimo
-    ? "Último artigo do instituto."
-    : capituloDoArtigo(estrutura, seguinte) === capitulo
-      ? ""
-      : "Último artigo do capítulo: o próximo abre " +
-        capituloDoArtigo(estrutura, seguinte).rotulo +
-        ".";
-  return `<section class="lei-passo" data-lei-passo aria-labelledby="painel-passo">
-    <h3 id="painel-passo">${html(d.ref)} · artigo ${posicao} de ${capitulo.artigos.length} no capítulo</h3>
-    ${avaliacaoArtigo(db, d, now, { avancar: true })}
-    <div class="lei-passo-nav">
-      <button type="button" data-a="instituto-anterior"${anterior ? "" : " disabled"}>← Anterior</button>
-      <button type="button" data-a="instituto-proximo"${seguinte ? "" : " disabled"}>Pular →</button>
-    </div>
-    ${destino ? `<small class="lei-nota">${html(destino)}</small>` : ""}</section>`;
+  if (!capituloDoArtigo(estrutura, d)) return "";
+  const { anterior } = vizinhosNoInstituto(estrutura, d);
+  return `<div class="lei-passo" data-lei-passo role="group" aria-label="Estudo de ${html(d.ref)}">
+    <button type="button" class="lei-passo-voltar" data-a="instituto-anterior" aria-label="Artigo anterior"${anterior ? "" : " disabled"}>‹</button>
+    ${avaliacaoArtigo(db, d, now, { avancar: true })}</div>`;
 }

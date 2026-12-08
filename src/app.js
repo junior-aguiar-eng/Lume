@@ -542,7 +542,7 @@ async function restaurarPagina(focar = true) {
     artigo: artigoValido,
   };
   // Voltar para um endereço sem artigo reabre o instituto, não um capítulo.
-  if (!artigoValido && institutoLei.etapa === "capitulo")
+  if (!artigoValido && ["capitulo", "artigo"].includes(institutoLei.etapa))
     institutoLei = { ...institutoLei, etapa: "instituto" };
   const historica = globalThis.history.state;
   // Endereço do Acervo: troca pelo da Lei sem criar outra entrada.
@@ -661,8 +661,14 @@ async function registrarLeituraDoArtigo(acao) {
   const agora = new Date();
   const seletor = `[data-avaliacao-artigo="${globalThis.CSS.escape(d.id)}"]`;
   if (view === "Lei") {
-    // Na Lei, só o artigo aberto no painel é avaliado.
-    if (!main.querySelector("#lei-painel " + seletor)) return;
+    // Na Lei, só o artigo aberto no painel, na barra do artigo em foco ou no
+    // cartão do capítulo é avaliado.
+    if (
+      !main.querySelector(
+        `#lei-painel ${seletor}, [data-lei-passo] ${seletor}, [data-cartao-artigo="${globalThis.CSS.escape(d.id)}"]`,
+      )
+    )
+      return;
   } else {
     const s = db.sessao;
     if (view !== "sessão" || s?.etapa !== "leitura") return;
@@ -678,6 +684,15 @@ async function registrarLeituraDoArtigo(acao) {
   if (retornoPendente) return;
   if (acao.avancar && view === "Lei" && modoLei === "instituto")
     return avancarNoInstituto(d);
+  if (acao.cartao && view === "Lei") {
+    render();
+    main
+      .querySelector(
+        `[data-cartao-artigo="${globalThis.CSS.escape(d.id)}"] .lei-foco-link`,
+      )
+      ?.focus({ preventScroll: true });
+    return;
+  }
   if (view === "Lei") agenda.atualizarSituacaoNaLei(d.id, agora);
   // Troque apenas os controles deste artigo. A posição de leitura, o índice
   // e a seleção nativa do texto pertencem ao documento que já está na tela.
@@ -694,13 +709,13 @@ async function registrarLeituraDoArtigo(acao) {
   agenda.atualizarVencimento(agora);
 }
 
-// Lei por instituto: abre um artigo na etapa de capítulo, ou encerra a
-// travessia quando ele não existe.
-function abrirArtigoDoInstituto(d, aviso) {
+// Lei por instituto: abre o capítulo do artigo (lista) ou o próprio artigo em
+// foco, ou encerra a travessia quando ele não existe.
+function abrirArtigoDoInstituto(d, aviso, etapa = "capitulo") {
   const instituto = institutoDoArtigo(catalogo, d);
   institutoLei = {
     id: instituto?.id ?? institutoLei.id,
-    etapa: "capitulo",
+    etapa,
     aviso,
   };
   notaStatus = null;
@@ -714,19 +729,21 @@ function abrirArtigoDoInstituto(d, aviso) {
     },
     false,
   );
-  main
-    .querySelector(".lei-artigo[aria-current]")
-    ?.scrollIntoView({ block: "nearest" });
-  const titulo = main.querySelector("#painel-passo");
-  if (titulo) {
-    titulo.tabIndex = -1;
-    titulo.focus({ preventScroll: true });
-  }
+  const titulo = main.querySelector(
+    etapa === "artigo" ? "#titulo-artigo" : "#titulo-capitulo",
+  );
+  if (titulo) titulo.focus({ preventScroll: true });
+  globalThis.scrollTo(0, 0);
 }
 
 function seguirNoInstituto(d, sentido) {
   const passo = passoNoInstituto(catalogo, institutoLei.id, d, sentido);
-  if (passo.destino) return abrirArtigoDoInstituto(passo.destino, passo.aviso);
+  if (passo.destino)
+    return abrirArtigoDoInstituto(
+      passo.destino,
+      passo.aviso,
+      institutoLei.etapa === "artigo" ? "artigo" : "capitulo",
+    );
   if (passo.fim) {
     institutoLei = { ...institutoLei, etapa: "instituto", aviso: passo.aviso };
     render();
@@ -1155,6 +1172,7 @@ document.addEventListener("click", async (e) => {
   const repeticaoSegura =
     (nome.startsWith("artigo-") && !alvo.hasAttribute("data-avancar")) ||
     nome.startsWith("instituto/") ||
+    nome.startsWith("instituto-artigo/") ||
     (nome.startsWith("artigo/") && alvo.closest(".lei-instituto"));
   if (e.detail > 1 && !repeticaoSegura) return;
   if (falhas.ativa() && nome !== "tentar" && nome !== "carregar-versao") return;
@@ -1258,18 +1276,30 @@ document.addEventListener("click", async (e) => {
   }
   const naEscolhaDoInstituto =
     /^(instituto|instituto-continuar)\/(.+)$/.exec(nome) ??
+    /^(instituto-artigo)\/(.+)$/.exec(nome) ??
     (nome === "instituto-voltar" ||
     nome === "instituto-voltar-capitulos" ||
-    nome === "instituto-anterior" ||
-    nome === "instituto-proximo"
+    nome === "instituto-voltar-artigos" ||
+    nome === "instituto-anterior"
       ? [nome, nome]
       : undefined);
   if (naEscolhaDoInstituto && view === "Lei") {
     const [, comando, id] = naEscolhaDoInstituto;
     const atual = acervo.artigo && catalogo.dispositivos.get(acervo.artigo);
-    if (comando === "instituto-anterior" || comando === "instituto-proximo") {
-      if (atual)
-        seguirNoInstituto(atual, comando === "instituto-proximo" ? 1 : -1);
+    if (comando === "instituto-anterior") {
+      if (atual) seguirNoInstituto(atual, -1);
+      return;
+    }
+    if (comando === "instituto-artigo") {
+      const alvoArtigo = catalogo.dispositivos.get(id);
+      if (alvoArtigo) abrirArtigoDoInstituto(alvoArtigo, undefined, "artigo");
+      return;
+    }
+    if (comando === "instituto-voltar-artigos") {
+      institutoLei = { id: institutoLei.id, etapa: "capitulo" };
+      render();
+      main.querySelector("#titulo-capitulo")?.focus({ preventScroll: true });
+      globalThis.scrollTo(0, 0);
       return;
     }
     if (
@@ -1302,7 +1332,7 @@ document.addEventListener("click", async (e) => {
     const ponto = pontoDeRetomada(db, estrutura);
     const destino =
       ponto?.tipo === "concluido" ? estrutura.artigos[0] : ponto?.artigo;
-    if (destino) abrirArtigoDoInstituto(destino);
+    if (destino) abrirArtigoDoInstituto(destino, undefined, "artigo");
     return;
   }
   if (nome.startsWith("lei-lente/")) {
@@ -1703,6 +1733,7 @@ document.addEventListener("click", async (e) => {
             casoId: alvo.dataset.caso,
             versaoTexto: alvo.dataset.versao,
             avancar: alvo.dataset.avancar !== undefined,
+            cartao: alvo.dataset.cartao !== undefined,
             ...(nome === "salvar-nota-marginal"
               ? {
                   texto:

@@ -133,7 +133,7 @@ A revisão posterior, na área Revisar, abre a pergunta vencida com a resposta e
 
 Na leitura, cada dispositivo oferece **Entendi** e **Preciso revisar** junto ao texto. A escolha agenda a revisão da redação lida pelo FSRS. Antes do vencimento, mudar a escolha corrige a avaliação. Quando o artigo vence, ele fica disponível em Hoje para releitura e nova avaliação. Os cartões dos artigos e os das perguntas têm históricos próprios.
 
-**Artigo estudado (E16).** Um artigo está estudado quando há registro em `revisoesArtigos` para a versão atual do texto. Abrir, rolar ou ler no painel não conta, e não existe campo novo de leitura. Na Lei por instituto, **Entendi, próximo** e **Preciso revisar** gravam essa avaliação pela mesma função (`avaliarArtigo`) e levam ao artigo seguinte do instituto; no último artigo de um capítulo, ao primeiro do capítulo seguinte, até que o bloco “Fixar este capítulo” (E17) exista. Uma redação nova do artigo volta a contar como não estudada, e o registro da anterior permanece.
+**Artigo estudado (E16).** Um artigo está estudado quando há registro em `revisoesArtigos` para a versão atual do texto. Abrir, rolar ou ler no painel não conta, e não existe campo novo de leitura. Na Lei por instituto, o cartão do capítulo traz **Entendi** (grava e vira “Lido”) e o artigo em foco traz **Entendi, próximo** e **Preciso revisar**, todos pela mesma função (`avaliarArtigo`); as duas últimas levam ao artigo seguinte do instituto; no último artigo de um capítulo, ao primeiro do capítulo seguinte, até que o bloco “Fixar este capítulo” (E17) exista. Uma redação nova do artigo volta a contar como não estudada, e o registro da anterior permanece.
 
 #### 4.1 Avaliação e agendamento
 

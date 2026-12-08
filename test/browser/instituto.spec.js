@@ -4,8 +4,10 @@ import { expect, test } from "@playwright/test";
 
 const botao = (page, name, exact = true) =>
   page.getByRole("button", { name, exact });
-const passo = (page) => page.locator("[data-lei-passo]");
+const barraDoPasso = (page) => page.locator("[data-lei-passo]");
+const posicao = (page) => page.locator("[data-lei-posicao]");
 const barra = (page) => page.locator("[data-capitulo-barra]");
+const cartoes = (page) => page.locator("[data-cartao-artigo]");
 
 async function abrirCapituloIV(page, { toque = false } = {}) {
   const agir = (alvo) => (toque ? alvo.tap() : alvo.click());
@@ -23,6 +25,32 @@ async function abrirCapituloIV(page, { toque = false } = {}) {
   );
   await expect(barra(page)).toContainText("0 de 10 artigos estudados");
 }
+
+// Do capítulo (lista de cartões) ao primeiro artigo em foco.
+async function focarPrimeiro(page, { toque = false } = {}) {
+  const alvo = page
+    .locator('[data-cartao-artigo] [data-a^="instituto-artigo/"]')
+    .first();
+  await (toque ? alvo.tap() : alvo.click());
+  await expect(posicao(page)).toContainText("CC, art. 1.804 · artigo 1 de 10");
+}
+
+test("V18: o capítulo mostra os artigos em cartões, sem lentes nem painel", async ({
+  page,
+}) => {
+  await abrirCapituloIV(page);
+  await expect(cartoes(page)).toHaveCount(10);
+  await expect(page.locator(".lei-ferramentas")).toHaveCount(0);
+  await expect(page.locator("#lei-painel")).toHaveCount(0);
+  await expect(barra(page)).toContainText("Capítulo IV · arts. 1.804 a 1.813");
+
+  // "Entendi" no cartão grava a leitura e a contagem sobe, sem sair do capítulo.
+  const primeiro = cartoes(page).first();
+  await primeiro.getByRole("button", { name: /^Entendi/ }).click();
+  await expect(primeiro).toContainText("Lido");
+  await expect(barra(page)).toContainText("1 de 10 artigos estudados");
+  await expect(page.locator("[data-lei-posicao]")).toHaveCount(0);
+});
 
 test("V18: do instituto ao art. 1.813 por teclado, com n de N correto", async ({
   page,
@@ -54,37 +82,47 @@ test("V18: do instituto ao art. 1.813 por teclado, com n de N correto", async ({
   await capitulo.focus();
   await page.keyboard.press("Enter");
 
-  // Capítulo: barra n de N e o painel do artigo com as ações no alto.
+  // Capítulo, depois o artigo em foco, com a barra de passo na base.
   await expect(barra(page)).toContainText("Capítulo IV · arts. 1.804 a 1.813");
   await expect(barra(page)).toContainText("0 de 10 artigos estudados");
-  await expect(passo(page)).toContainText("CC, art. 1.804 · artigo 1 de 10");
+  await page
+    .getByRole("button", { name: /^Estudar com foco.*CC, art\. 1\.804/ })
+    .focus();
+  await page.keyboard.press("Enter");
+  await expect(posicao(page)).toContainText("CC, art. 1.804 · artigo 1 de 10");
   for (let n = 1; n <= 9; n++) {
     await botao(page, "Entendi, próximo").focus();
     await page.keyboard.press("Enter");
-    await expect(passo(page)).toContainText(`artigo ${n + 1} de 10`);
-    await expect(barra(page)).toContainText(`${n} de 10 artigos estudados`);
+    await expect(posicao(page)).toContainText(`artigo ${n + 1} de 10`);
   }
-  await expect(passo(page)).toContainText("CC, art. 1.813 · artigo 10 de 10");
+  await expect(posicao(page)).toContainText("CC, art. 1.813 · artigo 10 de 10");
   await expect(page).toHaveURL(/artigo=cc\.1813\.v1$/);
-  await expect(page.locator("#lei-painel [data-avaliacao-artigo]")).toHaveCount(
-    1,
-  );
+  await expect(
+    barraDoPasso(page).locator("[data-avaliacao-artigo]"),
+  ).toHaveCount(1);
+
+  // De volta ao capítulo: nove artigos lidos.
+  await page.getByRole("button", { name: /^‹ Da Aceitação/ }).click();
+  await expect(barra(page)).toContainText("9 de 10 artigos estudados");
+  await expect(page.locator(".lei-lido")).toHaveCount(9);
 });
 
 test("V18: o último artigo do capítulo segue ao capítulo seguinte e o progresso persiste", async ({
   page,
 }) => {
   await abrirCapituloIV(page);
+  await focarPrimeiro(page);
   for (let n = 0; n < 10; n++) await botao(page, "Entendi, próximo").click();
 
   // Sem o bloco de fixação (E17), a travessia segue ao capítulo seguinte.
   await expect(page.locator("[data-aviso-instituto]")).toContainText(
     "Capítulo concluído: Da Aceitação e Renúncia da Herança.",
   );
+  await expect(posicao(page)).toContainText("CC, art. 1.814 · artigo 1 de 6");
+
+  await page.getByRole("button", { name: /^‹ Dos Excluídos/ }).click();
   await expect(barra(page)).toContainText("Capítulo V · arts. 1.814 a 1.818");
   await expect(barra(page)).toContainText("0 de 6 artigos estudados");
-  await expect(passo(page)).toContainText("CC, art. 1.814 · artigo 1 de 6");
-
   await page.getByRole("button", { name: /← Sucessões/ }).click();
   const cap4 = page.getByRole("button", {
     name: /Da Aceitação e Renúncia da Herança/,
@@ -101,22 +139,20 @@ test("V18: o último artigo do capítulo segue ao capítulo seguinte e o progres
     page.locator(".lei-escolha").getByRole("button", { name: /Sucessões/ }),
   ).toContainText("10 de 245 artigos estudados");
   await botao(page, "Continuar de onde parei · art. 1.814").click();
-  await expect(passo(page)).toContainText("CC, art. 1.814");
+  await expect(posicao(page)).toContainText("CC, art. 1.814");
 });
 
 test("V18: 'Preciso revisar' grava o artigo para revisão e segue", async ({
   page,
 }) => {
   await abrirCapituloIV(page);
+  await focarPrimeiro(page);
   await botao(page, "Preciso revisar").click();
-  await expect(passo(page)).toContainText("CC, art. 1.805 · artigo 2 de 10");
-  await expect(barra(page)).toContainText("1 de 10 artigos estudados");
-  await botao(page, "← Anterior").click();
-  await expect(passo(page)).toContainText("CC, art. 1.804 · artigo 1 de 10");
+  await expect(posicao(page)).toContainText("CC, art. 1.805 · artigo 2 de 10");
+  await botao(page, "Artigo anterior").click();
+  await expect(posicao(page)).toContainText("CC, art. 1.804 · artigo 1 de 10");
   await expect(
-    page
-      .locator("#lei-painel [data-avaliacao-artigo]")
-      .getByRole("button", { name: "Preciso revisar" }),
+    barraDoPasso(page).getByRole("button", { name: "Preciso revisar" }),
   ).toHaveAttribute("aria-pressed", "true");
 });
 
@@ -127,14 +163,17 @@ test.describe("toque", () => {
     page,
   }) => {
     await abrirCapituloIV(page, { toque: true });
+    await focarPrimeiro(page, { toque: true });
     for (let n = 1; n <= 9; n++) {
       await expect(botao(page, "Entendi, próximo")).toBeInViewport();
       await botao(page, "Entendi, próximo").tap();
       // Um segundo toque seguido no mesmo ponto não conta: o app o ignora.
       await page.waitForTimeout(450);
-      await expect(barra(page)).toContainText(`${n} de 10 artigos estudados`);
+      await expect(posicao(page)).toContainText(`artigo ${n + 1} de 10`);
     }
-    await expect(passo(page)).toContainText("CC, art. 1.813 · artigo 10 de 10");
+    await expect(posicao(page)).toContainText(
+      "CC, art. 1.813 · artigo 10 de 10",
+    );
     const alvo = await botao(page, "Entendi, próximo").boundingBox();
     expect(alvo.height).toBeGreaterThanOrEqual(44);
   });
@@ -175,7 +214,14 @@ test.describe("tela larga", () => {
       trilho.getByRole("button", { name: /Da Vocação Hereditária/ }),
     ).toHaveAttribute("aria-current", "true");
     await trilho.getByRole("button", { name: /Da Herança Jacente/ }).click();
-    await expect(passo(page)).toContainText("CC, art. 1.819");
+    await expect(barra(page)).toContainText(
+      "Capítulo VI · arts. 1.819 a 1.823",
+    );
+    // Em tela larga os cartões do capítulo ocupam duas colunas.
+    const esquerdas = await cartoes(page).evaluateAll((els) =>
+      els.map((e) => Math.round(e.getBoundingClientRect().left)),
+    );
+    expect(new Set(esquerdas).size).toBe(2);
   });
 });
 
