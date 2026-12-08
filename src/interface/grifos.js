@@ -279,6 +279,45 @@ export function criarControleGrifos(main) {
     { passive: true },
   );
   return {
+    preservarSelecaoDoTeclado(atualizar) {
+      const campo = main.querySelector("[data-selecao-grifo]");
+      const detalhes = campo?.closest("details");
+      if (!detalhes?.open) {
+        atualizar();
+        return;
+      }
+      const { value, selectionStart, selectionEnd, selectionDirection } = campo;
+      const alvo = campo.dataset.alvo;
+      const ativo = documento.activeElement;
+      const resumo = detalhes.querySelector("summary");
+      const indiceBotao = [
+        ...(barra()?.querySelectorAll("button") ?? []),
+      ].indexOf(ativo);
+      const tinhaSelecao = pendente?.campo === campo;
+      atualizar();
+      const novoCampo = main.querySelector("[data-selecao-grifo]");
+      if (
+        !novoCampo ||
+        novoCampo.dataset.alvo !== alvo ||
+        novoCampo.value !== value
+      )
+        return;
+      const novosDetalhes = novoCampo.closest("details");
+      novosDetalhes.open = true;
+      if (ativo === campo) novoCampo.focus({ preventScroll: true });
+      else if (ativo === resumo)
+        novosDetalhes.querySelector("summary").focus({ preventScroll: true });
+      novoCampo.setSelectionRange(
+        selectionStart,
+        selectionEnd,
+        selectionDirection,
+      );
+      if (tinhaSelecao) guardar(selecionarCampo(main, novoCampo));
+      if (indiceBotao >= 0) {
+        const botoes = barra()?.querySelectorAll("button");
+        botoes?.[indiceBotao]?.focus({ preventScroll: true });
+      }
+    },
     limpar() {
       guardar(undefined);
     },

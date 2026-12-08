@@ -205,14 +205,15 @@ function aoIncorporar() {
       ? Object.keys(db.revisoesArtigos ?? {}).length > 0
       : ["Hoje", "Lei", "Progresso"].includes(view);
   if (!muda) return;
-  if (view === "Lei" && acervo.consulta) atualizarBusca();
-  // Só as regiões que mudaram são trocadas: quem está lendo ou com o foco em
-  // um controle não perde o lugar quando o texto integral termina de chegar.
-  else {
+  controleGrifos.preservarSelecaoDoTeclado(() => {
+    if (view === "Lei" && acervo.consulta) {
+      atualizarBusca();
+      return;
+    }
     atualizarPorPartes(main, conteudo(agora), 4);
     if (view === "Lei" && lenteLei === "instituto")
       desenharArestasCerebro(main);
-  }
+  });
 }
 const integral = criarLeis({ catalogo, leis, aoIncorporar });
 // O texto integral não carrega na abertura: só quando a Lei é aberta, quando
