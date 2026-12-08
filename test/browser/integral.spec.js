@@ -203,3 +203,46 @@ test.describe("carga sob demanda do texto integral", () => {
       .toBe(2);
   });
 });
+
+test("E15: o que estava ancorado ao texto antigo do art. 1.856 passa ao texto corrigido ao abrir", async ({
+  page,
+}) => {
+  const { textosReancorados } = await import("../../src/dados/reancoragem.js");
+  const { avaliarArtigo } =
+    await import("../../src/dominio/revisao-artigos.js");
+  const t = textosReancorados.find((x) => x.id === "cc.1856.v1");
+  await page.goto("/");
+  await expect(page.locator("main")).toHaveAttribute("aria-busy", "false");
+  const envelope = await lerBanco(page);
+  const agora = new Date();
+  // O registro do artigo sai do próprio domínio, ancorado ao hash antigo.
+  const db = { revisoesArtigos: {} };
+  const velho = {
+    id: "cc.1856.v1",
+    versaoTexto: t.de,
+  };
+  await avaliarArtigo(db, velho, "entendi", agora);
+  envelope.estado.revisoesArtigos = db.revisoesArtigos;
+  envelope.estado.notasMarginais = {
+    "cc.1856.v1": {
+      texto: "minha nota",
+      versaoNormativa: "Lei nº 10.406/2002, texto atualizado",
+      versaoTexto: t.de,
+      atualizadaEm: agora,
+    },
+  };
+  const { semearBanco, chaveAtual } = await import("./banco.js");
+  await semearBanco(page, chaveAtual, envelope);
+  await page.goto("/#/lei?artigo=cc.1856.v1");
+  await expect(page.locator("main")).toHaveAttribute("aria-busy", "false");
+  await expect(
+    page.locator('[data-lei-artigo="cc.1856.v1"]'),
+  ).not.toContainText("SUBTÍTULO");
+  await expect(page.locator("#campo-nota-marginal")).toHaveValue("minha nota");
+  const depois = await lerBanco(page);
+  expect(Object.keys(depois.estado.revisoesArtigos)).toEqual([
+    "cc.1856.v1@" + t.para,
+  ]);
+  expect(depois.estado.notasMarginais["cc.1856.v1"].versaoTexto).toBe(t.para);
+  expect(depois.revisao).toBe(envelope.revisao + 1);
+});

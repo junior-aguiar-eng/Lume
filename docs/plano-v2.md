@@ -246,9 +246,9 @@ Em 7 de dezembro de 2026, `npm run verify` aprovou 209 testes unitários e 110 c
 
 ### E15 · Importador do Código Civil
 
-- [ ] Em `src/dados/importacao-lei.js`, reconhecer cabeçalhos com e sem acento (`TITULO`, `CAPITULO`) e acrescentar o nível `Subtítulo` entre `Título` e `Capítulo` (também em `src/dados/contrato.js`). Hoje o cabeçalho não reconhecido é colado ao texto do artigo anterior, e a estrutura se perde (por exemplo, os arts. 1.857–1.859 caem no capítulo do Direito de Representação).
-- [ ] Rodar `scripts/conferir-lei.mjs` antes de reimportar e relatar divergências que não decorram do defeito. A situação do CC continua `importado`.
-- [ ] Migração idempotente, testada também na importação de cópia `lume.copia`, para os sete artigos cujo texto perde o cabeçalho colado (`cc.985`, `cc.996`, `cc.1590`, `cc.1688`, `cc.1693`, `cc.1710` e `cc.1856`, todos `.v1`): revisões, grifos e notas ancorados em `versaoTexto` passam ao novo hash. Se o hash esperado divergir, parar e relatar. Marca que alcance o trecho removido é descartada ou recortada, sem erro. Documentar em `governanca.md`.
+- [x] Em `src/dados/importacao-lei.js`, reconhecer cabeçalhos com e sem acento (`TITULO`, `CAPITULO`) e acrescentar o nível `Subtítulo` entre `Título` e `Capítulo` (também em `src/dados/contrato.js`). Hoje o cabeçalho não reconhecido é colado ao texto do artigo anterior, e a estrutura se perde (por exemplo, os arts. 1.857–1.859 caem no capítulo do Direito de Representação).
+- [x] Rodar `scripts/conferir-lei.mjs` antes de reimportar e relatar divergências que não decorram do defeito. A situação do CC continua `importado`.
+- [x] Migração idempotente, testada também na importação de cópia `lume.copia`, para os sete artigos cujo texto perde o cabeçalho colado (`cc.985`, `cc.996`, `cc.1590`, `cc.1688`, `cc.1693`, `cc.1710` e `cc.1856`, todos `.v1`): revisões, grifos e notas ancorados em `versaoTexto` passam ao novo hash. Se o hash esperado divergir, parar e relatar. Marca que alcance o trecho removido é descartada ou recortada, sem erro. Documentar em `governanca.md`.
 - **Critério (`V16`, `V17`):** teste do importador com `TITULO`, `CAPITULO` e `SUBTÍTULO`; teste que reprova cabeçalho dentro do texto de artigo; art. 1.857 em “Título III, Capítulo I”; marca, nota e “Entendi” do art. 1.856 preservados.
 
 ### E16 · Área → instituto → capítulo → artigo
@@ -347,7 +347,7 @@ Receita para o próximo instituto (`D36`): ficha de curadoria; arquivo em `acerv
 | E12  | 4    | Sync E2EE Desktop ↔ Celular e empacotamento comercial  | Pendente   | —                                                                                                                                 |
 | E13  | 5    | Documentos e decisões `D30–D38`                        | Concluída  | PR #56 (fundido na `main`) · `npm run check` verde                                                                                |
 | E14  | 5    | Corrigir a tela truncada                               | Em revisão | `claude/lucid-davinci-ko8eag` · `npm run verify` verde (V15: 1440×780, 1093×614, 390×750 e 320 px)                                |
-| E15  | 5    | Importador do CC (Subtítulo e acentos) com migração    | Pendente   | —                                                                                                                                 |
+| E15  | 5    | Importador do CC (Subtítulo e acentos) com migração    | Em revisão | `claude/lucid-davinci-ko8eag` · `npm run verify` verde (V16, V17)                                                                 |
 | E16  | 5    | Área → instituto → capítulo → artigo                   | Pendente   | —                                                                                                                                 |
 | E17  | 5    | Fixar o capítulo com casos                             | Pendente   | —                                                                                                                                 |
 | E18  | 5    | Laboratórios de partilha e legítima                    | Pendente   | —                                                                                                                                 |
