@@ -271,10 +271,14 @@ test("vencimento na Lei atualiza cabeçalho e painel sem fechar o teste rápido 
   await detalhes.locator("summary").click();
   await expect(detalhes).toHaveJSProperty("open", true);
   await p.getByRole("button", { name: "Preciso revisar" }).click();
-  await expect(page.getByRole("button", { name: /^Revisar / })).toHaveCount(0);
-  await page.clock.runFor(65_000);
+  // Lido o artigo, a pergunta que só ele fundamenta entra na fila como nova
+  // (R04); o artigo entra quando vence.
   await expect(
     page.getByRole("button", { name: "Revisar 1 vencido" }),
+  ).toBeVisible();
+  await page.clock.runFor(65_000);
+  await expect(
+    page.getByRole("button", { name: "Revisar 2 vencidos" }),
   ).toBeVisible();
   await expect(detalhes).toHaveJSProperty("open", true);
   await expect(
@@ -283,7 +287,7 @@ test("vencimento na Lei atualiza cabeçalho e painel sem fechar o teste rápido 
   await p.getByRole("button", { name: "Entendi" }).click();
   await expect(
     page.getByRole("button", { name: "Revisar 1 vencido" }),
-  ).toHaveCount(0);
+  ).toBeVisible();
 
   // Recarga preserva o deep-link do artigo.
   await page.reload();
