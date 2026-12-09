@@ -85,7 +85,7 @@ export function estruturaPorInstituto(catalogo, institutoId) {
     })
     .join("");
   return `<h2>Áreas e institutos</h2>
-    <p class="lei-ajuda">Escolha o instituto e siga pelos capítulos, artigo a artigo.</p>
+    <p class="lei-ajuda">Abra um instituto para escolher um tema de estudo ou consultar os capítulos.</p>
     ${areas || "<p>Nenhum instituto cadastrado no acervo.</p>"}`;
 }
 
@@ -117,7 +117,7 @@ export function escolhaDoInstituto(db, catalogo) {
     .join("");
   return `<section class="lei-escolha" aria-labelledby="titulo-escolha">
     <div class="lei-topo"><h2 id="titulo-escolha" tabindex="-1">O que você vai estudar?</h2>${continuar}</div>
-    <p class="lei-ajuda">Área › instituto › capítulo › artigo.</p>
+    <p class="lei-ajuda">Escolha um instituto para ver os temas de estudo e os capítulos da lei.</p>
     ${areas || "<p>Nenhum instituto cadastrado no acervo.</p>"}
     <p class="lei-ajuda">Outras áreas aparecem aqui quando tiverem conteúdo conferido.</p></section>`;
 }
@@ -178,7 +178,7 @@ function sessoesDoInstituto(conteudo, cartaoDoTema, destaque) {
     )
     .join("");
   return `<section class="lei-sessoes" aria-labelledby="titulo-sessoes">
-    <h3 id="titulo-sessoes" class="lei-rotulo-grupo">Sessões guiadas</h3>
+    <h3 id="titulo-sessoes" class="lei-rotulo-grupo">Temas de estudo</h3>
     <p class="lei-ajuda">Ler, recordar e aplicar em sequência, seção por seção.</p>
     <ul class="lei-sessoes-lista">${cartoes}</ul></section>`;
 }
@@ -200,11 +200,11 @@ export function visaoDoInstituto(
       const itens = g.itens
         .map((i) =>
           i.subrotulo
-            ? `</ul><h4 class="lei-subrotulo">${html(i.subrotulo)}</h4><ul class="lei-linhas">`
+            ? `</ul><h5 class="lei-subrotulo">${html(i.subrotulo)}</h5><ul class="lei-linhas">`
             : linhaDoCapitulo(db, estrutura, i.capitulo),
         )
         .join("");
-      return `<section class="lei-grupo">${g.rotulo ? `<h3 class="lei-rotulo-grupo">${html(g.rotulo)}</h3>` : ""}<ul class="lei-linhas">${itens}</ul></section>`;
+      return `<section class="lei-grupo">${g.rotulo ? `<h4 class="lei-rotulo-grupo">${html(g.rotulo)}</h4>` : ""}<ul class="lei-linhas">${itens}</ul></section>`;
     })
     .join("");
   return `<section class="lei-instituto" aria-labelledby="titulo-instituto">
@@ -214,13 +214,18 @@ export function visaoDoInstituto(
         <h2 id="titulo-instituto" tabindex="-1">${html(instituto.titulo)}</h2>
         <p class="lei-instituto-resumo">${html(instituto.ramo)} · ${html(instituto.tronco.sigla)}, arts. ${html(instituto.tronco.de)} a ${html(instituto.tronco.ate)} · <strong data-instituto-contagem>${html(contagem(db, estrutura, estrutura.artigos))}</strong></p>
       </div>
-      ${ponto ? botaoContinuar(instituto, ponto) : ""}
     </div>
     ${progresso(db, estrutura, estrutura.artigos)}
     ${aviso ? `<p class="lei-nota" role="status" data-aviso-instituto>${html(aviso)}</p>` : ""}
+    ${sessoesDoInstituto(conteudo, cartaoDoTema, destaque)}
     ${portasDoInstituto(catalogo, instituto, conteudo)}
-    <div class="lei-grupos">${grupos}</div>
-    ${sessoesDoInstituto(conteudo, cartaoDoTema, destaque)}</section>`;
+    <section class="lei-consulta-capitulos" aria-labelledby="titulo-consulta-capitulos">
+      <div class="lei-topo">
+        <h3 id="titulo-consulta-capitulos" class="lei-rotulo-grupo">Consultar por capítulo</h3>
+        ${ponto ? botaoContinuar(instituto, ponto) : ""}
+      </div>
+      <div class="lei-grupos">${grupos}</div>
+    </section></section>`;
 }
 
 // Volta ao instituto a partir do mapa ou do laboratório.

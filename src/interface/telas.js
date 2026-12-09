@@ -118,7 +118,7 @@ function rodape(comandos, instrucao = "") {
 
 function indiceEstudo(nome, itens, progresso) {
   return `<aside class="estudo-indice"><details data-indice><summary>Índice de ${nome}</summary>
-    <ol>${itens.join("")}</ol></details>${progresso}</aside>`;
+    <ol>${itens.join("")}</ol>${progresso}</details></aside>`;
 }
 
 function itemIndice(
@@ -159,9 +159,9 @@ function dispositivo(d, papel, conferencia, db, now, catalogo) {
   const zonas = zonasDoTexto(textoDoLeitor(d.texto), d, catalogo);
   return `<section class="dispositivo"><header>${localizacao(d)}
     <h2>${fonte(d)}</h2><small>${tipos[d.tipo]}${conferencia ? " · Unidade conferida em " + html(conferencia.data.split("-").reverse().join("/")) : ""}</small></header>
+    <p class="papel-normativo">${html(papel)}</p>
     ${incluirCaput ? '<p class="caput-de-apoio">' + html(caput) + "</p>" : ""}
-    ${textoGrifavel(d, db.grifos, proveniencia(d) + avaliacaoArtigo(db, d, now), zonas)}${contexto}
-    <p class="papel-normativo">${html(papel)}</p></section>`;
+    ${textoGrifavel(d, db.grifos, proveniencia(d) + avaliacaoArtigo(db, d, now), zonas)}${contexto}</section>`;
 }
 
 function leitura(
@@ -262,7 +262,8 @@ function leitura(
   return `<div class="estudo-grade">${indiceEstudo("seções", itens, progresso)}<div class="estudo-corpo">${aviso}
     <header class="estudo-titulo"><p class="meta-estudo">${html(unidade.titulo)} · Seção ${indice + 1} de ${total}</p>
     <h1 tabindex="-1">${html(secao.titulo)}</h1><p>${html(secao.orientacao)}</p></header>
-    ${referencias}${grifosDaSecao(secao.referencias.map(({ id }) => catalogo.dispositivos.get(id)))}<section class="correlacao"><h2>Relação entre os dispositivos</h2><p>${html(secao.conexao)}</p></section>
+    <section class="correlacao"><h2>Relação entre os dispositivos</h2><p>${html(secao.conexao)}</p></section>
+    ${referencias}${grifosDaSecao(secao.referencias.map(({ id }) => catalogo.dispositivos.get(id)))}
     ${rodape(comandos, pendentesAnteriores ? "Conclua esta seção e retome a leitura que ficou pendente." : "")}</div></div>`;
 }
 
