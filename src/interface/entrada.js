@@ -247,8 +247,16 @@ function cartaoDeRevisao(db, filaDoDia, unidades, seguinte) {
   }
   if (!filaDoDia.length) return;
   const ids = new Set(filaDoDia);
+  const perguntasDoAcervo = new Set(
+    unidades
+      .filter((u) => !u.pilotoTematico)
+      .flatMap((u) => u.perguntas.map((p) => p.id)),
+  );
   const quantas = unidades.filter((u) =>
-    u.perguntas.some((p) => ids.has(p.id)),
+    u.perguntas.some(
+      (p) =>
+        ids.has(p.id) && (!u.pilotoTematico || !perguntasDoAcervo.has(p.id)),
+    ),
   ).length;
   const temArtigos = filaDoDia.some((id) => id.includes("@"));
   const temCasos = filaDoDia.some((id) => id.startsWith("caso:"));
