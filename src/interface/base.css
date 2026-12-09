@@ -887,3 +887,55 @@ main > button + button {
     display: none;
   }
 }
+
+/* Linha de ação (revisão 3.0): Hoje e o índice da Lei levam a outro lugar
+   com ícone, título, apoio e medida. */
+.linhas-acao {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--espaco-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.linha-acao {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 4rem;
+  padding: 0.75rem 1rem;
+  border-color: var(--borda);
+  border-radius: var(--raio);
+  text-align: start;
+}
+.linha-acao:hover {
+  border-color: var(--borda-controle);
+  background: var(--superficie);
+}
+.linha-acao > .linha-acao-icone {
+  width: 1.25rem;
+  height: 1.25rem;
+  color: var(--principal);
+}
+.linha-acao-texto {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.linha-acao-titulo {
+  font-size: 0.9375rem;
+}
+.linha-acao-texto small {
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+.linha-acao-medida {
+  color: var(--secundario);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+.linha-acao .lei-seta {
+  color: var(--secundario);
+}

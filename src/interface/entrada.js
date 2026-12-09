@@ -1,4 +1,4 @@
-import { html, btn, data } from "./elementos.js";
+import { html, btn, data, linhaDeAcao } from "./elementos.js";
 import { perguntaAtual } from "../dominio/sessao.js";
 import { capituloDoArtigo, retomadaDoAcervo } from "../dominio/instituto.js";
 import { cabecalhoDaPagina } from "./esqueleto.js";
@@ -159,28 +159,12 @@ export function descricaoDaFila(filaDoDia) {
     .join(" e ");
 }
 
-const icones = {
-  revisar: '<path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3M19.5 4v4h-4" />',
-  lei: '<path d="M5 4.5h9.5L19 9v10.5H5zM14 4.5V9h5M8.5 13h7m-7 3h5" />',
-  ferramenta:
-    '<path d="M5 5h5v5H5zM14 14h5v5h-5zM7.5 10v6.5H14M16.5 14V7.5H10" />',
-};
-
-// Uma linha de Hoje (R02): ícone, título, apoio e, à direita, a medida. O
-// apoio chega já escapado (pode trazer <time>).
-function linha(acao, icone, titulo, apoio, medida = "") {
-  return `<li><button type="button" class="hoje-linha" data-a="${html(acao)}">
-    <svg class="hoje-icone" aria-hidden="true" viewBox="0 0 24 24">${icones[icone]}</svg>
-    <span class="hoje-linha-texto"><span class="hoje-linha-titulo">${html(titulo)}</span><small>${apoio}</small></span>
-    ${medida ? `<span class="hoje-linha-medida">${html(medida)}</span>` : ""}<span class="lei-seta" aria-hidden="true">›</span></button></li>`;
-}
-
 // Revisão vencida ou em andamento: sempre leva a Revisar.
 function linhaDeRevisao(db, filaDoDia, proxima) {
   const revisao = db.sessao?.revisao ? db.sessao : undefined;
   if (revisao) {
     const concluida = revisao.etapa === "conclusão";
-    return linha(
+    return linhaDeAcao(
       "voltar",
       "revisar",
       concluida ? "Ver resumo da revisão" : "Retomar revisão",
@@ -188,14 +172,14 @@ function linhaDeRevisao(db, filaDoDia, proxima) {
     );
   }
   if (filaDoDia.length)
-    return linha(
+    return linhaDeAcao(
       "revisar",
       "revisar",
       "Para revisar",
       html("Venceram: " + descricaoDaFila(filaDoDia)),
       quantidade(filaDoDia.length, "item", "itens"),
     );
-  return linha(
+  return linhaDeAcao(
     "Revisar",
     "revisar",
     "Para revisar",
@@ -254,7 +238,7 @@ function linhaDeFerramenta(catalogo) {
   const instituto =
     lab && catalogo.institutos?.find((i) => i.id === lab.institutoId);
   if (!instituto) return "";
-  return linha(
+  return linhaDeAcao(
     "hoje-laboratorio/" + lab.id,
     "ferramenta",
     lab.titulo,
@@ -271,7 +255,7 @@ function hoje(
   const continuar = continuarLendo(db, catalogo);
   const linhas =
     linhaDeRevisao(db, filaDoDia, proxima) +
-    linha(
+    linhaDeAcao(
       "hoje-escolher",
       "lei",
       "Escolher o que estudar",
@@ -290,7 +274,7 @@ function hoje(
       : "";
   return {
     objeto: "Estudo diário",
-    corpo: `<div class="hoje" id="agenda-hoje" data-agenda data-regiao="trabalho">${continuar}<ul class="hoje-linhas" aria-label="Para onde ir">${linhas}</ul>${inicial}</div>`,
+    corpo: `<div class="hoje" id="agenda-hoje" data-agenda data-regiao="trabalho">${continuar}<ul class="linhas-acao" aria-label="Para onde ir">${linhas}</ul>${inicial}</div>`,
   };
 }
 

@@ -617,6 +617,15 @@ Testes:
 - `ciclo.spec.js` e `revisao.spec.js`: a linha “Para revisar” no vencimento.
 - `distribuicao.spec.js`: 320 px com texto a 200%.
 
+**R03 · Lei · índice.** A Lei por instituto vira o índice da lei seca do protótipo, em tela inteira:
+
+- **Sem instituto aberto:** “Índice da lei seca”, com as áreas e um cartão por instituto (“n de N” e barra).
+- **No instituto:** a grade de capítulos agrupada por Título, cada cartão com o intervalo de artigos, “Caso pronto” ou “Caso em breve” (`casosDoCapitulo`) e o progresso. Depois vêm **Para fixar o que leu** (laboratório e “Casos que cruzam capítulos”, que abre o mapa na visão do caso integrado) e **Ferramentas complementares**: Lei seca completa, Mapa do instituto, Meus grifos e Sessões guiadas, recolhidas, com os percursos piloto primeiro. A sessão pedida por “Ver unidade” abre o bloco já aberto e em destaque.
+
+Saem o hub do instituto (portas, colunas de títulos, retomada e “Continuar de onde parei” no índice, que Hoje já oferece), o seletor “Por instituto · Por diploma” e o seletor de lentes. A Lei seca completa e a leitura antiga da unidade abrem com “‹ Índice da lei seca”; o mapa do instituto, aberto por “Ver no mapa”, volta pelo botão “Voltar ao texto”. Meus grifos passa a ser tela inteira do índice. O Mapa da unidade (`mapaDaUnidadeHtml` e `mapaDaUnidade`), a lente Unidades e o laboratório no texto foram removidos com o CSS. A linha de ação de Hoje virou componente comum (`linhaDeAcao`, `.linha-acao`). A busca do cabeçalho passa a se chamar “Buscar instituto ou artigo”. O modo por unidade e os endereços `#/lei/<unidade>` continuam. Não há dado novo nem migração.
+
+Testes: `conexoes.test.mjs` e `mapa-instituto.test.mjs` cobrem a ausência dos seletores e a volta ao texto; os cenários de navegador trocam “Por diploma” e “Por instituto” por “Lei seca completa” e “‹ Índice da lei seca”, abrem as Sessões guiadas antes de usá-las e conferem a grade de capítulos.
+
 **E20/V28–V29 · Continuidade da Lei por instituto.** O histórico da aba guarda instituto, capítulo, artigo, aba, caso, posição do mapa e laboratório escolhido. A busca iniciada em um instituto ganha uma entrada própria para que Voltar recupere o estudo. Recarregar mantém a seleção da entrada atual. As hipóteses do laboratório e a revelação das soluções continuam restritas à página. Os cenários de regressão estão em `test/browser/microecossistema.spec.js`.
 
 **E18/V25 · Foco e fundamentos no laboratório.** Revelar o resultado pelo teclado leva o foco ao título “Resultado”. O recálculo conserva os fundamentos abertos das linhas que continuam no resultado, inclusive quando a lista cresce. Os dois comportamentos têm regressões em `test/browser/laboratorio.spec.js`.

@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { lerBanco } from "./banco.js";
+import { abrirIndice, abrirSucessoes } from "./indice.js";
 
 // E16 (V18–V20): Lei por área, instituto, capítulo e artigo.
 
@@ -12,18 +13,19 @@ const cartoes = (page) => page.locator("[data-cartao-artigo]");
 
 async function abrirCapituloIV(page, { toque = false } = {}) {
   const agir = (alvo) => (toque ? alvo.tap() : alvo.click());
-  await page.goto("/#/lei");
-  await agir(botao(page, "Por instituto"));
-  await expect(
-    page.getByRole("heading", { name: "O que você vai estudar?" }),
-  ).toBeVisible();
+  await abrirIndice(page);
   await agir(
-    page.locator(".lei-escolha").getByRole("button", { name: /Sucessões/ }),
+    page.locator(".indice").getByRole("button", { name: /Sucessões/ }),
   );
   await expect(page.getByRole("heading", { name: "Sucessões" })).toBeVisible();
-  await agir(
-    page.getByRole("button", { name: /Da Aceitação e Renúncia da Herança/ }),
-  );
+  // O índice se redesenha quando o código chega; o toque espera a contagem.
+  const capitulo = page.getByRole("button", {
+    name: /Da Aceitação e Renúncia da Herança/,
+  });
+  await expect(capitulo).toContainText("0 de 10");
+  // Um segundo toque no mesmo ponto logo em seguida é ignorado pelo app.
+  if (toque) await page.waitForTimeout(450);
+  await agir(capitulo);
   await expect(barra(page)).toContainText("0 de 10 artigos estudados");
 }
 
@@ -75,23 +77,20 @@ test("V18: Entendi, próximo avança sem regravar a avaliação ainda válida", 
 test("V18: do instituto ao art. 1.813 por teclado, com n de N correto", async ({
   page,
 }) => {
-  await page.goto("/#/lei");
-  const modo = botao(page, "Por instituto");
-  await modo.focus();
-  await page.keyboard.press("Enter");
+  await abrirIndice(page);
 
-  // Escolha: o instituto mostra o total do tronco quando o código chega.
+  // Índice: o instituto mostra o total do tronco quando o código chega.
   const cartao = page
-    .locator(".lei-escolha")
+    .locator(".indice")
     .getByRole("button", { name: /Sucessões/ });
-  await expect(cartao).toContainText("CC, arts. 1.784 a 2.027");
+  await expect(cartao).toContainText("CC · arts. 1.784 a 2.027");
   await expect(cartao).toContainText("0 de 245 artigos estudados");
   await cartao.focus();
   await page.keyboard.press("Enter");
 
   // Instituto: títulos e capítulos na ordem do código.
   await expect(page.getByRole("heading", { name: "Sucessões" })).toBeFocused();
-  await expect(page.locator(".lei-instituto")).toContainText(
+  await expect(page.locator(".indice")).toContainText(
     "Título I · Da Sucessão em Geral",
   );
   const capitulo = page.getByRole("button", {
@@ -159,11 +158,13 @@ test("V18/V19: o último artigo leva à fixação, o próximo capítulo é opcio
 
   // O registro é o do histórico: recarregar mantém a contagem e a retomada.
   await page.reload();
-  await botao(page, "Por instituto").click();
+  await abrirIndice(page);
   await expect(
-    page.locator(".lei-escolha").getByRole("button", { name: /Sucessões/ }),
+    page.locator(".indice").getByRole("button", { name: /Sucessões/ }),
   ).toContainText("10 de 245 artigos estudados");
-  await botao(page, "Continuar de onde parei · art. 1.814").click();
+  // A retomada fica em Hoje (R02): "Continuar lendo" aponta o art. 1.814.
+  await botao(page, "Hoje").click();
+  await botao(page, "Voltar ao artigo").click();
   await expect(posicao(page)).toContainText("CC, art. 1.814");
 });
 
@@ -207,32 +208,34 @@ test.describe("toque", () => {
 test.describe("tela larga", () => {
   test.use({ viewport: { width: 1440, height: 900 } });
 
-  test("V18: o instituto cabe em colunas e o capítulo traz o trilho do código", async ({
+  test("V18 (R03): o índice traz a grade de capítulos e o capítulo traz o trilho do código", async ({
     page,
   }) => {
-    await page.goto("/#/lei");
-    await botao(page, "Por instituto").click();
-    await page
-      .locator(".lei-escolha")
-      .getByRole("button", { name: /Sucessões/ })
-      .click();
-    const linhas = page.locator(".lei-instituto .lei-linha");
-    await expect(linhas).toHaveCount(39);
-    // Colunas: as linhas não formam uma fila única; a lista inteira cabe em
-    // menos de duas telas, sem cartão com borda por capítulo.
-    const caixas = await linhas.evaluateAll((els) =>
+    await abrirSucessoes(page);
+    const cartoesDoIndice = page.locator(".indice .indice-cartao");
+    await expect(cartoesDoIndice).toHaveCount(39);
+    // Grade: os cartões formam mais de uma coluna, cada um com a barra fina.
+    const caixas = await cartoesDoIndice.evaluateAll((els) =>
       els.map((e) => e.getBoundingClientRect()),
     );
     expect(new Set(caixas.map((c) => Math.round(c.left))).size).toBeGreaterThan(
       1,
     );
-    // As sessões guiadas vêm depois; a medida é a da lista de capítulos.
-    const altura = await page
-      .locator(".lei-instituto .lei-grupos")
-      .evaluate((e) => e.getBoundingClientRect().height);
-    expect(altura).toBeLessThan(1500);
-    await expect(linhas.first()).toHaveCSS("border-top-width", "0px");
-    await expect(page.locator(".lei-instituto progress")).toHaveCount(1);
+    await expect(page.locator(".indice-topo progress")).toHaveCount(1);
+    await expect(page.locator(".indice-cartao progress")).toHaveCount(39);
+    // Caso pronto onde o capítulo já tem caso; nenhum hub nem seletor de modos.
+    await expect(
+      page.getByRole("button", { name: /Da Aceitação e Renúncia da Herança/ }),
+    ).toContainText("Caso pronto");
+    await expect(
+      page.getByRole("button", { name: /Da Herança Jacente/ }),
+    ).toContainText("Caso em breve");
+    await expect(
+      page.getByRole("group", { name: "Como percorrer a lei" }),
+    ).toHaveCount(0);
+    await expect(
+      page.getByRole("heading", { name: "Ferramentas complementares" }),
+    ).toBeVisible();
 
     await page.getByRole("button", { name: /Da Vocação Hereditária/ }).click();
     const trilho = page.locator(".lei-estrutura");

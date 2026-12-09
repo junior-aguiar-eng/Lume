@@ -6,7 +6,8 @@ import { abrirLivroDe } from "./estrutura.js";
 const piloto = "civil.sucessoes.aceitacao-renuncia";
 const amostra = "civil.sucessoes.credores";
 const botao = (page, name) => page.getByRole("button", { name, exact: true });
-const busca = (page) => page.getByRole("searchbox", { name: "Buscar na lei" });
+const busca = (page) =>
+  page.getByRole("searchbox", { name: "Buscar instituto ou artigo" });
 const previa = (page, id) =>
   page.locator(".acervo-previa[data-unidade='" + id + "']");
 
@@ -106,12 +107,10 @@ test("estrutura troca diploma e capítulo, e URL inválida permite voltar à Lei
     page.getByRole("heading", { level: 2, name, exact: true });
   await expect(capitulo("Disposições Gerais")).toBeVisible();
   await expect(page.locator(".lei")).toHaveAttribute("data-modo", "unidade");
-  await botao(page, "Por diploma").click();
-  await expect(botao(page, "Por diploma")).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
-  await expect(botao(page, "Por diploma")).toBeFocused();
+  // Da leitura da unidade à Lei seca completa (R03: sem seletor de modos).
+  await botao(page, "Ver na estrutura do CC").click();
+  await expect(page.locator(".lei")).toHaveAttribute("data-modo", "diploma");
+  await expect(botao(page, "‹ Índice da lei seca")).toBeFocused();
   await estrutura
     .getByLabel("Diploma")
     .selectOption({ label: "CPC · Código de Processo Civil" });
@@ -286,7 +285,7 @@ test("Hoje e Lei cabem de 320 a 1920 px com controles alcançáveis", async ({
         expect(barra.width).toBeCloseTo(width, 0);
       }
       if (caminho.includes("lei")) {
-        await botao(page, "Por diploma").click();
+        await botao(page, "Ver na estrutura do CC").click();
         await page
           .getByLabel("Diploma")
           .selectOption({ label: "CPC · Código de Processo Civil" });

@@ -460,9 +460,7 @@ main section a.remissao,
   .lei-ferramentas {
     gap: 0.4rem;
   }
-  .lei-ferramentas .lei-lentes {
-    flex-basis: 100%;
-  }
+
   .lei-lentes button {
     padding-inline: 0.15rem;
     font-size: 0.74rem;
@@ -1292,10 +1290,7 @@ a:has(.grifo):hover {
   gap: 0.5rem;
   margin-bottom: var(--espaco-2);
 }
-.lei-ferramentas .lei-lentes {
-  margin-bottom: 0;
-  flex: 1 1 16rem;
-}
+
 .lei-foco-btn {
   min-height: var(--alvo);
   padding: 0.35rem 0.85rem;
@@ -1338,23 +1333,17 @@ a:has(.grifo):hover {
 .lei-filtros button {
   flex: 0 1 auto;
 }
-.lei-mapa,
-.lei-meus-grifos,
-.lei-unidades {
+.lei-meus-grifos {
   padding: clamp(1.25rem, 2.6vw, 2rem);
   border: 1px solid var(--borda);
   border-radius: var(--raio);
   background: var(--superficie);
   box-shadow: var(--sombra-cartao);
 }
-.lei-mapa > * + *,
-.lei-meus-grifos > * + *,
-.lei-unidades > * + * {
+.lei-meus-grifos > * + * {
   margin-top: var(--espaco-2);
 }
-.lei-mapa h3 {
-  font-size: 1rem;
-}
+
 .mapa-svg {
   display: block;
   width: 100%;
@@ -1362,14 +1351,7 @@ a:has(.grifo):hover {
   height: auto;
   margin-inline: auto;
 }
-.mapa-svg-unidade {
-  max-width: 40rem;
-}
-.mapa-raia {
-  fill: var(--suave);
-  stroke: var(--borda);
-  stroke-width: 1;
-}
+
 .mapa-faixa-rotulo {
   fill: var(--secundario);
   font: 700 10px var(--interface);
@@ -1427,10 +1409,7 @@ a:has(.grifo):hover {
 .mapa-no-estado {
   font: 500 10px var(--interface);
 }
-.mapa-secao-titulo {
-  fill: var(--secundario);
-  font: 700 11px var(--interface);
-}
+
 .mapa-liga {
   fill: none;
   stroke: var(--secundario);
@@ -1552,8 +1531,7 @@ a:has(.grifo):hover {
   border-top-style: dashed;
 }
 .mapa-lista,
-.mapa-relacoes,
-.mapa-secoes {
+.mapa-relacoes {
   margin: 0;
   padding: 0;
   list-style: none;
@@ -1574,12 +1552,7 @@ a:has(.grifo):hover {
   color: var(--secundario);
   font-size: 0.85rem;
 }
-.mapa-secoes > li + li {
-  margin-top: var(--espaco-2);
-}
-.mapa-secoes h4 {
-  font-size: 0.95rem;
-}
+
 .mapa-lista button {
   margin-top: 0.35rem;
   font-size: 0.85rem;
@@ -1915,7 +1888,6 @@ mark[data-grifo]:focus-visible {
     grid-template-columns: minmax(0, 1fr);
   }
 }
-.lei-escolha,
 .lei-instituto {
   padding: clamp(0.85rem, 1.4vw, 1.5rem);
   border: 1px solid var(--borda);
@@ -1923,21 +1895,12 @@ mark[data-grifo]:focus-visible {
   background: var(--superficie);
   box-shadow: var(--sombra-cartao);
 }
-.lei-topo {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--espaco-2);
-}
-.lei-escolha h2,
+
 .lei-instituto h2 {
   margin-block: 0;
   font-size: clamp(1.35rem, 1.9vw, 1.75rem);
 }
-.lei-escolha > .lei-ajuda {
-  margin-block: 0.25rem 0;
-}
+
 .lei-caminho {
   margin: 0;
   color: var(--secundario);
@@ -1960,90 +1923,15 @@ mark[data-grifo]:focus-visible {
   color: var(--secundario);
   font: 600 0.8rem/1.4 var(--interface);
 }
-.lei-linhas {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.lei-linhas li + li {
-  border-top: 1px solid var(--borda);
-}
-.lei-linha {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  width: 100%;
-  min-height: 2.9rem;
-  padding: 0.25rem 0.5rem;
-  border: 0;
-  border-radius: var(--raio-controle);
-  background: transparent;
-  color: var(--texto);
-  text-align: left;
-}
-.lei-linha:hover {
-  background: var(--suave);
-}
-.lei-linha-texto {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-.lei-linha .lei-cap-titulo {
-  font-size: 0.95rem;
-  font-weight: 600;
-}
-.lei-linha small {
-  color: var(--secundario);
-  font-size: 0.78rem;
-}
-.lei-linha-fim {
-  margin-inline-start: auto;
-  color: var(--secundario);
-  font-size: 0.8rem;
-  white-space: nowrap;
-}
-.lei-linha-iniciado {
-  color: var(--principal-forte);
-  font-weight: 700;
-}
+
 .lei-seta {
   color: var(--secundario);
 }
-/* O código em colunas: um grupo por Título, sem quebrar ao meio. */
-.lei-grupos {
-  columns: 19rem 3;
-  column-gap: var(--espaco-3);
-  margin-top: 0.25rem;
-}
-.lei-grupo {
-  break-inside: avoid-column;
-  margin-bottom: 0.5rem;
-}
-.lei-grupo:has(.lei-subrotulo) {
-  break-inside: auto;
-}
-.lei-grupo .lei-rotulo-grupo,
+
 .lei-subrotulo {
   break-after: avoid;
 }
-.lei-grupo .lei-linhas:empty {
-  display: none;
-}
-.lei-retomada {
-  display: flex;
-  align-items: center;
-  gap: var(--espaco-2);
-}
-.lei-retomada p {
-  margin: 0;
-  line-height: 1.25;
-}
-.lei-retomada small {
-  display: block;
-  color: var(--secundario);
-}
+
 .lei-continuar {
   min-height: var(--alvo);
   padding: 0.5rem 1.1rem;
@@ -2362,7 +2250,7 @@ mark[data-grifo]:focus-visible {
   box-shadow: inset 3px 0 0 var(--principal);
   font-weight: 700;
 }
-/* Por diploma: um grupo por Parte ou Livro, só o do artigo atual aberto. */
+/* Lei seca completa: um grupo por Parte ou Livro, só o do artigo atual aberto. */
 .lei-capitulos .lei-livro {
   margin-top: 0.35rem;
 }

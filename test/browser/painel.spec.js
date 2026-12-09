@@ -269,13 +269,17 @@ test("Hoje continua a leitura no artigo e abre a ferramenta em destaque (R02)", 
   await expect(continuar).toHaveCount(0);
   await page.getByRole("button", { name: /^Escolher o que estudar/ }).click();
   await expect(
-    page.getByRole("heading", { name: "O que você vai estudar?" }),
+    page.getByRole("heading", { name: "Índice da lei seca" }),
   ).toBeFocused();
   await page
-    .getByRole("button", { name: /^Sucessões/ })
+    .locator(".indice")
+    .getByRole("button", { name: /Sucessões/ })
+    .click();
+  await page
+    .getByRole("button", { name: /Disposições Gerais/ })
     .first()
     .click();
-  await page.getByRole("button", { name: /^Começar pelo art\./ }).click();
+  await page.locator('[data-a^="instituto-artigo/"]').first().click();
   await page.getByRole("button", { name: /^Entendi, próximo/ }).click();
   await botao(page, "Hoje").click();
   await expect(continuar.getByRole("heading")).toHaveText("Sucessões");

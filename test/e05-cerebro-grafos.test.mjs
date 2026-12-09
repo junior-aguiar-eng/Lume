@@ -7,7 +7,7 @@ import {
   conceitosDoArtigo,
   conceitosDoMapa,
 } from "../src/dominio/mapa-instituto.js";
-import { conexoesDoPainel, mapaDaUnidadeHtml } from "../src/interface/mapa.js";
+import { conexoesDoPainel } from "../src/interface/mapa.js";
 import { mapaDoInstitutoHtml } from "../src/interface/mapa-instituto.js";
 import { telaLei } from "../src/interface/tela-lei.js";
 
@@ -127,7 +127,7 @@ test("V08 (E05): Cérebro Conceitual abre todos os artigos completos abaixo, des
   assert.doesNotMatch(htmlCaso, /class="cerebro-canvas"/);
 });
 
-test("V08 (E05): grafos de conexões e Mapa da unidade usam curvas Bézier, raias sem colisões e alternativa textual", () => {
+test("V08 (E05): o grafo de conexões usa curvas Bézier e alternativa textual", () => {
   const agora = new Date("2026-12-07T12:00:00Z");
   const cc1815 = catalogo.artigo("CC", "1.815");
   const painel = conexoesDoPainel(vazio(), catalogo, cc1815, agora);
@@ -136,16 +136,6 @@ test("V08 (E05): grafos de conexões e Mapa da unidade usam curvas Bézier, raia
   assert.doesNotMatch(painel, /<line /);
   assert.match(painel, /data-a="conceito-painel\/exclusao-indignidade"/);
   assert.doesNotMatch(painel, semEmojis);
-
-  const unidade = catalogo.unidades.find(
-    (u) => u.id === "civil.sucessoes.indignidade",
-  );
-  const mapa = mapaDaUnidadeHtml(vazio(), catalogo, unidade, agora);
-  assert.match(mapa, /class="mapa-raia"/);
-  assert.match(mapa, /<path d="M /);
-  assert.doesNotMatch(mapa, /<line /);
-  assert.match(mapa, /Artigos por seção/);
-  assert.doesNotMatch(mapa, semEmojis);
 });
 
 test("V08 (E05): Leitura Espelhada fixa o artigo correlato no painel direito preservando o artigo principal", () => {

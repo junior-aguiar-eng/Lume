@@ -105,7 +105,7 @@ test("busca localiza a amostra pelo artigo e permite limpar uma busca vazia", as
   await page.goto("/");
   await page.getByRole("button", { name: "Lei", exact: true }).click();
   const busca = page.getByRole("searchbox", {
-    name: "Buscar na lei",
+    name: "Buscar instituto ou artigo",
   });
   for (const termo of ["1813", "1.813", "art. 1.813 CC"]) {
     await busca.fill(termo);
@@ -121,9 +121,9 @@ test("busca localiza a amostra pelo artigo e permite limpar uma busca vazia", as
   await expect(page.getByText("Nada encontrado na lei.")).toBeVisible();
   await page.getByRole("button", { name: "Limpar busca" }).click();
   await expect(busca).toHaveValue("");
-  // Sem busca, a Lei volta à escolha do instituto (D39).
+  // Sem busca, a Lei volta ao índice da lei seca (D39, R03).
   await expect(
-    page.getByRole("button", { name: /^Sucessões/ }).first(),
+    page.locator(".indice").getByRole("button", { name: /Sucessões/ }),
   ).toBeVisible();
 });
 

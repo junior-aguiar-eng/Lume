@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { lerBanco } from "./banco.js";
+import { abrirSucessoes } from "./indice.js";
 
 // E17 (V21, V22): fixar o capítulo com os casos que o tocam. Roda no build
 // público, onde o mapa em amostra e o caso integrado da Ana não aparecem.
@@ -7,12 +8,7 @@ import { lerBanco } from "./banco.js";
 const botao = (page, name) => page.getByRole("button", { name, exact: true });
 
 async function abrirCapitulo(page, nome) {
-  await page.goto("/#/lei");
-  await botao(page, "Por instituto").click();
-  await page
-    .locator(".lei-escolha")
-    .getByRole("button", { name: /Sucessões/ })
-    .click();
+  await abrirSucessoes(page);
   await page.getByRole("button", { name: nome }).click();
   await expect(page.locator("[data-capitulo-barra]")).toBeVisible();
 }
@@ -99,11 +95,7 @@ test("V22: resolver o caso pelo capítulo registra como na sessão, sem tocar a 
   expect(antes.sessao?.etapa).toBe("leitura");
 
   await botao(page, "Consultar na Lei").click();
-  await botao(page, "Por instituto").click();
-  await page
-    .locator(".lei-escolha")
-    .getByRole("button", { name: /Sucessões/ })
-    .click();
+  await abrirSucessoes(page, { ir: false });
   await page
     .getByRole("button", { name: /Da Aceitação e Renúncia da Herança/ })
     .click();

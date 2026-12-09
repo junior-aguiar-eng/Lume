@@ -1,0 +1,109 @@
+/* Lei · índice (R03, revisão 3.0): a área, o instituto e a grade de
+   capítulos em cartões, depois Para fixar o que leu e as ferramentas
+   complementares. */
+.indice {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--espaco-3);
+  max-width: 64rem;
+}
+.indice-topo h2 {
+  margin: 0;
+  font-size: clamp(1.5rem, 2.2vw, 2rem);
+  line-height: 1.2;
+}
+.indice-topo p {
+  margin: 0.25rem 0 0;
+}
+.indice-titulo-secao {
+  margin: 0 0 0.75rem;
+  font: 600 1.125rem/1.3 var(--interface);
+}
+.indice-grade {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.indice-grupo + .indice-grupo {
+  margin-top: var(--espaco-2);
+}
+.indice-cartao {
+  display: grid;
+  grid-template-rows: auto auto 1fr auto;
+  gap: 0.35rem;
+  width: 100%;
+  height: 100%;
+  padding: 1rem;
+  border: 1px solid var(--borda);
+  border-radius: var(--raio-grande);
+  background: var(--superficie);
+  color: var(--texto);
+  text-align: start;
+}
+.indice-cartao:hover {
+  border-color: var(--borda-controle);
+  background: var(--superficie);
+}
+.indice-cartao-rotulo {
+  color: var(--secundario);
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+.indice-cartao .lei-cap-titulo {
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.indice-cartao-fim {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 0.5rem;
+  color: var(--secundario);
+  font-size: 0.75rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.indice-cartao-fim small {
+  font-size: inherit;
+}
+.indice-contagem {
+  margin-inline-start: auto;
+}
+.indice-caso-pronto {
+  color: var(--cc);
+  font-weight: 600;
+}
+.indice-cartao .lei-progresso {
+  margin-top: 0.15rem;
+}
+.indice-sessoes {
+  margin-top: var(--espaco-1);
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+  background: var(--superficie);
+}
+.indice-sessoes > summary {
+  display: grid;
+  align-content: center;
+  gap: 0.15rem;
+  min-height: 4rem;
+  padding: 0.75rem 1rem;
+  color: var(--texto);
+  cursor: pointer;
+}
+.indice-sessoes > summary small {
+  color: var(--secundario);
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+.indice-sessoes[open] > summary {
+  border-bottom: 1px solid var(--borda);
+}
+.indice-sessoes > section {
+  margin: 0;
+  padding: 0.25rem 1rem 1rem;
+}

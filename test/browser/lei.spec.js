@@ -75,7 +75,20 @@ test("remissão abre o artigo citado com anterior e seguinte do capítulo", asyn
   await expect(titulo(page)).toHaveText("Como se produz a exclusão");
 });
 
-const busca = (page) => page.getByRole("searchbox", { name: "Buscar na lei" });
+// Meus grifos abre pelo índice da Lei (R03), de onde quer que a Lei esteja.
+async function abrirMeusGrifos(page) {
+  await page.goto("/#/lei");
+  const entrada = page.locator('[data-a="lei-grifos"]');
+  const volta = page.locator(
+    '[data-a="lei-modo/instituto"], [data-a="instituto-voltar"]',
+  );
+  await expect(entrada.or(volta).first()).toBeVisible();
+  if (!(await entrada.first().isVisible())) await volta.first().click();
+  await entrada.first().click();
+}
+
+const busca = (page) =>
+  page.getByRole("searchbox", { name: "Buscar instituto ou artigo" });
 const painel = (page, name) => page.getByRole("complementary", { name });
 
 test("palavra do texto legal encontra o artigo com o diploma (A31)", async ({
@@ -83,7 +96,7 @@ test("palavra do texto legal encontra o artigo com o diploma (A31)", async ({
 }) => {
   await page.goto("/#/lei");
   await expect(
-    page.getByRole("navigation", { name: "Estrutura da lei" }),
+    page.getByRole("heading", { name: "Índice da lei seca" }),
   ).toBeVisible();
   for (const [termo, sigla, artigo] of [
     ["usufruto", "CC", "1.816"],
@@ -163,7 +176,7 @@ test("domínio aparece após a primeira recordação, nunca como 0%", async ({
 }) => {
   await page.goto("/#/lei/civil.sucessoes.indignidade");
   const estrutura = page.getByRole("navigation", { name: "Estrutura da lei" });
-  await botao(page, "Por diploma").click();
+  await botao(page, "Ver na estrutura do CC").click();
   const capituloV = estrutura.getByRole("button", {
     name: /Dos Excluídos da Sucessão/,
   });
@@ -369,65 +382,6 @@ test("o painel mostra o mapa de conexões e a lista abre o artigo sem mudar a le
   ).toBeVisible();
 });
 
-test("a lente Mapa mostra a unidade com o estado de cada artigo e devolve ao texto", async ({
-  page,
-}) => {
-  await page.goto("/#/lei/civil.sucessoes.indignidade");
-  const lentes = page.getByRole("group", { name: "Lentes da Lei" });
-  await expect(
-    lentes.getByRole("button", { name: "Texto", exact: true }),
-  ).toHaveAttribute("aria-pressed", "true");
-  const capitulo = page.getByRole("region", {
-    name: "Dos Excluídos da Sucessão",
-  });
-  await capitulo.getByRole("button", { name: /^Art\. 1\.815:/ }).click();
-  await painel(page, "CC, art. 1.815")
-    .getByRole("button", { name: "Entendi" })
-    .click();
-  await lentes.getByRole("button", { name: "Mapa", exact: true }).click();
-  await expect(
-    lentes.getByRole("button", { name: "Mapa", exact: true }),
-  ).toBeFocused();
-  await expect(
-    page.getByRole("heading", {
-      name: "Mapa da unidade · Indignidade sucessória",
-    }),
-  ).toBeVisible();
-  const mapa = page.locator(".lei-mapa");
-  await expect(
-    mapa.getByRole("img", { name: /^Mapa da unidade Indignidade sucessória/ }),
-  ).toBeVisible();
-  await expect(mapa).toContainText("6 novas · 1 em estudo");
-  const item = mapa
-    .locator(".mapa-lista > li", {
-      has: page.getByRole("link", { name: "CC, art. 1.815", exact: true }),
-    })
-    .first();
-  await expect(item).toContainText("Em estudo");
-  await expect(
-    mapa
-      .locator(".mapa-lista > li", {
-        has: page.getByRole("link", { name: "CC, art. 1.816", exact: true }),
-      })
-      .first(),
-  ).toContainText("Nova");
-  await expect(mapa).toContainText("CC, art. 1.815 cita CC, art. 1.814.");
-  // O painel mantém as conexões do artigo escolhido.
-  await expect(
-    painel(page, "CC, art. 1.815").getByRole("img", {
-      name: /^Mapa de conexões/,
-    }),
-  ).toBeVisible();
-  await item.getByRole("button", { name: "Abrir no texto" }).click();
-  await expect(
-    lentes.getByRole("button", { name: "Texto", exact: true }),
-  ).toHaveAttribute("aria-pressed", "true");
-  await expect(
-    page.getByRole("region", { name: "Dos Excluídos da Sucessão" }),
-  ).toBeVisible();
-  await expect(page).toHaveURL(/\?artigo=cc\.1815\.v1$/);
-});
-
 test("Meus grifos agrupa por função, filtra e volta ao ponto do texto", async ({
   page,
 }) => {
@@ -466,9 +420,7 @@ test("Meus grifos agrupa por função, filtra e volta ao ponto do texto", async 
     ).toHaveText("Grifo salvo: " + funcao + ".");
   }
   await botao(page, "Salvar e sair").click();
-  await botao(page, "Lei").click();
-  const lentes = page.getByRole("group", { name: "Lentes da Lei" });
-  await lentes.getByRole("button", { name: "Grifos", exact: true }).click();
+  await abrirMeusGrifos(page);
   const visao = page.locator(".lei-meus-grifos");
   await expect(
     visao.getByRole("heading", { name: "Meus grifos" }),
@@ -493,40 +445,17 @@ test("Meus grifos agrupa por função, filtra e volta ao ponto do texto", async 
   ).toBeVisible();
   // O retorno leva ao texto, no trecho marcado.
   await visao.getByRole("button", { name: /^Ver no texto/ }).click();
-  await expect(
-    lentes.getByRole("button", { name: "Texto", exact: true }),
-  ).toHaveAttribute("aria-pressed", "true");
-  const marca = page.locator('[data-lei-artigo="cc.1814.v1"] mark.grifo-quem');
+  await expect(visao).toHaveCount(0);
+  // Meus grifos fica no índice (R03): o retorno abre o capítulo do artigo.
+  const marca = page.locator("article mark.grifo-quem").first();
   await expect(marca).toBeFocused();
   await expect(marca).toBeInViewport();
   // A visão sobrevive à recarga: os grifos estão no histórico salvo.
   await page.reload();
-  await lentes.getByRole("button", { name: "Grifos", exact: true }).click();
+  await abrirMeusGrifos(page);
   await expect(page.locator(".lei-meus-grifos").getByRole("status")).toHaveText(
     "2 grifos",
   );
-});
-
-test("a lente Unidades lista as unidades que estudam o artigo", async ({
-  page,
-}) => {
-  await page.goto(
-    "/#/lei/civil.sucessoes.aceitacao-renuncia?artigo=cc.1811.v1",
-  );
-  const lentes = page.getByRole("group", { name: "Lentes da Lei" });
-  await lentes.getByRole("button", { name: "Unidades", exact: true }).click();
-  const unidades = page.locator(".lei-unidades");
-  await expect(
-    unidades.getByRole("heading", {
-      name: "Unidades que estudam CC, art. 1.811",
-    }),
-  ).toBeVisible();
-  await expect(
-    unidades.getByRole("heading", { name: "Aceitação e renúncia da herança" }),
-  ).toBeVisible();
-  await expect(
-    unidades.getByRole("heading", { name: "Indignidade sucessória" }),
-  ).toBeVisible();
 });
 
 test("E08/V10: Modo Oclusão na Lei oculta trechos grifados, filtra por função e revela por clique e teclado", async ({
@@ -607,7 +536,7 @@ test("E08/V10: grifo livre e nota marginal em artigo importado persistem após r
   page,
 }) => {
   await page.goto("/#/lei/civil.sucessoes.indignidade");
-  await botao(page, "Por diploma").click();
+  await botao(page, "Ver na estrutura do CC").click();
   const estrutura = page.getByRole("navigation", { name: "Estrutura da lei" });
   const cap1 = estrutura.getByRole("button", {
     name: /Da Personalidade e da Capacidade/,
@@ -667,9 +596,8 @@ test("E08/V10: grifo livre e nota marginal em artigo importado persistem após r
     painel(page, "CC, art. 1º").locator("#campo-nota-marginal"),
   ).toHaveValue(textoNota);
 
-  // Quadro automático de Prazos, Exceções e Legitimados na lente Grifos.
-  const lentes = page.getByRole("group", { name: "Lentes da Lei" });
-  await lentes.getByRole("button", { name: "Grifos", exact: true }).click();
+  // Quadro automático de Prazos, Exceções e Legitimados em Meus grifos.
+  await botao(page, "Ver todos os meus grifos").click();
   await page
     .getByRole("button", { name: "Quadro de prazos, exceções e legitimados" })
     .click();
