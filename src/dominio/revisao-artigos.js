@@ -22,6 +22,15 @@ export function estadoDoArtigo(db, d) {
   return chave ? db.revisoesArtigos?.[chave] : undefined;
 }
 
+export function escolhaVigenteDoArtigo(registro, escolha, agora) {
+  return Boolean(
+    registro &&
+    registro.escolha === escolha &&
+    agora >= registro.card.lastReviewAt &&
+    agora < registro.card.dueAt,
+  );
+}
+
 export async function avaliarArtigo(db, d, escolha, now = new Date()) {
   const chave = chaveDoArtigo(d);
   if (
@@ -33,8 +42,8 @@ export async function avaliarArtigo(db, d, escolha, now = new Date()) {
     return false;
   const anterior = db.revisoesArtigos?.[chave];
   if (anterior && now < anterior.card.lastReviewAt) return false;
+  if (escolhaVigenteDoArtigo(anterior, escolha, now)) return false;
   const corrigindo = anterior && now < anterior.card.dueAt;
-  if (corrigindo && anterior.escolha === escolha) return false;
   const base = corrigindo
     ? anterior.base
     : (anterior?.card ?? criarCartao(now));

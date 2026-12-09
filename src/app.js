@@ -7,7 +7,11 @@ import {
 } from "./dados/progresso.js";
 import { catalogo, demonstracao, leis } from "./dados/unidade.js";
 import { ajustarAgenda, definirRetencaoAlvo } from "./dominio/revisao.js";
-import { avaliarArtigo } from "./dominio/revisao-artigos.js";
+import {
+  avaliarArtigo,
+  escolhaVigenteDoArtigo,
+  estadoDoArtigo,
+} from "./dominio/revisao-artigos.js";
 import {
   casoPelaChave,
   registrarCasoDoCapitulo,
@@ -730,13 +734,18 @@ async function registrarLeituraDoArtigo(acao) {
     if (!secao?.referencias.some((ref) => ref.id === d.id)) return;
   }
 
-  const proximo = globalThis.structuredClone(db);
   const escolha = acao.nome === "artigo-entendi" ? "entendi" : "revisar";
-  if (!(await avaliarArtigo(proximo, d, escolha, agora))) return;
-  await confirmar(proximo);
+  const avancar = acao.avancar && view === "Lei" && modoLei === "instituto";
+  if (
+    !avancar ||
+    !escolhaVigenteDoArtigo(estadoDoArtigo(db, d), escolha, agora)
+  ) {
+    const proximo = globalThis.structuredClone(db);
+    if (!(await avaliarArtigo(proximo, d, escolha, agora))) return;
+    await confirmar(proximo);
+  }
   if (retornoPendente) return;
-  if (acao.avancar && view === "Lei" && modoLei === "instituto")
-    return seguirNoInstituto(d, 1);
+  if (avancar) return seguirNoInstituto(d, 1);
   if (acao.cartao && view === "Lei") {
     render();
     main
