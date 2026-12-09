@@ -10,28 +10,32 @@ const busca = (page) => page.getByRole("searchbox", { name: "Buscar na lei" });
 const previa = (page, id) =>
   page.locator(".acervo-previa[data-unidade='" + id + "']");
 
-test("primeiro acesso apresenta o método e chega à Lei só pelo teclado", async ({
+test("primeiro acesso mostra as linhas de Hoje e chega à Lei só pelo teclado (R02)", async ({
   page,
 }) => {
   await page.goto("/");
+  await expect(page.locator("main")).toHaveAttribute("aria-busy", "false");
+  // Sem leitura nem sessão, não há "Continuar lendo"; Hoje oferece as linhas.
   await expect(
-    page.getByRole("heading", { name: "Estude a lei por unidades" }),
-  ).toBeVisible();
-  const iniciar = botao(page, "Escolher minha primeira unidade");
+    page.getByRole("heading", { name: "Continuar lendo" }),
+  ).toHaveCount(0);
+  const revisar = page.getByRole("button", { name: /^Para revisar/ });
+  const iniciar = page.getByRole("button", {
+    name: /^Escolher o que estudar/,
+  });
+  await expect(revisar).toBeVisible();
   await expect(iniciar).toBeVisible();
   const estado = (await lerBanco(page)).estado;
   expect(estado.historico).toEqual([]);
   expect(estado.cards).toEqual({});
-  const metodo = page
-    .locator("section")
-    .filter({ has: page.getByRole("heading", { name: "Como estudar" }) });
-  await expect(metodo.getByRole("listitem")).toHaveCount(4);
   await page.keyboard.press("Tab");
   await expect(
     page.getByRole("link", { name: "Pular para o conteúdo" }),
   ).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("main")).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(revisar).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(iniciar).toBeFocused();
   await page.keyboard.press("Enter");
@@ -43,7 +47,8 @@ test("primeiro acesso apresenta o método e chega à Lei só pelo teclado", asyn
   await expect(
     page.getByRole("heading", { name: "Hoje", exact: true }),
   ).toBeVisible();
-  await expect(iniciar).toHaveCount(0);
+  // As linhas de Hoje não dependem de ser o primeiro acesso.
+  await expect(iniciar).toBeVisible();
 });
 
 test("busca de Hoje encontra os diplomas e preserva consulta e seleção no histórico", async ({
@@ -201,11 +206,10 @@ test("Hoje prioriza a rodada interrompida e informa posição e unidades reais",
     new Date(Math.max(...Object.values(cards).map((c) => +c.dueAt))),
   );
   await page.goto("/");
-  await expect(
-    page.getByRole("heading", { name: "2 perguntas para revisar agora" }),
-  ).toBeVisible();
-  await expect(page.locator("main")).toContainText("2 unidades");
-  await botao(page, "Iniciar revisões").click();
+  const linha = page.getByRole("button", { name: /^Para revisar/ });
+  await expect(linha).toContainText("Venceram: 2 perguntas");
+  await expect(linha).toContainText("2 itens");
+  await linha.click();
   await botao(page, "Revelar resposta").click();
   await botao(page, "Acertei").click();
   await expect(
@@ -216,14 +220,19 @@ test("Hoje prioriza a rodada interrompida e informa posição e unidades reais",
     .getByRole("navigation", { name: "Navegação principal" })
     .getByRole("button", { name: "Hoje" })
     .click();
-  await expect(botao(page, "Retomar revisão")).toBeVisible();
-  await expect(page.locator("main")).toContainText(/2 de 2/);
-  await expect(botao(page, "Iniciar revisões")).toHaveCount(0);
-  await botao(page, "Retomar revisão").click();
+  const retomar = page.getByRole("button", { name: /^Retomar revisão/ });
+  await expect(retomar).toBeVisible();
+  await expect(retomar).toContainText(/2 de 2/);
+  await expect(page.getByRole("button", { name: /^Para revisar/ })).toHaveCount(
+    0,
+  );
+  await retomar.click();
   await botao(page, "Revelar resposta").click();
   await botao(page, "Acertei").click();
   await botao(page, "Voltar para Hoje").click();
-  await expect(botao(page, "Escolher nova unidade")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: /^Para revisar/ }),
+  ).toContainText("Em dia");
   await expect(page.locator("main time").first()).toBeVisible();
 });
 
@@ -416,7 +425,9 @@ test("cabeçalho conta vencidos, oferece Revisar agora e leva a busca à Lei", a
   ).toBeVisible();
   // Com a rodada aberta, a retomada fica em Hoje e em Revisar.
   await expect(botao(page, "Revisar agora")).toBeHidden();
-  await expect(botao(page, "Retomar revisão")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: /^Retomar revisão/ }),
+  ).toBeVisible();
   await page.locator("main").click({ position: { x: 1, y: 1 } });
   await page.keyboard.press("/");
   await expect(busca(page)).toBeFocused();

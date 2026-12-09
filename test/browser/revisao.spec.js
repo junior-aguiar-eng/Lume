@@ -7,6 +7,9 @@ const botao = (page, nome) =>
   page.getByRole("button", { name: nome, exact: true });
 const revisoes = (page) =>
   page.getByRole("button", { name: "Iniciar revisões", exact: true });
+// Em Hoje (R02), a fila vencida é a linha "Para revisar" com "Venceram: …".
+const paraRevisar = (page) =>
+  page.getByRole("button", { name: /^Para revisar.*Venceram/ });
 const primeira = "renuncia.autorizacao";
 const segunda = "renuncia.habilitacao";
 const inicio = new Date("2026-12-15T02:59:30.000Z");
@@ -55,7 +58,7 @@ for (const [indice, rotulo] of notas.entries()) {
       await semearLegado(page, legado);
       await page.clock.setFixedTime(now);
       await page.goto("/");
-      await revisoes(page).click();
+      await paraRevisar(page).click();
       await expect(botao(page, rotulo)).toHaveCount(0);
       await botao(page, "Revelar resposta").click();
       await botao(page, rotulo).click();
@@ -143,7 +146,7 @@ test("Hoje atualiza no instante do vencimento e a rodada conserva sua lista", as
   );
   await expect(page.locator("main time")).toHaveText(dataLocal);
   await page.clock.runFor(+vencePrimeira - +antesDaVirada - 1);
-  await expect(revisoes(page)).toHaveCount(0);
+  await expect(paraRevisar(page)).toHaveCount(0);
   const busca = page.getByRole("searchbox");
   await busca.fill("renúncia");
   await busca.evaluate((campo) => campo.setSelectionRange(1, 5, "backward"));
@@ -157,8 +160,8 @@ test("Hoje atualiza no instante do vencimento e a rodada conserva sua lista", as
       campo.selectionDirection,
     ]),
   ).toEqual([1, 5, "backward"]);
-  await expect(revisoes(page)).toBeVisible();
-  await revisoes(page).click();
+  await expect(paraRevisar(page)).toBeVisible();
+  await paraRevisar(page).click();
   await expect(
     page.getByRole("heading", { name: "Item 1 de 1" }),
   ).toBeVisible();
@@ -174,8 +177,8 @@ test("Hoje atualiza no instante do vencimento e a rodada conserva sua lista", as
   ).toBeVisible();
   const novoVencimento = (await lerBanco(page)).estado.cards[primeira].dueAt;
   await botao(page, "Voltar para Hoje").click();
-  await expect(revisoes(page)).toBeVisible();
-  await revisoes(page).click();
+  await expect(paraRevisar(page)).toBeVisible();
+  await paraRevisar(page).click();
   await expect(
     page.getByRole("heading", { name: "Item 1 de 1" }),
   ).toBeVisible();
@@ -192,8 +195,8 @@ test("Hoje atualiza no instante do vencimento e a rodada conserva sua lista", as
   await page.evaluate(() =>
     globalThis.document.dispatchEvent(new globalThis.Event("visibilitychange")),
   );
-  await expect(revisoes(page)).toBeVisible();
-  await revisoes(page).click();
+  await expect(paraRevisar(page)).toBeVisible();
+  await paraRevisar(page).click();
   await expect(
     page.getByRole("heading", { name: "Item 1 de 1" }),
   ).toBeVisible();
@@ -249,7 +252,7 @@ test("a conclusão de rodada com item retirado informa ausência de agenda", asy
     },
   });
   await page.goto("/");
-  await botao(page, "Retomar revisão").click();
+  await page.getByRole("button", { name: /^Retomar revisão/ }).click();
   await botao(page, "Continuar com o item disponível").click();
   await expect(
     page.getByRole("heading", { name: "Revisão concluída" }),

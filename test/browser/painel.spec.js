@@ -14,12 +14,13 @@ test("sem histórico, Hoje e Progresso mostram as ausências sem números fictí
   await expect(
     page.getByRole("list", { name: "Trilha do método" }),
   ).toHaveCount(0);
+  // Hoje (R02): a linha "Para revisar" diz que nada está agendado.
+  await expect(
+    page.getByRole("button", { name: /^Para revisar/ }),
+  ).toContainText("Nenhuma revisão agendada");
   await expect(
     page.getByRole("heading", { name: "Próximos 7 dias" }),
-  ).toBeVisible();
-  await expect(
-    page.getByText("Ainda não há revisões agendadas."),
-  ).toBeVisible();
+  ).toHaveCount(0);
   await botao(page, "Progresso").click();
   await expect(
     page.getByRole("heading", { name: "Mapa do vade-mécum" }),
@@ -73,7 +74,7 @@ test("a Lei abre com o cabeçalho em linha e as colunas laterais acompanham a ro
   }
 });
 
-test("Seu dia mostra o que foi feito hoje e a sequência, e só depois do primeiro acesso", async ({
+test("Seu dia fica em Progresso e mostra o que foi feito hoje e a sequência (R02)", async ({
   page,
 }) => {
   await page.goto("/");
@@ -94,6 +95,9 @@ test("Seu dia mostra o que foi feito hoje e a sequência, e só depois do primei
   await semearBanco(page, chaveAtual, envelope);
   await page.goto("/");
   await expect(page.locator("main")).toHaveAttribute("aria-busy", "false");
+  await expect(page.getByRole("heading", { name: "Seu dia" })).toHaveCount(0);
+  await page.goto("/#/progresso");
+  await expect(page.locator("main")).toHaveAttribute("aria-busy", "false");
   const bloco = page.locator("section.seu-dia");
   await expect(bloco.getByRole("heading", { name: "Seu dia" })).toBeVisible();
   await expect(bloco).toContainText("3 dias seguidos");
@@ -106,7 +110,7 @@ test("Seu dia mostra o que foi feito hoje e a sequência, e só depois do primei
   await expect(bloco.locator(".semana-feito")).toHaveCount(3);
 });
 
-test("Hoje sem cartão concorrente mostra fechamento após 1ª unidade e legenda na carga (A43)", async ({
+test("depois da 1ª unidade, Hoje fica nas linhas do protótipo e a carga com legenda fica em Progresso (A43, R02)", async ({
   page,
 }) => {
   await page.goto("/");
@@ -127,11 +131,12 @@ test("Hoje sem cartão concorrente mostra fechamento após 1ª unidade e legenda
   await semearBanco(page, chaveAtual, envelope);
   await page.goto("/");
   await expect(page.locator("main")).toHaveAttribute("aria-busy", "false");
+  await expect(page.locator(".hoje-reforco")).toHaveCount(0);
+  await expect(page.getByText("Unidade concluída")).toHaveCount(0);
   await expect(
-    page.locator('[data-regiao="trabalho"] .hoje-reforco'),
-  ).toHaveCount(0);
-  await expect(page.locator(".destaque")).toContainText("Unidade concluída");
-  await expect(botao(page, "Escolher nova unidade")).toBeVisible();
+    page.getByRole("button", { name: /^Para revisar/ }),
+  ).toContainText("Próxima revisão em");
+  await botao(page, "Progresso").click();
   await expect(page.locator(".carga-legenda")).toContainText(
     "Agora (já vencidos)",
   );
@@ -253,4 +258,33 @@ test("E07: Progresso reúne Pontos críticos com caderno offline e projeta carga
   await expect(page.locator("#campo-data-alvo")).toHaveValue(iso);
   await botao(page, "Limpar data").click();
   await expect(page.locator("#campo-data-alvo")).toHaveValue("");
+});
+
+test("Hoje continua a leitura no artigo e abre a ferramenta em destaque (R02)", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await expect(page.locator("main")).toHaveAttribute("aria-busy", "false");
+  const continuar = page.locator(".hoje-continuar");
+  await expect(continuar).toHaveCount(0);
+  await page.getByRole("button", { name: /^Escolher o que estudar/ }).click();
+  await expect(
+    page.getByRole("heading", { name: "O que você vai estudar?" }),
+  ).toBeFocused();
+  await page
+    .getByRole("button", { name: /^Sucessões/ })
+    .first()
+    .click();
+  await page.getByRole("button", { name: /^Começar pelo art\./ }).click();
+  await page.getByRole("button", { name: /^Entendi, próximo/ }).click();
+  await botao(page, "Hoje").click();
+  await expect(continuar.getByRole("heading")).toHaveText("Sucessões");
+  await expect(continuar).toContainText("Código Civil · art. 1.785");
+  await expect(continuar).toContainText(/\d+ de \d+/);
+  await botao(page, "Voltar ao artigo").click();
+  await expect(page).toHaveURL(/artigo=cc\.1785\.v1/);
+  await expect(page.locator("#titulo-artigo")).toBeFocused();
+  await botao(page, "Hoje").click();
+  await page.getByRole("button", { name: /Laboratório · Sucessões/ }).click();
+  await expect(page.locator("#titulo-laboratorio")).toBeFocused();
 });

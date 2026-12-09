@@ -742,15 +742,15 @@ test("V04 (E01): artigo presente só no mapa (CPC, art. 48) abre a lente Institu
   // Caso integrado vencido avaliado em rodada de Revisar entra no resumo final.
   await avaliarCaso(db, item(), "errei", agora);
   const depois = new Date(+estadoDoCaso(db, item().caso).card.dueAt + 1);
-  // Hoje mostra subtítulo próprio de casos integrados (não "Artigos lidos...").
+  // Hoje descreve o tipo de item vencido na linha "Para revisar" (R02).
   const hojeCaso = tela(db, "Hoje", {
     catalogo,
     demonstracao: true,
     perguntas: catalogo.perguntas,
     now: depois,
   });
-  assert.match(hojeCaso, /1 caso integrado para revisar agora/);
-  assert.match(hojeCaso, /Casos integrados do mapa que voltaram hoje\./);
+  assert.match(hojeCaso, /Venceram: 1 caso integrado/);
+  assert.match(hojeCaso, /1 item</);
   // Progresso mostra a mesma contagem unificada e o botão Iniciar revisões.
   const progCaso = tela(db, "Progresso", {
     catalogo,

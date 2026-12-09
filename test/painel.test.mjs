@@ -11,7 +11,6 @@ import {
   integracaoPorInstituto,
   mapaDoValeMecum,
   ritmoDeEstudo,
-  unidadesDoAcervo,
 } from "../src/dominio/painel.js";
 import { avaliar } from "../src/dominio/revisao.js";
 import { avaliarArtigo } from "../src/dominio/revisao-artigos.js";
@@ -99,10 +98,7 @@ test("o mapa do vade-mécum cobre todo artigo cadastrado, por diploma e estado",
   assert.equal(cc.artigos.find((a) => a.artigo === d).estado, "para revisar");
 });
 
-test("as unidades de estudo trazem diplomas, extensão e o mapa do instituto", () => {
-  const unidades = unidadesDoAcervo(vazio(), catalogo, agora);
-  assert.equal(unidades.length, catalogo.unidades.length);
-  assert.ok(unidades.every((u) => u.siglas.length && !u.concluida));
+test("a integração por instituto aponta o mapa da unidade", () => {
   const [i] = integracaoPorInstituto(vazio(), catalogo, agora);
   assert.equal(catalogo.mapaDaUnidade(i.unidade), i.mapa);
   assert.equal(i.total, 8);
@@ -131,9 +127,11 @@ test("Hoje, Revisar e Progresso abrem sem a trilha do método (R01) e sem númer
     if (area !== "Progresso") assert.doesNotMatch(saida, /\d\s*%/, area);
   }
   const hoje = tela(db, "Hoje", contexto({ primeiroAcesso: true }));
-  assert.match(hoje, /Próximos 7 dias/);
-  assert.match(hoje, /Ainda não há revisões agendadas/);
-  assert.match(hoje, /Unidades de estudo/);
+  // Hoje (R02): só as linhas do protótipo; carga e unidades saem de Hoje.
+  assert.match(hoje, /Para revisar/);
+  assert.match(hoje, /Nenhuma revisão agendada/);
+  assert.match(hoje, /Escolher o que estudar/);
+  assert.doesNotMatch(hoje, /Próximos 7 dias|Unidades de estudo|Como estudar/);
   const progresso = tela(
     db,
     "Progresso",
@@ -148,22 +146,26 @@ test("Hoje, Revisar e Progresso abrem sem a trilha do método (R01) e sem númer
   assert.match(progresso, /Próximos 14 dias/);
 });
 
-test("a etapa fraca aparece em Hoje só depois de estudar um lado do mapa", async () => {
+test("Reler agora aparece em Progresso (não em Hoje) só depois de estudar um lado do mapa (R02)", async () => {
   const db = vazio();
-  assert.doesNotMatch(
-    tela(db, "Hoje", contexto({ primeiroAcesso: true })),
-    /Etapa para reforçar/,
-  );
+  const progresso = () =>
+    tela(
+      db,
+      "Progresso",
+      contexto({ copia: { persistencia: "indisponivel" } }),
+    );
+  assert.doesNotMatch(progresso(), /Reler agora/);
   const d = catalogo.artigo("CC", "1.813");
   for (const p of catalogo.perguntasDoArtigo(d))
     db.cards[p.id] = (await avaliar(undefined, Rating.Easy, dias(-3))).card;
-  const saida = tela(
+  assert.match(progresso(), /Reler agora/);
+  assert.match(progresso(), /data-lente="instituto"/);
+  const hoje = tela(
     db,
     "Hoje",
     contexto({ filaDoDia: [], proxima: undefined }),
   );
-  assert.match(saida, /Etapa para reforçar/);
-  assert.match(saida, /data-lente="instituto"/);
+  assert.doesNotMatch(hoje, /Reler agora|Etapa para reforçar/);
 });
 
 test("o ritmo de estudo conta o dia, a semana e a sequência sem gravar nada", () => {
@@ -198,13 +200,19 @@ test("o ritmo de estudo conta o dia, a semana e a sequência sem gravar nada", (
   assert.equal(JSON.stringify(ritmoDeEstudo(db, agora)), JSON.stringify(cheio));
 });
 
-test("Hoje mostra Seu dia depois do primeiro acesso e a Lei abre sem a trilha", async () => {
+test("Seu dia fica em Progresso (R02), não em Hoje, e a Lei abre sem a trilha", async () => {
   const db = vazio();
-  const primeiro = tela(db, "Hoje", contexto({ primeiroAcesso: true }));
-  assert.doesNotMatch(primeiro, /id="titulo-seu-dia"/);
   const item = casosIntegrados(catalogo)[0];
   await avaliarCaso(db, item, "acertei", agora);
-  const saida = tela(db, "Hoje", contexto({ filaDoDia: [] }));
+  assert.doesNotMatch(
+    tela(db, "Hoje", contexto({ filaDoDia: [] })),
+    /id="titulo-seu-dia"/,
+  );
+  const saida = tela(
+    db,
+    "Progresso",
+    contexto({ filaDoDia: [], copia: { persistencia: "indisponivel" } }),
+  );
   assert.match(saida, /id="titulo-seu-dia"/);
   assert.match(saida, /Fila de hoje concluída/);
   assert.match(saida, /aria-label="1 item feito hoje de 1"/);
@@ -215,7 +223,7 @@ test("Hoje mostra Seu dia depois do primeiro acesso e a Lei abre sem a trilha", 
   assert.doesNotMatch(lei, /Trilha do método|aria-current="step"/);
 });
 
-test("Hoje unifica reforço na lateral, exibe fechamento após concluir unidade e legenda na carga (D20, A43)", async () => {
+test("Hoje, depois de concluir uma unidade, mostra só as linhas do protótipo (R02) e a Lei abre em foco", async () => {
   const db = vazio();
   const primeira = catalogo.unidades[0];
   // Conclui a primeira unidade e agenda revisões futuras para exibir fechamento e legenda da carga.
@@ -229,15 +237,18 @@ test("Hoje unifica reforço na lateral, exibe fechamento após concluir unidade 
       data: agora,
     },
   ];
-  const saida = tela(db, "Hoje", contexto({ filaDoDia: [] }));
-  const [trabalho, lateral] = saida.split('class="hoje-lateral"');
-  // A coluna de trabalho não carrega o cartão concorrente de reforço do mapa.
-  assert.doesNotMatch(trabalho, /Etapa para reforçar/);
-  assert.match(lateral, /Etapa para reforçar/);
-  assert.match(trabalho, /Unidade concluída/);
-  assert.match(trabalho, /Escolher nova unidade/);
-  assert.match(trabalho, /carga-legenda/);
-  assert.match(trabalho, /Agora \(já vencidos\)/);
+  const saida = tela(
+    db,
+    "Hoje",
+    contexto({ filaDoDia: [], proxima: new Date(+agora + 864e5) }),
+  );
+  // Unidade concluída, carga e reforço saíram de Hoje (registro de superfícies).
+  assert.doesNotMatch(
+    saida,
+    /Unidade concluída|Escolher nova unidade|carga-legenda|hoje-lateral/,
+  );
+  assert.match(saida, /Próxima revisão em/);
+  assert.match(saida, /Escolher o que estudar/);
 
   // Lei com modo foco e barra de retorno contextual.
   const leiFoco = tela(
@@ -257,7 +268,7 @@ test("Hoje unifica reforço na lateral, exibe fechamento após concluir unidade 
   assert.match(leiFoco, /← Voltar ao Mapa · Etapa 3/);
 });
 
-test("E02: cargaUnificada ignora revisões de artigos obsoletas e unidadesDoAcervo isola perguntas da unidade", async () => {
+test("E02: cargaUnificada ignora revisões de artigos obsoletas", async () => {
   const db = vazio();
   const artigo = catalogo.artigo("CC", "1.817");
   // Versão obsoleta e artigo removido do catálogo não devem entrar como atrasados.
@@ -279,19 +290,4 @@ test("E02: cargaUnificada ignora revisões de artigos obsoletas e unidadesDoAcer
   const carga = cargaUnificada(db, catalogo, agora, 7);
   assert.equal(carga.atrasados.artigos, 0);
   assert.equal(carga.total, 0);
-
-  // Avaliar apenas perguntas de uma unidade não deve contaminar o domínio de outra
-  // unidade que compartilha um artigo (ex.: cc.1811.v1).
-  const [u1, u2] = catalogo.unidades;
-  const exclusivamenteU1 = u1.perguntas.filter(
-    (p) => !u2.perguntas.some((q) => q.id === p.id),
-  );
-  assert.ok(exclusivamenteU1.length > 0);
-  for (const p of exclusivamenteU1)
-    db.cards[p.id] = (await avaliar(undefined, Rating.Easy, agora)).card;
-  const resumo = unidadesDoAcervo(db, catalogo, agora);
-  const r1 = resumo.find((x) => x.unidade.id === u1.id);
-  const r2 = resumo.find((x) => x.unidade.id === u2.id);
-  assert.ok(r1.dominio !== undefined);
-  assert.equal(r2.dominio, undefined);
 });

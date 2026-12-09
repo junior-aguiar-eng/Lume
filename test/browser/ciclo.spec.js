@@ -94,7 +94,7 @@ test("retoma diretamente a leitura interrompida por revisão e reabre a sessão 
   const leitura = (await lerBanco(page)).estado.sessao;
   await botao(page, "Salvar e sair").click();
   await expect(h1(page)).toHaveText("Hoje");
-  await botao(page, "Iniciar revisões").click();
+  await page.getByRole("button", { name: /^Para revisar/ }).click();
   await botao(page, "Revelar resposta").click();
   await botao(page, "Acertei").click();
   await expect(h1(page)).toHaveText("Revisão concluída");
@@ -103,7 +103,7 @@ test("retoma diretamente a leitura interrompida por revisão e reabre a sessão 
     .getByRole("navigation", { name: "Navegação principal" })
     .getByRole("button", { name: "Hoje" })
     .click();
-  await botao(page, "Ver resumo da revisão").click();
+  await page.getByRole("button", { name: /^Ver resumo da revisão/ }).click();
   await botao(page, "Retomar estudo").click();
   await expect(h1(page)).toHaveText(secao);
   await expect(h1(page)).toBeFocused();
@@ -178,13 +178,14 @@ test("Hoje recupera no foco o vencimento transcorrido com a aba suspensa", async
     "datetime",
     vence.toISOString(),
   );
-  await expect(botao(page, "Iniciar revisões")).toHaveCount(0);
+  const vencida = page.getByRole("button", { name: /^Para revisar.*Venceram/ });
+  await expect(vencida).toHaveCount(0);
   await visibilidade(page, "hidden");
   await page.clock.setSystemTime(vence);
   await page.evaluate(() =>
     globalThis.dispatchEvent(new globalThis.Event("focus")),
   );
-  await expect(botao(page, "Iniciar revisões")).toHaveCount(0);
+  await expect(vencida).toHaveCount(0);
   // Um browser pode entregar focus antes de visibilitychange. Só entregue
   // o evento de focus para verificar também esse caminho de atualização.
   await page.evaluate(() => {
@@ -192,10 +193,8 @@ test("Hoje recupera no foco o vencimento transcorrido com a aba suspensa", async
     delete globalThis.document.visibilityState;
     globalThis.dispatchEvent(new globalThis.Event("focus"));
   });
-  await expect(
-    page.getByRole("heading", { name: "1 pergunta para revisar agora" }),
-  ).toBeVisible();
-  await botao(page, "Iniciar revisões").click();
+  await expect(vencida).toContainText("Venceram: 1 pergunta");
+  await vencida.click();
   await expect(
     page.getByRole("heading", { name: "Item 1 de 1" }),
   ).toBeVisible();

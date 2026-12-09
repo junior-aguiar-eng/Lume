@@ -1,6 +1,5 @@
 import { Rating } from "ts-fsrs";
-import { unidadesConcluidas } from "./conclusao.js";
-import { dominio, situacaoDoArtigo, estados } from "./lei.js";
+import { situacaoDoArtigo, estados } from "./lei.js";
 import { ehPontoCritico, retencao, retencaoAlvo } from "./revisao.js";
 import { artigosAgendados, estadoDoArtigo } from "./revisao-artigos.js";
 import { casosIntegrados, estadoDoCaso } from "./revisao-casos.js";
@@ -185,22 +184,6 @@ export function integracaoPorInstituto(db, catalogo, now) {
       camadas: equilibrioPorCamada(etapas, mapa),
       ...integracao(etapas),
       fraca: etapaFraca(etapas),
-    };
-  });
-}
-
-// Unidades de estudo com os diplomas que reúnem, a extensão e o domínio.
-export function unidadesDoAcervo(db, catalogo, now) {
-  return catalogo.unidades.map((u) => {
-    const artigos = u.secoes
-      .flatMap((s) => s.referencias.map((r) => catalogo.dispositivos.get(r.id)))
-      .filter(Boolean)
-      .map((d) => catalogo.artigo(d.sigla, d.artigo) ?? d);
-    return {
-      unidade: u,
-      siglas: [...new Set(artigos.map((a) => a.sigla))],
-      dominio: dominio(db.cards, u.perguntas, now),
-      concluida: unidadesConcluidas(db, [u]).size > 0,
     };
   });
 }

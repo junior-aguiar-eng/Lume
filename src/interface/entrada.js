@@ -1,22 +1,9 @@
 import { html, btn, data } from "./elementos.js";
-import { unidadesConcluidas } from "../dominio/conclusao.js";
 import { perguntaAtual } from "../dominio/sessao.js";
-import { artigosAgendados } from "../dominio/revisao-artigos.js";
+import { capituloDoArtigo, retomadaDoAcervo } from "../dominio/instituto.js";
 import { cabecalhoDaPagina } from "./esqueleto.js";
 import { degustacaoHtml } from "./degustacao.js";
 import { telaLei } from "./tela-lei.js";
-import {
-  cargaUnificada,
-  integracaoPorInstituto,
-  ritmoDeEstudo,
-  unidadesDoAcervo,
-} from "../dominio/painel.js";
-import {
-  cargaEmBarras,
-  etapaFracaHtml,
-  seuDiaHtml,
-  unidadesHtml,
-} from "./painel.js";
 import {
   camadasDoMapa,
   referenciasDaCamada,
@@ -155,64 +142,6 @@ function previa(db, u) {
     <div class="acoes-unidade" role="group" aria-label="Caderno da unidade">${btn("caderno/imprimir", "Imprimir caderno", false, u.id)}${btn("caderno/baixar", "Baixar caderno", false, u.id)}</div></section>`;
 }
 
-function lateral(artigos, unidades, reforco = "") {
-  // Cada diploma abre no seu primeiro artigo disponível.
-  const vistos = new Set();
-  const diplomas = [];
-  for (const d of artigos) {
-    if (vistos.has(d.sigla)) continue;
-    vistos.add(d.sigla);
-    diplomas.push(d);
-  }
-  return `<aside class="hoje-lateral" data-regiao="contexto" aria-label="Explorar a lei"><h2>Explorar a lei</h2>
-    <p>Use a busca no alto da página ou abra um diploma.</p>
-    ${reforco}
-    ${unidadesHtml(unidades)}
-    <h3>Diplomas</h3><ul class="lista-disciplinas">${diplomas.map((d) => `<li><button type="button" data-a="artigo/${html(d.id)}">${html(d.diploma)} (${html(d.sigla)})</button></li>`).join("")}</ul></aside>`;
-}
-
-function metodo() {
-  return `<section class="metodo"><h2>Como estudar</h2><ol>
-    <li>Leia os dispositivos e a relação entre eles.</li>
-    <li>Responda de memória e confira o que recordou.</li>
-    <li>Aplique as regras a um caso concreto.</li>
-    <li>Volte na data indicada para revisar.</li></ol></section>`;
-}
-
-function cartao(titulo, conteudo, acao, inicial = false) {
-  return `<section class="destaque${inicial ? " destaque-inicial" : ""}"><h2>${html(titulo)}</h2>${conteudo}${acao}</section>`;
-}
-
-function retomadas(sessoes, db, unidades, destaque) {
-  const demais = sessoes.filter((s) => s !== destaque);
-  if (!demais.length) return "";
-  const itens = demais.map((s) => {
-    const u = unidades.find((item) => item.id === s.unidadeId);
-    const acao =
-      s === db.sessao
-        ? btn("voltar", "Retomar " + s.etapa, false)
-        : u && !db.sessao?.revisao
-          ? btn("ler", "Retomar " + s.etapa, false)
-          : "";
-    return `<li data-unidade="${html(s.unidadeId ?? "")}"><h3>${html(u?.titulo ?? "Unidade indisponível no acervo atual")}</h3><p>${html(posicao(s, u))}</p>${acao}</li>`;
-  });
-  return (
-    "<section><h2>Estudos em andamento</h2>" +
-    (db.sessao?.revisao
-      ? "<p>Você poderá retomar estes estudos ao concluir a revisão.</p>"
-      : "") +
-    '<ul class="lista-retomadas">' +
-    itens.join("") +
-    "</ul></section>"
-  );
-}
-
-function proximaRevisao(proxima) {
-  return proxima
-    ? `<p>Próxima revisão: <time datetime="${proxima.toISOString()}">${data(proxima)}</time>.</p>`
-    : "";
-}
-
 export function descricaoDaFila(filaDoDia) {
   const artigos = filaDoDia.filter((id) => id.includes("@")).length;
   const casos = filaDoDia.filter((id) => id.startsWith("caso:")).length;
@@ -230,172 +159,138 @@ export function descricaoDaFila(filaDoDia) {
     .join(" e ");
 }
 
-// Fila do dia: perguntas, artigos, casos e contrastes vencidos, revisados em Revisar.
-function cartaoDeRevisao(db, filaDoDia, unidades, seguinte) {
+const icones = {
+  revisar: '<path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3M19.5 4v4h-4" />',
+  lei: '<path d="M5 4.5h9.5L19 9v10.5H5zM14 4.5V9h5M8.5 13h7m-7 3h5" />',
+  ferramenta:
+    '<path d="M5 5h5v5H5zM14 14h5v5h-5zM7.5 10v6.5H14M16.5 14V7.5H10" />',
+};
+
+// Uma linha de Hoje (R02): ícone, título, apoio e, à direita, a medida. O
+// apoio chega já escapado (pode trazer <time>).
+function linha(acao, icone, titulo, apoio, medida = "") {
+  return `<li><button type="button" class="hoje-linha" data-a="${html(acao)}">
+    <svg class="hoje-icone" aria-hidden="true" viewBox="0 0 24 24">${icones[icone]}</svg>
+    <span class="hoje-linha-texto"><span class="hoje-linha-titulo">${html(titulo)}</span><small>${apoio}</small></span>
+    ${medida ? `<span class="hoje-linha-medida">${html(medida)}</span>` : ""}<span class="lei-seta" aria-hidden="true">›</span></button></li>`;
+}
+
+// Revisão vencida ou em andamento: sempre leva a Revisar.
+function linhaDeRevisao(db, filaDoDia, proxima) {
   const revisao = db.sessao?.revisao ? db.sessao : undefined;
   if (revisao) {
     const concluida = revisao.etapa === "conclusão";
-    return cartao(
-      concluida ? "Revisão concluída" : "Revisão em andamento",
-      concluida
-        ? "<p>Confira o resultado da rodada e a próxima revisão.</p>"
-        : "<p>" + html(posicao(revisao)) + "</p>",
-      btn("voltar", concluida ? "Ver resumo da revisão" : "Retomar revisão"),
+    return linha(
+      "voltar",
+      "revisar",
+      concluida ? "Ver resumo da revisão" : "Retomar revisão",
+      html(concluida ? "Rodada concluída" : posicao(revisao)),
     );
   }
-  if (!filaDoDia.length) return;
-  const ids = new Set(filaDoDia);
-  const perguntasDoAcervo = new Set(
-    unidades
-      .filter((u) => !u.pilotoTematico)
-      .flatMap((u) => u.perguntas.map((p) => p.id)),
-  );
-  const quantas = unidades.filter((u) =>
-    u.perguntas.some(
-      (p) =>
-        ids.has(p.id) && (!u.pilotoTematico || !perguntasDoAcervo.has(p.id)),
-    ),
-  ).length;
-  const temArtigos = filaDoDia.some((id) => id.includes("@"));
-  const temCasos = filaDoDia.some((id) => id.startsWith("caso:"));
-  const temContrastes = filaDoDia.some((id) => id.startsWith("contraste:"));
-  const tiposSemPergunta = [
-    temArtigos && "artigos",
-    temCasos && "casos integrados",
-    temContrastes && "contrastes",
-  ].filter(Boolean);
-  const subtitulo = quantas
-    ? "<p>" +
-      quantidade(quantas, "unidade", "unidades") +
-      " na revisão de hoje.</p>"
-    : tiposSemPergunta.length > 1
-      ? `<p>${tiposSemPergunta[0][0].toUpperCase() + tiposSemPergunta[0].slice(1)} e ${tiposSemPergunta.slice(1).join(" e ")} que voltaram hoje.</p>`
-      : temContrastes
-        ? "<p>Contrastes do mapa que voltaram hoje.</p>"
-        : temCasos
-          ? "<p>Casos integrados do mapa que voltaram hoje.</p>"
-          : "<p>Artigos lidos e avaliados que voltaram hoje.</p>";
-  return cartao(
-    descricaoDaFila(filaDoDia) + " para revisar agora",
-    subtitulo + seguinte,
-    btn("revisar", "Iniciar revisões"),
+  if (filaDoDia.length)
+    return linha(
+      "revisar",
+      "revisar",
+      "Para revisar",
+      html("Venceram: " + descricaoDaFila(filaDoDia)),
+      quantidade(filaDoDia.length, "item", "itens"),
+    );
+  return linha(
+    "Revisar",
+    "revisar",
+    "Para revisar",
+    proxima
+      ? `Próxima revisão em <time datetime="${proxima.toISOString()}">${data(proxima)}</time>`
+      : "Nenhuma revisão agendada",
+    "Em dia",
   );
 }
 
+// Trecho do caput para o cartão, sem cortar palavra.
+function trecho(texto, limite = 150) {
+  const corrido = texto.replace(/\s+/g, " ").trim();
+  if (corrido.length <= limite) return corrido;
+  return corrido.slice(0, corrido.lastIndexOf(" ", limite)) + "…";
+}
+
+// "Continuar lendo": a sessão guiada em curso tem prioridade; depois, o artigo
+// em que a leitura por instituto parou. Sem nenhum dos dois, não há cartão.
+function continuarLendo(db, catalogo) {
+  const sessao =
+    db.sessao && !db.sessao.revisao
+      ? db.sessao
+      : sessoesDeEstudo(db).find((s) =>
+          catalogo.unidades.some((u) => u.id === s.unidadeId),
+        );
+  if (sessao) {
+    const u = catalogo.unidades.find((item) => item.id === sessao.unidadeId);
+    return `<section class="hoje-continuar" aria-labelledby="titulo-continuar" data-unidade="${html(sessao.unidadeId ?? "")}">
+      <p class="hoje-rotulo"><span>Continuar lendo</span><span>${html(posicao(sessao, u))}</span></p>
+      <h2 id="titulo-continuar">${html(u?.titulo ?? "Unidade indisponível no acervo atual")}</h2>
+      ${u ? `<p class="hoje-citacao">${html(u.instituto)}</p>` : ""}
+      ${btn(sessao === db.sessao ? "voltar" : "ler", "Continuar de onde parei")}</section>`;
+  }
+  const retomada = retomadaDoAcervo(db, catalogo);
+  const d = retomada?.ponto?.artigo;
+  if (!d) return "";
+  const { estrutura } = retomada;
+  const capitulo = estrutura.completa && capituloDoArtigo(estrutura, d);
+  const posicaoNoCapitulo = capitulo
+    ? `${capitulo.artigos.findIndex((a) => a.id === d.id) + 1} de ${capitulo.artigos.length}`
+    : "";
+  const concluido = retomada.ponto.tipo === "concluido";
+  return `<section class="hoje-continuar" aria-labelledby="titulo-continuar">
+    <p class="hoje-rotulo"><span>${concluido ? "Instituto lido" : "Continuar lendo"}</span>${posicaoNoCapitulo ? `<span>${posicaoNoCapitulo}</span>` : ""}</p>
+    <h2 id="titulo-continuar">${html(retomada.instituto.titulo)}</h2>
+    <p class="hoje-citacao">${html(d.diploma)} · art. ${html(d.artigo)}</p>
+    <p class="hoje-trecho">${html(trecho(d.texto))}</p>
+    <button type="button" class="main" data-a="hoje-artigo/${html(d.id)}">${concluido ? "Reler o artigo" : "Voltar ao artigo"}</button></section>`;
+}
+
+// Uma ferramenta complementar em destaque (registro de superfícies): o
+// primeiro laboratório do acervo, se houver.
+function linhaDeFerramenta(catalogo) {
+  const lab = catalogo.laboratorios?.[0];
+  const instituto =
+    lab && catalogo.institutos?.find((i) => i.id === lab.institutoId);
+  if (!instituto) return "";
+  return linha(
+    "hoje-laboratorio/" + lab.id,
+    "ferramenta",
+    lab.titulo,
+    html("Laboratório · " + instituto.titulo),
+  );
+}
+
+// Hoje (R02, revisão 3.0): continuar lendo, para revisar, escolher o que
+// estudar e uma ferramenta. Ritmo e reforço ficam em Progresso.
 function hoje(
   db,
   { catalogo, filaDoDia, proxima, primeiroAcesso, now, degustacao },
 ) {
-  const artigos = artigosAgendados(db, catalogo);
-  const unidades = catalogo.unidades;
-  const sessoes = sessoesDeEstudo(db);
-  const revisao = db.sessao?.revisao;
-  const seguinte = proximaRevisao(proxima);
-  const retomando =
-    !revisao && !filaDoDia.length
-      ? sessoes.find(
-          (s) => s === db.sessao || unidades.some((u) => u.id === s.unidadeId),
+  const continuar = continuarLendo(db, catalogo);
+  const linhas =
+    linhaDeRevisao(db, filaDoDia, proxima) +
+    linha(
+      "hoje-escolher",
+      "lei",
+      "Escolher o que estudar",
+      "Área do direito, depois instituto",
+    ) +
+    linhaDeFerramenta(catalogo);
+  const inicial =
+    primeiroAcesso && !continuar
+      ? degustacaoHtml(
+          catalogo.perguntas[0],
+          catalogo.dispositivos,
+          degustacao ?? { etapa: "pergunta" },
+          now,
+          amostraInterdiploma(catalogo),
         )
-      : undefined;
-  // O objeto e o estado do cabeçalho seguem a mesma prioridade do destaque.
-  const quando = proxima
-    ? "Próximo vencimento em " + data(proxima)
-    : "Nenhuma revisão agendada";
-  let resumo = { objeto: "Plano do dia", estado: html(quando) };
-  // A revisão pendente ou em andamento tem prioridade.
-  let destaque = cartaoDeRevisao(db, filaDoDia, unidades, seguinte);
-  if (destaque && revisao)
-    resumo = {
-      objeto: "Revisão em andamento",
-      estado: html(
-        revisao.etapa === "conclusão" ? "Rodada concluída" : posicao(revisao),
-      ),
-    };
-  else if (destaque)
-    resumo = {
-      objeto: "Revisão do dia",
-      estado: html(descricaoDaFila(filaDoDia) + " na fila de hoje"),
-    };
-  if (!destaque && retomando) {
-    const u = unidades.find((item) => item.id === retomando.unidadeId);
-    resumo = {
-      objeto: html(u?.titulo ?? "Unidade indisponível no acervo atual"),
-      estado: html(posicao(retomando, u)),
-    };
-    destaque = cartao(
-      u?.titulo ?? "Unidade indisponível no acervo atual",
-      "<p>" + html(posicao(retomando, u)) + "</p>" + seguinte,
-      `<div data-unidade="${html(retomando.unidadeId ?? "")}">${btn(retomando === db.sessao ? "voltar" : "ler", "Continuar de onde parei")}</div>`,
-    );
-  } else if (!destaque && primeiroAcesso) {
-    resumo = { objeto: "Primeiro acesso", estado: "Nenhuma unidade iniciada" };
-    destaque =
-      cartao(
-        "Estude a lei por unidades",
-        "<p>Escolha uma unidade para ler a legislação, testar o que lembra e aplicar a regra.</p>",
-        btn("Lei", "Escolher minha primeira unidade"),
-        true,
-      ) +
-      degustacaoHtml(
-        catalogo.perguntas[0],
-        catalogo.dispositivos,
-        degustacao ?? { etapa: "pergunta" },
-        now,
-        amostraInterdiploma(catalogo),
-      ) +
-      metodo();
-  } else if (!destaque) {
-    const concluidas = [...unidadesConcluidas(db, unidades)];
-    const proximaUnidade = unidades.find((u) => !concluidas.includes(u.id));
-    if (concluidas.length) {
-      const ultima = unidades.find((u) => u.id === concluidas.at(-1));
-      const acaoSecundaria = proximaUnidade
-        ? `<button type="button" data-a="selecionar/${html(proximaUnidade.id)}">Ver próxima: ${html(proximaUnidade.titulo)}</button>`
-        : btn("Progresso", "Ver progresso", false);
-      resumo = {
-        objeto: html(
-          concluidas.length === 1
-            ? "1 unidade concluída"
-            : `${concluidas.length} unidades concluídas`,
-        ),
-        estado: html(quando),
-      };
-      destaque = cartao(
-        ultima ? `Unidade concluída · ${ultima.titulo}` : "Unidade concluída",
-        `<p>Todas as seções e casos foram encerrados.${proxima ? "" : " Suas revisões aparecem na fila na data prevista."}</p>` +
-          seguinte,
-        `<div class="hoje-fechamento-acoes">${btn("Lei", "Escolher nova unidade")}${acaoSecundaria}</div>`,
-      );
-    } else {
-      resumo = {
-        objeto: artigos.length ? "Perguntas em dia" : "Tudo em dia",
-        estado: html(quando),
-      };
-      destaque = cartao(
-        artigos.length ? "Perguntas em dia" : "Tudo em dia",
-        seguinte ||
-          (artigos.length
-            ? "<p>Nenhuma revisão de pergunta agendada.</p>"
-            : "<p>Nenhuma revisão agendada.</p>"),
-        btn("Lei", "Escolher nova unidade"),
-      );
-    }
-  }
-  const carga = cargaUnificada(db, catalogo, now, 7);
-  const reforco = etapaFracaHtml(integracaoPorInstituto(db, catalogo, now));
+      : "";
   return {
-    ...resumo,
-    corpo:
-      '<div class="hoje-grade"><div class="hoje-principal" data-regiao="trabalho"><div id="agenda-hoje" class="hoje-principal" data-agenda>' +
-      (primeiroAcesso
-        ? ""
-        : seuDiaHtml(ritmoDeEstudo(db, now), filaDoDia.length)) +
-      destaque +
-      retomadas(sessoes, db, unidades, retomando) +
-      `<section class="hoje-carga" aria-labelledby="titulo-carga" data-agenda><h2 id="titulo-carga">Próximos 7 dias</h2>${cargaEmBarras(carga)}</section>` +
-      "</div></div>" +
-      lateral(catalogo.artigos, unidadesDoAcervo(db, catalogo, now), reforco) +
-      "</div>",
+    objeto: "Estudo diário",
+    corpo: `<div class="hoje" id="agenda-hoje" data-agenda data-regiao="trabalho">${continuar}<ul class="hoje-linhas" aria-label="Para onde ir">${linhas}</ul>${inicial}</div>`,
   };
 }
 

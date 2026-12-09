@@ -19,11 +19,14 @@ import {
   mapaDoValeMecum,
   pontosCriticos,
   projecaoAteDataAlvo,
+  ritmoDeEstudo,
 } from "../dominio/painel.js";
 import {
   cargaEmBarras,
   desempenhoHtml,
+  etapaFracaHtml,
   integracaoHtml,
+  seuDiaHtml,
   valeMecumHtml,
 } from "./painel.js";
 import { fundamentos } from "./fundamentos.js";
@@ -395,6 +398,7 @@ export function painelProgresso(
     contrastesDoAcervo(catalogo),
   );
   const criticos = pontosCriticos(db, catalogo, now);
+  const integracao = integracaoPorInstituto(db, catalogo, now);
   const projecao = dataAlvo
     ? projecaoAteDataAlvo(db, catalogo, dataAlvo, now)
     : null;
@@ -408,12 +412,14 @@ export function painelProgresso(
   return (
     cabecalho +
     `<div class="progresso-grade"><div class="progresso-principal" data-regiao="trabalho">
+    ${seuDiaHtml(ritmoDeEstudo(db, now), filaDoDia.length)}
+    ${etapaFracaHtml(integracao)}
     ${secao("cobertura", "Cobertura do acervo", cobertura + alcance)}
     <div class="progresso-memoria">${secao("primeira", "Primeira recordação", primeira)}${secao("revisao", "Recordação em revisão", revisao, true)}</div>
     ${secao("aplicacao", "Aplicação em casos", aplicacao)}
     ${secao("vade-mecum", "Mapa do vade-mécum", valeMecumHtml(mapaDoValeMecum(db, catalogo, now)))}
     ${secao("desempenho", "Desempenho por tipo de item", desempenhoHtml(desempenhoPorTipo(db)))}
-    ${secao("integracao", "Integração por instituto", integracaoHtml(integracaoPorInstituto(db, catalogo, now)))}
+    ${secao("integracao", "Integração por instituto", integracaoHtml(integracao))}
     ${blocoPontosCriticos(criticos, catalogo)}
     ${secao("dificuldades", "Dificuldades recentes", dificuldadesRecentes(m.dificuldades, catalogo), true)}
     ${acoes(m)}</div>
