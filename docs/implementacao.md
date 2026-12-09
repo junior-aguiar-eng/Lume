@@ -601,6 +601,8 @@ A homologação integral aguarda a comparação com as sete composições aprova
 
 **E18/V25 · Foco e fundamentos no laboratório.** Revelar o resultado pelo teclado leva o foco ao título “Resultado”. O recálculo conserva os fundamentos abertos das linhas que continuam no resultado, inclusive quando a lista cresce. Os dois comportamentos têm regressões em `test/browser/laboratorio.spec.js`.
 
+**D25/D39 · Fichas dos dois temas de Sucessões.** [Aceitação e efeitos da renúncia](curadoria/piloto-sucessoes-aceitacao-efeitos-renuncia.md) e [Renúncia e proteção dos credores](curadoria/piloto-sucessoes-renuncia-credores.md) documentam dois percursos ligados ao mesmo capítulo. Cada ficha indica a pergunta central, as fontes, um caso de fechamento e as pendências de conferência e aceite.
+
 | Matriz  | Evidência                                                                                                                                                                                                                                                                                                                 |
 | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | A01–A06 | Instalação pelo lockfile, contrato, busca por artigo e contexto dos recortes. Os aceites humanos da F03 e da edição 2 da F09 estão registrados nesta seção.                                                                                                                                                               |
