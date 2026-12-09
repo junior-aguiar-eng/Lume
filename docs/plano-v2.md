@@ -375,6 +375,6 @@ Receita para o próximo instituto (`D36`): ficha de curadoria; arquivo em `acerv
 | E18  | 5    | Laboratórios de partilha e legítima                    | Concluída | PR #66 · `npm run verify` verde (V23, V24, V25 e 320 px; laboratórios em `amostra`, só na demonstração)                                                 |
 | E19  | 5    | Progresso ampliado e motivo do erro                    | Pendente  | —                                                                                                                                                       |
 | E20  | 5    | Microecossistema de ponta a ponta (`D39`)              | Concluída | PR #68 · `npm run verify` verde (V28, V29, V30; 256 unitários e 148 Playwright)                                                                         |
-| E21  | 5    | Foro, via e prazo do inventário                        | Concluída | PR a abrir · `npm run verify` verde (V31, V32)                                                                                                          |
+| E21  | 5    | Foro, via e prazo do inventário                        | Concluída | PR #69 · `npm run verify` verde (V31, V32)                                                                                                              |
 
 **Ordem de execução.** `E13 → E14` e `E15` (independentes entre si) `→ E16 → E17` e `E18` (esta também exige a ficha 1b) `→ E19`, antes de `E09–E12`. A branch de cada fase parte da `main` com a anterior fundida; se não estiver, avisar e declarar a dependência.
