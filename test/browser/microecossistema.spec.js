@@ -88,7 +88,7 @@ test("V29: recarregar o caso preserva sua abertura e Voltar recupera Aplicar", a
   ).toHaveAttribute("aria-pressed", "true");
 });
 
-test("V28: a Lei abre por instituto e o hub reúne mapa, laboratório e sessões guiadas", async ({
+test("V28: a Lei reúne temas, mapa e laboratório antes da consulta por capítulo", async ({
   page,
 }) => {
   await abrirSucessoes(page);
@@ -99,9 +99,14 @@ test("V28: a Lei abre por instituto e o hub reúne mapa, laboratório e sessões
   );
   const sessoes = page.locator(".lei-sessoes");
   await expect(
-    sessoes.getByRole("heading", { name: "Sessões guiadas" }),
+    sessoes.getByRole("heading", { name: "Temas de estudo" }),
   ).toBeVisible();
   expect(await sessoes.locator("[data-unidade]").count()).toBeGreaterThan(0);
+  const consulta = page.getByRole("region", { name: "Consultar por capítulo" });
+  await expect(consulta).toBeVisible();
+  await expect(
+    page.locator(".lei-sessoes ~ .lei-consulta-capitulos"),
+  ).toBeVisible();
 
   await page.locator('[data-a="instituto-mapa"]').click();
   await expect(page.locator("#titulo-instituto")).toBeFocused();

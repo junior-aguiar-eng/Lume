@@ -60,6 +60,24 @@ async function iniciar(page) {
   await expect(titulo(page)).toHaveText(unidade.secoes[0].titulo);
 }
 
+test("a leitura apresenta a conexão e o papel dos dispositivos antes da lei seca", async ({
+  page,
+}) => {
+  await iniciar(page);
+  const [primeira] = unidade.secoes;
+  await expect(page.locator(".estudo-titulo + .correlacao")).toContainText(
+    primeira.conexao,
+  );
+  const primeiraNorma = page.locator(".dispositivo").first();
+  await expect(
+    primeiraNorma.locator(".papel-normativo + [data-grifos]"),
+  ).toBeVisible();
+  await expect(primeiraNorma.locator(".papel-normativo")).toHaveText(
+    primeira.referencias[0].papel,
+  );
+  await expect(primeiraNorma.locator("[data-texto-grifavel]")).toBeVisible();
+});
+
 async function irParaSecao(page, indice) {
   const item = page.locator(
     '[data-a="ir-secao/' + unidade.secoes[indice].id + '"]',
@@ -510,6 +528,8 @@ test.describe("leitura em celular", () => {
     await iniciar(page);
     const indice = page.locator("details[data-indice]");
     await expect(indice).toHaveJSProperty("open", false);
+    await expect(botao(page, "Modo livre")).toBeHidden();
+    await expect(titulo(page)).toBeInViewport();
     const proxima = botao(page, "Perguntas da seção");
     await expect(proxima).toBeInViewport();
     const documento = await page.evaluate(() => ({
