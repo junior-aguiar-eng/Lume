@@ -145,31 +145,43 @@ test("estrutura troca diploma e capítulo, e URL inválida permite voltar à Lei
   ).toBeVisible();
 });
 
-test("tema acompanha o sistema e a escolha manual persiste após recarga", async ({
+test("tema acompanha o sistema e a escolha manual em Ajustes persiste após recarga (R01)", async ({
   page,
 }) => {
   await page.emulateMedia({ colorScheme: "dark" });
   await page.goto("/");
-  const claro = botao(page, "Ativar tema claro");
-  await expect(claro).toBeVisible();
+  await expect(page.locator("main")).toHaveAttribute("aria-busy", "false");
+  // Sem botão fixo de tema: a escolha fica em Ajustes.
+  await expect(page.locator("#alternar-tema")).toHaveCount(0);
+  const html = page.locator("html");
   const fundo = () =>
-    page
-      .locator("html")
-      .evaluate((el) => globalThis.getComputedStyle(el).backgroundColor);
+    html.evaluate((el) => globalThis.getComputedStyle(el).backgroundColor);
   const fundoEscuro = await fundo();
   await page.emulateMedia({ colorScheme: "light" });
-  const escuro = botao(page, "Ativar tema escuro");
-  await expect(escuro).toBeVisible();
-  expect(await fundo()).not.toBe(fundoEscuro);
-  await escuro.click();
-  await expect(claro).toBeVisible();
-  await expect(page.locator("html")).toHaveAttribute("data-tema", "escuro");
+  await expect.poll(fundo).not.toBe(fundoEscuro);
+  const ajustes = page.getByRole("dialog", { name: "Ajustes" });
+  const escolher = async (nome) => {
+    await botao(page, "Ajustes").click();
+    await ajustes.getByRole("radio", { name: nome }).check();
+    await ajustes.getByRole("button", { name: "Fechar" }).click();
+    await expect(ajustes).toBeHidden();
+  };
+  await botao(page, "Ajustes").click();
+  await expect(
+    ajustes.getByRole("radio", { name: "Do sistema" }),
+  ).toBeChecked();
+  await ajustes.getByRole("button", { name: "Fechar" }).click();
+  // Ao fechar, o foco volta para a entrada de Ajustes.
+  await expect(botao(page, "Ajustes")).toBeFocused();
+  await escolher("Escuro");
+  await expect(html).toHaveAttribute("data-tema", "escuro");
   await page.reload();
-  await expect(claro).toBeVisible();
+  await expect(html).toHaveAttribute("data-tema", "escuro");
   await botao(page, "Lei").click();
-  await expect(claro).toBeVisible();
-  await claro.click();
-  await expect(page.locator("html")).toHaveAttribute("data-tema", "claro");
+  await escolher("Claro");
+  await expect(html).toHaveAttribute("data-tema", "claro");
+  await escolher("Do sistema");
+  await expect(html).not.toHaveAttribute("data-tema", /./);
 });
 
 test("Hoje prioriza a rodada interrompida e informa posição e unidades reais", async ({
@@ -256,14 +268,13 @@ test("Hoje e Lei cabem de 320 a 1920 px com controles alcançáveis", async ({
         ).toBeLessThanOrEqual(width + 1);
       }
       if (width <= 640) {
-        // No celular, a navegação fica no topo (D38), acima do conteúdo e na largura útil.
+        // No celular, a navegação fica embaixo, na largura toda (R01, D40).
         const barra = await page
           .getByRole("navigation", { name: "Navegação principal" })
           .boundingBox();
-        const principal = await page.locator("main").boundingBox();
-        expect(barra.y + barra.height).toBeLessThanOrEqual(principal.y + 1);
-        expect(barra.x).toBeGreaterThanOrEqual(0);
-        expect(barra.width).toBeGreaterThan(width - 48);
+        expect(barra.y + barra.height).toBeCloseTo(820, 0);
+        expect(barra.x).toBeCloseTo(0, 0);
+        expect(barra.width).toBeCloseTo(width, 0);
       }
       if (caminho.includes("lei")) {
         await botao(page, "Por diploma").click();

@@ -23,16 +23,22 @@ test("a degustação do primeiro acesso não grava nada no histórico (A35)", as
   await expect(botao(page, "Revelar resposta na amostra")).toBeVisible();
 });
 
-test("o botão de tamanho alterna P, M e G e guarda a escolha (A35)", async ({
+test("Ajustes trocam o tamanho do texto da lei entre P, M e G e guardam a escolha (A35, R01)", async ({
   page,
 }) => {
   await page.goto(
     "/#/lei/civil.sucessoes.aceitacao-renuncia?artigo=cc.1796.v1",
   );
   await expect(page.locator("main")).toHaveAttribute("aria-busy", "false");
-  const alternar = page.getByRole("button", {
-    name: /^Tamanho do texto da lei/,
-  });
+  // Não há botão fixo de letra no cabeçalho: a escolha fica em Ajustes.
+  await expect(page.locator("#alternar-fonte")).toHaveCount(0);
+  const escolher = async (nome) => {
+    await page.getByRole("button", { name: "Ajustes" }).click();
+    const dialogo = page.getByRole("dialog", { name: "Ajustes" });
+    await dialogo.getByRole("radio", { name: nome }).check();
+    await dialogo.getByRole("button", { name: "Fechar" }).click();
+    await expect(dialogo).toBeHidden();
+  };
   const texto = page.locator(".norma-integral, .texto-legal").first();
   // Um re-render pode trocar o nó entre a resolução e a leitura: um nó solto
   // não tem estilo calculado, então a leitura repete até obter um número.
@@ -47,19 +53,21 @@ test("o botão de tamanho alterna P, M e G e guarda a escolha (A35)", async ({
     return valor;
   };
   const medio = await tamanho();
-  await alternar.click();
-  await expect(alternar).toHaveAttribute("aria-label", /grande/);
+  await escolher("Grande");
+  await expect(page.locator("html")).toHaveAttribute("data-fonte", "g");
   expect(await tamanho()).toBeGreaterThan(medio);
-  await alternar.click();
-  await expect(alternar).toHaveAttribute("aria-label", /pequeno/);
+  await escolher("Pequeno");
+  await expect(page.locator("html")).toHaveAttribute("data-fonte", "p");
   expect(await tamanho()).toBeLessThan(medio);
   await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-fonte", "p");
+  await page.getByRole("button", { name: "Ajustes" }).click();
   await expect(
-    page.getByRole("button", { name: /Tamanho do texto da lei: pequeno/ }),
-  ).toBeVisible();
-  // De pequeno, um toque volta ao médio.
-  await alternar.click();
-  await expect(alternar).toHaveAttribute("aria-label", /médio/);
+    page.getByRole("dialog").getByRole("radio", { name: "Pequeno" }),
+  ).toBeChecked();
+  await page.keyboard.press("Escape");
+  await escolher("Médio");
+  await expect(page.locator("html")).not.toHaveAttribute("data-fonte", /./);
   expect(await tamanho()).toBeCloseTo(medio, 1);
 });
 

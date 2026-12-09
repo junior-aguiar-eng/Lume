@@ -15,7 +15,6 @@ import {
 
 import { html, btn, data, fonte } from "./elementos.js";
 import { descricaoDaFila, entrada } from "./entrada.js";
-import { trilhaDoMetodo } from "../dominio/painel.js";
 import {
   painelProgresso,
   resumoDaSessao,
@@ -395,12 +394,7 @@ export function tela(
   const rodada = view === "Revisar" && s?.revisao ? s : undefined;
   if (view === "Revisar" && catalogo.unidades.length && !rodada)
     return (
-      cabecalhoRevisar(
-        undefined,
-        demonstracao,
-        filaDoDia.length,
-        trilhaDoMetodo(db, catalogo, now, filaDoDia.length),
-      ) +
+      cabecalhoRevisar(undefined, demonstracao, filaDoDia.length) +
       revisarVisao(db, catalogo, filaDoDia, proximaUnificada, now, abaRevisar)
     );
   if (rodada?.etapa === "recuperação")

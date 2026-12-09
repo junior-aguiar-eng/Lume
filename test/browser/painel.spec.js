@@ -6,18 +6,14 @@ test.use({ timezoneId: "America/Fortaleza" });
 const botao = (page, nome) =>
   page.getByRole("button", { name: nome, exact: true });
 
-test("sem histórico, Hoje e Progresso mostram a trilha e as ausências sem números fictícios (A34)", async ({
+test("sem histórico, Hoje e Progresso mostram as ausências sem números fictícios e sem a trilha do método (A34, R01)", async ({
   page,
 }) => {
   await page.goto("/");
-  const trilha = page.getByRole("list", { name: "Trilha do método" });
-  await expect(trilha.getByRole("listitem")).toHaveCount(4);
-  await expect(trilha.locator('[data-passo="recordar"]')).toContainText(
-    /0 de \d+/,
-  );
-  await expect(trilha.locator('[data-passo="revisar"]')).toContainText(
-    "Em dia",
-  );
+  await expect(page.locator("main")).toHaveAttribute("aria-busy", "false");
+  await expect(
+    page.getByRole("list", { name: "Trilha do método" }),
+  ).toHaveCount(0);
   await expect(
     page.getByRole("heading", { name: "Próximos 7 dias" }),
   ).toBeVisible();
@@ -50,7 +46,7 @@ test("o mapa abre pela integração e o vade-mécum leva ao artigo (A34)", async
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Lei");
 });
 
-test("a Lei abre com o hero e as colunas laterais acompanham a rolagem da página", async ({
+test("a Lei abre com o cabeçalho em linha e as colunas laterais acompanham a rolagem da página", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -58,13 +54,12 @@ test("a Lei abre com o hero e as colunas laterais acompanham a rolagem da págin
     "/#/lei/civil.sucessoes.aceitacao-renuncia?artigo=cc.1796.v1",
   );
   await expect(page.locator("main")).toHaveAttribute("aria-busy", "false");
-  const hero = page.locator("header.pagina-hero");
-  await expect(hero.getByRole("heading", { level: 1 })).toHaveText("Lei");
-  await expect(hero.getByText("CC, art. 1.796")).toBeVisible();
+  const cabecalho = page.locator("header.pagina-cabecalho-linha");
+  await expect(cabecalho.getByRole("heading", { level: 1 })).toHaveText("Lei");
+  await expect(cabecalho.getByText("CC, art. 1.796")).toBeVisible();
   await expect(
-    hero.getByRole("list", { name: "Trilha do método" }).getByRole("listitem"),
-  ).toHaveCount(4);
-  await expect(hero.locator('[aria-current="step"]')).toContainText("Ler");
+    page.getByRole("list", { name: "Trilha do método" }),
+  ).toHaveCount(0);
   // Estrutura e painel são colunas da página: sem posição fixa nem rolagem própria.
   for (const coluna of [".lei-estrutura", ".lei-painel"]) {
     const estilo = await page.locator(coluna).evaluate((el) => {

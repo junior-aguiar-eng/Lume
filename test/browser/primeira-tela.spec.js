@@ -92,7 +92,7 @@ for (const [largura, altura] of tamanhos) {
   });
 }
 
-test("Lei e Revisar sem rolagem horizontal em 320 px, com o menu no alto (D38)", async ({
+test("Lei e Revisar sem rolagem horizontal em 320 px, com o menu embaixo (R01, D40)", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 640 });
@@ -101,7 +101,8 @@ test("Lei e Revisar sem rolagem horizontal em 320 px, com o menu no alto (D38)",
     await expect(page.locator("main")).toHaveAttribute("aria-busy", "false");
     expect(await semRolagemHorizontal(page)).toBe(true);
     const menu = await page.locator(".cabecalho nav").boundingBox();
-    expect(menu.y).toBeLessThan(200);
+    expect(menu.y + menu.height).toBeCloseTo(640, 0);
+    expect(menu.width).toBeCloseTo(320, 0);
     for (const nome of ["Hoje", "Lei", "Revisar", "Progresso"])
       await expect(page.locator(".cabecalho nav")).toContainText(nome);
   }

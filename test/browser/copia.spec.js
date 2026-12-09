@@ -246,11 +246,14 @@ test("importação migra percurso legado e alternar tema atualiza theme-color", 
   const limpo = await contexto.newPage();
   await limpo.goto("/");
   const metaTema = limpo.locator('meta[name="theme-color"]');
-  await expect(metaTema).toHaveAttribute("content", /^#(ffffff|1c1a19)$/);
-  await limpo.locator("#alternar-tema").click();
+  await expect(metaTema).toHaveAttribute("content", /^#(ffffff|1b1c1b)$/);
+  const ajustes = limpo.getByRole("dialog", { name: "Ajustes" });
+  await botao(limpo, "Ajustes").click();
+  await ajustes.getByRole("radio", { name: "Escuro" }).check();
   const corDepois = await metaTema.getAttribute("content");
-  await limpo.locator("#alternar-tema").click();
+  await ajustes.getByRole("radio", { name: "Claro" }).check();
   expect(await metaTema.getAttribute("content")).not.toBe(corDepois);
+  await ajustes.getByRole("button", { name: "Fechar" }).click();
 
   await botao(limpo, "Progresso").click();
   await importar(limpo, "legado.json", JSON.stringify(valida));

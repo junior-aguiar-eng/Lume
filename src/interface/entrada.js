@@ -8,9 +8,7 @@ import { telaLei } from "./tela-lei.js";
 import {
   cargaUnificada,
   integracaoPorInstituto,
-  passoAtivo,
   ritmoDeEstudo,
-  trilhaDoMetodo,
   unidadesDoAcervo,
 } from "../dominio/painel.js";
 import {
@@ -293,7 +291,6 @@ function hoje(
   const sessoes = sessoesDeEstudo(db);
   const revisao = db.sessao?.revisao;
   const seguinte = proximaRevisao(proxima);
-  const trilha = trilhaDoMetodo(db, catalogo, now, filaDoDia.length);
   const retomando =
     !revisao && !filaDoDia.length
       ? sessoes.find(
@@ -388,8 +385,6 @@ function hoje(
   const reforco = etapaFracaHtml(integracaoPorInstituto(db, catalogo, now));
   return {
     ...resumo,
-    trilha,
-    ativo: passoAtivo(trilha),
     corpo:
       '<div class="hoje-grade"><div class="hoje-principal" data-regiao="trabalho"><div id="agenda-hoje" class="hoje-principal" data-agenda>' +
       (primeiroAcesso
@@ -408,7 +403,6 @@ function hoje(
 export function lei(db, contexto) {
   const {
     catalogo,
-    filaDoDia,
     consulta,
     buscaDoInstituto,
     selecao,
@@ -460,7 +454,6 @@ export function lei(db, contexto) {
       integral,
       perfil,
       limiteResultados,
-      aRevisar: filaDoDia?.length ?? 0,
     },
     (u) => previa(db, u),
     now,
