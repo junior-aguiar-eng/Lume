@@ -223,7 +223,9 @@ Na revisão 2.3 (`D19`–`D22`), o Mapa do Instituto opera sempre em **consulta 
 
 ### 6. Contrato de interface
 
-O contrato vigente corresponde à **revisão 2.3**, que combina a identidade visual da revisão 2.2 (referência DOD Estudos) com o fluxo simplificado validado no protótipo após a auditoria independente de UX (`F17a`–`F17d`). O protótipo original da versão 2.0 e as sete composições da versão 1 permanecem apenas como marco histórico. Dados, nomes e números dos protótipos são ilustrativos: a implementação mostra apenas dados reais (`N10`).
+**Revisão 3.0 (9 de dezembro de 2026).** O fluxo e o visual passam a seguir o protótipo de referência da decisão `D40` ([plano-v2](plano-v2.md)) e o [registro de superfícies](superficies.md), fase a fase (`R01–R10`). Onde esta seção divergir do registro, vale o registro; o texto abaixo descreve a revisão 2.3 e fica como histórico à medida que cada fase é integrada.
+
+O contrato anterior corresponde à **revisão 2.3**, que combina a identidade visual da revisão 2.2 (referência DOD Estudos) com o fluxo simplificado validado no protótipo após a auditoria independente de UX (`F17a`–`F17d`). O protótipo original da versão 2.0 e as sete composições da versão 1 permanecem apenas como marco histórico. Dados, nomes e números dos protótipos são ilustrativos: a implementação mostra apenas dados reais (`N10`).
 
 #### 6.1 O que aparece ao entrar
 
