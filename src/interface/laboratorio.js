@@ -90,7 +90,7 @@ function grupoDeLinhas(catalogo, lab, grupo, linhas) {
         (l) =>
           `<li data-lab-linha="${html(l.id)}"><div class="lab-linha-topo"><span class="lab-nome">${html(rotulos.get(l.id))}${l.indice ? " " + l.indice : ""}</span><strong class="lab-valor${l.texto !== undefined ? " lab-valor-texto" : ""}">${valorDaLinha(l)}</strong></div>${
             l.regras.length
-              ? `<details><summary>Ver fundamento</summary>${fundamento(catalogo, lab, l.regras)}</details>`
+              ? `<details data-lab-fundamento="${html(l.id)}/${l.indice ?? 0}"><summary>Ver fundamento</summary>${fundamento(catalogo, lab, l.regras)}</details>`
               : l.valor !== undefined
                 ? "<small>Sem regra aplicada: valor zero.</small>"
                 : ""
@@ -200,7 +200,7 @@ export function laboratorioHtml(catalogo, labs, escolhido, estados) {
     ${conferido ? "" : '<p class="lab-situacao" data-lab-situacao>Em amostra: regras e notas ainda pendentes de conferência com a fonte oficial.</p>'}
     ${formulario(catalogo, lab, estado)}
     <section class="lab-bloco" aria-labelledby="lab-titulo-resultado">
-      <h3 id="lab-titulo-resultado">Resultado</h3>
+      <h3 id="lab-titulo-resultado" tabindex="-1">Resultado</h3>
       <div class="lab-resultado" data-lab-resultado aria-live="polite">${resultado(catalogo, lab, estado)}</div>
     </section>
     ${premissas(catalogo, lab)}${naoCobre(lab)}
