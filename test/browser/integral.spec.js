@@ -16,14 +16,17 @@ test("os códigos vêm inteiros, com a situação de conferência de cada artigo
   await expect(art1.locator(".lei-conferencia")).toHaveText(
     "Conferência pendente",
   );
-  await expect(page.locator(".lei-importado").first()).toContainText(
+  // O artigo importado pode ser lido e grifado, mas não gera pergunta; sem o
+  // teste rápido no painel (R05), o aviso fica no texto.
+  const aviso = page.locator(".lei-importado").first();
+  await expect(aviso).toContainText(
     "conferência com a publicação oficial está pendente",
   );
-  // O artigo importado pode ser lido e grifado, mas não gera pergunta.
+  await expect(aviso).toContainText("ainda não gera perguntas");
   const painel = page.getByRole("complementary", { name: "CC, art. 1º" });
-  await expect(painel).toContainText(
-    "as perguntas só nascem depois da conferência humana",
-  );
+  await expect(
+    painel.getByRole("region", { name: "Teste rápido" }),
+  ).toHaveCount(0);
   // O artigo conferido do acervo é informado como tal.
   await page.goto("/#/lei?artigo=cc.1814.v1");
   await expect(

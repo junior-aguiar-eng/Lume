@@ -153,9 +153,7 @@ export function instalarRemissoes(
     dialogo.querySelector("h2").focus();
   }
   documento.addEventListener("click", (evento) => {
-    const link = evento.target.closest?.(
-      "a[data-remissao], .mapa-no[data-remissao]",
-    );
+    const link = evento.target.closest?.("a[data-remissao]");
     if (link) {
       evento.preventDefault();
       if (!dialogo?.contains(link)) origem = link;

@@ -315,17 +315,16 @@ function projetarGrifosNoContexto(entradas, artigo, contexto) {
   return projetados.sort((a, b) => a.inicio - b.inicio);
 }
 
+// "Ocultar" do artigo em foco (R05): cada grifo e cada trecho de pergunta
+// vira uma tarja que se revela no clique.
 function oclusoesDoArtigo(catalogo, artigo, texto, grifos, oclusao) {
   if (!oclusao?.ativa) return [];
-  const filtro = oclusao.funcao ?? "todos";
   const faixas = [];
-  const revelada = (chave) =>
-    Boolean(oclusao.todasReveladas || oclusao.reveladas?.has(chave));
+  const revelada = (chave) => Boolean(oclusao.reveladas?.has(chave));
   const sobrepoe = (de, ate) =>
     faixas.some((f) => f.inicio < ate && f.fim > de);
   for (const g of grifos) {
     const funcao = funcaoDoGrifo(g);
-    if (filtro !== "todos" && funcao !== filtro) continue;
     const chave = `g:${artigo.id}:${g.inicio}:${g.fim}`;
     faixas.push({
       inicio: g.inicio,
@@ -335,23 +334,21 @@ function oclusoesDoArtigo(catalogo, artigo, texto, grifos, oclusao) {
       revelada: revelada(chave),
     });
   }
-  if (filtro === "todos") {
-    for (const p of catalogo.perguntasDoArtigo(artigo)) {
-      const trecho = p.trecho?.texto;
-      if (!trecho) continue;
-      const inicio = texto.indexOf(trecho);
-      if (inicio < 0) continue;
-      const fim = inicio + trecho.length;
-      if (sobrepoe(inicio, fim)) continue;
-      const chave = `t:${artigo.id}:${inicio}:${fim}`;
-      faixas.push({
-        inicio,
-        fim,
-        funcao: "trecho",
-        chave,
-        revelada: revelada(chave),
-      });
-    }
+  for (const p of catalogo.perguntasDoArtigo(artigo)) {
+    const trecho = p.trecho?.texto;
+    if (!trecho) continue;
+    const inicio = texto.indexOf(trecho);
+    if (inicio < 0) continue;
+    const fim = inicio + trecho.length;
+    if (sobrepoe(inicio, fim)) continue;
+    const chave = `t:${artigo.id}:${inicio}:${fim}`;
+    faixas.push({
+      inicio,
+      fim,
+      funcao: "trecho",
+      chave,
+      revelada: revelada(chave),
+    });
   }
   return faixas.sort((a, b) => a.inicio - b.inicio);
 }
@@ -373,52 +370,19 @@ function textoNoCapitulo(db, catalogo, artigo, oclusao) {
       oclusoes,
     ),
     faixas: grifos.map((g) => g.inicio + "-" + g.fim).join(","),
-    totalOclusoes: oclusoes.length,
   };
 }
 
-const filtrosDeOclusao = [
-  ["todos", "Todos"],
-  ["prazo", "Prazo"],
-  ["excecao", "Exceção"],
-  ["quem", "Quem age"],
-  ["regra", "Regra"],
-];
-
-function barraDeOclusao(oclusao, totalOclusoes) {
-  if (!oclusao?.ativa) return "";
-  const filtro = oclusao.funcao ?? "todos";
-  const botoes = filtrosDeOclusao
-    .map(
-      ([id, rotulo]) =>
-        `<button type="button" data-a="lei-oclusao-filtro/${id}" aria-pressed="${filtro === id}">${rotulo}</button>`,
-    )
-    .join("");
-  const resumo = totalOclusoes
-    ? `${totalOclusoes} ${totalOclusoes === 1 ? "trecho ocultável" : "trechos ocultáveis"} neste capítulo. Clique ou pressione Enter na tarja para revelar.`
-    : "Nenhum trecho ocultável com este filtro neste capítulo. Grife o texto para criar novas tarjas.";
-  return `<div class="lei-oclusao-barra" data-oclusao-barra>
-    <div class="lei-diplomas lei-filtros" role="group" aria-label="Filtro de oclusão">${botoes}</div>
-    <div class="acoes-unidade">
-      <button type="button" data-a="lei-oclusao-revelar-todos">Revelar todos</button>
-      <button type="button" data-a="lei-oclusao-ocultar-todos">Ocultar todos</button>
-    </div>
-    <p class="lei-nota" role="status">${resumo}</p>
-  </div>`;
-}
-
-function capitulo(db, catalogo, d, now, oclusao) {
+function capitulo(db, catalogo, d, now) {
   const lista = catalogo.capitulo(d);
   const caminho = niveis(d);
-  let totalOclusoes = 0;
   const artigos = lista
     .map((artigo) => {
       const perguntas = catalogo.perguntasDoArtigo(artigo);
       const s = situacaoDoArtigo(db, perguntas, artigo, now);
       const atual = artigo.id === d.id;
       const ligados = conexoesDoArtigo(catalogo, artigo).ligacoes.length;
-      const corpo = textoNoCapitulo(db, catalogo, artigo, oclusao);
-      totalOclusoes += corpo.totalOclusoes;
+      const corpo = textoNoCapitulo(db, catalogo, artigo);
       const temNota = Boolean(notaMarginalDoDispositivo(db, artigo));
       return `<article class="lei-artigo" data-lei-artigo="${html(artigo.id)}" data-grifos="${html(artigo.id)}" data-versao-normativa="${html(artigo.versaoNormativa)}" data-versao-texto="${html(artigo.versaoTexto)}" data-faixas="${corpo.faixas}"${atual ? ' aria-current="true"' : ""}>
         <div class="norma-integral" data-texto-grifavel tabindex="-1">${corpo.html}</div>
@@ -432,7 +396,7 @@ function capitulo(db, catalogo, d, now, oclusao) {
     : "";
   return `<section class="lei-capitulo" aria-labelledby="titulo-capitulo">
     <p class="lei-caminho">${html([d.sigla, ...caminho.map((n) => n.nivel + (n.numero ? " " + n.numero : ""))].join(" › "))} · ${html(intervalo(lista))}</p>
-    <h2 id="titulo-capitulo">${html(caminho.at(-1)?.titulo ?? d.diploma)}</h2>${barraDeOclusao(oclusao, totalOclusoes)}${oclusao?.ativa ? "" : grifosDaLei(d)}${aviso}${artigos}</section>`;
+    <h2 id="titulo-capitulo">${html(caminho.at(-1)?.titulo ?? d.diploma)}</h2>${grifosDaLei(d)}${aviso}${artigos}</section>`;
 }
 
 function trecho(d, busca) {
@@ -464,30 +428,11 @@ function resultados(achados, d, busca, limite = LIMITE_RESULTADOS_LEI) {
     <h2 id="titulo-resultados">Na lei · ${quantidade(achados.length, "artigo", "artigos")}</h2><ol>${itens}</ol>${mais}</section>`;
 }
 
-function testeRapido(db, d, perguntas, now, comAvaliacao = true) {
-  const disponiveis = perguntas.filter(
-    (p) => !(Object.hasOwn(db.cards, p.id) && db.cards[p.id].dueAt <= now),
-  );
-  const vencidas = perguntas.length - disponiveis.length;
-  const itens = disponiveis
-    .map(
-      (p, i) =>
-        `<li data-teste${i ? " hidden" : ""}><p class="teste-posicao" tabindex="-1">Pergunta ${i + 1} de ${disponiveis.length}</p>
-        <p class="teste-enunciado">${html(p.texto)}</p>
-        <details class="teste-resposta"><summary>Revelar resposta</summary><p>${html(p.resposta)}</p></details></li>`,
-    )
-    .join("");
-  const aviso = vencidas
-    ? `<p class="lei-nota">${quantidade(vencidas, "pergunta vencida fica", "perguntas vencidas ficam")} para Revisar.</p>`
-    : "";
-  const vazio = perguntas.length
-    ? ""
-    : d.situacao === "importado"
-      ? "<p>Texto importado, com conferência pendente: as perguntas só nascem depois da conferência humana.</p>"
-      : "<p>Este artigo ainda não tem perguntas no acervo.</p>";
-  return `<section class="lei-teste" aria-labelledby="painel-teste"><h3 id="painel-teste">Teste rápido</h3>
-    ${itens ? '<ol class="teste-perguntas">' + itens + "</ol>" : ""}${disponiveis.length > 1 ? '<button type="button" data-teste-seguinte>Próxima pergunta</button>' : ""}${aviso}${vazio}
-    ${comAvaliacao ? `<p class="lei-nota">Como está este artigo para você?</p>${avaliacaoArtigo(db, d, now)}` : ""}</section>`;
+// Leitura do artigo no painel: Entendi ou Preciso revisar. As perguntas do
+// artigo ficam para Revisar (R05: sai o teste rápido do painel).
+function leituraDoArtigo(db, d, now) {
+  return `<section class="lei-leitura" aria-labelledby="painel-leitura"><h3 id="painel-leitura">Sua leitura</h3>
+    <p class="lei-nota">Como está este artigo para você?</p>${avaliacaoArtigo(db, d, now)}</section>`;
 }
 
 function caso(catalogo, d) {
@@ -597,7 +542,7 @@ function painel(db, catalogo, d, modo, now, artigoEspelhado, notaStatus) {
     ${localizacao(d)}${modo === "unidade" ? `<button type="button" class="lei-ver-codigo" data-a="lei-modo/diploma">Ver na estrutura do ${html(d.sigla)}</button>` : ""}
     <h2 id="painel-titulo" tabindex="-1">${html(d.ref)}</h2>
     <p class="lei-situacao" data-lei-estado="${html(d.id)}">${etiquetaDeEstado(s.estado)}${s.dominio === undefined ? "" : " · " + rotuloDominio(s.dominio)}${etiquetaDeConferencia(catalogo, d)}</p>
-    ${conexoesDoPainel(db, catalogo, d, now)}${pontesDoPainel(catalogo, d)}${testeRapido(db, d, perguntas, now)}${caso(catalogo, d)}${historico(db, d, perguntas)}${notaMarginalHtml(db, d, notaStatus)}${grifos(db, catalogo, d)}</aside>`;
+    ${conexoesDoPainel(db, catalogo, d, now)}${pontesDoPainel(catalogo, d)}${leituraDoArtigo(db, d, now)}${caso(catalogo, d)}${historico(db, d, perguntas)}${notaMarginalHtml(db, d, notaStatus)}${grifos(db, catalogo, d)}</aside>`;
 }
 
 // Centro da tela, conforme a lente: o texto da lei continua sendo o padrão e
@@ -626,7 +571,6 @@ function centro(
     artigoDoConceito,
     contrastes,
     mapaInstituto,
-    oclusao,
   },
   tema,
   d,
@@ -649,7 +593,7 @@ function centro(
     );
   return (
     (tema ? `<div class="lei-unidade-faixa">${cartaoDoTema(tema)}</div>` : "") +
-    capitulo(db, catalogo, d, now, oclusao)
+    capitulo(db, catalogo, d, now)
   );
 }
 
@@ -728,7 +672,6 @@ export function telaLei(db, catalogo, estado, cartaoDoTema, now, demonstracao) {
   const mapaInstituto = mapaDaTela(catalogo, tema, d, estado.etapaDoMapa);
   const lente =
     mapaInstituto && estado.lente === "instituto" ? "instituto" : "texto";
-  const foco = Boolean(estado.focoLei);
   const oclusao = estado.oclusaoLei;
   const mostrarRetorno =
     estado.retornoLei &&
@@ -736,11 +679,6 @@ export function telaLei(db, catalogo, estado, cartaoDoTema, now, demonstracao) {
   const barraRetorno = mostrarRetorno
     ? `<div class="lei-retorno" data-retorno-lei><button type="button" data-a="retorno-lei">${html(estado.retornoLei.rotulo)}</button></div>`
     : "";
-  const botaoOclusao =
-    lente === "texto"
-      ? `<button type="button" class="lei-oclusao-btn" data-a="lei-oclusao" aria-pressed="${Boolean(oclusao?.ativa)}">${oclusao?.ativa ? "Sair da oclusão" : "Modo oclusão"}</button>`
-      : "";
-  const botaoFoco = `<button type="button" class="lei-foco-btn" data-a="lei-foco" aria-pressed="${foco}">${foco ? "Sair do modo foco" : "Modo foco"}</button>`;
   // Sem artigo escolhido, o cabeçalho da Lei fica no título.
   const cabecalho = (resumo) =>
     cabecalhoDaPagina("Lei", { ...resumo, compacto: true, demonstracao });
@@ -835,7 +773,6 @@ export function telaLei(db, catalogo, estado, cartaoDoTema, now, demonstracao) {
                           artigoDoConceito: estado.artigoDoConceito,
                           contrastes: estado.contrastes,
                           mapaInstituto,
-                          oclusao,
                         },
                         tema,
                         d,
@@ -843,7 +780,9 @@ export function telaLei(db, catalogo, estado, cartaoDoTema, now, demonstracao) {
                         now,
                       );
   const ferramentas = noTexto
-    ? `<div class="lei-ferramentas"><div class="lei-ferramentas-acoes">${lente === "texto" ? botaoOclusao + botaoFoco : '<button type="button" data-a="lei-lente/texto">Voltar ao texto</button>'}</div></div>`
+    ? lente === "instituto"
+      ? '<div class="lei-ferramentas"><div class="lei-ferramentas-acoes"><button type="button" data-a="lei-lente/texto">Voltar ao texto</button></div></div>'
+      : ""
     : "";
   // O índice, o mapa, o laboratório e os grifos ocupam a tela inteira; só o
   // texto e o capítulo mantêm a coluna da estrutura.
@@ -861,23 +800,7 @@ export function telaLei(db, catalogo, estado, cartaoDoTema, now, demonstracao) {
         estado.notaStatus,
       )
     : "";
-  return `${cabecalho(noTexto ? resumoDoCabecalho(db, catalogo, d, now) : {})}<div class="lei${foco && noTexto ? " lei-foco" : ""}${noTexto ? "" : " lei-sem-painel"}${comEstrutura ? "" : " lei-so-texto"}${etapa === "artigo" ? " lei-com-passo" : ""}" data-foco="${foco}" data-modo="${modo}">${comEstrutura ? estrutura(db, catalogo, d, temas, tema, modo, now, estado.perfil, etapa === "capitulo" ? trilhoDoInstituto(db, catalogo, instituto, d) : undefined) : ""}
+  return `${cabecalho(noTexto ? resumoDoCabecalho(db, catalogo, d, now) : {})}<div class="lei${noTexto ? "" : " lei-sem-painel"}${comEstrutura ? "" : " lei-so-texto"}${etapa === "artigo" ? " lei-com-passo" : ""}" data-modo="${modo}">${comEstrutura ? estrutura(db, catalogo, d, temas, tema, modo, now, estado.perfil, etapa === "capitulo" ? trilhoDoInstituto(db, catalogo, instituto, d) : undefined) : ""}
     <div class="lei-texto" data-regiao="trabalho">${barraRetorno}<div class="lei-carga" data-carga${carga ? "" : " hidden"}>${carga}</div>${ferramentas}${resultados(achados, d, busca, estado.limiteResultados)}${miolo}</div>
     ${lateral}${passo}</div>`;
-}
-
-// "Próxima pergunta" troca o item sem redesenhar o painel.
-export function instalarTesteRapido(main) {
-  main.addEventListener("click", (evento) => {
-    const botao = evento.target.closest?.("[data-teste-seguinte]");
-    if (!botao) return;
-    const itens = [
-      ...botao.closest(".lei-teste").querySelectorAll("[data-teste]"),
-    ];
-    const atual = itens.findIndex((item) => !item.hidden);
-    const proximo = itens[(atual + 1) % itens.length];
-    itens[atual].hidden = true;
-    proximo.hidden = false;
-    proximo.querySelector(".teste-posicao").focus();
-  });
 }

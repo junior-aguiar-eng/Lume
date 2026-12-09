@@ -99,6 +99,7 @@ export function conexoesDoArtigo(catalogo, artigo) {
           mapa: ponte.mapa,
           etapa: ponte.etapa,
           relacao: ponte.relacao,
+          alvo: ponte.alvo,
           tensao: ponte.tensao,
         });
     }
@@ -118,4 +119,24 @@ export function conexoesDoArtigo(catalogo, artigo) {
     ),
     foraDoAcervo: [...ausentes.values()],
   };
+}
+
+// Selo da relação no "O que mexe neste artigo" (R05), tirado do dado: a norma
+// que o mapa marca como superando este artigo ("superado-por", com `alvo`)
+// "altera"; a de outro diploma na mesma etapa do mapa "completa"; as demais
+// mostram a remissão ou a unidade em comum.
+export function seloDaLigacao(catalogo, l) {
+  const mesmoArtigo = (id) => {
+    const alvo = id && catalogo.dispositivos.get(id);
+    return (
+      alvo && alvo.sigla === l.artigo.sigla && alvo.artigo === l.artigo.artigo
+    );
+  };
+  if (l.pontes.some((p) => p.relacao === "superado-por" && mesmoArtigo(p.alvo)))
+    return "altera";
+  if (l.pontes.length) return "completa";
+  if (l.cita && l.citadoPor) return "cita e é citado";
+  if (l.cita) return "cita";
+  if (l.citadoPor) return "citado por";
+  return "mesma unidade";
 }

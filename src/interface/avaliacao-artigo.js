@@ -16,7 +16,7 @@ export function avaliacaoArtigo(
   const vencimento = registro?.card.dueAt;
   const botoes = [
     ["entendi", avancar ? "Entendi, próximo" : "Entendi"],
-    ["revisar", "Preciso revisar"],
+    ["revisar", avancar ? "Revisar depois" : "Preciso revisar"],
   ]
     .map(
       ([escolha, rotulo]) =>

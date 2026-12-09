@@ -385,6 +385,20 @@ export function tensoesDoArtigo(catalogo, d) {
   return resultado;
 }
 
+// Notas editoriais das etapas do mapa em que o artigo aparece (R05), sem
+// repetição: entram no "O que mexe neste artigo" com o selo "nota".
+export function notasEditoriaisDoArtigo(catalogo, d) {
+  const vistas = new Set();
+  const notas = [];
+  for (const { etapa } of pontesDoArtigo(catalogo, d)) {
+    if (vistas.has(etapa.id)) continue;
+    vistas.add(etapa.id);
+    for (const nota of etapa.notas ?? [])
+      notas.push({ ...nota, rotulo: rotulosDeNota.get(nota.natureza) });
+  }
+  return notas;
+}
+
 function referenciaDoDispositivoNoMapa(mapa, etapaPreferida, dispositivoId) {
   const camadas = camadasDoMapa(mapa);
   const buscarEm = (etapa) => {

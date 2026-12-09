@@ -146,14 +146,11 @@ test("painel do artigo mostra situação, teste rápido e histórico sem sair da
     capitulo.locator('[data-lei-artigo="cc.1815.v1"] .lei-proveniencia'),
   ).toContainText("pela Lei nº 13.532");
   await expect(p.locator(".lei-situacao")).toHaveText(/^Nova\s*Conferido$/);
-  const teste = p.getByRole("region", { name: "Teste rápido" });
-  await expect(teste.getByText("Pergunta 1 de 3")).toBeVisible();
-  const resposta = teste.locator("[data-teste]:not([hidden]) details p");
-  await expect(resposta).toBeHidden();
-  await teste.getByText("Revelar resposta").first().click();
-  await expect(resposta).toBeVisible();
-  await botao(page, "Próxima pergunta").click();
-  await expect(teste.getByText("Pergunta 2 de 3")).toBeFocused();
+  // O teste rápido saiu do painel (R05): as perguntas vão para Revisar.
+  await expect(p.getByRole("region", { name: "Teste rápido" })).toHaveCount(0);
+  await expect(p.getByRole("region", { name: "Sua leitura" })).toContainText(
+    "Como está este artigo para você?",
+  );
   await expect(p.getByRole("link", { name: "CC, art. 1.814" })).toBeVisible();
   await expect(p.getByRole("region", { name: "Aplique" })).toBeVisible();
   await p.getByRole("button", { name: "Entendi" }).click();
@@ -254,7 +251,7 @@ test("a barra contextual grifa pela função e o painel da Lei mostra a cor", as
   ).toHaveText("herdeiros ou legatários");
 });
 
-test("vencimento na Lei atualiza cabeçalho e painel sem fechar o teste rápido e avalia retorno", async ({
+test("vencimento na Lei atualiza cabeçalho e painel e avalia retorno", async ({
   page,
 }) => {
   await page.clock.install({ time: new Date("2027-02-01T12:00:00Z") });
@@ -267,9 +264,6 @@ test("vencimento na Lei atualiza cabeçalho e painel sem fechar o teste rápido 
     /#\/lei\/civil\.sucessoes\.indignidade\?artigo=cc\.1815\.v1$/,
   );
   const p = painel(page, "CC, art. 1.815");
-  const detalhes = p.locator("details.teste-resposta").first();
-  await detalhes.locator("summary").click();
-  await expect(detalhes).toHaveJSProperty("open", true);
   await p.getByRole("button", { name: "Preciso revisar" }).click();
   // Lido o artigo, a pergunta que só ele fundamenta entra na fila como nova
   // (R04); o artigo entra quando vence.
@@ -280,7 +274,9 @@ test("vencimento na Lei atualiza cabeçalho e painel sem fechar o teste rápido 
   await expect(
     page.getByRole("button", { name: "Revisar 2 vencidos" }),
   ).toBeVisible();
-  await expect(detalhes).toHaveJSProperty("open", true);
+  await expect(
+    p.getByRole("button", { name: "Preciso revisar" }),
+  ).toBeVisible();
   await expect(
     capitulo.getByRole("button", { name: /^Art\. 1\.815:/ }),
   ).toContainText("Para revisar");
@@ -341,21 +337,18 @@ test("a coluna da Lei abre por unidade e o artigo leva à estrutura do diploma",
   await expect(botao(page, "Por unidade")).toHaveCount(0);
 });
 
-test("o painel mostra o mapa de conexões e a lista abre o artigo sem mudar a leitura", async ({
+test("o painel lista o que mexe no artigo, sem desenho, e a lista abre o artigo sem mudar a leitura", async ({
   page,
 }) => {
   await page.goto("/#/lei/civil.sucessoes.indignidade?artigo=cc.1814.v1");
   const p = painel(page, "CC, art. 1.814");
-  const mapa = p.getByRole("img", {
-    name: /^Mapa de conexões de CC, art\. 1\.814\./,
-  });
-  await expect(mapa).toBeVisible();
-  // O desenho é apoio visual: seus nós ficam fora da acessibilidade e do Tab.
-  const nos = p.locator("g.mapa-no[data-remissao]");
-  // O código inteiro chega depois da primeira tela: então as remissões do art.
-  // 1.814 também alcançam o 1.962 e o 1.963.
-  await expect(nos).toHaveCount(4);
-  await expect(mapa.locator("a, [tabindex]")).toHaveCount(0);
+  // O código inteiro chega depois da primeira tela e redesenha o painel.
+  await expect(page.locator("[data-carga]")).toBeHidden();
+  // O desenho radial saiu (R05): a lista é a única camada das conexões.
+  await expect(
+    p.getByRole("heading", { name: /^O que mexe neste artigo/ }),
+  ).toBeVisible();
+  await expect(p.locator("svg")).toHaveCount(0);
   const lista = p.locator(".lei-conexoes.mapa-lista");
   await expect(
     lista.getByRole("link", { name: /CC, art\. 1\.815$/ }),
@@ -379,11 +372,6 @@ test("o painel mostra o mapa de conexões e a lista abre o artigo sem mudar a le
     "true",
   );
   expect(await page.evaluate(() => globalThis.scrollY)).toBe(antes);
-  // O nó do desenho também abre o artigo.
-  await p.locator('g.mapa-no[data-remissao="cc.1815.v1"]').click();
-  await expect(
-    page.getByRole("dialog", { name: "CC, art. 1.815" }),
-  ).toBeVisible();
 });
 
 test("Meus grifos agrupa por função, filtra e volta ao ponto do texto", async ({
@@ -462,7 +450,7 @@ test("Meus grifos agrupa por função, filtra e volta ao ponto do texto", async 
   );
 });
 
-test("E08/V10: Modo Oclusão na Lei oculta trechos grifados, filtra por função e revela por clique e teclado", async ({
+test("E08/V10: o grifo feito enquanto a lei integral carrega fica no texto, sem modo oclusão na lei seca", async ({
   page,
 }) => {
   const carga = Promise.withResolvers();
@@ -497,42 +485,8 @@ test("E08/V10: Modo Oclusão na Lei oculta trechos grifados, filtra por função
     page.locator('[data-lei-artigo="cc.1806.v1"] mark.grifo-regra'),
   ).toHaveText("instrumento público ou termo judicial");
 
-  const ativar = botao(page, "Modo oclusão");
-  await expect(ativar).toHaveAttribute("aria-pressed", "false");
-  await ativar.click();
-
-  await expect(botao(page, "Sair da oclusão")).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
-  const tarja = page
-    .locator('[data-lei-artigo="cc.1806.v1"] button.oclusao-tarja')
-    .first();
-  await expect(tarja).toBeVisible();
-  await expect(tarja).toHaveAttribute("aria-pressed", "false");
-  await expect(tarja).toContainText("instrumento público ou termo judicial");
-
-  // Filtro "Prazo" não inclui grifo de "Regra"; "Todos" volta a exibir a tarja.
-  const filtros = page.getByRole("group", { name: "Filtro de oclusão" });
-  await filtros.getByRole("button", { name: "Prazo" }).click();
-  await expect(page.locator("button.oclusao-tarja")).toHaveCount(0);
-  await filtros.getByRole("button", { name: "Todos" }).click();
-  await expect(tarja).toBeVisible();
-
-  // Clique revela a tarja; Enter volta a ocultar.
-  await tarja.click();
-  await expect(tarja).toHaveAttribute("aria-pressed", "true");
-  await expect(tarja).toHaveClass(/oclusao-revelada/);
-  await tarja.press("Enter");
-  await expect(tarja).toHaveAttribute("aria-pressed", "false");
-
-  // Revelar todos / Ocultar todos funcionam em lote.
-  await botao(page, "Revelar todos").click();
-  await expect(tarja).toHaveAttribute("aria-pressed", "true");
-  await botao(page, "Ocultar todos").click();
-  await expect(tarja).toHaveAttribute("aria-pressed", "false");
-
-  await botao(page, "Sair da oclusão").click();
+  // O Ocultar fica no artigo em foco (R05): a lei seca completa não oculta.
+  await expect(botao(page, "Modo oclusão")).toHaveCount(0);
   await expect(page.locator("button.oclusao-tarja")).toHaveCount(0);
 });
 

@@ -143,7 +143,7 @@ test("depois da 1ª unidade, Hoje fica nas linhas do protótipo e a carga com le
   await expect(page.locator(".carga-resumo")).toContainText("Total previsto:");
 });
 
-test("Lei recolhe colunas laterais no modo foco e oferece retorno contextual ao Mapa e à Sessão (A43)", async ({
+test("Lei mantém as colunas laterais, sem modo foco, e oferece retorno contextual ao Mapa e à Sessão (A43, R05)", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -154,14 +154,8 @@ test("Lei recolhe colunas laterais no modo foco e oferece retorno contextual ao 
   await expect(page.locator(".lei-estrutura")).toBeVisible();
   await expect(page.locator(".lei-painel")).toBeVisible();
 
-  // Modo foco recolhe ambas as colunas laterais.
-  await botao(page, "Modo foco").click();
-  await expect(page.locator(".lei")).toHaveAttribute("data-foco", "true");
-  await expect(page.locator(".lei-estrutura")).toBeHidden();
-  await expect(page.locator(".lei-painel")).toBeHidden();
-  await botao(page, "Sair do modo foco").click();
-  await expect(page.locator(".lei-estrutura")).toBeVisible();
-  await expect(page.locator(".lei-painel")).toBeVisible();
+  // Sem modo foco (R05): as colunas laterais ficam.
+  await expect(botao(page, "Modo foco")).toHaveCount(0);
 
   // Retorno contextual vindo da Sessão.
   await botao(page, "Iniciar leitura").click();

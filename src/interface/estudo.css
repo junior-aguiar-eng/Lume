@@ -496,10 +496,7 @@ main section a.remissao,
     margin-top: 0;
     line-height: 1.1;
   }
-  .lei-oclusao-btn,
-  .lei-foco-btn {
-    min-height: 2.25rem;
-  }
+
   .lei-texto .lei-importado {
     margin-block: 0.35rem;
     font-size: 0.76rem;
@@ -588,8 +585,7 @@ main section a.remissao,
 .lei-resultados ol,
 .lei-conexoes,
 .lei-historico,
-.lei-grifos,
-.teste-perguntas {
+.lei-grifos {
   list-style: none;
   margin: 0;
   padding: 0;
@@ -803,12 +799,7 @@ main section a.remissao,
   padding-inline-start: clamp(1rem, 1.8vw, 1.5rem);
   border-inline-start: 1px solid var(--borda);
 }
-.lei-teste {
-  padding: var(--espaco-2) !important;
-  border: 0 !important;
-  border-radius: var(--raio);
-  background: var(--suave);
-}
+
 .lei-painel > h2 {
   margin-top: 0.35rem;
   font-size: 1.6rem;
@@ -826,23 +817,15 @@ main section a.remissao,
 .lei-painel section > * + * {
   margin-top: 0.6rem;
 }
-.teste-posicao,
 .lei-nota {
   color: var(--secundario);
   font-size: 0.85rem;
 }
-.teste-enunciado,
 .lei-caso {
   font: 600 1.0625rem/1.5 var(--interface);
   letter-spacing: -0.005em;
 }
-.teste-resposta summary {
-  font-weight: 650;
-}
-.teste-resposta p {
-  margin-top: 0.5rem;
-  font-family: var(--editorial);
-}
+
 .lei-conexoes li,
 .lei-historico li,
 .lei-grifos li {
@@ -1291,33 +1274,6 @@ a:has(.grifo):hover {
   margin-bottom: var(--espaco-2);
 }
 
-.lei-foco-btn {
-  min-height: var(--alvo);
-  padding: 0.35rem 0.85rem;
-  border: 1px solid var(--borda-controle);
-  border-radius: 999px;
-  background: var(--superficie);
-  color: var(--texto);
-  font: 700 0.82rem/1.2 var(--interface);
-  white-space: nowrap;
-}
-.lei-foco-btn[aria-pressed="true"] {
-  border-color: var(--principal);
-  background: var(--acento-lume-fundo);
-  color: var(--acento-lume);
-}
-.lei.lei-foco {
-  grid-template-columns: minmax(0, 1fr);
-}
-.lei.lei-foco .lei-estrutura,
-.lei.lei-foco .lei-painel {
-  display: none;
-}
-.lei.lei-foco .lei-texto {
-  max-width: 52rem;
-  width: 100%;
-  margin-inline: auto;
-}
 .lei-lentes,
 .lei-filtros {
   margin-bottom: var(--espaco-2);
@@ -1344,87 +1300,6 @@ a:has(.grifo):hover {
   margin-top: var(--espaco-2);
 }
 
-.mapa-svg {
-  display: block;
-  width: 100%;
-  max-width: 24rem;
-  height: auto;
-  margin-inline: auto;
-}
-
-.mapa-faixa-rotulo {
-  fill: var(--secundario);
-  font: 700 10px var(--interface);
-  letter-spacing: 0.03em;
-}
-.mapa-no rect {
-  fill: var(--superficie);
-  stroke: var(--borda-controle);
-  stroke-width: 1.5;
-  transition:
-    stroke 140ms ease,
-    stroke-width 140ms ease,
-    opacity 140ms ease;
-}
-.mapa-no[data-estado="nova"] rect {
-  stroke-dasharray: 4 3;
-}
-.mapa-no[data-estado="em estudo"] rect {
-  fill: var(--suave);
-}
-.mapa-no[data-estado="para revisar"] rect {
-  fill: var(--atencao-fundo);
-  stroke: var(--atencao);
-}
-.mapa-no[data-estado="dominada"] rect {
-  fill: var(--acerto-fundo);
-  stroke: var(--acerto);
-}
-.mapa-no-atual rect {
-  stroke: var(--principal);
-  stroke-width: 2.5;
-}
-.mapa-no[data-remissao] {
-  cursor: pointer;
-  transition: opacity 140ms ease;
-}
-.mapa-no[data-remissao]:hover rect {
-  stroke: var(--principal);
-  stroke-width: 2.4;
-}
-.mapa-svg:has(.mapa-no[data-remissao]:hover)
-  .mapa-no[data-remissao]:not(:hover) {
-  opacity: 0.38;
-}
-.mapa-svg:has(.mapa-no[data-remissao]:hover) .mapa-liga {
-  opacity: 0.35;
-}
-.mapa-no text {
-  text-anchor: middle;
-  fill: var(--texto);
-}
-.mapa-no-nome {
-  font: 700 11.5px var(--interface);
-}
-.mapa-no-estado {
-  font: 500 10px var(--interface);
-}
-
-.mapa-liga {
-  fill: none;
-  stroke: var(--secundario);
-  stroke-width: 1.5;
-  transition: opacity 140ms ease;
-}
-.mapa-liga-pontilhada {
-  stroke-dasharray: 3.5 3.5;
-}
-.mapa-liga-ponte {
-  stroke: var(--cpc);
-}
-.mapa-seta {
-  fill: var(--secundario);
-}
 .mapa-conceito-atalho {
   display: flex;
   flex-wrap: wrap;
@@ -1508,28 +1383,7 @@ a:has(.grifo):hover {
   flex-wrap: wrap;
   gap: 0.45rem;
 }
-.mapa-legenda {
-  display: grid;
-  gap: 0.25rem;
-  margin: 0.5rem 0 0;
-  padding: 0;
-  list-style: none;
-  color: var(--secundario);
-  font-size: 0.8rem;
-}
-.mapa-legenda li {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-.mapa-legenda-linha {
-  flex: none;
-  width: 1.5rem;
-  border-top: 2px solid var(--secundario);
-}
-.mapa-legenda-pontilhada {
-  border-top-style: dashed;
-}
+
 .mapa-lista,
 .mapa-relacoes {
   margin: 0;
@@ -1755,30 +1609,7 @@ mark[data-grifo]:focus-visible {
   align-items: center;
   gap: 0.45rem;
 }
-.lei-oclusao-btn {
-  min-height: 2.35rem;
-  padding: 0.3rem 0.75rem;
-  border: 1px solid var(--borda-controle);
-  border-radius: var(--raio-controle);
-  background: var(--superficie);
-  color: var(--texto);
-  font: 600 0.85rem/1.2 var(--interface);
-}
-.lei-oclusao-btn[aria-pressed="true"] {
-  border-color: var(--principal);
-  background: var(--principal);
-  color: var(--sobre-principal);
-}
-.lei-oclusao-barra {
-  display: grid;
-  gap: 0.55rem;
-  margin-bottom: var(--espaco-2);
-  padding: 0.75rem 0.9rem;
-  border: 1px solid var(--borda);
-  border-inline-start: 3px solid var(--principal);
-  border-radius: var(--raio-controle);
-  background: var(--suave);
-}
+
 .oclusao-tarja {
   display: inline;
   min-height: 0;
@@ -2132,14 +1963,49 @@ mark[data-grifo]:focus-visible {
   justify-content: space-between;
   gap: 0.5rem;
 }
-.lei-liga-linha span {
+/* Selo da relação (R05): altera em atenção, nota em destaque fraco. */
+.lei-selo {
+  padding: 0.1rem 0.55rem;
+  border: 1px solid var(--borda);
+  border-radius: 999px;
   color: var(--secundario);
-  font-size: 0.8rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
 }
-.lei-liga .norma-integral {
+.lei-selo-altera {
+  border-color: var(--atencao);
+  background: var(--atencao-fundo);
+  color: var(--atencao);
+}
+.lei-selo-nota {
+  background: var(--suave);
+}
+.lei-liga .norma-integral,
+.lei-liga > p {
+  margin: 0;
   padding: 0 0.85rem 0.75rem;
   font-size: 1rem;
   line-height: 1.55;
+}
+.lei-liga-topo {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.lei-liga-topo small {
+  color: var(--secundario);
+}
+/* Aviso de tensão no cartão do artigo: o dado do mapa diz que a regra foi
+   alterada na prática por outra norma. */
+.lei-aviso-tensao {
+  margin: 0.75rem 0 0;
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--raio-controle);
+  background: var(--atencao-fundo);
+  color: var(--atencao);
+  font-weight: 600;
 }
 /* Barra de passo: sempre à vista, na base da tela, como no protótipo. */
 .lei-passo {

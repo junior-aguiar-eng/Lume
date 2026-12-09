@@ -7,7 +7,11 @@ import {
 } from "../dominio/instituto.js";
 import { nomeDaLei } from "../dados/diplomas.js";
 import { casosDoCapitulo } from "../dominio/casos-do-capitulo.js";
-import { conexoesDoArtigo } from "../dominio/conexoes.js";
+import { conexoesDoArtigo, seloDaLigacao } from "../dominio/conexoes.js";
+import {
+  notasEditoriaisDoArtigo,
+  tensoesDoArtigo,
+} from "../dominio/mapa-instituto.js";
 import { conteudoDoInstituto } from "../dominio/microecossistema.js";
 import { estadoDoArtigo } from "../dominio/revisao-artigos.js";
 import { avaliacaoArtigo } from "./avaliacao-artigo.js";
@@ -299,15 +303,6 @@ export function barraDoCapitulo(db, catalogo, instituto, d, aviso) {
     ${aviso ? `<p class="lei-nota" role="status" data-aviso-instituto>${html(aviso)}</p>` : ""}</header>`;
 }
 
-const verboDaLigacao = (l) =>
-  l.cita && l.citadoPor
-    ? "cita e é citado"
-    : l.cita
-      ? "cita"
-      : l.citadoPor
-        ? "citado por"
-        : "mesma unidade";
-
 // Capítulo (R04, protótipo 3.0): um artigo por vez. Os chips trocam o
 // artigo, Anterior e Próximo andam no capítulo e, no último, "Ir para o caso"
 // leva a "Fixar este capítulo". O artigo traz o texto, a primeira norma
@@ -331,7 +326,7 @@ export function capituloUmPorVez(db, catalogo, instituto, d, textoDe) {
   const { ligacoes } = conexoesDoArtigo(catalogo, a);
   const [primeira] = ligacoes;
   const ligacao = primeira
-    ? `<p class="capitulo-liga"><small>${html(nomeDaLei(primeira.artigo).nome)}</small><strong>Art. ${html(primeira.artigo.artigo)} · ${verboDaLigacao(primeira)}${ligacoes.length > 1 ? " · mais " + (ligacoes.length - 1) : ""}</strong></p>`
+    ? `<p class="capitulo-liga"><small>${html(nomeDaLei(primeira.artigo).nome)}</small><strong>Art. ${html(primeira.artigo.artigo)} · ${seloDaLigacao(catalogo, primeira)}${ligacoes.length > 1 ? " · mais " + (ligacoes.length - 1) : ""}</strong></p>`
     : "";
   const lido = Boolean(estadoDoArtigo(db, a));
   const ultimo = i === lista.length - 1;
@@ -362,19 +357,42 @@ export function capituloUmPorVez(db, catalogo, instituto, d, textoDe) {
     </div></section>`;
 }
 
-// Artigo em foco (D32, protótipo): o texto, Ocultar, Grifar e Anotar, e o que
-// mexe no artigo, com a barra de passo na base da tela.
+// Artigo em foco (D32, R05, protótipo 3.0): o texto com o aviso de tensão do
+// mapa (ex.: prazo superado na prática), Ocultar, Grifar e Anotar, e "O que
+// mexe neste artigo", com o selo de cada relação e as notas editoriais. A
+// barra de passo fica na base da tela.
 export function artigoEmFoco(db, catalogo, instituto, d, partes) {
   const estrutura = estruturaDoInstituto(catalogo, instituto);
   const capitulo = capituloDoArtigo(estrutura, d);
   if (!capitulo) return "";
   const posicao = capitulo.artigos.findIndex((a) => a.id === d.id) + 1;
   const { ligacoes } = conexoesDoArtigo(catalogo, d);
-  const liga = ligacoes
-    .map(
-      (l) => `<details class="lei-liga">
-        <summary><small>${html(nomeDaLei(l.artigo).nome)}</small><span class="lei-liga-linha"><strong>Art. ${html(l.artigo.artigo)}</strong><span>${verboDaLigacao(l)}</span></span></summary>
+  const selo = (texto) =>
+    `<span class="lei-selo lei-selo-${texto === "altera" ? "altera" : texto === "nota" ? "nota" : "liga"}">${html(texto)}</span>`;
+  const normas = ligacoes.map(
+    (l) => `<details class="lei-liga">
+        <summary><small>${html(nomeDaLei(l.artigo).nome)}</small><span class="lei-liga-linha"><strong>Art. ${html(l.artigo.artigo)}</strong>${selo(seloDaLigacao(catalogo, l))}</span></summary>
         <div class="norma-integral">${textoDaNorma(l.artigo, catalogo)}</div></details>`,
+  );
+  // As notas editoriais do mapa entram como "nota": resumo, não texto de lei.
+  const notas = notasEditoriaisDoArtigo(catalogo, d).map(
+    (n) => `<details class="lei-liga lei-liga-nota">
+        <summary><small>Nota editorial</small><span class="lei-liga-linha"><strong>${html(n.rotulo ?? "Nota")}</strong>${selo("nota")}</span></summary>
+        <p>${html(n.texto)}</p><p class="lei-nota">Resumo editorial, não é texto de lei.${n.fonte ? " " + html(n.fonte) : ""}</p></details>`,
+  );
+  const itens = [...normas, ...notas];
+  // Nota editorial não é norma: o cabeçalho conta cada uma pelo nome.
+  const contar = (n, um, varios) => (n ? `${n} ${n === 1 ? um : varios}` : "");
+  const contagem = [
+    contar(normas.length, "norma", "normas"),
+    contar(notas.length, "nota", "notas"),
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  const tensoes = tensoesDoArtigo(catalogo, d)
+    .map(
+      (t) =>
+        `<p class="lei-aviso-tensao" role="note" data-tensao>${html(t.rotulo)}</p>`,
     )
     .join("");
   return `<section class="lei-zoom" aria-labelledby="titulo-artigo">
@@ -386,13 +404,14 @@ export function artigoEmFoco(db, catalogo, instituto, d, partes) {
     <article class="lei-artigo lei-zoom-cartao" data-lei-artigo="${html(d.id)}" data-grifos="${html(d.id)}" data-versao-normativa="${html(d.versaoNormativa)}" data-versao-texto="${html(d.versaoTexto)}" data-faixas="${partes.faixas}" aria-current="true">
       <h2 id="titulo-artigo" tabindex="-1">${html(d.ref)}</h2>
       <div class="norma-integral" data-texto-grifavel tabindex="-1">${partes.texto}</div>
+      ${tensoes}
     </article>
     <div class="lei-zoom-ferramentas">
       <button type="button" data-a="lei-oclusao" aria-pressed="${partes.oculto}">${partes.oculto ? "Mostrar" : "Ocultar"}</button>
       <details><summary>Grifar</summary>${partes.grifos}</details>
       <details><summary>Anotar</summary>${partes.nota}</details>
     </div>
-    ${liga ? `<h3>O que mexe neste artigo</h3><div class="lei-ligas">${liga}</div>` : ""}</section>`;
+    ${itens.length ? `<div class="lei-liga-topo"><h3>O que mexe neste artigo</h3><small>${html(contagem)}</small></div><div class="lei-ligas">${itens.join("")}</div>` : ""}</section>`;
 }
 
 // Coluna da esquerda no capítulo: o instituto em árvore, com o Título atual

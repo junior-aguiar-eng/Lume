@@ -408,7 +408,7 @@ test("a tela Lei informa que o artigo importado aguarda conferência", () => {
   );
   assert.match(html, /data-conferencia="pendente"/);
   assert.match(html, /Texto importado em .*Fonte de teste/);
-  assert.match(html, /as perguntas só nascem depois da conferência humana/);
+  assert.match(html, /ainda não gera perguntas/);
   assert.doesNotMatch(html, /Carregando/);
 });
 
