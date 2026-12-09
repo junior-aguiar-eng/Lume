@@ -65,6 +65,14 @@ function definicoesDePerguntas(unidades) {
   return definicoes;
 }
 
+function definicoesDeCasos(unidades) {
+  return new Map(
+    unidades.flatMap((u) =>
+      u.casos.filter((c) => !c.casoId).map((c) => [c.id, c]),
+    ),
+  );
+}
+
 // Uma publicação pode incluir rascunhos, definições históricas e futuras.
 function conferirSubstituicoes(ativas, unidades) {
   let todas;
@@ -124,8 +132,12 @@ export function recortarAcervo(
   // retira também as unidades dependentes, inclusive dependências indiretas.
   while (true) {
     const definicoes = definicoesDePerguntas(disponiveis);
-    const completas = disponiveis.filter((u) =>
-      u.perguntas.every((p) => !p.perguntaId || definicoes.has(p.perguntaId)),
+    const casos = definicoesDeCasos(disponiveis);
+    const completas = disponiveis.filter(
+      (u) =>
+        u.perguntas.every(
+          (p) => !p.perguntaId || definicoes.has(p.perguntaId),
+        ) && u.casos.every((c) => !c.casoId || casos.has(c.casoId)),
     );
     if (completas.length === disponiveis.length) {
       conferirSubstituicoes(definicoes, unidades);
@@ -160,6 +172,7 @@ export function recortarAcervo(
   ]);
   disponiveis.sort(
     (a, b) =>
+      Number(Boolean(a.pilotoTematico)) - Number(Boolean(b.pilotoTematico)) ||
       (a.ordem ?? Infinity) - (b.ordem ?? Infinity) ||
       comparar(a.titulo, b.titulo) ||
       comparar(a.id, b.id),
@@ -210,6 +223,10 @@ export function criarCatalogo({
   laboratorios = [],
 }) {
   const definicoes = definicoesDePerguntas(recebidas);
+  const casos = definicoesDeCasos(recebidas);
+  const casosProprios = new Map(
+    recebidas.map((u) => [u.id, u.casos.filter((c) => !c.casoId)]),
+  );
   const unidades = recebidas.map((u) => ({
     ...u,
     perguntas: u.perguntas.map((p) =>
@@ -217,6 +234,7 @@ export function criarCatalogo({
         ? { ...definicoes.get(p.perguntaId), secaoId: p.secaoId }
         : p,
     ),
+    casos: u.casos.map((c) => (c.casoId ? casos.get(c.casoId) : c)),
   }));
   const normas = new Map();
   const siglas = new Set();
@@ -332,7 +350,7 @@ export function criarCatalogo({
     for (const pergunta of unidade.perguntas)
       for (const id of pergunta.fontes)
         anexar(doArtigo.perguntas, id, pergunta, (a, b) => a.id === b.id);
-    for (const caso of unidade.casos)
+    for (const caso of casosProprios.get(unidade.id))
       for (const quesito of caso.quesitos)
         for (const id of quesito.fontes)
           anexar(
@@ -362,6 +380,7 @@ export function criarCatalogo({
     );
   return {
     unidades,
+    casosDaUnidade: (unidade) => casosProprios.get(unidade.id) ?? [],
     mapas,
     institutos,
     laboratorios,

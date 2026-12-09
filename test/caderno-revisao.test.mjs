@@ -76,6 +76,15 @@ test("o caderno distingue o artigo integral do recorte e da síntese editorial",
     );
 
   const amostra = gerar("civil.sucessoes.credores");
-  assert.ok(amostra.includes("<p>Síntese editorial</p>"));
-  assert.ok(!amostra.includes("<p>Texto legal integral</p>"));
+  const sintese = dispositivo("cpc.616.vi.amostra-v1");
+  for (const [rotulo, texto] of [
+    ["Síntese editorial", sintese.texto],
+    ["Recorte do texto legal", recorte.texto],
+    ["Texto legal integral", recorte.contexto],
+  ])
+    assert.ok(
+      amostra.includes(
+        `<p>${rotulo}</p><blockquote>${html(texto)}</blockquote>`,
+      ),
+    );
 });

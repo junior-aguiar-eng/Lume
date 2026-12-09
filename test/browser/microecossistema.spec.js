@@ -18,6 +18,111 @@ async function abrirSucessoes(page) {
   await expect(page.getByRole("heading", { name: "Sucessões" })).toBeVisible();
 }
 
+async function piloto(page, nome) {
+  await abrirSucessoes(page);
+  const grupo = page.getByRole("region", { name: "Percursos piloto" });
+  const cartao = grupo.locator("[data-unidade]").filter({
+    has: page.getByRole("heading", { name: nome, exact: true }),
+  });
+  await expect(cartao).toContainText("1 caso");
+  await cartao
+    .getByRole("button", { name: "Iniciar leitura", exact: true })
+    .click();
+}
+
+test("os pilotos abrem leituras próprias e retomam cada tema após recarga e troca de sessão", async ({
+  page,
+}) => {
+  await piloto(page, "Aceitação e efeitos da renúncia");
+  const titulo = page.getByRole("heading", { level: 1 });
+  await expect(titulo).toHaveText("Transmissão e abertura da sucessão");
+  await botao(page, "Perguntas da seção").click();
+  await botao(page, "Revelar resposta").click();
+  await botao(page, "Acertei").click();
+  await expect(titulo).toHaveText("Como o herdeiro manifesta a escolha");
+  const antes = await lerBanco(page);
+  const id = "civil.sucessoes.aceitacao-renuncia.transmissao";
+  expect(antes.estado.cards[id]).toBeTruthy();
+  await page.reload();
+  await expect(titulo).toHaveText("Como o herdeiro manifesta a escolha");
+  await botao(page, "Salvar e sair").click();
+
+  await piloto(page, "Renúncia e proteção dos credores");
+  await expect(titulo).toHaveText("Quem pode requerer o inventário?");
+  await botao(page, "Perguntas da seção").click();
+  await expect(titulo).toHaveText("Pergunta 1 de 1");
+  await page.reload();
+  await expect(titulo).toHaveText("Pergunta 1 de 1");
+  await expect(page.locator("main")).toContainText(
+    "O credor particular de um herdeiro pode requerer a abertura do inventário?",
+  );
+  await botao(page, "Salvar e sair").click();
+  await abrirSucessoes(page);
+  const temas = page.getByRole("region", { name: "Percursos piloto" });
+  await temas
+    .locator("[data-unidade]")
+    .filter({ hasText: "Aceitação e efeitos da renúncia" })
+    .getByRole("button", { name: "Retomar sessão" })
+    .click();
+  await expect(titulo).toHaveText("Como o herdeiro manifesta a escolha");
+  expect((await lerBanco(page)).estado.cards[id]).toEqual(
+    antes.estado.cards[id],
+  );
+});
+
+test("uma pergunta já avaliada conserva o cartão ao passar da unidade original para o piloto", async ({
+  page,
+}) => {
+  await page.goto("/#/lei/civil.sucessoes.aceitacao-renuncia");
+  await botao(page, "Iniciar leitura").click();
+  await botao(page, "Perguntas da seção").click();
+  await botao(page, "Revelar resposta").click();
+  await botao(page, "Acertei").click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Como o herdeiro manifesta a escolha",
+  );
+  const antes = (await lerBanco(page)).estado;
+  expect(antes.historico).toHaveLength(1);
+  await botao(page, "Salvar e sair").click();
+  await piloto(page, "Aceitação e efeitos da renúncia");
+  await botao(page, "Perguntas da seção").click();
+  await botao(page, "Revelar resposta").click();
+  await botao(page, "Continuar consulta").click();
+  const depois = (await lerBanco(page)).estado;
+  expect(depois.cards).toEqual(antes.cards);
+  expect(depois.historico).toEqual(antes.historico);
+});
+
+test("o percurso de credores fecha com o caso original e o recupera após recarga", async ({
+  page,
+}) => {
+  await piloto(page, "Renúncia e proteção dos credores");
+  const titulo = page.getByRole("heading", { level: 1 });
+  for (const [secao, total] of [
+    ["Quem pode requerer o inventário?", 1],
+    ["Como agir diante da renúncia?", 3],
+    ["Quando a dívida é do espólio?", 1],
+  ]) {
+    await expect(titulo).toHaveText(secao);
+    await botao(page, "Perguntas da seção").click();
+    for (let i = 1; i <= total; i++) {
+      await expect(titulo).toHaveText(`Pergunta ${i} de ${total}`);
+      await botao(page, "Revelar resposta").click();
+      await botao(page, "Acertei").click();
+    }
+  }
+  await expect(page.locator("main")).toContainText(
+    "Nair morreu deixando os filhos Rute e Caio",
+  );
+  expect((await lerBanco(page)).estado.sessao.casoId).toBe(
+    "sucessoes.caso.duas-dividas",
+  );
+  await page.reload();
+  await expect(page.locator("main")).toContainText(
+    "Nair morreu deixando os filhos Rute e Caio",
+  );
+});
+
 test("V29: a busca preserva a aba do capítulo ao voltar e recarregar", async ({
   page,
 }) => {
