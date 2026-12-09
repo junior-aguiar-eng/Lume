@@ -39,31 +39,31 @@ Cada tela tem uma ação principal. No celular, a navegação fica num menu infe
 
 ## Lei
 
-| Superfície                                                                               | Estado                           | Destino no protótipo                                                                | Fase |
-| ---------------------------------------------------------------------------------------- | -------------------------------- | ----------------------------------------------------------------------------------- | ---- |
-| Por instituto: escolha de área e instituto                                               | Principal                        | Índice da lei seca, com filtro por área                                             | R03  |
-| Hub do instituto (portas, colunas de títulos, sessões)                                   | Sai                              | Índice: grade de capítulos com “Caso pronto” ou “Caso em breve” e progresso         | R03  |
-| Bloco “Para fixar o que leu” (laboratório, casos que cruzam capítulos, questão de prova) | Principal                        | Fim do índice                                                                       | R03  |
-| Por diploma (lei seca completa, com painel)                                              | Complementar                     | “Lei seca completa”                                                                 | R03  |
-| Por unidade e sessões guiadas (leitura, recuperação e aplicação por seção)               | Complementar                     | “Sessões guiadas”                                                                   | R03  |
-| Capítulo em cartões com todos os artigos                                                 | Sai                              | Capítulo com um artigo por vez, chips de artigo, Anterior e Próximo                 | R04  |
-| Abas Ler, Recordar e Aplicar do capítulo                                                 | Sai                              | Ler é o próprio capítulo; Aplicar vira “Fixar este capítulo”                        | R04  |
-| Recordar no capítulo (perguntas com nota)                                                | **Proposto:** sai do capítulo    | As perguntas do capítulo lido entram em Revisar, em “Depois, o que testa a leitura” | R04  |
-| Fixar este capítulo (caso do capítulo e casos que cruzam)                                | Principal                        | Mesmo bloco, com o caso que cruza bloqueado até a leitura                           | R04  |
-| Artigo em foco (Ocultar, Grifar, Anotar, O que mexe, Entendi próximo, Preciso revisar)   | Principal                        | Artigo refinado; “Preciso revisar” vira **Revisar depois**                          | R05  |
-| Selo da relação da norma ligada (altera, completa, nota) e aviso de prazo superado       | Principal                        | “O que mexe neste artigo” e aviso no cartão do artigo                               | R05  |
-| Caso com solução oculta e Acertei / Preciso rever                                        | Principal                        | Caso quesito a quesito, **Responda de cabeça e confira**                            | R06  |
-| Laboratórios (partilha, legítima, foro e via, prazos)                                    | Principal, pelo índice           | Seletor em blocos, contadores **− +**, “Ocultar valores para prever”, “Por quê?”    | R07  |
-| Mapa do instituto (conceitos, etapas, contraste, caso) e caderno do mapa                 | Complementar                     | “Mapa do instituto”                                                                 | R03  |
-| Meus grifos                                                                              | Complementar                     | “Meus grifos”                                                                       | R03  |
-| Lentes Texto, Mapa da unidade, Unidades e Laboratório no texto                           | Sai                              | O laboratório já está no índice; o mapa da unidade repete o mapa do instituto       | R03  |
-| Modo foco                                                                                | Sai                              | O artigo em foco já é a leitura sem distração                                       | R05  |
-| Modo oclusão no texto contínuo                                                           | Sai                              | **Ocultar** no artigo                                                               | R05  |
-| Painel do artigo: teste rápido                                                           | Sai                              | Perguntas em Revisar                                                                | R05  |
-| Painel do artigo: desenho radial de conexões                                             | Sai                              | Lista “O que mexe neste artigo”                                                     | R05  |
-| Painel do artigo: histórico do artigo                                                    | Sai da Lei                       | Progresso, “Domínio por artigo”                                                     | R09  |
-| Leitura espelhada e diálogo de remissão                                                  | Complementar (Lei seca completa) | —                                                                                   | R05  |
-| Notas marginais e quadro de prazos                                                       | Complementar (Meus grifos)       | —                                                                                   | R05  |
+| Superfície                                                                               | Estado                             | Destino no protótipo                                                                | Fase |
+| ---------------------------------------------------------------------------------------- | ---------------------------------- | ----------------------------------------------------------------------------------- | ---- |
+| Por instituto: escolha de área e instituto                                               | Principal                          | Índice da lei seca, com filtro por área                                             | R03  |
+| Hub do instituto (portas, colunas de títulos, sessões)                                   | Sai                                | Índice: grade de capítulos com “Caso pronto” ou “Caso em breve” e progresso         | R03  |
+| Bloco “Para fixar o que leu” (laboratório, casos que cruzam capítulos, questão de prova) | Principal                          | Fim do índice                                                                       | R03  |
+| Por diploma (lei seca completa, com painel)                                              | Complementar                       | “Lei seca completa”                                                                 | R03  |
+| Por unidade e sessões guiadas (leitura, recuperação e aplicação por seção)               | Complementar                       | “Sessões guiadas”                                                                   | R03  |
+| Capítulo em cartões com todos os artigos                                                 | Sai                                | Capítulo com um artigo por vez, chips de artigo, Anterior e Próximo                 | R04  |
+| Abas Ler, Recordar e Aplicar do capítulo                                                 | Sai                                | Ler é o próprio capítulo; Aplicar vira “Fixar este capítulo”                        | R04  |
+| Recordar no capítulo (perguntas com nota)                                                | Sai do capítulo (aprovado em 9/12) | As perguntas do capítulo lido entram em Revisar, em “Depois, o que testa a leitura” | R04  |
+| Fixar este capítulo (caso do capítulo e casos que cruzam)                                | Principal                          | Mesmo bloco, com o caso que cruza bloqueado até a leitura                           | R04  |
+| Artigo em foco (Ocultar, Grifar, Anotar, O que mexe, Entendi próximo, Preciso revisar)   | Principal                          | Artigo refinado; “Preciso revisar” vira **Revisar depois**                          | R05  |
+| Selo da relação da norma ligada (altera, completa, nota) e aviso de prazo superado       | Principal                          | “O que mexe neste artigo” e aviso no cartão do artigo                               | R05  |
+| Caso com solução oculta e Acertei / Preciso rever                                        | Principal                          | Caso quesito a quesito, **Responda de cabeça e confira**                            | R06  |
+| Laboratórios (partilha, legítima, foro e via, prazos)                                    | Principal, pelo índice             | Seletor em blocos, contadores **− +**, “Ocultar valores para prever”, “Por quê?”    | R07  |
+| Mapa do instituto (conceitos, etapas, contraste, caso) e caderno do mapa                 | Complementar                       | “Mapa do instituto”                                                                 | R03  |
+| Meus grifos                                                                              | Complementar                       | “Meus grifos”                                                                       | R03  |
+| Lentes Texto, Mapa da unidade, Unidades e Laboratório no texto                           | Sai                                | O laboratório já está no índice; o mapa da unidade repete o mapa do instituto       | R03  |
+| Modo foco                                                                                | Sai                                | O artigo em foco já é a leitura sem distração                                       | R05  |
+| Modo oclusão no texto contínuo                                                           | Sai                                | **Ocultar** no artigo                                                               | R05  |
+| Painel do artigo: teste rápido                                                           | Sai                                | Perguntas em Revisar                                                                | R05  |
+| Painel do artigo: desenho radial de conexões                                             | Sai                                | Lista “O que mexe neste artigo”                                                     | R05  |
+| Painel do artigo: histórico do artigo                                                    | Sai da Lei                         | Progresso, “Domínio por artigo”                                                     | R09  |
+| Leitura espelhada e diálogo de remissão                                                  | Complementar (Lei seca completa)   | —                                                                                   | R05  |
+| Notas marginais e quadro de prazos                                                       | Complementar (Meus grifos)         | —                                                                                   | R05  |
 
 ## Revisar
 
