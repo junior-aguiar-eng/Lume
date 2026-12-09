@@ -330,7 +330,7 @@ A onda refaz a interface por subtração, tela a tela, na ordem do caminho princ
 | R09  | Progresso: quatro indicadores, Reler agora, Domínio por artigo, motivo do erro, 7 e 14 dias                                             | Cobertura por unidade; Próximas ações; histórico do artigo na Lei                  |
 | R10  | Auditoria final: nenhuma superfície fora do registro, nenhum CSS ou `data-a` órfão, README só com o presente                            | O que a auditoria encontrar                                                        |
 
-**Decisão pendente do responsável (antes da `R04`).** Proposta: o Recordar sai do capítulo e as perguntas do capítulo lido entram em Revisar, depois dos artigos (como no protótipo). Isso muda quando a primeira avaliação acontece e precisa de aprovação explícita.
+**Decisão do responsável (9 de dezembro de 2026).** O protótipo foi aprovado por inteiro, inclusive a modelagem e as métricas. O Recordar sai do capítulo; as perguntas do capítulo lido entram em Revisar, depois dos artigos. A `R04` documenta e testa essa mudança de quando acontece a primeira avaliação, sem mudar chave, esquema ou histórico.
 
 **Depois da `R10`.** A questão de prova (cinco alternativas, padrão FGV) e o fluxograma de penalidades são fases próprias, com ficha de curadoria antes do código (`D25`).
 

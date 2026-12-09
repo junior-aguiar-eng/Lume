@@ -6,7 +6,7 @@ Este é o registro único do que aparece na tela. Tudo o que o estudante vê e a
 - **Complementar:** continua disponível, mas só se chega a ela pela entrada “Ferramentas complementares” da tela, nunca pelo caminho principal.
 - **Sai:** a superfície e o código dela são removidos na fase indicada. Dados, IDs, histórico e a chave `lume.progresso.2` ficam preservados, e os endereços antigos passam a redirecionar.
 
-A coluna **Fase** indica a fase do plano (`R01–R10`, em [plano-v2](plano-v2.md), seção 7a) que faz a mudança. Enquanto a fase não é integrada, vale o estado atual. **Proposto** marca o que ainda precisa da aprovação do responsável.
+A coluna **Fase** indica a fase do plano (`R01–R10`, em [plano-v2](plano-v2.md), seção 7a) que faz a mudança. Enquanto a fase não é integrada, vale o estado atual.
 
 ## O caminho principal (protótipo 3.0)
 
