@@ -100,10 +100,7 @@ test("estrutura troca diploma e capítulo, e URL inválida permite voltar à Lei
   const capitulo = (name) =>
     page.getByRole("heading", { level: 2, name, exact: true });
   await expect(capitulo("Disposições Gerais")).toBeVisible();
-  await expect(botao(page, "Por unidade")).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
+  await expect(page.locator(".lei")).toHaveAttribute("data-modo", "unidade");
   await botao(page, "Por diploma").click();
   await expect(botao(page, "Por diploma")).toHaveAttribute(
     "aria-pressed",
@@ -288,7 +285,8 @@ test("Hoje e Lei cabem de 320 a 1920 px com controles alcançáveis", async ({
 test("Voltar distingue duas sessões com a mesma rota e conserva as posições", async ({
   page,
 }) => {
-  await page.goto("/#/lei");
+  // A leitura da unidade só abre pelo endereço antigo (D39).
+  await page.goto("/#/lei/" + piloto);
   const selecionar = (id) =>
     page.locator('[data-a="selecionar/' + id + '"]').click();
   await selecionar(piloto);

@@ -5,8 +5,8 @@ test("estudo, retomada e revisão sem revelar a solução", async ({ page }) => 
   page.on("pageerror", (e) => erros.push(e.message));
   const click = (name) => page.getByRole("button", { name }).click();
   const titulo = page.getByRole("heading", { level: 1 });
-  await page.goto("/");
-  await page.getByRole("button", { name: "Lei", exact: true }).click();
+  // A lista completa de unidades fica no modo por unidade (rota legada).
+  await page.goto("/#/lei/civil.sucessoes.credores");
   const temas = page.locator('.lei-temas button[data-a^="selecionar/"]');
   await expect(temas.first()).toBeVisible();
   const totalTemas = await temas.count();
@@ -121,10 +121,9 @@ test("busca localiza a amostra pelo artigo e permite limpar uma busca vazia", as
   await expect(page.getByText("Nada encontrado na lei.")).toBeVisible();
   await page.getByRole("button", { name: "Limpar busca" }).click();
   await expect(busca).toHaveValue("");
+  // Sem busca, a Lei volta à escolha do instituto (D39).
   await expect(
-    page
-      .getByText("Proteção dos credores na renúncia à herança", { exact: true })
-      .first(),
+    page.getByRole("button", { name: /^Sucessões/ }).first(),
   ).toBeVisible();
 });
 

@@ -288,6 +288,14 @@ Em 7 de dezembro de 2026, `npm run verify` aprovou 209 testes unitários e 110 c
 - [ ] Sem dado, mostrar a frase de ausência, nunca 0%.
 - **Critério (`V26`, `V27`).**
 
+### E20 · Microecossistema de ponta a ponta (`D39`)
+
+- [x] A Lei abre em “Por instituto”. O seletor fica com “Por instituto” e “Por diploma”; “Por unidade” sai. Os endereços `#/lei/<unidade>` continuam abrindo a unidade, e `#/lei?artigo=<id>` abre a leitura isolada.
+- [x] O instituto reúne o microecossistema: além dos capítulos, mostra o mapa, os laboratórios e as sessões guiadas (as unidades), com o total de perguntas e casos. O mapa e o laboratório abrem dentro do instituto, com volta para ele. A ligação vem do dado: a unidade e o mapa pertencem ao instituto quando citam artigos do tronco; o laboratório, pelo `institutoId`. Nenhum teste de nome de instituto.
+- [x] O capítulo tem três abas, abertas a qualquer momento (sem trava, `D19`): **Ler** (os cartões), **Recordar** (as perguntas cujas fontes tocam o capítulo) e **Aplicar** (os casos da `E17`). No Recordar, a resposta só aparece depois de “Mostrar resposta”. A primeira avaliação cria o cartão FSRS com o mesmo evento de histórico da sessão, sem `sessaoId`. A pergunta que já tem cartão fica para Revisar. O fim de Ler mantém “Fixar este capítulo”, e as abas ficam à vista no alto.
+- [x] Os botões “Ver unidade na Lei” (Hoje, mapa, painel, Progresso e paleta) levam ao instituto da unidade, com a sessão guiada em destaque.
+- **Critério (`V28`–`V30`).**
+
 ### Curadoria humana e próximos institutos
 
 Os itens abaixo dependem do responsável e não são tarefa de agente: conferir `acervo/mapas/civil.sucessoes.mapa.json` (enquanto em `amostra`, a lente Instituto, as pontes CC × CPC e o caso da Ana não aparecem no site público), conferir a ficha 1b (laboratórios só na demonstração até lá), conferir os capítulos além de Aceitação/renúncia e Excluídos (têm texto, “Entendi” e grifos, sem perguntas nem casos) e as lacunas e itens de certo ou errado, hoje pendentes. Na ficha 1b, decidir também sobre a união estável (STF, Tema 809), fora do primeiro laboratório.
@@ -296,7 +304,7 @@ Receita para o próximo instituto (`D36`): ficha de curadoria; arquivo em `acerv
 
 ---
 
-## 8. Matriz de aceitação da v2 (`V01–V27`)
+## 8. Matriz de aceitação da v2 (`V01–V30`)
 
 | ID  | Onda | Cenário de verificação                                                                            | Resultado exigido                                                                                                 |
 | --- | ---- | ------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
@@ -327,10 +335,13 @@ Receita para o próximo instituto (`D36`): ficha de curadoria; arquivo em `acerv
 | V25 | 5    | Usar o laboratório em 320 px e por teclado                                                        | Sem rolagem horizontal; foco preservado ao recalcular                                                             |
 | V26 | 5    | Errar caso, informar e pular o motivo                                                             | Contagem correta; pular é aceito                                                                                  |
 | V27 | 5    | Importar cópia anterior à `E19`                                                                   | Nenhuma perda                                                                                                     |
+| V28 | 5    | Abrir a Lei pelo menu e o instituto de Sucessões                                                  | Mapa, laboratórios e sessões guiadas no instituto; volta ao instituto sem perder o lugar                          |
+| V29 | 5    | Recordar no capítulo Aceitação e renúncia, sem ler os artigos                                     | Resposta oculta até mostrar; a primeira nota cria o cartão e aparece em Revisar; a sessão aberta não muda         |
+| V30 | 5    | Abrir endereços antigos `#/lei/<unidade>` e `#/lei?artigo=<id>`                                   | Continuam funcionando                                                                                             |
 
 ---
 
-## 9. Controle de andamento (`E01–E19`)
+## 9. Controle de andamento (`E01–E20`)
 
 | Fase | Onda | Escopo resumido                                        | Situação  | Evidência / Commit                                                                                                                                      |
 | ---- | ---- | ------------------------------------------------------ | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -353,5 +364,6 @@ Receita para o próximo instituto (`D36`): ficha de curadoria; arquivo em `acerv
 | E17  | 5    | Fixar o capítulo com casos                             | Concluída | PR #65 · `npm run verify` verde (V21, V22 e 320 px; tabela da E17 travada no build público)                                                             |
 | E18  | 5    | Laboratórios de partilha e legítima                    | Concluída | PR #66 · `npm run verify` verde (V23, V24, V25 e 320 px; laboratórios em `amostra`, só na demonstração)                                                 |
 | E19  | 5    | Progresso ampliado e motivo do erro                    | Pendente  | —                                                                                                                                                       |
+| E20  | 5    | Microecossistema de ponta a ponta (`D39`)              | Concluída | PR #68 · `npm run verify` verde (V28, V29, V30; 256 unitários e 148 Playwright)                                                                         |
 
 **Ordem de execução.** `E13 → E14` e `E15` (independentes entre si) `→ E16 → E17` e `E18` (esta também exige a ficha 1b) `→ E19`, antes de `E09–E12`. A branch de cada fase parte da `main` com a anterior fundida; se não estiver, avisar e declarar a dependência.

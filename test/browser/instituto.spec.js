@@ -206,8 +206,9 @@ test.describe("tela larga", () => {
     expect(new Set(caixas.map((c) => Math.round(c.left))).size).toBeGreaterThan(
       1,
     );
+    // As sessões guiadas vêm depois; a medida é a da lista de capítulos.
     const altura = await page
-      .locator(".lei-instituto")
+      .locator(".lei-instituto .lei-grupos")
       .evaluate((e) => e.getBoundingClientRect().height);
     expect(altura).toBeLessThan(1500);
     await expect(linhas.first()).toHaveCSS("border-top-width", "0px");
@@ -234,10 +235,9 @@ test("V19: links antigos, busca e Ctrl+K continuam funcionando", async ({
   page,
 }) => {
   await page.goto("/#/lei/civil.sucessoes.indignidade?artigo=cc.1815.v1");
-  await expect(botao(page, "Por unidade")).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
+  // O endereço antigo da unidade abre a leitura da unidade, sem botão próprio.
+  await expect(page.locator(".lei")).toHaveAttribute("data-modo", "unidade");
+  await expect(botao(page, "Por unidade")).toHaveCount(0);
   await expect(
     page.getByRole("heading", { name: "CC, art. 1.815", exact: true }),
   ).toBeVisible();

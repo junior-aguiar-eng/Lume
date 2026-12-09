@@ -25,7 +25,8 @@ for (const [largura, altura] of tamanhos) {
     page,
   }) => {
     await page.setViewportSize({ width: largura, height: altura });
-    await page.goto("/#/lei");
+    // A Lei abre pelo instituto (D39); as ferramentas são da leitura do texto.
+    await page.goto("/#/lei?artigo=cc.1804.v1");
     await expect(page.locator("main")).toHaveAttribute("aria-busy", "false");
     // O aviso de carga da lei integral é passageiro e não conta no espaço.
     await expect(page.locator("[data-carga]")).toBeHidden();
@@ -48,7 +49,7 @@ for (const [largura, altura] of tamanhos) {
 test("a barra de progresso continua com 4 px na estrutura da Lei", async ({
   page,
 }) => {
-  await page.goto("/#/lei");
+  await page.goto("/#/lei/civil.sucessoes.aceitacao-renuncia");
   await expect(page.locator("main")).toHaveAttribute("aria-busy", "false");
   const altura = await page
     .locator(".lei-estrutura .lei-barra")

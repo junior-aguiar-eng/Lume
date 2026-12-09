@@ -8,10 +8,17 @@ import {
   vizinhosNoInstituto,
 } from "../dominio/instituto.js";
 import { nomeDaLei } from "../dados/diplomas.js";
+import { casosDoCapitulo } from "../dominio/casos-do-capitulo.js";
 import { conexoesDoArtigo } from "../dominio/conexoes.js";
+import {
+  conteudoDoInstituto,
+  perguntasDoCapitulo,
+} from "../dominio/microecossistema.js";
 import { estadoDoArtigo } from "../dominio/revisao-artigos.js";
+import { notas, previsoes } from "../dominio/revisao.js";
 import { avaliacaoArtigo } from "./avaliacao-artigo.js";
-import { html } from "./elementos.js";
+import { html, intervalo } from "./elementos.js";
+import { enunciadoDoItem, rotuloDoTipo, solucao } from "./itens.js";
 import { textoDaNorma } from "./lei.js";
 
 // Lei por instituto (E16, D31): área → instituto → capítulo → artigo. Estas
@@ -139,8 +146,53 @@ function linhaDoCapitulo(db, estrutura, c) {
     <span class="lei-linha-fim${n ? " lei-linha-iniciado" : ""}">${contagemCurta(db, estrutura, c.artigos)}</span><span class="lei-seta" aria-hidden="true">›</span></button></li>`;
 }
 
+const quantos = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
+
+// O microecossistema de uma vez (E20, D39): o mapa, os laboratórios e o que
+// há para recordar e aplicar, ao lado dos capítulos.
+function portasDoInstituto(catalogo, instituto, conteudo) {
+  const portas = [];
+  if (conteudo.mapas.length)
+    portas.push(`<li><button type="button" class="lei-porta" data-a="instituto-mapa">
+      <strong>Mapa do instituto</strong><small>${html(conteudo.mapas[0].titulo)}</small></button></li>`);
+  if (conteudo.laboratorios.length)
+    portas.push(`<li><button type="button" class="lei-porta" data-a="instituto-laboratorio">
+      <strong>Laboratório</strong><small>${html(conteudo.laboratorios.map((l) => l.titulo).join(" · "))}</small></button></li>`);
+  if (conteudo.perguntas || conteudo.casos)
+    portas.push(
+      `<li><p class="lei-porta lei-porta-info"><strong>Recordar e aplicar</strong><small>${quantos(conteudo.perguntas, "pergunta", "perguntas")} e ${quantos(conteudo.casos, "caso", "casos")}, nas abas de cada capítulo</small></p></li>`,
+    );
+  return portas.length
+    ? `<section class="lei-micro" aria-label="Neste instituto"><ul class="lei-portas">${portas.join("")}</ul></section>`
+    : "";
+}
+
+// As unidades viram sessões guiadas do instituto: o mesmo cartão de iniciar ou
+// retomar, com a pedida (por exemplo, "Ver unidade") em destaque.
+function sessoesDoInstituto(conteudo, cartaoDoTema, destaque) {
+  if (!conteudo.unidades.length || !cartaoDoTema) return "";
+  const cartoes = conteudo.unidades
+    .map(
+      (u) =>
+        `<li${u.id === destaque ? ' class="lei-sessao-destaque" data-sessao-destaque' : ""}>${cartaoDoTema(u)}</li>`,
+    )
+    .join("");
+  return `<section class="lei-sessoes" aria-labelledby="titulo-sessoes">
+    <h3 id="titulo-sessoes" class="lei-rotulo-grupo">Sessões guiadas</h3>
+    <p class="lei-ajuda">Ler, recordar e aplicar em sequência, seção por seção.</p>
+    <ul class="lei-sessoes-lista">${cartoes}</ul></section>`;
+}
+
 // Instituto: o código em colunas, um grupo por Título, uma linha por capítulo.
-export function visaoDoInstituto(db, catalogo, instituto, aviso) {
+export function visaoDoInstituto(
+  db,
+  catalogo,
+  instituto,
+  aviso,
+  cartaoDoTema,
+  destaque,
+) {
+  const conteudo = conteudoDoInstituto(catalogo, instituto);
   const estrutura = estruturaDoInstituto(catalogo, instituto);
   const ponto = estrutura.completa && pontoDeRetomada(db, estrutura);
   const grupos = gruposDoInstituto(estrutura)
@@ -166,7 +218,86 @@ export function visaoDoInstituto(db, catalogo, instituto, aviso) {
     </div>
     ${progresso(db, estrutura, estrutura.artigos)}
     ${aviso ? `<p class="lei-nota" role="status" data-aviso-instituto>${html(aviso)}</p>` : ""}
-    <div class="lei-grupos">${grupos}</div></section>`;
+    ${portasDoInstituto(catalogo, instituto, conteudo)}
+    <div class="lei-grupos">${grupos}</div>
+    ${sessoesDoInstituto(conteudo, cartaoDoTema, destaque)}</section>`;
+}
+
+// Volta ao instituto a partir do mapa ou do laboratório.
+export const voltaAoInstituto = (instituto) =>
+  `<p class="lei-caminho lei-volta-instituto"><button type="button" class="lei-voltar" data-a="instituto-voltar-capitulos">← ${html(instituto.titulo)}</button></p>`;
+
+// Abas do capítulo (E20): ler, recordar e aplicar a qualquer momento.
+export function abasDoCapitulo(db, catalogo, instituto, d, aba) {
+  const estrutura = estruturaDoInstituto(catalogo, instituto);
+  const capitulo = capituloDoArtigo(estrutura, d);
+  if (!capitulo) return "";
+  const perguntas = perguntasDoCapitulo(catalogo, capitulo).length;
+  const { proprios, cruzam } = estrutura.completa
+    ? casosDoCapitulo(db, catalogo, capitulo)
+    : { proprios: [], cruzam: [] };
+  const casos = proprios.length + cruzam.length;
+  const abas = [
+    ["ler", "Ler", ""],
+    ["recordar", "Recordar", perguntas],
+    ["aplicar", "Aplicar", casos],
+  ]
+    .map(
+      ([id, rotulo, n]) =>
+        `<button type="button" data-a="instituto-aba/${id}" aria-pressed="${id === aba}">${rotulo}${n === "" ? "" : ` <span class="lei-aba-n">${n}</span>`}</button>`,
+    )
+    .join("");
+  return `<div class="lei-diplomas lei-abas" role="group" aria-label="Etapas do capítulo">${abas}</div>`;
+}
+
+const criteriosDaNota = new Map([
+  [1, "Esqueci algo que muda a solução."],
+  [2, "Lembrei com grande esforço."],
+  [3, "Lembrei com esforço normal."],
+  [4, "Respondi de imediato."],
+]);
+
+function notasDaPergunta(id, now) {
+  const vencimentos = previsoes(null, now);
+  const botoes = [...notas]
+    .map(
+      ([n, rotulo]) =>
+        `<button type="button" data-a="instituto-nota/${n}" data-pergunta="${html(id)}" title="${html(criteriosDaNota.get(n))}">${html(rotulo)}<small>volta em ${intervalo(now, vencimentos.get(n))}</small></button>`,
+    )
+    .join("");
+  return `<div class="lei-notas" role="group" aria-label="Como foi">${botoes}</div>`;
+}
+
+// Recordar (E20): as perguntas que tocam o capítulo, cada uma com a resposta
+// oculta até o estudante pedir. A primeira nota leva a pergunta a Revisar.
+export function recordarOCapitulo(db, catalogo, instituto, d, estado, now) {
+  const estrutura = estruturaDoInstituto(catalogo, instituto);
+  const capitulo = capituloDoArtigo(estrutura, d);
+  if (!capitulo) return "";
+  const lista = perguntasDoCapitulo(catalogo, capitulo);
+  const reveladas = new Set(estado?.reveladas ?? []);
+  const itens = lista
+    .map(({ unidade, pergunta: p }) => {
+      const card = Object.hasOwn(db.cards, p.id) ? db.cards[p.id] : null;
+      const aberta = reveladas.has(p.id);
+      const depois = !aberta
+        ? `<p class="lei-recordar-acoes"><button type="button" data-a="instituto-revelar" data-pergunta="${html(p.id)}">Mostrar resposta</button></p>`
+        : solucao(p, catalogo.dispositivos, "Resposta", false, true) +
+          (card
+            ? `<p class="lei-ajuda" data-pergunta-agendada tabindex="-1">Esta pergunta já está em Revisar${card.dueAt > now ? ` e volta em ${intervalo(now, card.dueAt)}` : " e venceu"}.</p>`
+            : notasDaPergunta(p.id, now));
+      return `<li><article class="lei-recordar-item" data-pergunta-item="${html(p.id)}">
+        <p class="lei-legenda">${html(rotuloDoTipo(p))} · ${html(unidade.titulo)}</p>
+        <div class="lei-recordar-enunciado">${enunciadoDoItem(p)}</div>${depois}</article></li>`;
+    })
+    .join("");
+  return `<section class="lei-recordar" aria-labelledby="titulo-recordar">
+    <h2 id="titulo-recordar" tabindex="-1">Recordar</h2>
+    ${
+      lista.length
+        ? `<p class="lei-ajuda">Responda de cabeça antes de mostrar a resposta. A primeira nota agenda a pergunta em Revisar.</p><ol class="lei-recordar-lista">${itens}</ol>`
+        : "<p>Este capítulo ainda não tem pergunta.</p>"
+    }</section>`;
 }
 
 // Cabeçalho do capítulo (protótipo): a volta, a lei e o Título em pequeno, o

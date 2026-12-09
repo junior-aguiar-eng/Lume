@@ -38,7 +38,7 @@ async function visibilidade(page, estado) {
 test("Progresso distingue histórico vazio, falha inicial e unidade incompleta", async ({
   page,
 }) => {
-  await page.goto("/#/lei");
+  await page.goto("/#/lei/" + amostra);
   const temas = page.locator('.lei-temas button[data-a^="selecionar/"]');
   await expect(temas.first()).toBeVisible();
   const totalTemas = await temas.count();

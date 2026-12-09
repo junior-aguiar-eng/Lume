@@ -320,10 +320,8 @@ test("a coluna da Lei abre por unidade e o artigo leva à estrutura do diploma",
   await expect(
     page.getByRole("button", { name: /^Ver na estrutura do CC/ }),
   ).toHaveCount(0);
-  await botao(page, "Por unidade").click();
-  await expect(
-    estrutura.getByRole("heading", { name: "Unidades de estudo" }),
-  ).toBeVisible();
+  // A unidade não é mais um modo da Lei (D39): só o endereço antigo a abre.
+  await expect(botao(page, "Por unidade")).toHaveCount(0);
 });
 
 test("o painel mostra o mapa de conexões e a lista abre o artigo sem mudar a leitura", async ({

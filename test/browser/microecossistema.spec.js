@@ -1,0 +1,106 @@
+import { expect, test } from "@playwright/test";
+import { lerBanco } from "./banco.js";
+
+// E20 (V28–V30): o instituto como microecossistema completo (D39).
+
+const botao = (page, name, exact = true) =>
+  page.getByRole("button", { name, exact });
+
+async function abrirSucessoes(page) {
+  await page.goto("/#/lei");
+  await expect(
+    page.getByRole("heading", { name: "O que você vai estudar?" }),
+  ).toBeVisible();
+  await page
+    .locator(".lei-escolha")
+    .getByRole("button", { name: /Sucessões/ })
+    .click();
+  await expect(page.getByRole("heading", { name: "Sucessões" })).toBeVisible();
+}
+
+test("V28: a Lei abre por instituto e o hub reúne mapa, laboratório e sessões guiadas", async ({
+  page,
+}) => {
+  await abrirSucessoes(page);
+  await expect(botao(page, "Por unidade")).toHaveCount(0);
+  await expect(botao(page, "Por instituto")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  const sessoes = page.locator(".lei-sessoes");
+  await expect(
+    sessoes.getByRole("heading", { name: "Sessões guiadas" }),
+  ).toBeVisible();
+  expect(await sessoes.locator("[data-unidade]").count()).toBeGreaterThan(0);
+
+  await page.locator('[data-a="instituto-mapa"]').click();
+  await expect(page.locator("#titulo-instituto")).toBeFocused();
+  await page.locator('[data-a="instituto-voltar-capitulos"]').click();
+  await expect(page.getByRole("heading", { name: "Sucessões" })).toBeVisible();
+
+  await page.locator('[data-a="instituto-laboratorio"]').click();
+  await expect(page.locator("#titulo-laboratorio")).toBeFocused();
+  await page.locator('[data-a="instituto-voltar-capitulos"]').click();
+  await expect(page.locator(".lei-sessoes")).toBeVisible();
+});
+
+test("V29: Recordar esconde a resposta até revelar e a primeira nota cria o cartão fora da sessão", async ({
+  page,
+}) => {
+  await abrirSucessoes(page);
+  await page
+    .getByRole("button", { name: /Da Aceitação e Renúncia da Herança/ })
+    .click();
+  await page.locator('[data-a="instituto-aba/recordar"]').click();
+  await expect(page.locator("#titulo-recordar")).toBeVisible();
+  const item = page.locator("[data-pergunta-item]").first();
+  await expect(item).toBeVisible();
+  await expect(item.locator('[data-a^="instituto-nota/"]')).toHaveCount(0);
+
+  await item.getByRole("button", { name: "Mostrar resposta" }).click();
+  const id = await item
+    .locator('[data-a^="instituto-nota/"]')
+    .first()
+    .getAttribute("data-pergunta");
+  expect(id).toBeTruthy();
+  await item.locator('[data-a="instituto-nota/3"]').click();
+  await expect(item.locator("[data-pergunta-agendada]")).toBeVisible();
+
+  const { estado } = await lerBanco(page);
+  expect(estado.cards[id]).toBeTruthy();
+  const evento = estado.historico.find((e) => e.perguntaId === id);
+  expect(evento).toBeTruthy();
+  expect(evento.sessaoId).toBeUndefined();
+  // Nenhuma sessão é aberta por recordar no capítulo.
+  expect(estado.sessao ?? null).toBeNull();
+
+  // Pergunta já agendada não aceita nova nota: fica para o Revisar.
+  await page.reload();
+  await page.locator('[data-a="instituto-aba/recordar"]').click();
+  const mesma = page.locator(`[data-pergunta-item]`).first();
+  await mesma.getByRole("button", { name: "Mostrar resposta" }).click();
+  await expect(mesma.locator("[data-pergunta-agendada]")).toBeVisible();
+  await expect(mesma.locator('[data-a^="instituto-nota/"]')).toHaveCount(0);
+});
+
+test("V30: unidade escolhida fora da Lei abre destacada no instituto e a rota antiga segue por unidade", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await expect(page.locator("main")).toHaveAttribute("aria-busy", "false");
+  await page.keyboard.press("Control+K");
+  const paleta = page.getByRole("dialog", { name: "Paleta de comandos" });
+  await paleta.getByRole("searchbox").fill("credores");
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("heading", { name: "Sucessões" })).toBeVisible();
+  await expect(
+    page.locator(
+      '[data-sessao-destaque] [data-unidade="civil.sucessoes.credores"]',
+    ),
+  ).toBeVisible();
+
+  await page.goto("/#/lei/civil.sucessoes.credores");
+  await expect(page.locator('.lei[data-modo="unidade"]')).toBeVisible();
+  await expect(botao(page, "Iniciar leitura")).toBeVisible();
+});

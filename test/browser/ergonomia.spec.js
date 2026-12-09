@@ -83,7 +83,10 @@ test("Ctrl+K abre a paleta, filtra sem acento e leva à área escolhida (A35)", 
   await expect(paleta.getByRole("button").first()).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Lei");
-  await expect(page.locator("[data-unidade]")).toBeVisible();
+  // A unidade escolhida abre destacada entre as sessões do instituto (D39).
+  await expect(
+    page.locator("[data-sessao-destaque] [data-unidade]"),
+  ).toBeVisible();
   await page.keyboard.press("Control+K");
   await page.keyboard.press("Escape");
   await expect(paleta).toBeHidden();
