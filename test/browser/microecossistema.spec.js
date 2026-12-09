@@ -18,6 +18,76 @@ async function abrirSucessoes(page) {
   await expect(page.getByRole("heading", { name: "Sucessões" })).toBeVisible();
 }
 
+test("V29: a busca preserva a aba do capítulo ao voltar e recarregar", async ({
+  page,
+}) => {
+  await abrirSucessoes(page);
+  await botao(page, /Da Aceitação e Renúncia da Herança/).click();
+  await page.locator('[data-a="instituto-aba/recordar"]').click();
+  const busca = page.getByRole("searchbox", { name: "Buscar na lei" });
+  await busca.fill("1813");
+  const resultados = page.getByRole("heading", { name: /^Na lei/ });
+  await expect(resultados).toBeVisible();
+  await expect(page.locator(".lei")).toHaveAttribute("data-modo", "instituto");
+  await page.reload();
+  await expect(busca).toHaveValue("1813");
+  await expect(resultados).toBeVisible();
+  await page.locator('.lei-resultados [data-a="artigo/cc.1813.v1"]').click();
+  await expect(page).toHaveURL(/artigo=cc\.1813\.v1$/);
+  await expect(page.locator(".lei")).toHaveAttribute("data-modo", "instituto");
+  await page.goBack();
+  await expect(resultados).toBeVisible();
+  await page.goBack();
+  await expect(page.locator("#titulo-recordar")).toBeVisible();
+  await expect(busca).toHaveValue("");
+  await page.reload();
+  await expect(page.locator("#titulo-recordar")).toBeVisible();
+});
+
+test("V28: Voltar e Avançar restauram o laboratório escolhido no instituto", async ({
+  page,
+}) => {
+  await abrirSucessoes(page);
+  await page.locator('[data-a="instituto-laboratorio"]').click();
+  await botao(page, "Prazos do inventário").click();
+  await page.reload();
+  await expect(page.getByLabel("Data do óbito")).toBeVisible();
+  await page.goBack();
+  await expect(page.locator(".lei-sessoes")).toBeVisible();
+  await page.goForward();
+  await expect(page.getByLabel("Data do óbito")).toBeVisible();
+});
+
+test("V28: ao consultar o CPC, o retorno restaura o Mapa no instituto", async ({
+  page,
+}) => {
+  await abrirSucessoes(page);
+  await page.locator('[data-a="instituto-mapa"]').click();
+  await page.locator('[data-a="artigo/cpc.48.v1"]:visible').first().click();
+  await page.reload();
+  await botao(page, /Voltar ao Mapa/).click();
+  await expect(page.locator(".lei")).toHaveAttribute("data-modo", "instituto");
+  await expect(botao(page, "Mapa conceitual")).toBeVisible();
+});
+
+test("V29: recarregar o caso preserva sua abertura e Voltar recupera Aplicar", async ({
+  page,
+}) => {
+  await abrirSucessoes(page);
+  await botao(page, /Da Aceitação e Renúncia da Herança/).click();
+  await page.locator('[data-a="instituto-aba/aplicar"]').click();
+  await page.locator('[data-a^="instituto-caso/"]').first().click();
+  const titulo = page.locator("#titulo-caso");
+  await expect(titulo).toBeVisible();
+  const nome = await titulo.innerText();
+  await page.reload();
+  await expect(titulo).toHaveText(nome);
+  await page.goBack();
+  await expect(
+    page.locator('[data-a="instituto-aba/aplicar"]'),
+  ).toHaveAttribute("aria-pressed", "true");
+});
+
 test("V28: a Lei abre por instituto e o hub reúne mapa, laboratório e sessões guiadas", async ({
   page,
 }) => {
@@ -76,7 +146,6 @@ test("V29: Recordar esconde a resposta até revelar e a primeira nota cria o car
 
   // Pergunta já agendada não aceita nova nota: fica para o Revisar.
   await page.reload();
-  await page.locator('[data-a="instituto-aba/recordar"]').click();
   const mesma = page.locator(`[data-pergunta-item]`).first();
   await mesma.getByRole("button", { name: "Mostrar resposta" }).click();
   await expect(mesma.locator("[data-pergunta-agendada]")).toBeVisible();
