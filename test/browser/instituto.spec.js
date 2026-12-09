@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { lerBanco } from "./banco.js";
 
 // E16 (V18–V20): Lei por área, instituto, capítulo e artigo.
 
@@ -50,6 +51,25 @@ test("V18: o capítulo mostra os artigos em cartões, sem lentes nem painel", as
   await expect(primeiro).toContainText("Lido");
   await expect(barra(page)).toContainText("1 de 10 artigos estudados");
   await expect(page.locator("[data-lei-posicao]")).toHaveCount(0);
+});
+
+test("V18: Entendi, próximo avança sem regravar a avaliação ainda válida", async ({
+  page,
+}) => {
+  await abrirCapituloIV(page);
+  const primeiro = cartoes(page).first();
+  await primeiro.getByRole("button", { name: /^Entendi/ }).click();
+  await expect(primeiro).toContainText("Lido");
+
+  const antes = await lerBanco(page);
+  const [avaliacao] = Object.values(antes.estado.revisoesArtigos);
+  expect(avaliacao.escolha).toBe("entendi");
+  expect(+avaliacao.card.dueAt).toBeGreaterThan(Date.now());
+
+  await focarPrimeiro(page);
+  await botao(page, "Entendi, próximo").click();
+  await expect(posicao(page)).toContainText("CC, art. 1.805 · artigo 2 de 10");
+  expect(await lerBanco(page)).toEqual(antes);
 });
 
 test("V18: do instituto ao art. 1.813 por teclado, com n de N correto", async ({
