@@ -35,7 +35,16 @@ export function criarLaboratorio({ main, catalogo, render }) {
       lab.id,
       estado.estados,
     );
-    atualizarPorPartes(bloco, modelo.content.firstElementChild.innerHTML, 8);
+    // Identifique a linha para manter o fundamento aberto quando a lista muda.
+    const abertos = new Set(
+      [...bloco.querySelectorAll("[data-lab-fundamento][open]")].map(
+        (detalhe) => detalhe.dataset.labFundamento,
+      ),
+    );
+    const novoBloco = modelo.content.firstElementChild;
+    for (const detalhe of novoBloco.querySelectorAll("[data-lab-fundamento]"))
+      detalhe.open = abertos.has(detalhe.dataset.labFundamento);
+    atualizarPorPartes(bloco, novoBloco.innerHTML, 8);
     if (!id) return;
     const campo = main.ownerDocument.getElementById(id);
     if (!campo || campo === main.ownerDocument.activeElement) return;
