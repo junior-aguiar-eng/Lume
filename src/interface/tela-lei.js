@@ -689,7 +689,7 @@ export function telaLei(db, catalogo, estado, cartaoDoTema, now, demonstracao) {
       : ["diploma", "instituto"].includes(estado.modo)
         ? estado.modo
         : "unidade";
-  // Por instituto, a Lei tem três etapas: escolha, instituto e capítulo. Só a
+  // No índice, a Lei tem três etapas: escolha, instituto e capítulo. Só a
   // última mostra o texto e o painel do artigo (E16).
   const instituto =
     modo === "instituto"

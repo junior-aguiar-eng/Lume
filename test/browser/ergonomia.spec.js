@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { lerBanco } from "./banco.js";
+import { abrirSucessoes } from "./indice.js";
 
 test.use({ timezoneId: "America/Fortaleza" });
 const botao = (page, nome) =>
@@ -199,7 +200,7 @@ test("zero rolagem horizontal em 320 px e 390 px nas quatro áreas e na sessão 
   }
 });
 
-test("E02: paleta restaura foco em tema/fonte, .vm-no tem >= 24px, Unidades sem ID duplicado e caso do mapa mantém solução aberta", async ({
+test("E02: paleta restaura foco em tema/fonte, .vm-no tem >= 24px, Lei sem ID duplicado e caso do mapa mantém solução aberta", async ({
   page,
 }) => {
   await page.goto("/");
@@ -223,9 +224,9 @@ test("E02: paleta restaura foco em tema/fonte, .vm-no tem >= 24px, Unidades sem 
   expect(caixaNo.width).toBeGreaterThanOrEqual(24);
   expect(caixaNo.height).toBeGreaterThanOrEqual(24);
 
-  // Lei -> lente Unidades em artigo compartilhado (cc.1811.v1): nenhum ID duplicado.
+  // Lei seca completa em artigo compartilhado (cc.1811.v1): nenhum ID duplicado.
   await page.goto("/#/lei?artigo=cc.1811.v1");
-  await botao(page, "Unidades").click();
+  await expect(page.locator(".lei")).toHaveAttribute("data-modo", "diploma");
   const idsDuplicados = await page.evaluate(() => {
     const vistos = new Set();
     const repetidos = [];
@@ -238,7 +239,10 @@ test("E02: paleta restaura foco em tema/fonte, .vm-no tem >= 24px, Unidades sem 
   expect(idsDuplicados).toEqual([]);
 
   // Mapa do instituto: avaliar caso integrado mantém <details> aberto e confirma status.
-  await botao(page, "Instituto").click();
+  await abrirSucessoes(page);
+  await page
+    .getByRole("button", { name: /^Casos que cruzam capítulos/ })
+    .click();
   const solucao = page.locator("[data-solucao-caso]").first();
   await solucao.locator("summary").click();
   await expect(solucao).toHaveAttribute("open", "");

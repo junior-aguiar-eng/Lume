@@ -8,13 +8,26 @@ const botao = (page, nome) =>
 const rota = "/#/lei/civil.sucessoes.aceitacao-renuncia?artigo=cc.1796.v1";
 const etapa = "civil.sucessoes.mapa.abertura-inventario";
 
+// Desde a R03, o mapa abre pelo índice: "Ferramentas complementares".
+async function abrirMapa(page) {
+  await page.goto("/#/lei");
+  // A Lei volta ao ponto em que estava: o índice, o instituto ou o mapa.
+  const instituto = page.locator('[data-a="instituto/civil.sucessoes"]');
+  const porta = page.locator('[data-a="instituto-mapa"]');
+  const mapa = page.locator(".mapa-visoes");
+  await expect(instituto.or(porta).or(mapa).first()).toBeVisible();
+  if (await instituto.isVisible()) await instituto.click();
+  if (!(await mapa.isVisible())) await porta.click();
+  await expect(mapa).toBeVisible();
+}
+
 test("o mapa do instituto abre a lei dos dois diplomas e marca o que falta cadastrar (A33)", async ({
   page,
 }) => {
   await page.goto(rota);
   // A margem do texto da lei marca o artigo que tem ponte.
   await expect(page.locator(".lei-ponte").first()).toBeVisible();
-  await botao(page, "Instituto").click();
+  await abrirMapa(page);
   await expect(page.getByRole("note")).toContainText("Mapa em demonstração");
   const alvo = page.locator(`.mapa-meio[data-a="etapa-mapa/${etapa}"]`);
   await alvo.click();
@@ -33,8 +46,7 @@ test("o mapa do instituto abre a lei dos dois diplomas e marca o que falta cadas
 test("o caso integrado volta na fila de Revisar com o fundamento de cada diploma (A33)", async ({
   page,
 }) => {
-  await page.goto(rota);
-  await botao(page, "Instituto").click();
+  await abrirMapa(page);
   await page.locator(`.mapa-meio[data-a="etapa-mapa/${etapa}"]`).click();
   await page.locator(".mapa-solucao summary").click();
   await botao(page, "Errei algum").click();
@@ -64,9 +76,7 @@ test("o caso integrado volta na fila de Revisar com o fundamento de cada diploma
 test("mapa em consulta livre abre exatamente a unidade vinculada à etapa selecionada (A42)", async ({
   page,
 }) => {
-  // Parte da unidade Indignidade sucessória para garantir que o vínculo não usa a unidade em foco.
-  await page.goto("/#/lei/civil.sucessoes.indignidade");
-  await botao(page, "Instituto").click();
+  await abrirMapa(page);
   await expect(page.locator(".mapa-etiqueta-modo")).toHaveText(
     "Consulta livre",
   );
@@ -93,8 +103,7 @@ test("mapa em consulta livre abre exatamente a unidade vinculada à etapa seleci
 test("contraste orientado por dados exige previsão, compara hipóteses e preserva contador ao refazer (A42)", async ({
   page,
 }) => {
-  await page.goto(rota);
-  await botao(page, "Instituto").click();
+  await abrirMapa(page);
   await page
     .locator(
       '.mapa-meio[data-a="etapa-mapa/civil.sucessoes.mapa.aceitacao-credores"]',
@@ -175,7 +184,7 @@ test("V07 (E04): tensão normativa aparece na margem da Lei e Contraste persiste
     "Superado na prática · CPC 611",
   );
 
-  await botao(page, "Instituto").click();
+  await abrirMapa(page);
   await page
     .locator(
       '.mapa-meio[data-a="etapa-mapa/civil.sucessoes.mapa.aceitacao-credores"]',
@@ -210,7 +219,7 @@ test("V07 (E04): tensão normativa aparece na margem da Lei e Contraste persiste
 
   // Recarrega a página: a conclusão e o agendamento sobrevivem ao reload.
   await page.reload();
-  await botao(page, "Instituto").click();
+  await abrirMapa(page);
   await page
     .locator(
       '.mapa-meio[data-a="etapa-mapa/civil.sucessoes.mapa.aceitacao-credores"]',
@@ -245,8 +254,7 @@ test("V07 (E04): tensão normativa aparece na margem da Lei e Contraste persiste
 test("V08 (E05): Cérebro Conceitual abre artigos completos abaixo, destaca chips, aplica dimming e troca visões", async ({
   page,
 }) => {
-  await page.goto(rota);
-  await botao(page, "Instituto").click();
+  await abrirMapa(page);
 
   const canvas = page.locator("[data-cerebro-canvas]");
   await expect(canvas).toBeVisible();
@@ -336,7 +344,7 @@ test("V08 (E05): popover contextual oferece Leitura Espelhada no painel direito 
   await expect(espelhada).toHaveCount(0);
 });
 
-test("V08 (E05): Cérebro Conceitual e Mapa em raias cabem em 320px/390px nos temas claro e escuro sem emojis", async ({
+test("V08 (E05): Cérebro Conceitual cabe em 320px/390px nos temas claro e escuro sem emojis", async ({
   page,
 }) => {
   const emoji = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}]/u;
@@ -350,7 +358,7 @@ test("V08 (E05): Cérebro Conceitual e Mapa em raias cabem em 320px/390px nos te
       globalThis.document.documentElement.dataset.tema = t;
     }, tema);
 
-    await botao(page, "Instituto").click();
+    await abrirMapa(page);
     await expect(page.locator("[data-cerebro-canvas]")).toBeVisible();
     await expect(page.locator("#cerebro-leitura")).toBeVisible();
     const semEstouroInstituto = await page.evaluate(
@@ -361,17 +369,6 @@ test("V08 (E05): Cérebro Conceitual e Mapa em raias cabem em 320px/390px nos te
     expect(semEstouroInstituto).toBe(true);
     const textoInstituto = await page.locator("main").innerText();
     expect(emoji.test(textoInstituto)).toBe(false);
-
-    await botao(page, "Mapa").click();
-    await expect(
-      page.locator(".mapa-svg-unidade .mapa-raia").first(),
-    ).toBeVisible();
-    const semEstouroMapa = await page.evaluate(
-      () =>
-        globalThis.document.documentElement.scrollWidth <=
-        globalThis.document.documentElement.clientWidth + 1,
-    );
-    expect(semEstouroMapa).toBe(true);
   }
 });
 
@@ -404,11 +401,10 @@ test("E06: Progresso mostra equilíbrio por camada, aponta etapa mais frágil e 
   await expect(page.locator("#titulo-etapa")).toBeVisible();
 });
 
-test("E06: Caderno do Microecossistema baixa como HTML completo a partir da lente Instituto", async ({
+test("E06: Caderno do Microecossistema baixa como HTML completo a partir do mapa do instituto", async ({
   page,
 }) => {
-  await page.goto(rota);
-  await botao(page, "Instituto").click();
+  await abrirMapa(page);
 
   const download = page.waitForEvent("download");
   await botao(page, "Baixar caderno do mapa").click();

@@ -121,9 +121,9 @@ test("busca localiza a amostra pelo artigo e permite limpar uma busca vazia", as
   await expect(page.getByText("Nada encontrado na lei.")).toBeVisible();
   await page.getByRole("button", { name: "Limpar busca" }).click();
   await expect(busca).toHaveValue("");
-  // Sem busca, a Lei volta à escolha do instituto (D39).
+  // Sem busca, a Lei volta ao índice da lei seca (D39, R03).
   await expect(
-    page.getByRole("button", { name: /^Sucessões/ }).first(),
+    page.locator(".indice").getByRole("button", { name: /Sucessões/ }),
   ).toBeVisible();
 });
 

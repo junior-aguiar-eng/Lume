@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { lerBanco } from "./banco.js";
+import { abrirSessoesGuiadas, abrirSucessoes } from "./indice.js";
 
 test("distribuição de estudo carrega e mantém a navegação sem a amostra", async ({
   page,
@@ -41,11 +42,8 @@ test("distribuição de estudo carrega e mantém a navegação sem a amostra", a
 test("os dois percursos temáticos ficam fora da distribuição de estudo", async ({
   page,
 }) => {
-  await page.goto("/#/lei");
-  await page
-    .locator(".lei-escolha")
-    .getByRole("button", { name: /Sucessões/ })
-    .click();
+  await abrirSucessoes(page);
+  await abrirSessoesGuiadas(page);
   await expect(
     page.getByRole("heading", { name: "Temas de estudo" }),
   ).toBeVisible();
@@ -150,10 +148,11 @@ test("busca e controles da sessão cabem a 320 px com texto a 200%", async ({
   await page.getByRole("button", { name: /^Escolher o que estudar/ }).click();
   // A Lei abre por instituto; as sessões guiadas ficam no instituto (D39).
   await page
-    .getByRole("button", { name: /^Sucessões/ })
+    .getByRole("button", { name: /Sucessões/ })
     .first()
     .click();
   expect(await largura()).toBe(320);
+  await abrirSessoesGuiadas(page);
   await botao("Iniciar leitura").first().click();
   await expect(botao("Salvar e sair")).toBeVisible();
   expect(await largura()).toBe(320);

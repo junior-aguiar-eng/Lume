@@ -1,25 +1,15 @@
 import { expect, test } from "@playwright/test";
 import { lerBanco } from "./banco.js";
+import { abrirSessoesGuiadas, abrirSucessoes } from "./indice.js";
 
 // E20 (V28–V30): o instituto como microecossistema completo (D39).
 
 const botao = (page, name, exact = true) =>
   page.getByRole("button", { name, exact });
 
-async function abrirSucessoes(page) {
-  await page.goto("/#/lei");
-  await expect(
-    page.getByRole("heading", { name: "O que você vai estudar?" }),
-  ).toBeVisible();
-  await page
-    .locator(".lei-escolha")
-    .getByRole("button", { name: /Sucessões/ })
-    .click();
-  await expect(page.getByRole("heading", { name: "Sucessões" })).toBeVisible();
-}
-
 async function piloto(page, nome) {
   await abrirSucessoes(page);
+  await abrirSessoesGuiadas(page);
   const grupo = page.getByRole("region", { name: "Percursos piloto" });
   const cartao = grupo.locator("[data-unidade]").filter({
     has: page.getByRole("heading", { name: nome, exact: true }),
@@ -58,6 +48,7 @@ test("os pilotos abrem leituras próprias e retomam cada tema após recarga e tr
   );
   await botao(page, "Salvar e sair").click();
   await abrirSucessoes(page);
+  await abrirSessoesGuiadas(page);
   const temas = page.getByRole("region", { name: "Percursos piloto" });
   await temas
     .locator("[data-unidade]")
@@ -160,7 +151,7 @@ test("V28: Voltar e Avançar restauram o laboratório escolhido no instituto", a
   await page.reload();
   await expect(page.getByLabel("Data do óbito")).toBeVisible();
   await page.goBack();
-  await expect(page.locator(".lei-sessoes")).toBeVisible();
+  await expect(page.locator("#titulo-instituto")).toBeVisible();
   await page.goForward();
   await expect(page.getByLabel("Data do óbito")).toBeVisible();
 });
@@ -195,24 +186,41 @@ test("V29: recarregar o caso preserva sua abertura e Voltar recupera Aplicar", a
   ).toHaveAttribute("aria-pressed", "true");
 });
 
-test("V28: a Lei reúne temas, mapa e laboratório antes da consulta por capítulo", async ({
+test("V28 (R03): o índice traz capítulos, Para fixar o que leu e as ferramentas complementares", async ({
   page,
 }) => {
   await abrirSucessoes(page);
   await expect(botao(page, "Por unidade")).toHaveCount(0);
-  await expect(botao(page, "Por instituto")).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
-  const sessoes = page.locator(".lei-sessoes");
+  await expect(botao(page, "Por instituto")).toHaveCount(0);
+  const capitulos = page.getByRole("region", { name: "Capítulos" });
+  await expect(capitulos).toBeVisible();
+  const fixar = page.getByRole("region", { name: "Para fixar o que leu" });
+  await expect(
+    fixar.getByRole("button", { name: /^Laboratório/ }),
+  ).toBeVisible();
+  await expect(
+    fixar.getByRole("button", { name: /^Casos que cruzam capítulos/ }),
+  ).toBeVisible();
+  const complementares = page.getByRole("region", {
+    name: "Ferramentas complementares",
+  });
+  for (const nome of [
+    /^Lei seca completa/,
+    /^Mapa do instituto/,
+    /^Meus grifos/,
+  ])
+    await expect(
+      complementares.getByRole("button", { name: nome }),
+    ).toBeVisible();
+  // As sessões guiadas ficam recolhidas, com os percursos piloto primeiro.
+  const sessoes = page.locator(".indice-sessoes");
+  await expect(sessoes).not.toHaveAttribute("open", "");
+  await abrirSessoesGuiadas(page);
   await expect(
     sessoes.getByRole("heading", { name: "Temas de estudo" }),
   ).toBeVisible();
-  expect(await sessoes.locator("[data-unidade]").count()).toBeGreaterThan(0);
-  const consulta = page.getByRole("region", { name: "Consultar por capítulo" });
-  await expect(consulta).toBeVisible();
   await expect(
-    page.locator(".lei-sessoes ~ .lei-consulta-capitulos"),
+    page.locator(".lei-pilotos ~ .lei-sessoes [data-unidade]").first(),
   ).toBeVisible();
 
   await page.locator('[data-a="instituto-mapa"]').click();
@@ -220,10 +228,17 @@ test("V28: a Lei reúne temas, mapa e laboratório antes da consulta por capítu
   await page.locator('[data-a="instituto-voltar-capitulos"]').click();
   await expect(page.getByRole("heading", { name: "Sucessões" })).toBeVisible();
 
+  await page.locator('[data-a="instituto-casos"]').click();
+  await expect(botao(page, "Caso integrado")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await page.locator('[data-a="instituto-voltar-capitulos"]').click();
+
   await page.locator('[data-a="instituto-laboratorio"]').click();
   await expect(page.locator("#titulo-laboratorio")).toBeFocused();
   await page.locator('[data-a="instituto-voltar-capitulos"]').click();
-  await expect(page.locator(".lei-sessoes")).toBeVisible();
+  await expect(capitulos).toBeVisible();
 });
 
 test("V29: Recordar esconde a resposta até revelar e a primeira nota cria o cartão fora da sessão", async ({

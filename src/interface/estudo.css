@@ -2250,7 +2250,7 @@ mark[data-grifo]:focus-visible {
   box-shadow: inset 3px 0 0 var(--principal);
   font-weight: 700;
 }
-/* Por diploma: um grupo por Parte ou Livro, só o do artigo atual aberto. */
+/* Lei seca completa: um grupo por Parte ou Livro, só o do artigo atual aberto. */
 .lei-capitulos .lei-livro {
   margin-top: 0.35rem;
 }

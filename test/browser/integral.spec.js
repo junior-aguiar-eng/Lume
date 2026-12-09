@@ -30,8 +30,9 @@ test("os códigos vêm inteiros, com a situação de conferência de cada artigo
     page.locator('[data-lei-artigo="cc.1814.v1"] .lei-conferencia'),
   ).toHaveText("Conferido");
 
-  // O índice do código inteiro agrupa os capítulos por Livro.
-  await botao(page, "Por diploma").click();
+  // O artigo pelo endereço abre na Lei seca completa, cujo índice agrupa os
+  // capítulos por Livro.
+  await expect(page.locator(".lei")).toHaveAttribute("data-modo", "diploma");
   const estrutura = page.getByRole("navigation", { name: "Estrutura da lei" });
   await expect
     .poll(() => estrutura.locator(".lei-capitulos li button").count())

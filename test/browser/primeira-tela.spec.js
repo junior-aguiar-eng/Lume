@@ -35,7 +35,7 @@ for (const [largura, altura] of tamanhos) {
     // A barra de ferramentas herdava os 4 px da barra de progresso.
     expect(caixa.height).toBeGreaterThan(32);
     expect(caixa.y + caixa.height).toBeLessThanOrEqual(altura);
-    for (const nome of ["Texto", "Mapa", "Grifos", "Unidades", "Modo foco"])
+    for (const nome of ["Modo oclusão", "Modo foco"])
       await expect(botao(page, nome)).toBeInViewport({ ratio: 1 });
     const texto = await page
       .locator(".lei-artigo .norma-integral")

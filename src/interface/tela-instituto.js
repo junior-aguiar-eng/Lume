@@ -136,6 +136,13 @@ function gruposDoInstituto(estrutura) {
   return grupos;
 }
 
+// Os mesmos grupos em fila, para o trilho e a barra do capítulo.
+const itensDoGrupo = (g) =>
+  g.partes.flatMap((p) => [
+    ...(p.subrotulo ? [{ subrotulo: p.subrotulo }] : []),
+    ...p.capitulos.map((capitulo) => ({ capitulo })),
+  ]);
+
 // "Caso pronto" quando o capítulo já tem caso para fixar (E17); só se mede
 // com o código carregado.
 function situacaoDoCapitulo(db, catalogo, estrutura, c) {
@@ -357,7 +364,7 @@ export function barraDoCapitulo(db, catalogo, instituto, d, aviso) {
   const capitulo = capituloDoArtigo(estrutura, d);
   if (!capitulo) return "";
   const titulo = gruposDoInstituto(estrutura).find((g) =>
-    g.itens.some((i) => i.capitulo === capitulo),
+    itensDoGrupo(g).some((i) => i.capitulo === capitulo),
   )?.rotulo;
   return `<header class="lei-capitulo-barra" data-capitulo-barra>
     <p class="lei-caminho"><button type="button" class="lei-voltar" data-a="instituto-voltar-capitulos">← ${html(instituto.titulo)}</button></p>
@@ -448,8 +455,9 @@ export function trilhoDoInstituto(db, catalogo, instituto, d) {
   const atual = capituloDoArtigo(estrutura, d);
   const grupos = gruposDoInstituto(estrutura)
     .map((g) => {
-      const abre = g.itens.some((i) => i.capitulo === atual);
-      const linhas = g.itens
+      const itens = itensDoGrupo(g);
+      const abre = itens.some((i) => i.capitulo === atual);
+      const linhas = itens
         .map((i) => {
           if (i.subrotulo)
             return `<li class="lei-trilho-sub">${html(i.subrotulo)}</li>`;

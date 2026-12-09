@@ -6,13 +6,17 @@ import { lerBanco } from "./banco.js";
 
 test.use({ timezoneId: "America/Fortaleza" });
 const botao = (page, name) => page.getByRole("button", { name, exact: true });
-const rota = "/#/lei/civil.sucessoes.aceitacao-renuncia?artigo=cc.1796.v1";
 const valor = (page, linha) =>
   page.locator(`[data-lab-linha="${linha}"] .lab-valor`);
 
+// Desde a R03, o laboratório abre pelo índice: "Para fixar o que leu".
 async function abrir(page) {
-  await page.goto(rota);
-  await botao(page, "Laboratório").click();
+  await page.goto("/#/lei");
+  await page
+    .locator(".indice")
+    .getByRole("button", { name: /Sucessões/ })
+    .click();
+  await page.getByRole("button", { name: /^Laboratório/ }).click();
   await expect(page.locator("[data-laboratorio]")).toBeVisible();
 }
 

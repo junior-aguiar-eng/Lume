@@ -1779,7 +1779,7 @@ document.addEventListener("click", async (e) => {
       lenteLei = "instituto";
       if (!["conceitos", "etapas"].includes(visaoDoMapa))
         visaoDoMapa = "conceitos";
-      // No modo Por instituto, o mapa abre dentro do instituto a que pertence.
+      // No índice, o mapa abre dentro do instituto a que pertence.
       const dono =
         modoLei === "instituto" &&
         catalogo.institutos?.find((i) =>
