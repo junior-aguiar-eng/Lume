@@ -402,6 +402,7 @@ export function lei(db, contexto) {
     catalogo,
     filaDoDia,
     consulta,
+    buscaDoInstituto,
     selecao,
     artigo,
     modo,
@@ -430,6 +431,7 @@ export function lei(db, contexto) {
     catalogo,
     {
       consulta,
+      buscaDoInstituto,
       selecao,
       artigo,
       modo,

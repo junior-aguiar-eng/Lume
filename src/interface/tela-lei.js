@@ -759,10 +759,10 @@ export function telaLei(db, catalogo, estado, cartaoDoTema, now, demonstracao) {
   const carga = avisoDaCarga(estado.integral);
   if (!d)
     return `${cabecalhoDaPagina("Lei", { demonstracao })}<div class="estado-vazio">${carga || "<h2>Nenhum código disponível.</h2><p>O acervo ainda não tem artigos para ler.</p>"}</div>`;
-  // A busca é consulta: mostra as sessões e os artigos encontrados na leitura
-  // de texto, também quando se estuda pelo instituto.
+  const buscaDoInstituto = busca && estado.buscaDoInstituto;
+  // Fora de um instituto aberto, a busca continua na leitura de consulta.
   const modo =
-    busca && estado.modo === "instituto"
+    busca && estado.modo === "instituto" && !buscaDoInstituto
       ? "unidade"
       : ["diploma", "instituto"].includes(estado.modo)
         ? estado.modo
@@ -839,6 +839,14 @@ export function telaLei(db, catalogo, estado, cartaoDoTema, now, demonstracao) {
       trilha: trilhaDoMetodo(db, catalogo, now, estado.aRevisar ?? 0),
       ativo: "ler",
     });
+  if (buscaDoInstituto)
+    return `${cabecalho({})}<div class="lei lei-sem-painel lei-so-texto" data-modo="instituto">
+      <div class="lei-texto" data-regiao="trabalho">
+        ${btn("limpar-busca", "Voltar ao estudo")}${carga}
+        ${resultados(achados, d, busca, estado.limiteResultados)}
+        ${temas.length ? unidadesDeEstudo(db, catalogo, temas, tema, now, estado.perfil) : ""}
+        ${!temas.length && !achados.length ? "<p>Nada encontrado na lei.</p>" : ""}
+      </div></div>`;
   if (busca && !temas.length && !achados.length)
     return `${cabecalho({})}<div class="estado-vazio"><h2>Nada encontrado na lei.</h2><p>Confira a grafia ou busque pelo número do artigo.</p>${btn("limpar-busca", "Limpar busca")}</div>`;
   const textoDe = (artigo) =>

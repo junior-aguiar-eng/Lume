@@ -330,6 +330,7 @@ function conteudo(now) {
     demonstracao,
     ...acervo,
     modo: modoLei,
+    buscaDoInstituto: globalThis.history.state?.buscaDoInstituto,
     instituto: institutoLei,
     laboratorio: laboratorio.estado,
     lente: lenteLei,
@@ -434,6 +435,7 @@ function atualizarBusca() {
     lei(db, {
       ...acervo,
       modo: modoLei,
+      buscaDoInstituto: globalThis.history.state?.buscaDoInstituto,
       instituto: institutoLei,
       laboratorio: laboratorio.estado,
       lente: lenteLei,
@@ -512,8 +514,11 @@ function navegar(destino, filtros = acervo, focar = true) {
   // Durante uma gravação, Voltar/Avançar do navegador tem prioridade ao terminar.
   if (retornoPendente) return;
   const url = endereco(destino, filtros.selecao, filtros.artigo);
+  const lei = destino === "Lei" ? estadoDaLei() : undefined;
   if (
     destino !== view ||
+    (lei &&
+      JSON.stringify(lei) !== JSON.stringify(globalThis.history.state?.lei)) ||
     (destino === "sessão" &&
       globalThis.history.state?.sessaoId !== db.sessao.id) ||
     Object.keys(filtros).some((chave) => filtros[chave] !== acervo[chave]) ||
@@ -527,7 +532,7 @@ function navegar(destino, filtros = acervo, focar = true) {
             unidadeId: db.sessao.unidadeId,
           }
         : destino === "Lei"
-          ? { acervo: filtros, lei: estadoDaLei() }
+          ? { acervo: filtros, lei }
           : { acervo: filtros },
       "",
       url,
@@ -536,13 +541,44 @@ function navegar(destino, filtros = acervo, focar = true) {
   mostrarPagina(destino, focar);
 }
 
-// Modo, instituto e lente da Lei vão no histórico, para Voltar e Avançar
-// devolverem o estudante ao mesmo ponto do microecossistema.
 const estadoDaLei = () => ({
   modo: modoLei,
-  instituto: { id: institutoLei.id, etapa: institutoLei.etapa },
+  instituto: {
+    id: institutoLei.id,
+    etapa: institutoLei.etapa,
+    aba: institutoLei.aba,
+    caso: institutoLei.caso,
+    destaque: institutoLei.destaque,
+  },
   lente: lenteLei,
+  mapa: { etapaDoMapa, visaoDoMapa, conceitoDoMapa, artigoDoConceito },
+  laboratorioId: laboratorio.estado.id,
+  retorno: retornoLei,
 });
+
+function aplicarEstadoDaLei(salvo) {
+  modoLei = salvo.modo;
+  institutoLei = { ...salvo.instituto };
+  lenteLei = salvo.lente;
+  ({
+    etapaDoMapa,
+    visaoDoMapa = "conceitos",
+    conceitoDoMapa,
+    artigoDoConceito,
+  } = salvo.mapa ?? {});
+  laboratorio.estado.id = salvo.laboratorioId;
+  retornoLei = salvo.retorno;
+}
+
+// Só a navegação entra no histórico. Palpites, campos e soluções ficam na tela.
+function registrarContextoDaLei(substituir = false, buscaDoInstituto = false) {
+  if (retornoPendente) return;
+  const estado = { acervo, lei: estadoDaLei(), buscaDoInstituto };
+  const url = endereco("Lei", acervo.selecao, acervo.artigo);
+  const historico = globalThis.history;
+  if (substituir) historico.replaceState(estado, "", url);
+  else historico.pushState(estado, "", url);
+}
 
 async function restaurarPagina(focar = true) {
   const rota = lerEndereco(globalThis.location, catalogo.unidades);
@@ -577,9 +613,7 @@ async function restaurarPagina(focar = true) {
   };
   const daLei = globalThis.history.state?.lei;
   if (rota.view === "Lei" && daLei) {
-    modoLei = daLei.modo;
-    institutoLei = { ...daLei.instituto };
-    lenteLei = daLei.lente;
+    aplicarEstadoDaLei(daLei);
   } else if (rota.view === "Lei" && rota.id) {
     // Endereço antigo da unidade: abre a leitura da unidade, como antes.
     modoLei = "unidade";
@@ -609,6 +643,7 @@ async function restaurarPagina(focar = true) {
       "",
       endereco("Lei", acervo.selecao, acervo.artigo),
     );
+  if (rota.view === "Lei" && !daLei) registrarContextoDaLei(true);
   // Endereço da sessão com uma rodada de revisão aberta: ela está em Revisar.
   if (rota.view === "sessão" && db.sessao?.revisao) {
     rota.view = "Revisar";
@@ -812,7 +847,13 @@ function seguirNoInstituto(d, sentido) {
 // Fixar o capítulo (E17): volta ao capítulo do artigo aberto e leva o foco ao
 // bloco dos casos, que fica depois dos artigos.
 function mostrarFixar(aviso) {
-  institutoLei = { id: institutoLei.id, etapa: "capitulo", aviso };
+  institutoLei = {
+    id: institutoLei.id,
+    etapa: "capitulo",
+    aba: institutoLei.aba,
+    aviso,
+  };
+  registrarContextoDaLei();
   render();
   const bloco = main.querySelector("#titulo-fixar");
   bloco?.focus({ preventScroll: true });
@@ -826,6 +867,7 @@ async function acaoDoMicroecossistema(nome, alvo) {
   if (nome === "instituto-mapa" || nome === "instituto-laboratorio") {
     lenteLei = nome === "instituto-mapa" ? "instituto" : "laboratorio";
     institutoLei = { id: institutoLei.id, etapa: "instituto" };
+    registrarContextoDaLei();
     render();
     main
       .querySelector(
@@ -838,7 +880,9 @@ async function acaoDoMicroecossistema(nome, alvo) {
   const aba = /^instituto-aba\/(ler|recordar|aplicar)$/.exec(nome);
   if (aba) {
     if (institutoLei.etapa !== "capitulo") return true;
+    if ((institutoLei.aba ?? "ler") === aba[1]) return true;
     institutoLei = { ...institutoLei, aba: aba[1], aviso: undefined };
+    registrarContextoDaLei();
     render();
     main
       .querySelector(`[data-a="instituto-aba/${aba[1]}"]`)
@@ -911,9 +955,11 @@ async function casoDoCapitulo(nome, aberto) {
     institutoLei = {
       id: institutoLei.id,
       etapa: "caso",
+      aba: institutoLei.aba,
       caso: [aberto[1], aberto[2]],
       aberta: false,
     };
+    registrarContextoDaLei();
     render();
     main.querySelector("#titulo-caso")?.focus({ preventScroll: true });
     globalThis.scrollTo(0, 0);
@@ -1201,16 +1247,33 @@ formBusca.addEventListener("submit", (e) => {
 // Com o texto integral, cada tecla não refaz a busca: ela espera uma pausa
 // curta e atualiza só as regiões que mudaram (src/app/regioes.js).
 let esperaDaBusca;
+function atualizarConsultaDaLei(consulta) {
+  const buscaAtiva = globalThis.history.state?.buscaDoInstituto;
+  const noInstituto =
+    modoLei === "instituto" &&
+    institutoLei.id &&
+    (buscaAtiva || !acervo.consulta.trim());
+  if (noInstituto) {
+    if (!consulta.trim() && buscaAtiva) {
+      globalThis.history.back();
+      return;
+    }
+    acervo = { ...acervo, consulta };
+    registrarContextoDaLei(
+      Boolean(buscaAtiva) || !consulta.trim(),
+      Boolean(consulta.trim()),
+    );
+  } else {
+    acervo = { consulta, selecao: undefined, artigo: undefined };
+    registrarContextoDaLei(true);
+  }
+}
+
 campoBusca.addEventListener("input", () => {
   if (view !== "Lei" || interagindo || falhas.ativa() || !db) return;
   if (campoBusca.value.trim()) pedirTextoIntegral();
   limiteResultados = LIMITE_RESULTADOS_LEI;
-  acervo = {
-    consulta: campoBusca.value,
-    selecao: undefined,
-    artigo: undefined,
-  };
-  globalThis.history.replaceState({ acervo }, "", endereco("Lei"));
+  atualizarConsultaDaLei(campoBusca.value);
   globalThis.clearTimeout(esperaDaBusca);
   esperaDaBusca = globalThis.setTimeout(() => {
     if (
@@ -1377,8 +1440,7 @@ document.addEventListener("click", async (e) => {
   }
   if (nome === "limpar-busca") {
     limiteResultados = LIMITE_RESULTADOS_LEI;
-    acervo = { consulta: "", selecao: undefined, artigo: undefined };
-    globalThis.history.replaceState({ acervo }, "", endereco("Lei"));
+    atualizarConsultaDaLei("");
     campoBusca.value = "";
     atualizarBusca();
     campoBusca.focus();
@@ -1465,14 +1527,20 @@ document.addEventListener("click", async (e) => {
       lenteLei = "texto";
       institutoLei = { id: undefined, etapa: "instituto" };
       navegar("Lei", { consulta: "", selecao: undefined, artigo: undefined });
-    } else render();
+    } else {
+      registrarContextoDaLei();
+      render();
+    }
     main.querySelector(`[data-a="lei-modo/${modo}"]`)?.focus({
       preventScroll: true,
     });
     return;
   }
   if (view === "Lei" && (await acaoDoMicroecossistema(nome, alvo))) return;
-  if (view === "Lei" && laboratorio.agir(nome)) return;
+  if (view === "Lei" && laboratorio.agir(nome)) {
+    if (nome.startsWith("lab-escolher/")) registrarContextoDaLei(true);
+    return;
+  }
   const casoAberto = /^instituto-caso\/([^/]+)\/([^/]+)$/.exec(nome);
   if (
     view === "Lei" &&
@@ -1510,6 +1578,7 @@ document.addEventListener("click", async (e) => {
     }
     if (comando === "instituto-voltar-artigos") {
       institutoLei = { id: institutoLei.id, etapa: "capitulo" };
+      registrarContextoDaLei();
       render();
       main.querySelector("#titulo-capitulo")?.focus({ preventScroll: true });
       globalThis.scrollTo(0, 0);
@@ -1524,6 +1593,8 @@ document.addEventListener("click", async (e) => {
       institutoLei = escolha
         ? { id: undefined, etapa: "instituto" }
         : { id: institutoLei.id, etapa: "instituto" };
+      acervo = { consulta: "", selecao: undefined, artigo: undefined };
+      registrarContextoDaLei();
       render();
       main
         .querySelector(escolha ? "#titulo-escolha" : "#titulo-instituto")
@@ -1536,6 +1607,7 @@ document.addEventListener("click", async (e) => {
     if (comando === "instituto") {
       modoLei = "instituto";
       institutoLei = { id: instituto.id, etapa: "instituto" };
+      registrarContextoDaLei();
       pedirTextoIntegral();
       render();
       main.querySelector("#titulo-instituto")?.focus({ preventScroll: true });
@@ -1624,6 +1696,16 @@ document.addEventListener("click", async (e) => {
     const origem = retornoLei;
     retornoLei = undefined;
     if (origem.tipo === "mapa") {
+      if (origem.contexto) {
+        aplicarEstadoDaLei(origem.contexto.lei);
+        acervo = origem.contexto.acervo;
+        registrarContextoDaLei(true);
+        render();
+        main
+          .querySelector("#titulo-etapa, #titulo-instituto")
+          ?.focus({ preventScroll: true });
+        return;
+      }
       lenteLei = "instituto";
       etapaDoMapa = origem.etapaId;
       if (origem.selecao) acervo = { ...acervo, selecao: origem.selecao };
@@ -1675,6 +1757,8 @@ document.addEventListener("click", async (e) => {
         artigo: undefined,
       });
     } else {
+      if (view === "Lei" && modoLei === "instituto")
+        registrarContextoDaLei(!doPainel);
       render();
     }
     const destino = doPainel
@@ -1687,6 +1771,7 @@ document.addEventListener("click", async (e) => {
     const visao = nome.slice("mapa-visao/".length);
     if (!["conceitos", "etapas", "contraste", "caso"].includes(visao)) return;
     visaoDoMapa = visao;
+    if (view === "Lei" && modoLei === "instituto") registrarContextoDaLei(true);
     render();
     main.querySelector(`[data-a="${globalThis.CSS.escape(nome)}"]`)?.focus({
       preventScroll: true,
@@ -1701,6 +1786,7 @@ document.addEventListener("click", async (e) => {
     conceitoDoMapa = cid;
     artigoDoConceito = undefined;
     if (achado?.etapaId) etapaDoMapa = achado.etapaId;
+    if (view === "Lei" && modoLei === "instituto") registrarContextoDaLei(true);
     render();
     const leitura = main.querySelector("#titulo-cerebro-leitura");
     if (leitura) {
@@ -1718,6 +1804,7 @@ document.addEventListener("click", async (e) => {
     conceitoDoMapa = cid;
     artigoDoConceito = aid;
     if (achado?.etapaId) etapaDoMapa = achado.etapaId;
+    if (view === "Lei" && modoLei === "instituto") registrarContextoDaLei(true);
     render();
     const cartao = main.querySelector(
       `[data-conceito-artigo-card="${globalThis.CSS.escape(aid)}"]`,
@@ -1863,8 +1950,13 @@ document.addEventListener("click", async (e) => {
         unidadesDoInstituto(catalogo, i).includes(unidadeEscolhida),
       );
     // Na busca e na leitura antiga da unidade, a unidade abre ali mesmo.
+    const daBuscaDoInstituto =
+      view === "Lei" && globalThis.history.state?.buscaDoInstituto;
     const naConsulta =
-      view === "Lei" && (Boolean(acervo.consulta) || modoLei === "unidade");
+      view === "Lei" &&
+      (modoLei === "unidade" ||
+        (Boolean(acervo.consulta) && !daBuscaDoInstituto));
+    if (daBuscaDoInstituto) lenteLei = "texto";
     if (institutoDaUnidade && !naConsulta) {
       modoLei = "instituto";
       institutoLei = {
@@ -1886,7 +1978,8 @@ document.addEventListener("click", async (e) => {
       alvoFoco?.scrollIntoView?.({ block: "start" });
       return;
     }
-    if (modoLei === "instituto" && !acervo.consulta) modoLei = "unidade";
+    if (modoLei === "instituto" && (!acervo.consulta || daBuscaDoInstituto))
+      modoLei = "unidade";
     navegar("Lei", {
       consulta,
       selecao: nome.slice("selecionar/".length),
@@ -1917,8 +2010,15 @@ document.addEventListener("click", async (e) => {
       }
     }
     const naLei = view === "Lei";
-    const consulta = naLei ? acervo.consulta : "";
-    if (naLei && lenteLei === "instituto" && alvo.dataset.lente === "texto") {
+    const daBuscaDoInstituto =
+      naLei && globalThis.history.state?.buscaDoInstituto;
+    const consulta = naLei && !daBuscaDoInstituto ? acervo.consulta : "";
+    if (
+      naLei &&
+      !daBuscaDoInstituto &&
+      lenteLei === "instituto" &&
+      alvo.dataset.lente === "texto"
+    ) {
       const botaoAtivo = main.querySelector('.mapa-meio[aria-pressed="true"]');
       const etapaIdAtiva =
         botaoAtivo?.dataset.a?.slice("etapa-mapa/".length) ?? etapaDoMapa;
@@ -1932,6 +2032,14 @@ document.addEventListener("click", async (e) => {
       }
       retornoLei = {
         tipo: "mapa",
+        ...(modoLei === "instituto"
+          ? {
+              contexto: {
+                acervo,
+                lei: { ...estadoDaLei(), retorno: undefined },
+              },
+            }
+          : {}),
         etapaId: etapaIdAtiva,
         selecao: acervo.selecao,
         rotulo: "← Voltar ao Mapa · Etapa " + nEtapa,
@@ -1940,7 +2048,8 @@ document.addEventListener("click", async (e) => {
       retornoLei = { tipo: "revisar", rotulo: "← Voltar à Revisão" };
     }
     // Os mapas e os grifos devolvem ao texto, no ponto do artigo ou do grifo.
-    if (alvo.dataset.lente === "texto") lenteLei = "texto";
+    if (alvo.dataset.lente === "texto" || daBuscaDoInstituto)
+      lenteLei = "texto";
     // De fora da Lei, ou para um artigo sem instituto, o artigo abre na
     // leitura isolada (D39); dentro do instituto, no capítulo dele.
     if (
