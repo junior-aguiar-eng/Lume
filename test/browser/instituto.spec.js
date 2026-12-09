@@ -29,7 +29,7 @@ async function abrirCapituloIV(page, { toque = false } = {}) {
   await expect(barra(page)).toContainText("0 de 10 artigos estudados");
 }
 
-// Do capítulo (lista de cartões) ao primeiro artigo em foco.
+// Do capítulo (um artigo por vez) ao primeiro artigo em foco.
 async function focarPrimeiro(page, { toque = false } = {}) {
   const alvo = page
     .locator('[data-cartao-artigo] [data-a^="instituto-artigo/"]')
@@ -38,21 +38,52 @@ async function focarPrimeiro(page, { toque = false } = {}) {
   await expect(posicao(page)).toContainText("CC, art. 1.804 · artigo 1 de 10");
 }
 
-test("V18: o capítulo mostra os artigos em cartões, sem lentes nem painel", async ({
+test("V18 (R04): o capítulo mostra um artigo por vez, com chips, Anterior e Próximo", async ({
   page,
 }) => {
   await abrirCapituloIV(page);
-  await expect(cartoes(page)).toHaveCount(10);
+  const chips = page.locator(".capitulo-chip");
+  await expect(chips).toHaveCount(10);
+  await expect(cartoes(page)).toHaveCount(1);
   await expect(page.locator(".lei-ferramentas")).toHaveCount(0);
   await expect(page.locator("#lei-painel")).toHaveCount(0);
   await expect(barra(page)).toContainText("Capítulo IV · arts. 1.804 a 1.813");
+  const lugar = page.locator("[data-capitulo-posicao]");
+  await expect(lugar).toHaveText("Artigo 1 de 10");
+  await expect(chips.first()).toHaveAttribute("aria-current", "true");
+  await expect(botao(page, "‹ Anterior")).toBeDisabled();
 
-  // "Entendi" no cartão grava a leitura e a contagem sobe, sem sair do capítulo.
-  const primeiro = cartoes(page).first();
-  await primeiro.getByRole("button", { name: /^Entendi/ }).click();
-  await expect(primeiro).toContainText("Lido");
+  // "Entendi" grava a leitura, marca o chip e leva o foco a Próximo.
+  await cartoes(page)
+    .getByRole("button", { name: /^Entendi/ })
+    .click();
+  await expect(cartoes(page)).toContainText("Lido");
   await expect(barra(page)).toContainText("1 de 10 artigos estudados");
+  await expect(chips.first()).toHaveClass(/capitulo-chip-lido/);
+  await expect(botao(page, "Próximo ›")).toBeFocused();
   await expect(page.locator("[data-lei-posicao]")).toHaveCount(0);
+
+  // Próximo anda um artigo e mantém o foco no botão.
+  await page.keyboard.press("Enter");
+  await expect(lugar).toHaveText("Artigo 2 de 10");
+  await expect(page).toHaveURL(/artigo=cc\.1805\.v1$/);
+  await expect(botao(page, "Próximo ›")).toBeFocused();
+  await expect(cartoes(page)).toContainText("Art. 1.805");
+
+  // O chip leva direto ao artigo; no último, Próximo vira "Ir para o caso".
+  await page.getByRole("button", { name: "Art. 1.813", exact: true }).click();
+  await expect(lugar).toHaveText("Artigo 10 de 10");
+  await expect(
+    page.getByRole("button", { name: "Art. 1.813", exact: true }),
+  ).toBeFocused();
+  await expect(botao(page, "Próximo ›")).toHaveCount(0);
+  await botao(page, "‹ Anterior").click();
+  await expect(lugar).toHaveText("Artigo 9 de 10");
+  await page.getByRole("button", { name: "Art. 1.813", exact: true }).click();
+  await botao(page, "Ir para o caso ›").click();
+  await expect(
+    page.getByRole("heading", { name: "Fixar este capítulo" }),
+  ).toBeFocused();
 });
 
 test("V18: Entendi, próximo avança sem regravar a avaliação ainda válida", async ({
@@ -123,7 +154,7 @@ test("V18: do instituto ao art. 1.813 por teclado, com n de N correto", async ({
   // De volta ao capítulo: nove artigos lidos.
   await page.getByRole("button", { name: /^‹ Da Aceitação/ }).click();
   await expect(barra(page)).toContainText("9 de 10 artigos estudados");
-  await expect(page.locator(".lei-lido")).toHaveCount(9);
+  await expect(page.locator(".capitulo-chip-lido")).toHaveCount(9);
 });
 
 test("V18/V19: o último artigo leva à fixação, o próximo capítulo é opcional e o progresso persiste", async ({
@@ -246,11 +277,15 @@ test.describe("tela larga", () => {
     await expect(barra(page)).toContainText(
       "Capítulo VI · arts. 1.819 a 1.823",
     );
-    // Em tela larga os cartões do capítulo ocupam duas colunas.
-    const esquerdas = await cartoes(page).evaluateAll((els) =>
-      els.map((e) => Math.round(e.getBoundingClientRect().left)),
-    );
-    expect(new Set(esquerdas).size).toBe(2);
+    // Um artigo por vez (R04), com os chips numa só linha.
+    await expect(cartoes(page)).toHaveCount(1);
+    const topos = await page
+      .locator(".capitulo-chip")
+      .evaluateAll((els) =>
+        els.map((e) => Math.round(e.getBoundingClientRect().top)),
+      );
+    expect(topos.length).toBe(5);
+    expect(new Set(topos).size).toBe(1);
   });
 });
 

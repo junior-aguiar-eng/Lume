@@ -114,12 +114,14 @@ test("o percurso de credores fecha com o caso original e o recupera após recarg
   );
 });
 
-test("V29: a busca preserva a aba do capítulo ao voltar e recarregar", async ({
+test("V29: a busca preserva o artigo do capítulo ao voltar e recarregar", async ({
   page,
 }) => {
   await abrirSucessoes(page);
   await botao(page, /Da Aceitação e Renúncia da Herança/).click();
-  await page.locator('[data-a="instituto-aba/recordar"]').click();
+  await botao(page, "Art. 1.806").click();
+  const lugar = page.locator("[data-capitulo-posicao]");
+  await expect(lugar).toHaveText("Artigo 3 de 10");
   const busca = page.getByRole("searchbox", {
     name: "Buscar instituto ou artigo",
   });
@@ -136,10 +138,10 @@ test("V29: a busca preserva a aba do capítulo ao voltar e recarregar", async ({
   await page.goBack();
   await expect(resultados).toBeVisible();
   await page.goBack();
-  await expect(page.locator("#titulo-recordar")).toBeVisible();
+  await expect(lugar).toHaveText("Artigo 3 de 10");
   await expect(busca).toHaveValue("");
   await page.reload();
-  await expect(page.locator("#titulo-recordar")).toBeVisible();
+  await expect(lugar).toHaveText("Artigo 3 de 10");
 });
 
 test("V28: Voltar e Avançar restauram o laboratório escolhido no instituto", async ({
@@ -168,12 +170,11 @@ test("V28: ao consultar o CPC, o retorno restaura o Mapa no instituto", async ({
   await expect(botao(page, "Mapa conceitual")).toBeVisible();
 });
 
-test("V29: recarregar o caso preserva sua abertura e Voltar recupera Aplicar", async ({
+test("V29: recarregar o caso preserva sua abertura e Voltar recupera o capítulo", async ({
   page,
 }) => {
   await abrirSucessoes(page);
   await botao(page, /Da Aceitação e Renúncia da Herança/).click();
-  await page.locator('[data-a="instituto-aba/aplicar"]').click();
   await page.locator('[data-a^="instituto-caso/"]').first().click();
   const titulo = page.locator("#titulo-caso");
   await expect(titulo).toBeVisible();
@@ -181,9 +182,8 @@ test("V29: recarregar o caso preserva sua abertura e Voltar recupera Aplicar", a
   await page.reload();
   await expect(titulo).toHaveText(nome);
   await page.goBack();
-  await expect(
-    page.locator('[data-a="instituto-aba/aplicar"]'),
-  ).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("[data-capitulo-barra]")).toBeVisible();
+  await expect(page.locator("[data-fixar-capitulo]")).toBeVisible();
 });
 
 test("V28 (R03): o índice traz capítulos, Para fixar o que leu e as ferramentas complementares", async ({
@@ -241,42 +241,49 @@ test("V28 (R03): o índice traz capítulos, Para fixar o que leu e as ferramenta
   await expect(capitulos).toBeVisible();
 });
 
-test("V29: Recordar esconde a resposta até revelar e a primeira nota cria o cartão fora da sessão", async ({
+test("V29 (R04): sem Recordar no capítulo, a pergunta do capítulo lido entra em Revisar", async ({
   page,
 }) => {
   await abrirSucessoes(page);
   await page
     .getByRole("button", { name: /Da Aceitação e Renúncia da Herança/ })
     .click();
-  await page.locator('[data-a="instituto-aba/recordar"]').click();
-  await expect(page.locator("#titulo-recordar")).toBeVisible();
-  const item = page.locator("[data-pergunta-item]").first();
-  await expect(item).toBeVisible();
-  await expect(item.locator('[data-a^="instituto-nota/"]')).toHaveCount(0);
+  // O capítulo não tem mais abas nem perguntas com nota.
+  await expect(page.locator('[data-a^="instituto-aba/"]')).toHaveCount(0);
+  await expect(page.locator('[data-a^="instituto-nota/"]')).toHaveCount(0);
+  await expect(page.locator("[data-pergunta-item]")).toHaveCount(0);
 
-  await item.getByRole("button", { name: "Mostrar resposta" }).click();
-  const id = await item
-    .locator('[data-a^="instituto-nota/"]')
+  // Lido o capítulo inteiro, suas perguntas entram em Revisar como novas.
+  for (let n = 1; n <= 10; n++) {
+    await page
+      .locator("[data-cartao-artigo]")
+      .getByRole("button", { name: /^Entendi/ })
+      .click();
+    if (n < 10) await botao(page, "Próximo ›").click();
+  }
+  await expect(page.locator("[data-capitulo-barra]")).toContainText(
+    "10 de 10 artigos estudados",
+  );
+  await page
+    .locator('header [data-a="Revisar"], nav [data-a="Revisar"]')
     .first()
-    .getAttribute("data-pergunta");
+    .click();
+  await botao(page, "Iniciar revisões").click();
+  const atual = page.locator(".revisar-motivo");
+  await expect(atual).toContainText("Primeira vez em Revisar");
+  const id = await page.locator('[data-a="abrir"]').getAttribute("data-item");
   expect(id).toBeTruthy();
-  await item.locator('[data-a="instituto-nota/3"]').click();
-  await expect(item.locator("[data-pergunta-agendada]")).toBeVisible();
+  expect((await lerBanco(page)).estado.cards[id]).toBeUndefined();
+  await page.locator('[data-a="abrir"]').click();
+  await page.locator('[data-a="3"]').click();
 
+  await expect
+    .poll(async () => Boolean((await lerBanco(page)).estado.cards[id]))
+    .toBe(true);
   const { estado } = await lerBanco(page);
-  expect(estado.cards[id]).toBeTruthy();
   const evento = estado.historico.find((e) => e.perguntaId === id);
-  expect(evento).toBeTruthy();
-  expect(evento.sessaoId).toBeUndefined();
-  // Nenhuma sessão é aberta por recordar no capítulo.
-  expect(estado.sessao ?? null).toBeNull();
-
-  // Pergunta já agendada não aceita nova nota: fica para o Revisar.
-  await page.reload();
-  const mesma = page.locator(`[data-pergunta-item]`).first();
-  await mesma.getByRole("button", { name: "Mostrar resposta" }).click();
-  await expect(mesma.locator("[data-pergunta-agendada]")).toBeVisible();
-  await expect(mesma.locator('[data-a^="instituto-nota/"]')).toHaveCount(0);
+  expect(evento.revisao).toBe(true);
+  expect(evento.sessaoId).toBe(estado.sessao.id);
 });
 
 test("V30: unidade escolhida fora da Lei abre destacada no instituto e a rota antiga segue por unidade", async ({

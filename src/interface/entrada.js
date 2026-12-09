@@ -176,7 +176,7 @@ function linhaDeRevisao(db, filaDoDia, proxima) {
       "revisar",
       "revisar",
       "Para revisar",
-      html("Venceram: " + descricaoDaFila(filaDoDia)),
+      html("Na fila: " + descricaoDaFila(filaDoDia)),
       quantidade(filaDoDia.length, "item", "itens"),
     );
   return linhaDeAcao(

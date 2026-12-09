@@ -89,6 +89,11 @@ function referencia({ d, caso, contraste }) {
     : "Item indisponível";
 }
 
+// Pergunta nova do capítulo lido (R04): está na fila sem cartão; a primeira
+// nota, aqui, cria o cartão.
+const novaDoCapitulo = (item) =>
+  !item.card && !ehCaso(item.id) && !ehContraste(item.id) && !ehArtigo(item.id);
+
 // Grupo de cada item da fila: artigo, item atrasado (venceu antes de hoje)
 // ou item de hoje.
 function grupoDoItem(item, inicio) {
@@ -110,8 +115,7 @@ function abas(itens, atual, now, abaAtiva = "todos") {
   const inicio = inicioDoDia(now);
   const restantes = (atual < 0 ? itens : itens.slice(atual)).filter(
     (item) =>
-      item.card &&
-      item.card.dueAt <= now &&
+      (item.card ? item.card.dueAt <= now : novaDoCapitulo(item)) &&
       (ehCaso(item.id)
         ? item.caso
         : ehContraste(item.id)
@@ -213,7 +217,7 @@ function fila(itens, atual, now, congelada, abaAtiva = "todos") {
     ${abas(itens, atual, now, abaAtiva)}
     <div role="tabpanel" id="painel-fila" aria-label="Itens da fila"><ol>${linhas}</ol>
     <p class="revisar-nota" data-fila-vazia${visiveis > 0 ? " hidden" : ""}>Nenhum item neste grupo.</p></div>
-    <p class="revisar-nota">${congelada ? "A fila foi fixada no início da rodada. Clique em qualquer item pendente para puxá-lo ao centro." : "Perguntas e artigos vencidos, pela ordem de vencimento."}</p></aside>`;
+    <p class="revisar-nota">${congelada ? "A fila foi fixada no início da rodada. Clique em qualquer item pendente para puxá-lo ao centro." : "Itens vencidos, pela ordem de vencimento; depois, as perguntas novas do capítulo lido."}</p></aside>`;
 }
 
 // Eventos do cartão, do mais antigo ao mais recente, e a situação de hoje.
@@ -257,6 +261,10 @@ function motivos(db, item, now) {
     .map(
       ([quando, nota, contexto]) =>
         `<li><strong><time datetime="${quando.toISOString()}">${dia(quando)}</time> · ${html(nota)}</strong><span>${contexto}</span></li>`,
+    );
+  if (novaDoCapitulo(item) && item.p)
+    linhas.push(
+      "<li><strong>Primeira vez em Revisar</strong><span>Você leu os artigos que esta pergunta testa.</span></li>",
     );
   if (item.card) {
     const vencimento = item.card.dueAt;
@@ -378,7 +386,7 @@ function perguntaAtualHtml(s, item, catalogo, now) {
   if (!p)
     return `<p>O item salvo está fora do acervo disponível. Seu histórico foi preservado.</p>
       <div class="revisar-acoes">${btn("pular-indisponivel", "Continuar com o item disponível", true, id)}</div>`;
-  if (!card || card.dueAt > now)
+  if (card && card.dueAt > now)
     return `<p>Esta pergunta já foi avaliada ou ainda não venceu.</p>
       <div class="revisar-acoes">${btn("pular-indisponivel", "Continuar", true, id)}</div>`;
   const enunciado = `<article class="estudo-pergunta">${enunciadoDoItem(p)}</article>`;

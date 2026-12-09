@@ -178,7 +178,7 @@ test("Hoje recupera no foco o vencimento transcorrido com a aba suspensa", async
     "datetime",
     vence.toISOString(),
   );
-  const vencida = page.getByRole("button", { name: /^Para revisar.*Venceram/ });
+  const vencida = page.getByRole("button", { name: /^Para revisar.*Na fila/ });
   await expect(vencida).toHaveCount(0);
   await visibilidade(page, "hidden");
   await page.clock.setSystemTime(vence);
@@ -193,7 +193,7 @@ test("Hoje recupera no foco o vencimento transcorrido com a aba suspensa", async
     delete globalThis.document.visibilityState;
     globalThis.dispatchEvent(new globalThis.Event("focus"));
   });
-  await expect(vencida).toContainText("Venceram: 1 pergunta");
+  await expect(vencida).toContainText("Na fila: 1 pergunta");
   await vencida.click();
   await expect(
     page.getByRole("heading", { name: "Item 1 de 1" }),

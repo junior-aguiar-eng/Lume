@@ -13,6 +13,7 @@ import {
   estadoDoArtigo,
 } from "./dominio/revisao-artigos.js";
 import {
+  casoLiberadoNoCapitulo,
   casoPelaChave,
   registrarCasoDoCapitulo,
 } from "./dominio/casos-do-capitulo.js";
@@ -32,7 +33,6 @@ import {
   desfazerUltimaAvaliacao,
   migrarPercursos,
   prepararDesfazerRevisao,
-  registrarPerguntaAvulsa,
   secaoNaTrilha,
   unidadeDaSessao,
 } from "./dominio/sessao.js";
@@ -80,7 +80,6 @@ import {
 } from "./dominio/instituto.js";
 import {
   mapasDoInstituto,
-  perguntasDoCapitulo,
   unidadesDoInstituto,
 } from "./dominio/microecossistema.js";
 import { registrarOffline } from "./app/offline.js";
@@ -545,7 +544,6 @@ const estadoDaLei = () => ({
   instituto: {
     id: institutoLei.id,
     etapa: institutoLei.etapa,
-    aba: institutoLei.aba,
     caso: institutoLei.caso,
     destaque: institutoLei.destaque,
   },
@@ -781,11 +779,11 @@ async function registrarLeituraDoArtigo(acao) {
   if (retornoPendente) return;
   if (avancar) return seguirNoInstituto(d, 1);
   if (acao.cartao && view === "Lei") {
+    // No capítulo (R04), depois de Entendi o foco vai a Próximo (ou "Ir para
+    // o caso", no último artigo).
     render();
     main
-      .querySelector(
-        `[data-cartao-artigo="${globalThis.CSS.escape(d.id)}"] .lei-foco-link`,
-      )
+      .querySelector('[data-a="capitulo-proximo"], [data-a="capitulo-fixar"]')
       ?.focus({ preventScroll: true });
     return;
   }
@@ -878,7 +876,6 @@ function mostrarFixar(aviso) {
   institutoLei = {
     id: institutoLei.id,
     etapa: "capitulo",
-    aba: institutoLei.aba,
     aviso,
   };
   registrarContextoDaLei();
@@ -888,9 +885,62 @@ function mostrarFixar(aviso) {
   bloco?.scrollIntoView({ block: "start" });
 }
 
-// Microecossistema (E20): o mapa e o laboratório dentro do instituto, as abas
-// do capítulo e o Recordar. Devolve verdadeiro quando a ação era dele.
-async function acaoDoMicroecossistema(nome, alvo) {
+// Capítulo (R04): um artigo por vez. Os chips trocam o artigo, Anterior e
+// Próximo andam no capítulo e "Ir para o caso" leva ao bloco de fixação. O
+// foco fica no controle usado. Devolve verdadeiro quando a ação era dele.
+function andarNoCapitulo(nome) {
+  const chip = /^capitulo-artigo\/(.+)$/.exec(nome);
+  if (
+    !chip &&
+    !["capitulo-anterior", "capitulo-proximo", "capitulo-fixar"].includes(nome)
+  )
+    return false;
+  const instituto = catalogo.institutos.find((i) => i.id === institutoLei.id);
+  const atual = acervo.artigo && catalogo.dispositivos.get(acervo.artigo);
+  const capitulo =
+    modoLei === "instituto" &&
+    institutoLei.etapa === "capitulo" &&
+    instituto &&
+    atual &&
+    capituloDoArtigo(estruturaDoInstituto(catalogo, instituto), atual);
+  if (!capitulo) return true;
+  if (nome === "capitulo-fixar") {
+    mostrarFixar();
+    return true;
+  }
+  const lista = capitulo.artigos;
+  const i = lista.findIndex((a) => a.id === atual.id);
+  const destino = chip
+    ? lista.find((a) => a.id === chip[1])
+    : lista[i + (nome === "capitulo-anterior" ? -1 : 1)];
+  if (!destino || destino.id === atual.id) return true;
+  institutoLei = { id: instituto.id, etapa: "capitulo" };
+  notaStatus = null;
+  navegar(
+    "Lei",
+    {
+      consulta: "",
+      selecao: temaDoArtigo(catalogo, destino, acervo.selecao),
+      artigo: destino.id,
+    },
+    false,
+  );
+  const seletor = chip
+    ? `[data-a="capitulo-artigo/${globalThis.CSS.escape(destino.id)}"]`
+    : nome === "capitulo-proximo"
+      ? '[data-a="capitulo-proximo"], [data-a="capitulo-fixar"]'
+      : '[data-a="capitulo-anterior"]:not(:disabled), [data-a="capitulo-proximo"]';
+  main.querySelector(seletor)?.focus({ preventScroll: true });
+  // No celular, a fileira de chips rola: o chip do artigo atual fica à vista.
+  main
+    .querySelector('.capitulo-chip[aria-current="true"]')
+    ?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  return true;
+}
+
+// Microecossistema (E20): o mapa, os casos e o laboratório dentro do
+// instituto. Devolve verdadeiro quando a ação era dele.
+function acaoDoMicroecossistema(nome) {
   if (modoLei !== "instituto" || !institutoLei.id) return false;
   if (
     ["instituto-mapa", "instituto-casos", "instituto-laboratorio"].includes(
@@ -911,73 +961,6 @@ async function acaoDoMicroecossistema(nome, alvo) {
     globalThis.scrollTo(0, 0);
     return true;
   }
-  const aba = /^instituto-aba\/(ler|recordar|aplicar)$/.exec(nome);
-  if (aba) {
-    if (institutoLei.etapa !== "capitulo") return true;
-    if ((institutoLei.aba ?? "ler") === aba[1]) return true;
-    institutoLei = { ...institutoLei, aba: aba[1], aviso: undefined };
-    registrarContextoDaLei();
-    render();
-    main
-      .querySelector(`[data-a="instituto-aba/${aba[1]}"]`)
-      ?.focus({ preventScroll: true });
-    return true;
-  }
-  const d = acervo.artigo && catalogo.dispositivos.get(acervo.artigo);
-  const capitulo =
-    d &&
-    institutoLei.etapa === "capitulo" &&
-    capituloDoArtigo(
-      estruturaDoInstituto(
-        catalogo,
-        catalogo.institutos.find((i) => i.id === institutoLei.id),
-      ),
-      d,
-    );
-  const perguntaId = alvo.dataset.pergunta;
-  const item =
-    capitulo &&
-    perguntasDoCapitulo(catalogo, capitulo).find(
-      (p) => p.pergunta.id === perguntaId,
-    );
-  if (nome === "instituto-revelar") {
-    if (!item) return true;
-    institutoLei = {
-      ...institutoLei,
-      reveladas: [...new Set([...(institutoLei.reveladas ?? []), perguntaId])],
-    };
-    render();
-    main
-      .querySelector(
-        `[data-pergunta-item="${globalThis.CSS.escape(perguntaId)}"] [data-resposta]`,
-      )
-      ?.focus({ preventScroll: true });
-    return true;
-  }
-  const nota = /^instituto-nota\/([1-4])$/.exec(nome);
-  if (nota) {
-    // A nota só vale depois de ver a resposta (D21).
-    if (!item || !(institutoLei.reveladas ?? []).includes(perguntaId))
-      return true;
-    const proximo = globalThis.structuredClone(db);
-    const gravou = await registrarPerguntaAvulsa(
-      proximo,
-      item.unidade,
-      item.pergunta,
-      Number(nota[1]),
-      new Date(),
-    );
-    if (!gravou) return true;
-    await confirmar(proximo);
-    if (retornoPendente) return true;
-    render();
-    main
-      .querySelector(
-        `[data-pergunta-item="${globalThis.CSS.escape(perguntaId)}"] [data-pergunta-agendada]`,
-      )
-      ?.focus({ preventScroll: true });
-    return true;
-  }
   return false;
 }
 
@@ -985,11 +968,23 @@ async function acaoDoMicroecossistema(nome, alvo) {
 // sessão guiada não é tocada; o registro vai direto a `db.casos`.
 async function casoDoCapitulo(nome, aberto) {
   if (aberto) {
-    if (!casoPelaChave(catalogo, aberto[1], aberto[2])) return;
+    const item = casoPelaChave(catalogo, aberto[1], aberto[2]);
+    const instituto = catalogo.institutos.find((i) => i.id === institutoLei.id);
+    const d = acervo.artigo && catalogo.dispositivos.get(acervo.artigo);
+    const capitulo =
+      instituto &&
+      d &&
+      capituloDoArtigo(estruturaDoInstituto(catalogo, instituto), d);
+    // O caso que cruza só abre depois de ler as normas de fora (R04).
+    if (
+      !item ||
+      !capitulo ||
+      !casoLiberadoNoCapitulo(db, catalogo, capitulo, item)
+    )
+      return;
     institutoLei = {
       id: institutoLei.id,
       etapa: "caso",
-      aba: institutoLei.aba,
       caso: [aberto[1], aberto[2]],
       aberta: false,
     };
@@ -1464,6 +1459,7 @@ document.addEventListener("click", async (e) => {
     (nome.startsWith("artigo-") && !alvo.hasAttribute("data-avancar")) ||
     nome.startsWith("instituto/") ||
     nome.startsWith("instituto-artigo/") ||
+    nome.startsWith("capitulo-artigo/") ||
     (nome.startsWith("artigo/") && alvo.closest(".lei-instituto"));
   if (e.detail > 1 && !repeticaoSegura) return;
   if (falhas.ativa() && nome !== "tentar" && nome !== "carregar-versao") return;
@@ -1593,7 +1589,8 @@ document.addEventListener("click", async (e) => {
     globalThis.scrollTo(0, 0);
     return;
   }
-  if (view === "Lei" && (await acaoDoMicroecossistema(nome, alvo))) return;
+  if (view === "Lei" && acaoDoMicroecossistema(nome)) return;
+  if (view === "Lei" && andarNoCapitulo(nome)) return;
   if (view === "Lei" && laboratorio.agir(nome)) {
     if (nome.startsWith("lab-escolher/")) registrarContextoDaLei(true);
     return;

@@ -467,7 +467,7 @@ test.describe("leitura em celular", () => {
     await botao(page, "Salvar e sair").tap();
     await expect(titulo(page)).toHaveText("Hoje");
     const aviso = page.getByRole("button", {
-      name: /^Para revisar.*Venceram: 1 artigo/,
+      name: /^Para revisar.*Na fila: 1 artigo/,
     });
     await page.clock.fastForward(+vence - +agora - 1);
     await expect(aviso).toHaveCount(0);

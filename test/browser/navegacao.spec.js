@@ -206,7 +206,7 @@ test("Hoje prioriza a rodada interrompida e informa posição e unidades reais",
   );
   await page.goto("/");
   const linha = page.getByRole("button", { name: /^Para revisar/ });
-  await expect(linha).toContainText("Venceram: 2 perguntas");
+  await expect(linha).toContainText("Na fila: 2 perguntas");
   await expect(linha).toContainText("2 itens");
   await linha.click();
   await botao(page, "Revelar resposta").click();

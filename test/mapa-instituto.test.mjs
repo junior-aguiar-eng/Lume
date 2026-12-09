@@ -750,7 +750,7 @@ test("V04 (E01): artigo presente só no mapa (CPC, art. 48) abre a lente Institu
     perguntas: catalogo.perguntas,
     now: depois,
   });
-  assert.match(hojeCaso, /Venceram: 1 caso integrado/);
+  assert.match(hojeCaso, /Na fila: 1 caso integrado/);
   assert.match(hojeCaso, /1 item</);
   // Progresso mostra a mesma contagem unificada e o botão Iniciar revisões.
   const progCaso = tela(db, "Progresso", {

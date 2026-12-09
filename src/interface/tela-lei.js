@@ -35,14 +35,12 @@ import {
 } from "./mapa-instituto.js";
 import { meusGrifosHtml } from "./meus-grifos.js";
 import {
-  abasDoCapitulo,
   artigoEmFoco,
   barraDoCapitulo,
-  capituloEmCartoes,
+  capituloUmPorVez,
   escolhaDoInstituto,
   institutoEscolhido,
   passoDoArtigo,
-  recordarOCapitulo,
   trilhoDoInstituto,
   visaoDoInstituto,
   voltaAoInstituto,
@@ -722,9 +720,6 @@ export function telaLei(db, catalogo, estado, cartaoDoTema, now, demonstracao) {
                 : estado.instituto?.etapa === "capitulo"
                   ? "capitulo"
                   : "instituto";
-  const aba = ["recordar", "aplicar"].includes(estado.instituto?.aba)
-    ? estado.instituto.aba
-    : "ler";
   // O texto com lentes e painel é só da Lei por unidade e por diploma; no
   // instituto, capítulo e artigo têm telas próprias (D32).
   const noTexto = etapa === "texto";
@@ -774,13 +769,8 @@ export function telaLei(db, catalogo, estado, cartaoDoTema, now, demonstracao) {
   };
   const doCapitulo = () =>
     barraDoCapitulo(db, catalogo, instituto, d, estado.instituto?.aviso) +
-    abasDoCapitulo(db, catalogo, instituto, d, aba) +
-    (aba === "recordar"
-      ? recordarOCapitulo(db, catalogo, instituto, d, estado.instituto, now)
-      : aba === "aplicar"
-        ? fixarOCapitulo(db, catalogo, instituto, d)
-        : capituloEmCartoes(db, catalogo, instituto, d, textoDe) +
-          fixarOCapitulo(db, catalogo, instituto, d));
+    capituloUmPorVez(db, catalogo, instituto, d, textoDe) +
+    fixarOCapitulo(db, catalogo, instituto, d);
   const miolo =
     etapa === "escolha"
       ? escolhaDoInstituto(db, catalogo)

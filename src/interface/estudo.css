@@ -2005,7 +2005,7 @@ mark[data-grifo]:focus-visible {
   font-size: 0.75rem;
   font-weight: 600;
 }
-/* Capítulo (protótipo): cabeçalho fino e um cartão por artigo. */
+/* Capítulo (protótipo): cabeçalho fino; o miolo fica em capitulo.css. */
 .lei-capitulo-barra {
   padding: 0.6rem 0 0.8rem;
   border-bottom: 1px solid var(--borda);
@@ -2034,73 +2034,15 @@ mark[data-grifo]:focus-visible {
 .lei-capitulo-barra .lei-progresso {
   margin-top: 0.5rem;
 }
-.lei-cartoes {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(26rem, 100%), 1fr));
-  align-items: start;
-  gap: 0.65rem;
-  margin-top: 0.8rem;
-}
 /* O <article> global lê em serifa, com quebras preservadas e largura de
    leitura; o cartão é interface, e só o texto da lei usa a serifa. */
-.lei-cartao-artigo,
 .lei-zoom-cartao {
   max-width: none;
   white-space: normal;
   font: 400 0.95rem/1.4 var(--interface);
 }
-.lei-cartao-artigo .norma-integral,
 .lei-zoom-cartao .norma-integral {
   font-family: var(--editorial);
-}
-.lei-cartao-artigo {
-  padding: 0.85rem 1rem;
-  border: 1px solid var(--borda);
-  border-radius: var(--raio);
-  background: var(--superficie);
-}
-.lei-cartao-artigo .norma-integral {
-  font-size: 1.0625rem;
-  line-height: 1.55;
-}
-.lei-cartao-artigo[aria-current="true"] {
-  border-color: var(--principal);
-}
-.lei-cartao-liga {
-  display: flex;
-  flex-direction: column;
-  margin-top: 0.6rem;
-  padding-top: 0.5rem;
-  border-top: 1px solid var(--borda);
-}
-.lei-cartao-liga small {
-  color: var(--secundario);
-  font-size: 0.75rem;
-}
-.lei-cartao-liga strong {
-  font-size: 0.85rem;
-}
-.lei-cartao-acoes {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  margin-top: 0.4rem;
-}
-.lei-cartao-acoes button {
-  min-height: var(--alvo);
-  padding-inline: 0.9rem;
-}
-.lei-foco-link {
-  border-color: transparent;
-  background: transparent;
-  color: var(--principal-forte);
-  font-weight: 600;
-}
-.lei-lido {
-  color: var(--secundario);
-  font-size: 0.85rem;
-  font-weight: 600;
 }
 /* Artigo em foco (D32): uma coluna de leitura e a barra de passo na base. */
 .lei.lei-so-texto {

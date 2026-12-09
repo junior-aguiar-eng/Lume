@@ -8,15 +8,10 @@ import {
 import { nomeDaLei } from "../dados/diplomas.js";
 import { casosDoCapitulo } from "../dominio/casos-do-capitulo.js";
 import { conexoesDoArtigo } from "../dominio/conexoes.js";
-import {
-  conteudoDoInstituto,
-  perguntasDoCapitulo,
-} from "../dominio/microecossistema.js";
+import { conteudoDoInstituto } from "../dominio/microecossistema.js";
 import { estadoDoArtigo } from "../dominio/revisao-artigos.js";
-import { notas, previsoes } from "../dominio/revisao.js";
 import { avaliacaoArtigo } from "./avaliacao-artigo.js";
-import { html, intervalo, linhaDeAcao } from "./elementos.js";
-import { enunciadoDoItem, rotuloDoTipo, solucao } from "./itens.js";
+import { html, linhaDeAcao } from "./elementos.js";
 import { textoDaNorma } from "./lei.js";
 
 // Lei por instituto (E16, D31): área → instituto → capítulo → artigo. Estas
@@ -284,79 +279,6 @@ export function visaoDoInstituto(
 export const voltaAoInstituto = (instituto) =>
   `<p class="lei-caminho lei-volta-instituto"><button type="button" class="lei-voltar" data-a="instituto-voltar-capitulos">← ${html(instituto.titulo)}</button></p>`;
 
-// Abas do capítulo (E20): ler, recordar e aplicar a qualquer momento.
-export function abasDoCapitulo(db, catalogo, instituto, d, aba) {
-  const estrutura = estruturaDoInstituto(catalogo, instituto);
-  const capitulo = capituloDoArtigo(estrutura, d);
-  if (!capitulo) return "";
-  const perguntas = perguntasDoCapitulo(catalogo, capitulo).length;
-  const { proprios, cruzam } = estrutura.completa
-    ? casosDoCapitulo(db, catalogo, capitulo)
-    : { proprios: [], cruzam: [] };
-  const casos = proprios.length + cruzam.length;
-  const abas = [
-    ["ler", "Ler", ""],
-    ["recordar", "Recordar", perguntas],
-    ["aplicar", "Aplicar", casos],
-  ]
-    .map(
-      ([id, rotulo, n]) =>
-        `<button type="button" data-a="instituto-aba/${id}" aria-pressed="${id === aba}">${rotulo}${n === "" ? "" : ` <span class="lei-aba-n">${n}</span>`}</button>`,
-    )
-    .join("");
-  return `<div class="lei-diplomas lei-abas" role="group" aria-label="Etapas do capítulo">${abas}</div>`;
-}
-
-const criteriosDaNota = new Map([
-  [1, "Esqueci algo que muda a solução."],
-  [2, "Lembrei com grande esforço."],
-  [3, "Lembrei com esforço normal."],
-  [4, "Respondi de imediato."],
-]);
-
-function notasDaPergunta(id, now) {
-  const vencimentos = previsoes(null, now);
-  const botoes = [...notas]
-    .map(
-      ([n, rotulo]) =>
-        `<button type="button" data-a="instituto-nota/${n}" data-pergunta="${html(id)}" title="${html(criteriosDaNota.get(n))}">${html(rotulo)}<small>volta em ${intervalo(now, vencimentos.get(n))}</small></button>`,
-    )
-    .join("");
-  return `<div class="lei-notas" role="group" aria-label="Como foi">${botoes}</div>`;
-}
-
-// Recordar (E20): as perguntas que tocam o capítulo, cada uma com a resposta
-// oculta até o estudante pedir. A primeira nota leva a pergunta a Revisar.
-export function recordarOCapitulo(db, catalogo, instituto, d, estado, now) {
-  const estrutura = estruturaDoInstituto(catalogo, instituto);
-  const capitulo = capituloDoArtigo(estrutura, d);
-  if (!capitulo) return "";
-  const lista = perguntasDoCapitulo(catalogo, capitulo);
-  const reveladas = new Set(estado?.reveladas ?? []);
-  const itens = lista
-    .map(({ unidade, pergunta: p }) => {
-      const card = Object.hasOwn(db.cards, p.id) ? db.cards[p.id] : null;
-      const aberta = reveladas.has(p.id);
-      const depois = !aberta
-        ? `<p class="lei-recordar-acoes"><button type="button" data-a="instituto-revelar" data-pergunta="${html(p.id)}">Mostrar resposta</button></p>`
-        : solucao(p, catalogo.dispositivos, "Resposta", false, true) +
-          (card
-            ? `<p class="lei-ajuda" data-pergunta-agendada tabindex="-1">Esta pergunta já está em Revisar${card.dueAt > now ? ` e volta em ${intervalo(now, card.dueAt)}` : " e venceu"}.</p>`
-            : notasDaPergunta(p.id, now));
-      return `<li><article class="lei-recordar-item" data-pergunta-item="${html(p.id)}">
-        <p class="lei-legenda">${html(rotuloDoTipo(p))} · ${html(unidade.titulo)}</p>
-        <div class="lei-recordar-enunciado">${enunciadoDoItem(p)}</div>${depois}</article></li>`;
-    })
-    .join("");
-  return `<section class="lei-recordar" aria-labelledby="titulo-recordar">
-    <h2 id="titulo-recordar" tabindex="-1">Recordar</h2>
-    ${
-      lista.length
-        ? `<p class="lei-ajuda">Responda de cabeça antes de mostrar a resposta. A primeira nota agenda a pergunta em Revisar.</p><ol class="lei-recordar-lista">${itens}</ol>`
-        : "<p>Este capítulo ainda não tem pergunta.</p>"
-    }</section>`;
-}
-
 // Cabeçalho do capítulo (protótipo): a volta, a lei e o Título em pequeno, o
 // nome do capítulo com "n de N" e uma barra fina.
 export function barraDoCapitulo(db, catalogo, instituto, d, aviso) {
@@ -386,33 +308,58 @@ const verboDaLigacao = (l) =>
         ? "citado por"
         : "mesma unidade";
 
-// Capítulo: um cartão por artigo, com o texto, a primeira norma ligada e as
-// duas ações do protótipo, "Estudar com foco" e "Entendi".
-export function capituloEmCartoes(db, catalogo, instituto, d, textoDe) {
+// Capítulo (R04, protótipo 3.0): um artigo por vez. Os chips trocam o
+// artigo, Anterior e Próximo andam no capítulo e, no último, "Ir para o caso"
+// leva a "Fixar este capítulo". O artigo traz o texto, a primeira norma
+// ligada, "Estudar com foco" e "Entendi" (ou "Lido").
+export function capituloUmPorVez(db, catalogo, instituto, d, textoDe) {
   const estrutura = estruturaDoInstituto(catalogo, instituto);
   const capitulo = capituloDoArtigo(estrutura, d);
   if (!capitulo) return "";
-  const cartoes = capitulo.artigos
-    .map((a) => {
-      const { ligacoes } = conexoesDoArtigo(catalogo, a);
-      const [primeira] = ligacoes;
-      const ligacao = primeira
-        ? `<div class="lei-cartao-liga"><small>${html(nomeDaLei(primeira.artigo).nome)}</small><strong>Art. ${html(primeira.artigo.artigo)} · ${verboDaLigacao(primeira)}${ligacoes.length > 1 ? " · mais " + (ligacoes.length - 1) : ""}</strong></div>`
-        : "";
-      const lido = Boolean(estadoDoArtigo(db, a));
-      return `<article class="lei-cartao-artigo" data-cartao-artigo="${html(a.id)}"${a.id === d.id ? ' aria-current="true"' : ""}>
-        <div class="norma-integral">${textoDe(a)}</div>${ligacao}
-        <div class="lei-cartao-acoes">
-          <button type="button" class="lei-foco-link" data-a="instituto-artigo/${html(a.id)}">Estudar com foco ›<span class="oculto"> ${html(a.ref)}</span></button>
-          ${
-            lido
-              ? '<span class="lei-lido">Lido</span>'
-              : `<button type="button" data-a="artigo-entendi" data-item="${html(a.id)}" data-versao="${html(a.versaoTexto)}" data-cartao>Entendi<span class="oculto"> ${html(a.ref)}</span></button>`
-          }
-        </div></article>`;
+  const lista = capitulo.artigos;
+  const i = Math.max(
+    0,
+    lista.findIndex((a) => a.id === d.id),
+  );
+  const a = lista[i];
+  const chips = lista
+    .map((item) => {
+      const lido = Boolean(estadoDoArtigo(db, item));
+      return `<li><button type="button" class="capitulo-chip${lido ? " capitulo-chip-lido" : ""}" data-a="capitulo-artigo/${html(item.id)}"${item === a ? ' aria-current="true"' : ""}>Art. ${html(item.artigo)}${lido ? '<span class="oculto">, lido</span>' : ""}</button></li>`;
     })
     .join("");
-  return `<div class="lei-cartoes">${cartoes}</div>`;
+  const { ligacoes } = conexoesDoArtigo(catalogo, a);
+  const [primeira] = ligacoes;
+  const ligacao = primeira
+    ? `<p class="capitulo-liga"><small>${html(nomeDaLei(primeira.artigo).nome)}</small><strong>Art. ${html(primeira.artigo.artigo)} · ${verboDaLigacao(primeira)}${ligacoes.length > 1 ? " · mais " + (ligacoes.length - 1) : ""}</strong></p>`
+    : "";
+  const lido = Boolean(estadoDoArtigo(db, a));
+  const ultimo = i === lista.length - 1;
+  return `<section class="capitulo" aria-label="Artigos do capítulo">
+    <div class="capitulo-escolha">
+      <p class="lei-ajuda">Escolha o artigo</p>
+      <p class="capitulo-posicao" data-capitulo-posicao>Artigo ${i + 1} de ${lista.length}</p>
+    </div>
+    <ul class="capitulo-chips" aria-label="Artigos do capítulo">${chips}</ul>
+    <article class="capitulo-artigo" data-cartao-artigo="${html(a.id)}" aria-label="${html(a.ref)}">
+      <div class="norma-integral">${textoDe(a)}</div>${ligacao}
+      <div class="capitulo-artigo-acoes">
+        <button type="button" class="lei-foco-link" data-a="instituto-artigo/${html(a.id)}">Estudar com foco ›<span class="oculto"> ${html(a.ref)}</span></button>
+        ${
+          lido
+            ? '<span class="lei-lido">Lido</span>'
+            : `<button type="button" data-a="artigo-entendi" data-item="${html(a.id)}" data-versao="${html(a.versaoTexto)}" data-cartao>Entendi<span class="oculto"> ${html(a.ref)}</span></button>`
+        }
+      </div>
+    </article>
+    <div class="capitulo-passos" role="group" aria-label="Andar no capítulo">
+      <button type="button" data-a="capitulo-anterior"${i ? "" : " disabled"}>‹ Anterior</button>
+      ${
+        ultimo
+          ? '<button type="button" class="main" data-a="capitulo-fixar">Ir para o caso ›</button>'
+          : '<button type="button" class="main" data-a="capitulo-proximo">Próximo ›</button>'
+      }
+    </div></section>`;
 }
 
 // Artigo em foco (D32, protótipo): o texto, Ocultar, Grifar e Anotar, e o que
