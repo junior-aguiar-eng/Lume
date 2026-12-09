@@ -105,7 +105,7 @@ test("busca localiza a amostra pelo artigo e permite limpar uma busca vazia", as
   await page.goto("/");
   await page.getByRole("button", { name: "Lei", exact: true }).click();
   const busca = page.getByRole("searchbox", {
-    name: "Buscar na lei",
+    name: "Buscar instituto ou artigo",
   });
   for (const termo of ["1813", "1.813", "art. 1.813 CC"]) {
     await busca.fill(termo);

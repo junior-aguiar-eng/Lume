@@ -2,7 +2,8 @@ import { expect, test } from "@playwright/test";
 import { lerBanco } from "./banco.js";
 
 const botao = (page, name) => page.getByRole("button", { name, exact: true });
-const busca = (page) => page.getByRole("searchbox", { name: "Buscar na lei" });
+const busca = (page) =>
+  page.getByRole("searchbox", { name: "Buscar instituto ou artigo" });
 
 test("os códigos vêm inteiros, com a situação de conferência de cada artigo", async ({
   page,

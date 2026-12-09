@@ -375,9 +375,10 @@ const estadoLei = (extra = {}) => ({
   ...extra,
 });
 
-test("a lente Instituto só existe onde há mapa e traz etapas, aviso e a lei lado a lado", () => {
+test("o mapa do instituto só abre onde há mapa e traz etapas, aviso e a lei lado a lado", () => {
   const html = telaLei(vazio(), catalogo, estadoLei(), () => "", agora, true);
-  assert.match(html, /data-a="lei-lente\/instituto" aria-pressed="true"/);
+  // Sem seletor de lentes (R03): o mapa sai pelo "Voltar ao texto".
+  assert.match(html, /data-a="lei-lente\/texto">Voltar ao texto/);
   assert.match(html, /Sucessões, do óbito à partilha/);
   assert.match(html, /0 de 8 etapas integradas/);
   assert.match(html, /Mapa em demonstração[^<]*conferência humana/);
@@ -410,7 +411,7 @@ test("a lente Instituto só existe onde há mapa e traz etapas, aviso e a lei la
     agora,
     true,
   );
-  assert.doesNotMatch(semMapa, /lei-lente\/instituto/);
+  assert.doesNotMatch(semMapa, /Voltar ao texto/);
   assert.doesNotMatch(semMapa, /lei-instituto/);
 });
 

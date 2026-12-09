@@ -314,7 +314,7 @@ test("uma unidade retirada permite voltar à Lei com a sessão preservada", asyn
     page.getByRole("heading", { name: "Lei", exact: true }),
   ).toBeVisible();
   await expect(
-    page.getByRole("searchbox", { name: "Buscar na lei" }),
+    page.getByRole("searchbox", { name: "Buscar instituto ou artigo" }),
   ).toBeVisible();
   expect((await lerBanco(page)).estado.sessao.unidadeId).toBe("tema.retirado");
 });

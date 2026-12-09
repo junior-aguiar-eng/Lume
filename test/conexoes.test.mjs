@@ -4,7 +4,7 @@ import { globSync, readFileSync } from "node:fs";
 import { Rating } from "ts-fsrs";
 import { criarCatalogo, recortarAcervo } from "../src/dados/catalogo.js";
 import { migrarLegado } from "../src/dados/migracao.js";
-import { conexoesDoArtigo, mapaDaUnidade } from "../src/dominio/conexoes.js";
+import { conexoesDoArtigo } from "../src/dominio/conexoes.js";
 import {
   meusGrifos,
   organizarGrifos,
@@ -163,26 +163,6 @@ test("o desenho não entra na árvore de acessibilidade e resume as ligações e
   assert.match(saida, /O CC, art\. 1\.815-A cita este artigo\./);
 });
 
-test("o mapa da unidade traz os artigos por seção e as remissões entre eles", () => {
-  const unidade = real.unidades.find(
-    (u) => u.id === "civil.sucessoes.indignidade",
-  );
-  const mapa = mapaDaUnidade(real, unidade);
-  const unicos = new Set(
-    unidade.secoes.flatMap((s) =>
-      s.referencias.map((r) => real.dispositivos.get(r.id).artigo),
-    ),
-  );
-  assert.deepEqual(new Set(mapa.nos.map((no) => no.artigo.artigo)), unicos);
-  const cita = mapa.remissoes.map((r) => `${r.de.artigo}>${r.para.artigo}`);
-  assert.ok(cita.includes("1.815>1.814"));
-  assert.ok(cita.includes("1.815-A>1.815"));
-  // O art. 1.814 aparece em duas seções e fica na primeira.
-  const no = mapa.nos.find((n) => n.artigo.artigo === "1.814");
-  assert.equal(no.secao, 0);
-  assert.deepEqual(no.tambem, [1]);
-});
-
 test("os estados de estudo têm um só nome em todas as telas", async () => {
   assert.deepEqual(estados, ["nova", "em estudo", "para revisar", "dominada"]);
   assert.deepEqual(
@@ -332,35 +312,29 @@ const contexto = (extra = {}) => ({
   ...extra,
 });
 
-test("as lentes da Lei trocam o centro e mantêm as conexões no painel", () => {
+test("a Lei seca não tem seletor de lentes e Meus grifos ocupa a tela (R03)", () => {
   const estado = {
     selecao: "civil.sucessoes.indignidade",
     artigo: "cc.1815.v1",
     consulta: "",
   };
   const db = vazio();
-  const render = (lente) =>
-    telaLei(db, real, { ...estado, lente }, () => "<div>unidade</div>", t);
-  const texto = render(undefined);
+  const render = (extra) =>
+    telaLei(db, real, { ...estado, ...extra }, () => "<div>unidade</div>", t);
+  const texto = render({});
   assert.match(texto, /class="lei-capitulo"/);
-  assert.match(
-    texto,
-    /aria-pressed="true" ?>Texto|data-a="lei-lente\/texto" aria-pressed="true"/,
-  );
-  assert.match(render("mapa"), /Mapa da unidade · Indignidade sucessória/);
-  assert.match(render("grifos"), /<h2 id="titulo-meus-grifos"/);
-  assert.match(render("unidades"), /Unidades que estudam CC, art\. 1\.815/);
-  for (const lente of ["texto", "mapa", "grifos", "unidades"]) {
-    const saida = render(lente);
-    assert.match(
-      saida,
-      new RegExp(`data-a="lei-lente/${lente}" aria-pressed="true"`),
-    );
-    assert.match(saida, /<section class="lei-conexoes-bloco"/);
-    assert.match(saida, /<h1>Lei<\/h1>/);
-  }
-  // Uma lente desconhecida volta ao texto.
-  assert.match(render("outra"), /class="lei-capitulo"/);
+  assert.match(texto, /<section class="lei-conexoes-bloco"/);
+  assert.doesNotMatch(texto, /Lentes da Lei|data-a="lei-lente\//);
+  assert.doesNotMatch(texto, /Como percorrer a lei/);
+  assert.match(texto, /data-a="lei-modo\/instituto">‹ Índice da lei seca/);
+  // As lentes que saíram (mapa da unidade, unidades, laboratório) voltam ao texto.
+  for (const lente of ["mapa", "unidades", "laboratorio", "grifos", "outra"])
+    assert.match(render({ lente }), /class="lei-capitulo"/);
+  // Meus grifos é tela inteira do índice, com a volta a ele.
+  const grifos = render({ modo: "instituto", lente: "grifos" });
+  assert.match(grifos, /<h2 id="titulo-meus-grifos"/);
+  assert.match(grifos, /data-a="instituto-voltar">← Índice da lei seca/);
+  assert.doesNotMatch(grifos, /lei-estrutura|lei-conexoes-bloco/);
 });
 
 test("cada área tem cabeçalho com objeto e estado, trabalho e contexto (Hoje, desde a R02, é uma coluna só)", () => {

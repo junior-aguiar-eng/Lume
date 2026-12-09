@@ -27,11 +27,7 @@ import {
   textoDaNorma,
   zonasDoTexto,
 } from "./lei.js";
-import {
-  conexoesDoPainel,
-  etiquetaDeEstado,
-  mapaDaUnidadeHtml,
-} from "./mapa.js";
+import { conexoesDoPainel, etiquetaDeEstado } from "./mapa.js";
 import {
   mapaDoInstitutoHtml,
   marcaDePonte,
@@ -44,7 +40,6 @@ import {
   barraDoCapitulo,
   capituloEmCartoes,
   escolhaDoInstituto,
-  estruturaPorInstituto,
   institutoEscolhido,
   passoDoArtigo,
   recordarOCapitulo,
@@ -54,7 +49,6 @@ import {
 } from "./tela-instituto.js";
 import { mapasDoInstituto } from "../dominio/microecossistema.js";
 import { fixarOCapitulo, telaDoCaso } from "./fixar-capitulo.js";
-import { institutoDoArtigo } from "../dominio/instituto.js";
 import { laboratorioHtml } from "./laboratorio.js";
 
 // Tela Lei (seção 6.2): estrutura do código com domínio por capítulo,
@@ -136,50 +130,10 @@ function barra(valor, sigla) {
   return `<span class="lei-barra" aria-hidden="true"><span${classe} style="width: ${valor === undefined ? 0 : porcento(valor)}"></span></span>`;
 }
 
-// A unidade deixou de ser caminho próprio (D39): vive como sessão guiada do
-// instituto. O modo "unidade" só atende aos endereços antigos da unidade.
-const modosDaLei = [
-  ["instituto", "Por instituto"],
-  ["diploma", "Por diploma"],
-];
-
-// Lentes sobre o mesmo artigo: o texto legal, o mapa da unidade, os grifos
-// do estudante e as unidades que estudam o artigo.
-const lentesDaLei = [
-  ["texto", "Texto"],
-  ["mapa", "Mapa"],
-  ["grifos", "Grifos"],
-  ["unidades", "Unidades"],
-];
-
-// O instituto só vira lente quando existe um mapa para ele, e o laboratório,
-// quando o instituto do artigo tem laboratório disponível (E18).
-const lenteDoInstituto = ["instituto", "Instituto"];
-const lenteDoLaboratorio = ["laboratorio", "Laboratório"];
-
-function seletorDeLentes(lente, comInstituto, comLaboratorio) {
-  const botoes = [
-    ...lentesDaLei,
-    ...(comInstituto ? [lenteDoInstituto] : []),
-    ...(comLaboratorio ? [lenteDoLaboratorio] : []),
-  ]
-    .map(
-      ([id, rotulo]) =>
-        `<button type="button" data-a="lei-lente/${id}" aria-pressed="${id === lente}">${rotulo}</button>`,
-    )
-    .join("");
-  return `<div class="lei-diplomas lei-lentes" role="group" aria-label="Lentes da Lei">${botoes}</div>`;
-}
-
-function seletorDeModo(modo) {
-  const botoes = modosDaLei
-    .map(
-      ([id, rotulo]) =>
-        `<button type="button" data-a="lei-modo/${id}" aria-pressed="${id === modo}">${rotulo}</button>`,
-    )
-    .join("");
-  return `<div class="lei-diplomas lei-modos" role="group" aria-label="Como percorrer a lei">${botoes}</div>`;
-}
+// Fora do índice (Lei seca completa e a leitura antiga da unidade), a coluna
+// da estrutura abre com a volta ao índice da lei seca (R03).
+const voltaAoIndice =
+  '<p class="lei-caminho"><button type="button" class="lei-voltar" data-a="lei-modo/instituto">‹ Índice da lei seca</button></p>';
 
 // Unidades de estudo: reúnem artigos de um assunto, de qualquer diploma.
 // Filtro opcional por perfil de prova: só aparece se o acervo tiver tags, e
@@ -285,25 +239,17 @@ function estruturaDoDiploma(db, catalogo, d, now) {
     <h2>${html(d.diploma)}</h2><ol class="lei-capitulos">${capitulos}</ol>`;
 }
 
-function estrutura(
-  db,
-  catalogo,
-  d,
-  temas,
-  tema,
-  modo,
-  now,
-  perfil,
-  institutoId,
-  trilho,
-) {
+function estrutura(db, catalogo, d, temas, tema, modo, now, perfil, trilho) {
   const corpo =
     modo === "diploma"
-      ? estruturaDoDiploma(db, catalogo, d, now)
+      ? voltaAoIndice +
+        '<p class="lei-rotulo-grupo">Lei seca completa</p>' +
+        estruturaDoDiploma(db, catalogo, d, now)
       : modo === "instituto"
-        ? (trilho ?? estruturaPorInstituto(catalogo, institutoId))
-        : unidadesDeEstudo(db, catalogo, temas, tema, now, perfil);
-  return `<nav class="lei-estrutura" aria-label="Estrutura da lei">${seletorDeModo(modo)}${corpo}</nav>`;
+        ? trilho
+        : voltaAoIndice +
+          unidadesDeEstudo(db, catalogo, temas, tema, now, perfil);
+  return `<nav class="lei-estrutura" aria-label="Estrutura da lei">${corpo}</nav>`;
 }
 
 function grifosDoArtigoNaLei(db, catalogo, artigo) {
@@ -599,7 +545,7 @@ function grifos(db, catalogo, d) {
       ? '<p class="lei-nota">Grifos feitos no recorte da unidade.</p>'
       : "";
   const todos = db.grifos?.length
-    ? '<button type="button" data-a="lei-lente/grifos">Ver todos os meus grifos</button>'
+    ? '<button type="button" data-a="lei-grifos">Ver todos os meus grifos</button>'
     : "";
   return `<section aria-labelledby="painel-grifos"><h3 id="painel-grifos">Grifos</h3>
     ${lista.length ? '<ul class="lei-grifos">' + lista.map((g) => `<li><mark class="grifo grifo-${funcaoDoGrifo(g)}">${html(g.trecho)}</mark> <small>${rotulosDeGrifo.get(funcaoDoGrifo(g))}</small></li>`).join("") + "</ul>" + nota : "<p>Nenhum grifo neste artigo.</p>"}${todos}</section>`;
@@ -676,15 +622,12 @@ function centro(
   catalogo,
   {
     lente,
-    filtrosDeGrifos,
     etapaDoMapa,
     visaoDoMapa,
     conceitoDoMapa,
     artigoDoConceito,
     contrastes,
     mapaInstituto,
-    laboratorios,
-    laboratorio,
     oclusao,
   },
   tema,
@@ -692,19 +635,6 @@ function centro(
   cartaoDoTema,
   now,
 ) {
-  if (lente === "laboratorio" && laboratorios.length)
-    return laboratorioHtml(
-      catalogo,
-      laboratorios,
-      laboratorio?.id,
-      laboratorio?.estados ?? new Map(),
-    );
-  if (lente === "mapa") {
-    const unidade = tema ?? unidadesDoArtigo(catalogo, d)[0];
-    return unidade
-      ? mapaDaUnidadeHtml(db, catalogo, unidade, now)
-      : '<section class="lei-mapa"><h2 id="titulo-mapa" tabindex="-1">Mapa da unidade</h2><p>Este artigo não pertence a nenhuma unidade do acervo atual.</p></section>';
-  }
   if (lente === "instituto" && mapaInstituto)
     return mapaDoInstitutoHtml(
       db,
@@ -719,13 +649,6 @@ function centro(
         artigoConceitoId: artigoDoConceito,
       },
     );
-  if (lente === "grifos") return meusGrifosHtml(db, catalogo, filtrosDeGrifos);
-  if (lente === "unidades") {
-    const unidades = unidadesDoArtigo(catalogo, d);
-    return `<section class="lei-unidades" aria-labelledby="titulo-unidades">
-      <h2 id="titulo-unidades" tabindex="-1">Unidades que estudam ${html(d.ref)}</h2>
-      ${unidades.length ? unidades.map(cartaoDoTema).join("") : "<p>Este artigo não pertence a nenhuma unidade do acervo atual.</p>"}</section>`;
-  }
   return (
     (tema ? `<div class="lei-unidade-faixa">${cartaoDoTema(tema)}</div>` : "") +
     capitulo(db, catalogo, d, now, oclusao)
@@ -786,35 +709,30 @@ export function telaLei(db, catalogo, estado, cartaoDoTema, now, demonstracao) {
   const etapa =
     modo !== "instituto"
       ? "texto"
-      : !instituto
-        ? "escolha"
-        : ["artigo", "caso"].includes(estado.instituto?.etapa)
-          ? estado.instituto.etapa
-          : estado.lente === "instituto" && mapaDoInstituto
-            ? "mapa"
-            : estado.lente === "laboratorio" && labsDoInstituto.length
-              ? "laboratorio"
-              : estado.instituto?.etapa === "capitulo"
-                ? "capitulo"
-                : "instituto";
+      : estado.lente === "grifos"
+        ? "grifos"
+        : !instituto
+          ? "escolha"
+          : ["artigo", "caso"].includes(estado.instituto?.etapa)
+            ? estado.instituto.etapa
+            : estado.lente === "instituto" && mapaDoInstituto
+              ? "mapa"
+              : estado.lente === "laboratorio" && labsDoInstituto.length
+                ? "laboratorio"
+                : estado.instituto?.etapa === "capitulo"
+                  ? "capitulo"
+                  : "instituto";
   const aba = ["recordar", "aplicar"].includes(estado.instituto?.aba)
     ? estado.instituto.aba
     : "ler";
   // O texto com lentes e painel é só da Lei por unidade e por diploma; no
   // instituto, capítulo e artigo têm telas próprias (D32).
   const noTexto = etapa === "texto";
+  // Sem seletor de lentes (R03): o texto é a leitura; o mapa do instituto só
+  // abre por um "Ver no mapa" e volta ao texto pelo próprio botão.
   const mapaInstituto = mapaDaTela(catalogo, tema, d, estado.etapaDoMapa);
-  const comInstituto = Boolean(mapaInstituto);
-  const laboratorios = catalogo.laboratoriosDoInstituto(
-    institutoDoArtigo(catalogo, d)?.id,
-  );
-  const comLaboratorio = laboratorios.length > 0;
   const lente =
-    lentesDaLei.some(([id]) => id === estado.lente) ||
-    (comInstituto && estado.lente === "instituto") ||
-    (comLaboratorio && estado.lente === "laboratorio")
-      ? estado.lente
-      : "texto";
+    mapaInstituto && estado.lente === "instituto" ? "instituto" : "texto";
   const foco = Boolean(estado.focoLei);
   const oclusao = estado.oclusaoLei;
   const mostrarRetorno =
@@ -875,59 +793,71 @@ export function telaLei(db, catalogo, estado, cartaoDoTema, now, demonstracao) {
             cartaoDoTema,
             estado.instituto?.destaque,
           )
-        : etapa === "mapa"
-          ? voltaAoInstituto(instituto) +
-            mapaDoInstitutoHtml(
-              db,
-              catalogo,
-              mapaDoInstituto,
-              estado.etapaDoMapa,
-              now,
-              estado.contrastes,
-              {
-                visao: estado.visaoDoMapa,
-                conceitoId: estado.conceitoDoMapa,
-                artigoConceitoId: estado.artigoDoConceito,
-              },
-            )
-          : etapa === "laboratorio"
+        : etapa === "grifos"
+          ? (instituto
+              ? voltaAoInstituto(instituto)
+              : '<p class="lei-caminho lei-volta-instituto"><button type="button" class="lei-voltar" data-a="instituto-voltar">← Índice da lei seca</button></p>') +
+            meusGrifosHtml(db, catalogo, estado.filtrosDeGrifos)
+          : etapa === "mapa"
             ? voltaAoInstituto(instituto) +
-              laboratorioHtml(
+              mapaDoInstitutoHtml(
+                db,
                 catalogo,
-                labsDoInstituto,
-                estado.laboratorio?.id,
-                estado.laboratorio?.estados ?? new Map(),
+                mapaDoInstituto,
+                estado.etapaDoMapa,
+                now,
+                estado.contrastes,
+                {
+                  visao: estado.visaoDoMapa,
+                  conceitoId: estado.conceitoDoMapa,
+                  artigoConceitoId: estado.artigoDoConceito,
+                },
               )
-            : etapa === "capitulo"
-              ? doCapitulo()
-              : etapa === "caso"
-                ? telaDoCaso(db, catalogo, instituto, d, estado.instituto, now)
-                : etapa === "artigo"
-                  ? emFoco()
-                  : centro(
+            : etapa === "laboratorio"
+              ? voltaAoInstituto(instituto) +
+                laboratorioHtml(
+                  catalogo,
+                  labsDoInstituto,
+                  estado.laboratorio?.id,
+                  estado.laboratorio?.estados ?? new Map(),
+                )
+              : etapa === "capitulo"
+                ? doCapitulo()
+                : etapa === "caso"
+                  ? telaDoCaso(
                       db,
                       catalogo,
-                      {
-                        lente,
-                        filtrosDeGrifos: estado.filtrosDeGrifos,
-                        etapaDoMapa: estado.etapaDoMapa,
-                        visaoDoMapa: estado.visaoDoMapa,
-                        conceitoDoMapa: estado.conceitoDoMapa,
-                        artigoDoConceito: estado.artigoDoConceito,
-                        contrastes: estado.contrastes,
-                        mapaInstituto,
-                        laboratorios,
-                        laboratorio: estado.laboratorio,
-                        oclusao,
-                      },
-                      tema,
+                      instituto,
                       d,
-                      cartaoDoTema,
+                      estado.instituto,
                       now,
-                    );
+                    )
+                  : etapa === "artigo"
+                    ? emFoco()
+                    : centro(
+                        db,
+                        catalogo,
+                        {
+                          lente,
+                          etapaDoMapa: estado.etapaDoMapa,
+                          visaoDoMapa: estado.visaoDoMapa,
+                          conceitoDoMapa: estado.conceitoDoMapa,
+                          artigoDoConceito: estado.artigoDoConceito,
+                          contrastes: estado.contrastes,
+                          mapaInstituto,
+                          oclusao,
+                        },
+                        tema,
+                        d,
+                        cartaoDoTema,
+                        now,
+                      );
   const ferramentas = noTexto
-    ? `<div class="lei-ferramentas">${seletorDeLentes(lente, comInstituto, comLaboratorio)}<div class="lei-ferramentas-acoes">${botaoOclusao}${botaoFoco}</div></div>`
+    ? `<div class="lei-ferramentas"><div class="lei-ferramentas-acoes">${lente === "texto" ? botaoOclusao + botaoFoco : '<button type="button" data-a="lei-lente/texto">Voltar ao texto</button>'}</div></div>`
     : "";
+  // O índice, o mapa, o laboratório e os grifos ocupam a tela inteira; só o
+  // texto e o capítulo mantêm a coluna da estrutura.
+  const comEstrutura = ["texto", "capitulo"].includes(etapa);
   const passo =
     etapa === "artigo" ? passoDoArtigo(db, catalogo, instituto, d, now) : "";
   const lateral = noTexto
@@ -941,7 +871,7 @@ export function telaLei(db, catalogo, estado, cartaoDoTema, now, demonstracao) {
         estado.notaStatus,
       )
     : "";
-  return `${cabecalho(noTexto ? resumoDoCabecalho(db, catalogo, d, now) : {})}<div class="lei${foco && noTexto ? " lei-foco" : ""}${noTexto ? "" : " lei-sem-painel"}${["artigo", "caso"].includes(etapa) ? " lei-so-texto" : ""}${etapa === "artigo" ? " lei-com-passo" : ""}" data-foco="${foco}" data-modo="${modo}">${["artigo", "caso"].includes(etapa) ? "" : estrutura(db, catalogo, d, temas, tema, modo, now, estado.perfil, instituto?.id, etapa === "capitulo" ? trilhoDoInstituto(db, catalogo, instituto, d) : undefined)}
+  return `${cabecalho(noTexto ? resumoDoCabecalho(db, catalogo, d, now) : {})}<div class="lei${foco && noTexto ? " lei-foco" : ""}${noTexto ? "" : " lei-sem-painel"}${comEstrutura ? "" : " lei-so-texto"}${etapa === "artigo" ? " lei-com-passo" : ""}" data-foco="${foco}" data-modo="${modo}">${comEstrutura ? estrutura(db, catalogo, d, temas, tema, modo, now, estado.perfil, etapa === "capitulo" ? trilhoDoInstituto(db, catalogo, instituto, d) : undefined) : ""}
     <div class="lei-texto" data-regiao="trabalho">${barraRetorno}<div class="lei-carga" data-carga${carga ? "" : " hidden"}>${carga}</div>${ferramentas}${resultados(achados, d, busca, estado.limiteResultados)}${miolo}</div>
     ${lateral}${passo}</div>`;
 }

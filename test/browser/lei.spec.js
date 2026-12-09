@@ -75,7 +75,8 @@ test("remissão abre o artigo citado com anterior e seguinte do capítulo", asyn
   await expect(titulo(page)).toHaveText("Como se produz a exclusão");
 });
 
-const busca = (page) => page.getByRole("searchbox", { name: "Buscar na lei" });
+const busca = (page) =>
+  page.getByRole("searchbox", { name: "Buscar instituto ou artigo" });
 const painel = (page, name) => page.getByRole("complementary", { name });
 
 test("palavra do texto legal encontra o artigo com o diploma (A31)", async ({

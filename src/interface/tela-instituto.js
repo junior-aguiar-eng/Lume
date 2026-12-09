@@ -3,8 +3,6 @@ import {
   capituloDoArtigo,
   estruturaDoInstituto,
   progressoDe,
-  retomadaDoAcervo,
-  pontoDeRetomada,
   vizinhosNoInstituto,
 } from "../dominio/instituto.js";
 import { nomeDaLei } from "../dados/diplomas.js";
@@ -17,7 +15,7 @@ import {
 import { estadoDoArtigo } from "../dominio/revisao-artigos.js";
 import { notas, previsoes } from "../dominio/revisao.js";
 import { avaliacaoArtigo } from "./avaliacao-artigo.js";
-import { html, intervalo } from "./elementos.js";
+import { html, intervalo, linhaDeAcao } from "./elementos.js";
 import { enunciadoDoItem, rotuloDoTipo, solucao } from "./itens.js";
 import { textoDaNorma } from "./lei.js";
 
@@ -56,119 +54,132 @@ export function institutoEscolhido(catalogo, id) {
   return (catalogo.institutos ?? []).find((i) => i.id === id);
 }
 
-function rotuloDoPonto(ponto) {
-  if (!ponto) return "";
-  if (ponto.tipo === "comecar")
-    return "Começar pelo art. " + ponto.artigo.artigo;
-  if (ponto.tipo === "continuar")
-    return "Continuar de onde parei · art. " + ponto.artigo.artigo;
-  return "Reler desde o início";
+// Cartão do índice (revisão 3.0): rótulo e intervalo, título, situação e o
+// "n de N" com a barra fina. O conteúdo chega já escapado.
+function cartaoDoIndice(acao, rotulo, titulo, situacao, db, estrutura, lista) {
+  return `<li><button type="button" class="indice-cartao" data-a="${html(acao)}">
+    <span class="indice-cartao-rotulo">${rotulo}</span>
+    <span class="lei-cap-titulo">${titulo}</span>
+    <span class="indice-cartao-fim">${situacao ? `<small>${situacao}</small>` : ""}<span class="indice-contagem">${contagemCurta(db, estrutura, lista)}</span></span>
+    ${progresso(db, estrutura, lista)}</button></li>`;
 }
 
-function botaoContinuar(instituto, ponto) {
-  if (!ponto) return "";
-  const alvo = ponto.tipo === "concluido" ? undefined : ponto.artigo;
-  return `<button type="button" class="lei-continuar" data-a="instituto-continuar/${html(instituto.id)}"${alvo ? "" : " data-reler"}>${html(rotuloDoPonto(ponto))}</button>`;
+const tronco = (i) =>
+  `${html(i.tronco.sigla)} · arts. ${html(i.tronco.de)} a ${html(i.tronco.ate)}`;
+
+// Ferramentas complementares (registro de superfícies): ficam no fim do
+// índice e nunca no caminho principal.
+function ferramentasComplementares(linhas, extra = "") {
+  return `<section class="indice-secao" aria-labelledby="titulo-complementares">
+    <h3 id="titulo-complementares" class="indice-titulo-secao">Ferramentas complementares</h3>
+    <ul class="linhas-acao">${linhas.join("")}</ul>${extra}</section>`;
 }
 
-// Coluna da esquerda: as áreas e seus institutos, sempre à mão.
-export function estruturaPorInstituto(catalogo, institutoId) {
-  const areas = areasDoAcervo(catalogo)
-    .map(({ ramo, institutos }) => {
-      const itens = institutos
-        .map(
-          (i) =>
-            `<li><button type="button" data-a="instituto/${html(i.id)}" aria-pressed="${i.id === institutoId}"><span class="lei-cap-titulo">${html(i.titulo)}</span><small>${html(i.tronco.sigla)}, arts. ${html(i.tronco.de)} a ${html(i.tronco.ate)}</small></button></li>`,
-        )
-        .join("");
-      return `<h3>${html(ramo)}</h3><ul class="lei-temas">${itens}</ul>`;
-    })
-    .join("");
-  return `<h2>Áreas e institutos</h2>
-    <p class="lei-ajuda">Abra um instituto para escolher um tema de estudo ou consultar os capítulos.</p>
-    ${areas || "<p>Nenhum instituto cadastrado no acervo.</p>"}`;
-}
+const leiSecaCompleta = linhaDeAcao(
+  "lei-modo/diploma",
+  "lei",
+  "Lei seca completa",
+  "O código inteiro, com o painel do artigo",
+);
+const meusGrifos = linhaDeAcao(
+  "lei-grifos",
+  "grifo",
+  "Meus grifos",
+  "Trechos marcados e notas, por função",
+);
 
-// Escolha: busca e retomada no alto; os institutos de cada área em linhas.
+// Índice da lei seca, sem instituto aberto: as áreas e seus institutos.
 export function escolhaDoInstituto(db, catalogo) {
-  const retomada = retomadaDoAcervo(db, catalogo);
-  const continuar =
-    retomada?.ponto && retomada.ponto.tipo !== "concluido"
-      ? `<div class="lei-retomada">
-          <p><strong>${html(retomada.instituto.titulo)}</strong><small>${html(retomada.instituto.ramo)}</small></p>
-          ${botaoContinuar(retomada.instituto, retomada.ponto)}</div>`
-      : "";
   const areas = areasDoAcervo(catalogo)
-    .map(({ ramo, institutos }) => {
-      const linhas = institutos
+    .map(({ ramo, institutos }, n) => {
+      const cartoes = institutos
         .map((i) => {
           const estrutura = estruturaDoInstituto(catalogo, i);
-          const { n } = estrutura.completa
-            ? progressoDe(db, estrutura.artigos)
-            : { n: 0 };
-          return `<li><button type="button" class="lei-linha" data-a="instituto/${html(i.id)}">
-            <span class="lei-linha-texto"><span class="lei-cap-titulo">${html(i.titulo)}</span>
-            <small>${html(i.tronco.sigla)}, arts. ${html(i.tronco.de)} a ${html(i.tronco.ate)}</small></span>
-            <span class="lei-linha-fim${n ? " lei-linha-iniciado" : ""}" data-instituto-contagem>${estrutura.completa ? contagemCurta(db, estrutura, estrutura.artigos) : "…"}</span><span class="lei-seta" aria-hidden="true">›</span></button></li>`;
+          return cartaoDoIndice(
+            "instituto/" + i.id,
+            tronco(i),
+            html(i.titulo),
+            "",
+            db,
+            estrutura,
+            estrutura.artigos,
+          );
         })
         .join("");
-      return `<section aria-label="${html(ramo)}"><h3 class="lei-rotulo-grupo">${html(ramo)}</h3><ul class="lei-linhas">${linhas}</ul></section>`;
+      return `<section class="indice-secao" aria-labelledby="indice-area-${n}">
+        <h3 id="indice-area-${n}" class="indice-titulo-secao">${html(ramo)}</h3>
+        <ul class="indice-grade">${cartoes}</ul></section>`;
     })
     .join("");
-  return `<section class="lei-escolha" aria-labelledby="titulo-escolha">
-    <div class="lei-topo"><h2 id="titulo-escolha" tabindex="-1">O que você vai estudar?</h2>${continuar}</div>
-    <p class="lei-ajuda">Escolha um instituto para ver os temas de estudo e os capítulos da lei.</p>
+  return `<section class="indice" aria-labelledby="titulo-escolha">
+    <header class="indice-topo"><h2 id="titulo-escolha" tabindex="-1">Índice da lei seca</h2>
+    <p class="lei-ajuda">Escolha a área e o instituto para ler os artigos com as normas ligadas.</p></header>
     ${areas || "<p>Nenhum instituto cadastrado no acervo.</p>"}
-    <p class="lei-ajuda">Outras áreas aparecem aqui quando tiverem conteúdo conferido.</p></section>`;
+    <p class="lei-ajuda">Outras áreas entram aqui quando tiverem conteúdo conferido.</p>
+    ${ferramentasComplementares([leiSecaCompleta, meusGrifos])}</section>`;
 }
 
 // Os capítulos do instituto agrupados por Título (o cabeçalho de nível 0);
-// cabeçalhos de nível 1 viram subrótulos dentro do grupo.
+// cabeçalhos de nível 1 abrem um subgrupo com o próprio rótulo.
 function gruposDoInstituto(estrutura) {
   const grupos = [];
   for (const c of estrutura.capitulos) {
     const titulo = c.cabecalhos.find((h) => h.nivel === 0);
     if (titulo || !grupos.length)
-      grupos.push({ rotulo: titulo?.rotulo ?? "", itens: [] });
+      grupos.push({ rotulo: titulo?.rotulo ?? "", partes: [] });
     const g = grupos.at(-1);
     for (const h of c.cabecalhos.filter((h) => h.nivel > 0))
-      g.itens.push({ subrotulo: h.rotulo });
-    g.itens.push({ capitulo: c });
+      g.partes.push({ subrotulo: h.rotulo, capitulos: [] });
+    if (!g.partes.length) g.partes.push({ subrotulo: "", capitulos: [] });
+    g.partes.at(-1).capitulos.push(c);
   }
   return grupos;
 }
 
-function linhaDoCapitulo(db, estrutura, c) {
-  const { n } = estrutura.completa ? progressoDe(db, c.artigos) : { n: 0 };
-  return `<li><button type="button" class="lei-linha" data-a="artigo/${html(c.id)}">
-    <span class="lei-linha-texto"><span class="lei-cap-titulo">${html(c.titulo)}</span>
-    <small>${html(c.rotulo)} · ${html(faixa(c.artigos))}</small></span>
-    <span class="lei-linha-fim${n ? " lei-linha-iniciado" : ""}">${contagemCurta(db, estrutura, c.artigos)}</span><span class="lei-seta" aria-hidden="true">›</span></button></li>`;
+// "Caso pronto" quando o capítulo já tem caso para fixar (E17); só se mede
+// com o código carregado.
+function situacaoDoCapitulo(db, catalogo, estrutura, c) {
+  if (!estrutura.completa) return "";
+  const { proprios, cruzam } = casosDoCapitulo(db, catalogo, c);
+  return proprios.length + cruzam.length
+    ? '<span class="indice-caso-pronto">Caso pronto</span>'
+    : "Caso em breve";
 }
 
 const quantos = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
 
-// O microecossistema de uma vez (E20, D39): o mapa, os laboratórios e o que
-// há para recordar e aplicar, ao lado dos capítulos.
-function portasDoInstituto(catalogo, instituto, conteudo) {
-  const portas = [];
-  if (conteudo.mapas.length)
-    portas.push(`<li><button type="button" class="lei-porta" data-a="instituto-mapa">
-      <strong>Mapa do instituto</strong><small>${html(conteudo.mapas[0].titulo)}</small></button></li>`);
+// Para fixar o que leu: o laboratório e os casos que cruzam capítulos.
+function paraFixar(conteudo) {
+  const linhas = [];
   if (conteudo.laboratorios.length)
-    portas.push(`<li><button type="button" class="lei-porta" data-a="instituto-laboratorio">
-      <strong>Laboratório</strong><small>${html(conteudo.laboratorios.map((l) => l.titulo).join(" · "))}</small></button></li>`);
-  if (conteudo.perguntas || conteudo.casos)
-    portas.push(
-      `<li><p class="lei-porta lei-porta-info"><strong>Recordar e aplicar</strong><small>${quantos(conteudo.perguntas, "pergunta", "perguntas")} e ${quantos(conteudo.casos, "caso", "casos")}, nas abas de cada capítulo</small></p></li>`,
+    linhas.push(
+      linhaDeAcao(
+        "instituto-laboratorio",
+        "ferramenta",
+        "Laboratório",
+        html(conteudo.laboratorios.map((l) => l.titulo).join(" · ")),
+      ),
     );
-  return portas.length
-    ? `<section class="lei-micro" aria-label="Neste instituto"><ul class="lei-portas">${portas.join("")}</ul></section>`
+  const casos = conteudo.mapas.flatMap((m) => m.casos ?? []).length;
+  if (casos)
+    linhas.push(
+      linhaDeAcao(
+        "instituto-casos",
+        "caso",
+        "Casos que cruzam capítulos",
+        "Quesitos que juntam várias normas",
+        quantos(casos, "caso", "casos"),
+      ),
+    );
+  return linhas.length
+    ? `<section class="indice-secao" aria-labelledby="titulo-para-fixar">
+    <h3 id="titulo-para-fixar" class="indice-titulo-secao">Para fixar o que leu</h3>
+    <ul class="linhas-acao">${linhas.join("")}</ul></section>`
     : "";
 }
 
-// As unidades viram sessões guiadas do instituto: o mesmo cartão de iniciar ou
-// retomar, com a pedida (por exemplo, "Ver unidade") em destaque.
+// As unidades são sessões guiadas do instituto (D39): ficam recolhidas nas
+// ferramentas complementares e abrem com a pedida em destaque.
 function sessoesDoInstituto(conteudo, cartaoDoTema, destaque) {
   if (!conteudo.unidades.length || !cartaoDoTema) return "";
   const cartoes = (unidades) =>
@@ -180,24 +191,25 @@ function sessoesDoInstituto(conteudo, cartaoDoTema, destaque) {
       .join("");
   const pilotos = conteudo.unidades.filter((u) => u.pilotoTematico);
   const demais = conteudo.unidades.filter((u) => !u.pilotoTematico);
-  return `${
-    pilotos.length
-      ? `<section class="lei-pilotos" aria-labelledby="titulo-pilotos">
-    <h3 id="titulo-pilotos" class="lei-rotulo-grupo">Percursos piloto</h3>
-    <ul class="lei-sessoes-lista">${cartoes(pilotos)}</ul></section>`
-      : ""
-  }
+  return `<details class="indice-sessoes"${destaque ? " open" : ""}>
+    <summary><span class="linha-acao-titulo">Sessões guiadas</span><small>Ler, recordar e aplicar em sequência, seção por seção · ${quantos(conteudo.unidades.length, "sessão", "sessões")}</small></summary>
     ${
+      pilotos.length
+        ? `<section class="lei-pilotos" aria-labelledby="titulo-pilotos">
+    <h4 id="titulo-pilotos" class="lei-rotulo-grupo">Percursos piloto</h4>
+    <ul class="lei-sessoes-lista">${cartoes(pilotos)}</ul></section>`
+        : ""
+    }${
       demais.length
         ? `<section class="lei-sessoes" aria-labelledby="titulo-sessoes">
-    <h3 id="titulo-sessoes" class="lei-rotulo-grupo">Temas de estudo</h3>
-    <p class="lei-ajuda">Ler, recordar e aplicar em sequência, seção por seção.</p>
+    <h4 id="titulo-sessoes" class="lei-rotulo-grupo">Temas de estudo</h4>
     <ul class="lei-sessoes-lista">${cartoes(demais)}</ul></section>`
         : ""
-    }`;
+    }</details>`;
 }
 
-// Instituto: o código em colunas, um grupo por Título, uma linha por capítulo.
+// Índice do instituto (R03): a grade de capítulos, Para fixar o que leu e as
+// ferramentas complementares.
 export function visaoDoInstituto(
   db,
   catalogo,
@@ -208,38 +220,57 @@ export function visaoDoInstituto(
 ) {
   const conteudo = conteudoDoInstituto(catalogo, instituto);
   const estrutura = estruturaDoInstituto(catalogo, instituto);
-  const ponto = estrutura.completa && pontoDeRetomada(db, estrutura);
   const grupos = gruposDoInstituto(estrutura)
     .map((g) => {
-      const itens = g.itens
-        .map((i) =>
-          i.subrotulo
-            ? `</ul><h5 class="lei-subrotulo">${html(i.subrotulo)}</h5><ul class="lei-linhas">`
-            : linhaDoCapitulo(db, estrutura, i.capitulo),
+      const partes = g.partes
+        .map(
+          (p) =>
+            `${p.subrotulo ? `<h5 class="lei-subrotulo">${html(p.subrotulo)}</h5>` : ""}<ul class="indice-grade">${p.capitulos
+              .map((c) =>
+                cartaoDoIndice(
+                  "artigo/" + c.id,
+                  `${html(c.rotulo)} · ${html(faixa(c.artigos))}`,
+                  html(c.titulo),
+                  situacaoDoCapitulo(db, catalogo, estrutura, c),
+                  db,
+                  estrutura,
+                  c.artigos,
+                ),
+              )
+              .join("")}</ul>`,
         )
         .join("");
-      return `<section class="lei-grupo">${g.rotulo ? `<h4 class="lei-rotulo-grupo">${html(g.rotulo)}</h4>` : ""}<ul class="lei-linhas">${itens}</ul></section>`;
+      return `<section class="indice-grupo">${g.rotulo ? `<h4 class="lei-rotulo-grupo">${html(g.rotulo)}</h4>` : ""}${partes}</section>`;
     })
     .join("");
-  return `<section class="lei-instituto" aria-labelledby="titulo-instituto">
-    <div class="lei-topo">
-      <div>
-        <p class="lei-caminho"><button type="button" class="lei-voltar" data-a="instituto-voltar">‹ Áreas e institutos</button></p>
-        <h2 id="titulo-instituto" tabindex="-1">${html(instituto.titulo)}</h2>
-        <p class="lei-instituto-resumo">${html(instituto.ramo)} · ${html(instituto.tronco.sigla)}, arts. ${html(instituto.tronco.de)} a ${html(instituto.tronco.ate)} · <strong data-instituto-contagem>${html(contagem(db, estrutura, estrutura.artigos))}</strong></p>
-      </div>
-    </div>
-    ${progresso(db, estrutura, estrutura.artigos)}
+  const complementares = [
+    leiSecaCompleta,
+    ...(conteudo.mapas.length
+      ? [
+          linhaDeAcao(
+            "instituto-mapa",
+            "mapa",
+            "Mapa do instituto",
+            html(conteudo.mapas[0].titulo),
+          ),
+        ]
+      : []),
+    meusGrifos,
+  ];
+  return `<section class="indice" aria-labelledby="titulo-instituto">
+    <p class="lei-caminho"><button type="button" class="lei-voltar" data-a="instituto-voltar">‹ Índice da lei seca</button></p>
+    <header class="indice-topo">
+      <h2 id="titulo-instituto" tabindex="-1">${html(instituto.titulo)}</h2>
+      <p class="lei-instituto-resumo">${html(instituto.ramo)} · ${tronco(instituto)} · <strong data-instituto-contagem>${html(contagem(db, estrutura, estrutura.artigos))}</strong></p>
+      ${progresso(db, estrutura, estrutura.artigos)}
+    </header>
     ${aviso ? `<p class="lei-nota" role="status" data-aviso-instituto>${html(aviso)}</p>` : ""}
-    ${sessoesDoInstituto(conteudo, cartaoDoTema, destaque)}
-    ${portasDoInstituto(catalogo, instituto, conteudo)}
-    <section class="lei-consulta-capitulos" aria-labelledby="titulo-consulta-capitulos">
-      <div class="lei-topo">
-        <h3 id="titulo-consulta-capitulos" class="lei-rotulo-grupo">Consultar por capítulo</h3>
-        ${ponto ? botaoContinuar(instituto, ponto) : ""}
-      </div>
-      <div class="lei-grupos">${grupos}</div>
-    </section></section>`;
+    <section class="indice-secao" aria-labelledby="titulo-capitulos">
+      <h3 id="titulo-capitulos" class="indice-titulo-secao">Capítulos</h3>
+      ${grupos}
+    </section>
+    ${paraFixar(conteudo)}
+    ${ferramentasComplementares(complementares, sessoesDoInstituto(conteudo, cartaoDoTema, destaque))}</section>`;
 }
 
 // Volta ao instituto a partir do mapa ou do laboratório.

@@ -50,6 +50,7 @@
     <link rel="stylesheet" href="/src/interface/base.css" />
     <link rel="stylesheet" href="/src/interface/hoje.css" />
     <link rel="stylesheet" href="/src/interface/estudo.css" />
+    <link rel="stylesheet" href="/src/interface/indice.css" />
     <link rel="stylesheet" href="/src/interface/revisar.css" />
     <link rel="stylesheet" href="/src/interface/mapa.css" />
     <link rel="stylesheet" href="/src/interface/laboratorio.css" />
@@ -216,7 +217,9 @@
           </button>
         </nav>
         <form class="busca-lei" role="search" data-busca-lei>
-          <label for="busca-lei" class="oculto">Buscar na lei</label>
+          <label for="busca-lei" class="oculto"
+            >Buscar instituto ou artigo</label
+          >
           <svg class="icone-busca" aria-hidden="true" viewBox="0 0 24 24">
             <circle cx="11" cy="11" r="7" />
             <path d="m20 20-3.5-3.5" />
@@ -225,7 +228,7 @@
             type="search"
             id="busca-lei"
             name="busca-lei"
-            placeholder="Buscar na lei"
+            placeholder="Buscar instituto ou artigo"
             autocomplete="off"
             aria-keyshortcuts="/"
             enterkeyhint="search"

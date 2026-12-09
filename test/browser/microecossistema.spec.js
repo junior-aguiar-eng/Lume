@@ -129,7 +129,9 @@ test("V29: a busca preserva a aba do capítulo ao voltar e recarregar", async ({
   await abrirSucessoes(page);
   await botao(page, /Da Aceitação e Renúncia da Herança/).click();
   await page.locator('[data-a="instituto-aba/recordar"]').click();
-  const busca = page.getByRole("searchbox", { name: "Buscar na lei" });
+  const busca = page.getByRole("searchbox", {
+    name: "Buscar instituto ou artigo",
+  });
   await busca.fill("1813");
   const resultados = page.getByRole("heading", { name: /^Na lei/ });
   await expect(resultados).toBeVisible();

@@ -143,7 +143,7 @@ test("busca e controles da sessão cabem a 320 px com texto a 200%", async ({
   const largura = () =>
     page.evaluate(() => globalThis.document.documentElement.scrollWidth);
   await expect(
-    page.getByRole("searchbox", { name: "Buscar na lei" }),
+    page.getByRole("searchbox", { name: "Buscar instituto ou artigo" }),
   ).toBeVisible();
   expect(await largura()).toBe(320);
 

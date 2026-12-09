@@ -6,7 +6,8 @@ import { abrirLivroDe } from "./estrutura.js";
 const piloto = "civil.sucessoes.aceitacao-renuncia";
 const amostra = "civil.sucessoes.credores";
 const botao = (page, name) => page.getByRole("button", { name, exact: true });
-const busca = (page) => page.getByRole("searchbox", { name: "Buscar na lei" });
+const busca = (page) =>
+  page.getByRole("searchbox", { name: "Buscar instituto ou artigo" });
 const previa = (page, id) =>
   page.locator(".acervo-previa[data-unidade='" + id + "']");
 

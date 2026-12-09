@@ -1,51 +1,5 @@
-/* Microecossistema (E20, D39): o instituto com mapa, laboratório e sessões
-   guiadas, e o capítulo com as abas Ler, Recordar e Aplicar. */
-
-.lei-micro {
-  margin-block: var(--espaco-2);
-}
-.lei-portas {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
-  gap: 0.6rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.lei-porta {
-  display: flex;
-  flex-direction: column;
-  gap: 0.2rem;
-  width: 100%;
-  height: 100%;
-  margin: 0;
-  padding: 0.8rem 1rem;
-  border: 1px solid var(--borda);
-  border-radius: var(--raio);
-  background: var(--superficie);
-  box-shadow: var(--sombra-cartao);
-  color: var(--texto);
-  text-align: left;
-  font: 400 0.95rem/1.4 var(--interface);
-}
-button.lei-porta:hover {
-  border-color: var(--principal);
-}
-.lei-porta strong {
-  font-weight: 800;
-}
-.lei-porta small {
-  color: var(--secundario);
-  font-size: 0.82rem;
-}
-.lei-porta-info {
-  box-shadow: none;
-  background: transparent;
-}
-
 .lei-sessoes,
-.lei-pilotos,
-.lei-consulta-capitulos {
+.lei-pilotos {
   margin-top: var(--espaco-3);
 }
 .lei-sessoes-lista {
