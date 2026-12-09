@@ -1,0 +1,81 @@
+{
+  "id": "civil.sucessoes.piloto-credores",
+  "versaoFormato": 2,
+  "revisaoEditorial": 1,
+  "situacao": "amostra",
+  "conferencia": null,
+  "pilotoTematico": true,
+  "ramo": "Direito Civil",
+  "instituto": "Sucessões",
+  "titulo": "Renúncia e proteção dos credores",
+  "objetivo": "Distinguir quem pode pedir a abertura do inventário, a aceitação em nome do renunciante e o pagamento de dívida do espólio.",
+  "secoes": [
+    {
+      "id": "civil.sucessoes.piloto-credores.inventario",
+      "titulo": "Quem pode requerer o inventário?",
+      "orientacao": "Identifique quem administra o espólio e de quem é a dívida.",
+      "conexao": "A incumbência de quem administra o espólio convive com a legitimidade concorrente do credor do herdeiro para requerer o inventário.",
+      "referencias": [
+        {
+          "id": "cpc.615.v1",
+          "papel": "Identifica quem deve requerer o inventário pela posse e administração do espólio."
+        },
+        {
+          "id": "cpc.616.v1",
+          "papel": "Inclui o credor do herdeiro entre os legitimados concorrentes."
+        }
+      ]
+    },
+    {
+      "id": "civil.sucessoes.piloto-credores.renuncia",
+      "titulo": "Como agir diante da renúncia?",
+      "orientacao": "Antecipe o que muda se o credor soube da renúncia há dez ou há quarenta dias.",
+      "conexao": "A autorização judicial para aceitar em nome do renunciante, o prazo de habilitação e o destino do saldo respondem a questões distintas.",
+      "referencias": [
+        {
+          "id": "cc.1813.v1",
+          "papel": "Delimita a atuação do credor prejudicado e o efeito sobre o remanescente."
+        }
+      ]
+    },
+    {
+      "id": "civil.sucessoes.piloto-credores.espolio",
+      "titulo": "Quando a dívida é do espólio?",
+      "orientacao": "Compare a dívida do espólio com a dívida pessoal do herdeiro.",
+      "conexao": "O pedido de pagamento previsto neste dispositivo começa pela identificação do espólio como devedor.",
+      "referencias": [
+        {
+          "id": "cpc.642.v1",
+          "papel": "Disciplina o pedido de pagamento de dívida do espólio antes da partilha."
+        }
+      ]
+    }
+  ],
+  "perguntas": [
+    {
+      "perguntaId": "inventario.legitimidade",
+      "secaoId": "civil.sucessoes.piloto-credores.inventario"
+    },
+    {
+      "perguntaId": "renuncia.autorizacao",
+      "secaoId": "civil.sucessoes.piloto-credores.renuncia"
+    },
+    {
+      "perguntaId": "renuncia.habilitacao",
+      "secaoId": "civil.sucessoes.piloto-credores.renuncia"
+    },
+    {
+      "perguntaId": "civil.sucessoes.aceitacao-renuncia.saldo-credores",
+      "secaoId": "civil.sucessoes.piloto-credores.renuncia"
+    },
+    {
+      "perguntaId": "civil.sucessoes.aceitacao-renuncia.divida-do-espolio",
+      "secaoId": "civil.sucessoes.piloto-credores.espolio"
+    }
+  ],
+  "casos": [
+    {
+      "casoId": "sucessoes.caso.duas-dividas"
+    }
+  ]
+}

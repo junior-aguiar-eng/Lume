@@ -152,7 +152,7 @@ function previa(db, u) {
     <small>${html(u.ramo)} / ${html(u.instituto)}</small><h2 id="${tituloId}" tabindex="-1">${html(u.titulo)}</h2>
     <p>${html(u.objetivo)}</p>
     <ul class="unidade-meta" aria-label="Extensão da unidade"><li>${quantidade(u.secoes.length, "seção", "seções")}</li><li>${quantidade(u.perguntas.length, "pergunta", "perguntas")}</li><li>${quantidade(u.casos.length, "caso", "casos")}</li></ul>
-    ${u.situacao === "amostra" ? "<p><small>Unidade demonstrativa com sínteses editoriais.</small></p>" : ""}
+    ${u.situacao === "amostra" ? `<p><small>${u.pilotoTematico ? "Percurso em demonstração, pendente de conferência editorial." : "Unidade demonstrativa com sínteses editoriais."}</small></p>` : ""}
     ${acao}
     <div class="acoes-unidade" role="group" aria-label="Caderno da unidade">${btn("caderno/imprimir", "Imprimir caderno", false, u.id)}${btn("caderno/baixar", "Baixar caderno", false, u.id)}</div></section>`;
 }
@@ -247,8 +247,16 @@ function cartaoDeRevisao(db, filaDoDia, unidades, seguinte) {
   }
   if (!filaDoDia.length) return;
   const ids = new Set(filaDoDia);
+  const perguntasDoAcervo = new Set(
+    unidades
+      .filter((u) => !u.pilotoTematico)
+      .flatMap((u) => u.perguntas.map((p) => p.id)),
+  );
   const quantas = unidades.filter((u) =>
-    u.perguntas.some((p) => ids.has(p.id)),
+    u.perguntas.some(
+      (p) =>
+        ids.has(p.id) && (!u.pilotoTematico || !perguntasDoAcervo.has(p.id)),
+    ),
   ).length;
   const temArtigos = filaDoDia.some((id) => id.includes("@"));
   const temCasos = filaDoDia.some((id) => id.startsWith("caso:"));
@@ -402,6 +410,7 @@ export function lei(db, contexto) {
     catalogo,
     filaDoDia,
     consulta,
+    buscaDoInstituto,
     selecao,
     artigo,
     modo,
@@ -430,6 +439,7 @@ export function lei(db, contexto) {
     catalogo,
     {
       consulta,
+      buscaDoInstituto,
       selecao,
       artigo,
       modo,

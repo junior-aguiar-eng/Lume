@@ -1,0 +1,145 @@
+{
+  "id": "civil.sucessoes.piloto-aceitacao",
+  "versaoFormato": 2,
+  "revisaoEditorial": 1,
+  "situacao": "amostra",
+  "conferencia": null,
+  "pilotoTematico": true,
+  "ramo": "Direito Civil",
+  "instituto": "Sucessões",
+  "titulo": "Aceitação e efeitos da renúncia",
+  "objetivo": "Reconhecer uma escolha válida do herdeiro e explicar o destino do quinhão na sucessão legítima.",
+  "secoes": [
+    {
+      "id": "civil.sucessoes.piloto-aceitacao.aquisicao",
+      "titulo": "Transmissão e abertura da sucessão",
+      "orientacao": "Localize no tempo a transmissão da herança e os efeitos da escolha do herdeiro.",
+      "conexao": "A lei transmite a herança na abertura da sucessão. A manifestação posterior do herdeiro determina se a transmissão se consolida em seu favor desde aquele instante.",
+      "referencias": [
+        {
+          "id": "cc.1784.v1",
+          "papel": "Identifica o momento da transmissão e seus destinatários legais ou testamentários."
+        },
+        {
+          "id": "cc.1804.v1",
+          "papel": "Fixa o efeito da aceitação e da renúncia sobre a transmissão que se opera na abertura da sucessão."
+        }
+      ]
+    },
+    {
+      "id": "civil.sucessoes.piloto-aceitacao.manifestacao",
+      "titulo": "Como o herdeiro manifesta a escolha",
+      "orientacao": "Identifique a forma exigida para cada ato e as circunstâncias em que o silêncio produz efeito.",
+      "conexao": "Para avaliar a conduta do chamado, examine o escrito, a natureza dos atos praticados e a eventual fixação de prazo judicial. A renúncia tem forma própria.",
+      "referencias": [
+        {
+          "id": "cc.1805.v1",
+          "papel": "Define a aceitação expressa e a tácita e exclui atos de cuidado com o acervo e a cessão gratuita, pura e simples, aos demais coerdeiros."
+        },
+        {
+          "id": "cc.1806.v1",
+          "papel": "Exige que a renúncia seja expressa e delimita os instrumentos admitidos."
+        },
+        {
+          "id": "cc.1807.v1",
+          "papel": "Distingue o tempo que o interessado deve aguardar para requerer a manifestação do prazo que o juiz concede ao herdeiro."
+        }
+      ]
+    },
+    {
+      "id": "civil.sucessoes.piloto-aceitacao.limites",
+      "titulo": "Unidade da escolha e transmissão da faculdade de aceitar",
+      "orientacao": "Reconheça o título de cada atribuição e identifique quem pode decidir se o chamado vier a falecer.",
+      "conexao": "A indivisibilidade atua sobre o quinhão recebido sob um mesmo título. Quando o chamado falece antes de decidir, a lei distingue a herança inicial da sucessão do próprio chamado.",
+      "referencias": [
+        {
+          "id": "cc.1808.v1",
+          "papel": "Define a indivisibilidade, as vedações à condição e ao termo e as escolhas independentes em relação a legado e a quinhões vindos de títulos distintos."
+        },
+        {
+          "id": "cc.1809.v1",
+          "papel": "Determina a quem passa a faculdade de aceitar e ressalva a vocação sujeita a condição suspensiva ainda não verificada."
+        }
+      ]
+    },
+    {
+      "id": "civil.sucessoes.piloto-aceitacao.efeitos",
+      "titulo": "Destino do quinhão e estabilidade da escolha",
+      "orientacao": "Na sucessão legítima, verifique se restaram herdeiros na mesma classe antes de identificar quem será chamado.",
+      "conexao": "Para determinar o destino da parte renunciada, examine o acréscimo dentro da classe e o eventual chamamento dos filhos por direito próprio. Considere ainda se o herdeiro pode voltar atrás por simples mudança de vontade.",
+      "referencias": [
+        {
+          "id": "cc.1810.v1",
+          "papel": "Indica o destino do quinhão renunciado na sucessão legítima segundo a existência de outros herdeiros da classe."
+        },
+        {
+          "id": "cc.1811.v1",
+          "papel": "Afasta a representação do renunciante e indica em que condições seus filhos podem suceder por direito próprio e por cabeça."
+        },
+        {
+          "id": "cc.1812.v1",
+          "papel": "Fixa a irrevogabilidade da aceitação e da renúncia."
+        }
+      ]
+    }
+  ],
+  "perguntas": [
+    {
+      "perguntaId": "civil.sucessoes.aceitacao-renuncia.transmissao",
+      "secaoId": "civil.sucessoes.piloto-aceitacao.aquisicao"
+    },
+    {
+      "perguntaId": "civil.sucessoes.aceitacao-renuncia.aceitacao-expressa",
+      "secaoId": "civil.sucessoes.piloto-aceitacao.manifestacao"
+    },
+    {
+      "perguntaId": "civil.sucessoes.aceitacao-renuncia.atos-aceitacao",
+      "secaoId": "civil.sucessoes.piloto-aceitacao.manifestacao"
+    },
+    {
+      "perguntaId": "civil.sucessoes.aceitacao-renuncia.cessao-aos-coerdeiros",
+      "secaoId": "civil.sucessoes.piloto-aceitacao.manifestacao"
+    },
+    {
+      "perguntaId": "civil.sucessoes.aceitacao-renuncia.forma-renuncia",
+      "secaoId": "civil.sucessoes.piloto-aceitacao.manifestacao"
+    },
+    {
+      "perguntaId": "civil.sucessoes.aceitacao-renuncia.silencio-judicial",
+      "secaoId": "civil.sucessoes.piloto-aceitacao.manifestacao"
+    },
+    {
+      "perguntaId": "civil.sucessoes.aceitacao-renuncia.escolha-mesmo-titulo",
+      "secaoId": "civil.sucessoes.piloto-aceitacao.limites"
+    },
+    {
+      "perguntaId": "civil.sucessoes.aceitacao-renuncia.titulos-distintos",
+      "secaoId": "civil.sucessoes.piloto-aceitacao.limites"
+    },
+    {
+      "perguntaId": "civil.sucessoes.aceitacao-renuncia.escolha-legado",
+      "secaoId": "civil.sucessoes.piloto-aceitacao.limites"
+    },
+    {
+      "perguntaId": "civil.sucessoes.aceitacao-renuncia.poder-transmitido",
+      "secaoId": "civil.sucessoes.piloto-aceitacao.limites"
+    },
+    {
+      "perguntaId": "civil.sucessoes.aceitacao-renuncia.destino-quinhao",
+      "secaoId": "civil.sucessoes.piloto-aceitacao.efeitos"
+    },
+    {
+      "perguntaId": "civil.sucessoes.aceitacao-renuncia.filhos-renunciante",
+      "secaoId": "civil.sucessoes.piloto-aceitacao.efeitos"
+    },
+    {
+      "perguntaId": "civil.sucessoes.aceitacao-renuncia.irrevogabilidade",
+      "secaoId": "civil.sucessoes.piloto-aceitacao.efeitos"
+    }
+  ],
+  "casos": [
+    {
+      "casoId": "sucessoes.caso.duas-filhas"
+    }
+  ]
+}

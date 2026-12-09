@@ -29,7 +29,7 @@ function artigosDoCaso(catalogo, caso) {
 function todosOsCasos(catalogo) {
   return [
     ...catalogo.unidades.flatMap((unidade) =>
-      unidade.casos.map((caso) => ({
+      (catalogo.casosDaUnidade?.(unidade) ?? unidade.casos).map((caso) => ({
         origem: "unidade",
         container: unidade,
         caso,

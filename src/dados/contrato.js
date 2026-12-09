@@ -173,6 +173,8 @@ export function validarPerfis(item, local) {
 function validarMetadados(unidade, local) {
   validarPerfis(unidade, local);
   textos(unidade, ["ramo", "instituto", "titulo", "objetivo"], local);
+  if (unidade.pilotoTematico !== undefined && unidade.pilotoTematico !== true)
+    falhar(local + ".pilotoTematico", "esperado true para percurso piloto");
   if (unidade.versaoFormato !== 2)
     falhar(local + ".versaoFormato", "versão de formato incompatível");
   if (
@@ -290,6 +292,8 @@ function validarUnidade(
   dispositivos,
   definicoes,
   remissoes,
+  casosDefinidos,
+  casosReferidos,
 ) {
   validarMetadados(unidade, local);
   const fontesPorSecao = new Map();
@@ -350,8 +354,21 @@ function validarUnidade(
       falhar(campo, "pergunta repetida na mesma unidade: " + id);
     perguntasLocais.add(id);
   }
+  const casosLocais = new Set();
   for (const [i, caso] of lista(unidade.casos, local + ".casos").entries()) {
     const campo = local + ".casos[" + i + "]";
+    objeto(caso, campo);
+    const id = caso.casoId ?? caso.id;
+    if (casosLocais.has(id))
+      falhar(campo, "caso repetido na mesma unidade: " + id);
+    casosLocais.add(id);
+    if (Object.hasOwn(caso, "casoId")) {
+      identificador(caso.casoId, campo + ".casoId");
+      if (Object.keys(caso).length !== 1)
+        falhar(campo, "a referência compartilhada aceita apenas casoId");
+      casosReferidos.push({ id, campo, fontes: fontesDaUnidade });
+      continue;
+    }
     registrar(caso, campo, ids);
     texto(caso.fatos, campo + ".fatos");
     for (const [j, quesito] of lista(
@@ -362,6 +379,7 @@ function validarUnidade(
       objeto(quesito, origem);
       validarResposta(quesito, origem, fontesDaUnidade);
     }
+    casosDefinidos.set(id, caso);
   }
 }
 
@@ -1146,11 +1164,22 @@ export function validarAcervo(
   }
   const definicoes = new Map();
   const remissoes = [];
+  const casosDefinidos = new Map();
+  const casosReferidos = [];
   const unidadesPorId = new Set();
   for (const arquivo of unidades) {
     const local = localDoArquivo(arquivo);
     registrar(arquivo.dado, local, ids);
-    validarUnidade(arquivo.dado, local, ids, normas, definicoes, remissoes);
+    validarUnidade(
+      arquivo.dado,
+      local,
+      ids,
+      normas,
+      definicoes,
+      remissoes,
+      casosDefinidos,
+      casosReferidos,
+    );
     unidadesPorId.add(arquivo.dado.id);
   }
   for (const p of definicoes.values()) {
@@ -1187,5 +1216,12 @@ export function validarAcervo(
       campo + ".perguntaId(" + id + ").fontes",
       fontes,
     );
+  }
+  for (const { id, campo, fontes } of casosReferidos) {
+    const referencia = campo + ".casoId(" + id + ")";
+    const caso = casosDefinidos.get(id);
+    if (!caso) falhar(referencia, "caso ausente: " + id);
+    for (const quesito of caso.quesitos)
+      validarFontes(quesito.fontes, referencia + ".fontes", fontes);
   }
 }

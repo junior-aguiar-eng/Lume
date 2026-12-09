@@ -43,7 +43,9 @@ button.lei-porta:hover {
   background: transparent;
 }
 
-.lei-sessoes {
+.lei-sessoes,
+.lei-pilotos,
+.lei-consulta-capitulos {
   margin-top: var(--espaco-3);
 }
 .lei-sessoes-lista {

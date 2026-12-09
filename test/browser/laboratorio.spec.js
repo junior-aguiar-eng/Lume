@@ -60,14 +60,7 @@ test("V23: a partilha mostra a meação à parte e o fundamento de cada linha", 
   await expect(valor(page, "conjuge")).toHaveText("R$ 250.000,00");
   await expect(valor(page, "filho-comum").first()).toHaveText("R$ 187.500,00");
   await expect(
-    page.locator('[data-regra="reserva-quarta-parte"]'),
-  ).toBeHidden();
-  await page
-    .locator('[data-lab-linha="conjuge"]')
-    .getByText("Ver fundamento")
-    .click();
-  await expect(
-    page.locator('[data-regra="reserva-quarta-parte"]'),
+    conjuge.locator('[data-regra="reserva-quarta-parte"]'),
   ).toBeVisible();
 
   // Trocar o regime esconde o que não se aplica; sem herdeiros, avisa.
@@ -148,6 +141,50 @@ test("o estudante pode arriscar antes de ver, sem que isso seja gravado", async 
   await expect(page.locator("[data-lab-comparacao]")).toHaveCount(0);
   const { estado } = await lerBanco(page);
   expect(estado.casos).toEqual([]);
+});
+
+test("V25: revelar o resultado pelo teclado leva o foco ao título", async ({
+  page,
+}) => {
+  await abrir(page);
+  await page.getByLabel("Arriscar antes de ver").check();
+  await page
+    .getByLabel(/Quanto você acha que o cônjuge vai herdar/)
+    .fill("100.000,00");
+  await botao(page, "Ver resultado").press("Enter");
+
+  await expect(valor(page, "conjuge")).toHaveText("R$ 100.000,00");
+  await expect(
+    page.getByRole("heading", { name: "Resultado", exact: true }),
+  ).toBeFocused();
+});
+
+test("V25: recalcular preserva só os fundamentos abertos das linhas correspondentes", async ({
+  page,
+}) => {
+  await abrir(page);
+  const filhos = page.locator('[data-lab-linha="filho-comum"]');
+  const conjuge = page.locator('[data-lab-linha="conjuge"] details');
+  const segundo = filhos.nth(1).locator("details");
+  await conjuge.locator("summary").click();
+  await expect(conjuge.locator(".lab-regras")).toBeVisible();
+  await segundo.locator("summary").click();
+  await expect(segundo.locator(".lab-regras")).toBeVisible();
+  await expect(conjuge.locator(".lab-regras")).toBeVisible();
+
+  const campo = page.getByLabel("Bens particulares do falecido (R$)");
+  await campo.fill("600.000,00");
+  await expect(valor(page, "conjuge")).toHaveText("R$ 200.000,00");
+  await expect(conjuge.locator(".lab-regras")).toBeVisible();
+  await expect(segundo.locator(".lab-regras")).toBeVisible();
+  await expect(filhos.first().locator(".lab-regras")).toBeHidden();
+  await expect(campo).toBeFocused();
+
+  await page.getByLabel("Filhos comuns (do falecido e do cônjuge)").fill("3");
+  await expect(filhos).toHaveCount(3);
+  await expect(conjuge.locator(".lab-regras")).toBeVisible();
+  await expect(segundo.locator(".lab-regras")).toBeVisible();
+  await expect(filhos.last().locator(".lab-regras")).toBeHidden();
 });
 
 test("V25: em 320 px não há rolagem lateral, e o foco fica no campo ao recalcular", async ({
