@@ -89,7 +89,7 @@ test("estudo, retomada e revisão sem revelar a solução", async ({ page }) => 
   await page.clock.install();
   await page.clock.fastForward(30 * 86400000);
   await click("Hoje");
-  await click("Iniciar revisões");
+  await page.getByRole("button", { name: /^Para revisar/ }).click();
   await expect(
     page.getByRole("heading", { name: "Item 1 de 3" }),
   ).toBeVisible();

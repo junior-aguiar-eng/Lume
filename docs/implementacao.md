@@ -601,6 +601,22 @@ A homologação integral aguarda a comparação com as sete composições aprova
 
 **R01 · Tokens 3.0 e navegação.** O `base.css` passa aos valores da `D40` (seção 6.3), conferidos por `test/identidade.test.mjs` com contraste mínimo de 4,5:1 nos dois temas. A trilha do método saiu do cabeçalho de Hoje, Lei, Revisar e Progresso, junto com `trilhaDoMetodo` e `passoAtivo`. Os botões fixos de letra e de tema saíram do cabeçalho e deram lugar à entrada “Ajustes”, um diálogo com tamanho do texto (pequeno, médio, grande) e tema (do sistema, claro, escuro). As chaves `lume.fonte` e `lume.tema` continuam as mesmas e não há migração. No celular, o menu fica embaixo, em quatro colunas. Os testes `primeira-tela.spec.js` e `navegacao.spec.js` medem o menu na base da tela e na largura toda; `ergonomia.spec.js` e `navegacao.spec.js` trocam letra e tema por Ajustes e conferem a persistência após recarga; `painel.spec.js` e `painel.test.mjs` confirmam a ausência da trilha.
 
+**R02 · Hoje.** Hoje passa a ter uma coluna, como no protótipo, com quatro partes:
+
+- **“Continuar lendo”:** dá prioridade à sessão guiada em curso. Sem ela, mostra o artigo em que a leitura por instituto parou (`retomadaDoAcervo`), com o capítulo em “n de N”, o trecho do caput e **Voltar ao artigo**.
+- **Linha “Para revisar”:** mostra a fila vencida (inicia a rodada), a rodada em andamento (retoma) ou a próxima data, com `<time>`.
+- **“Escolher o que estudar”:** abre o índice da Lei por instituto.
+- **Ferramenta:** um laboratório do acervo, que só aparece quando há laboratório publicado.
+
+Saem de Hoje “Seu dia”, “Etapa para reforçar”, “Unidade concluída”, “Próximos 7 dias”, “Estudos em andamento”, “Como estudar” e a coluna “Explorar a lei”. “Seu dia” e “Etapa para reforçar” (agora “Reler agora”) passam para Progresso. `unidadesDoAcervo`, `unidadesHtml` e o CSS correspondente foram removidos. A degustação continua só no primeiro acesso. As sessões guardadas seguem acessíveis pela Lei. Não há dado novo nem migração.
+
+Testes:
+
+- `painel.spec.js`: retomada no artigo, laboratório, Seu dia em Progresso e a ausência dos blocos retirados.
+- `navegacao.spec.js`: primeiro acesso pelo teclado e rodada interrompida.
+- `ciclo.spec.js` e `revisao.spec.js`: a linha “Para revisar” no vencimento.
+- `distribuicao.spec.js`: 320 px com texto a 200%.
+
 **E20/V28–V29 · Continuidade da Lei por instituto.** O histórico da aba guarda instituto, capítulo, artigo, aba, caso, posição do mapa e laboratório escolhido. A busca iniciada em um instituto ganha uma entrada própria para que Voltar recupere o estudo. Recarregar mantém a seleção da entrada atual. As hipóteses do laboratório e a revelação das soluções continuam restritas à página. Os cenários de regressão estão em `test/browser/microecossistema.spec.js`.
 
 **E18/V25 · Foco e fundamentos no laboratório.** Revelar o resultado pelo teclado leva o foco ao título “Resultado”. O recálculo conserva os fundamentos abertos das linhas que continuam no resultado, inclusive quando a lista cresce. Os dois comportamentos têm regressões em `test/browser/laboratorio.spec.js`.

@@ -1,0 +1,95 @@
+/* Hoje (R02, revisão 3.0): o cartão "Continuar lendo" e as linhas que levam
+   a Revisar, à escolha do que estudar e a uma ferramenta. */
+.hoje {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--espaco-2);
+  max-width: 44rem;
+}
+.hoje-continuar {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1.25rem;
+  border: 1px solid var(--borda);
+  border-radius: var(--raio-grande);
+  background: var(--superficie);
+}
+.hoje-rotulo {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--espaco-2);
+  color: var(--secundario);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.0125em;
+}
+.hoje-rotulo span:first-child {
+  color: var(--principal);
+}
+.hoje-rotulo span + span {
+  font-variant-numeric: tabular-nums;
+}
+.hoje-continuar h2 {
+  font-size: 1.5rem;
+  line-height: 1.25;
+}
+.hoje-citacao {
+  color: var(--cc);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+.hoje-trecho {
+  font: 400 1.0625rem/1.55 var(--editorial);
+}
+.hoje-continuar button {
+  justify-self: stretch;
+}
+.hoje-linhas {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--espaco-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.hoje-linha {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 4rem;
+  padding: 0.75rem 1rem;
+  border-color: var(--borda);
+  border-radius: var(--raio);
+  text-align: start;
+}
+.hoje-linha:hover {
+  border-color: var(--borda-controle);
+  background: var(--superficie);
+}
+.hoje .hoje-linha > .hoje-icone {
+  width: 1.25rem;
+  height: 1.25rem;
+  color: var(--principal);
+}
+.hoje-linha-texto {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.hoje-linha-titulo {
+  font-size: 0.9375rem;
+}
+.hoje-linha-texto small {
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+.hoje-linha-medida {
+  color: var(--secundario);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+.hoje-linha .lei-seta {
+  color: var(--secundario);
+}

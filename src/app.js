@@ -833,6 +833,35 @@ function abrirArtigoDoInstituto(d, aviso, etapa = "capitulo") {
   globalThis.scrollTo(0, 0);
 }
 
+// Saídas de Hoje (R02): o artigo em que a leitura parou, o índice da Lei e a
+// ferramenta em destaque. Todas abrem a Lei por instituto.
+function abrirDeHoje(nome) {
+  modoLei = "instituto";
+  if (nome.startsWith("hoje-artigo/")) {
+    const d = catalogo.dispositivos.get(nome.slice("hoje-artigo/".length));
+    if (d) abrirArtigoDoInstituto(d, undefined, "artigo");
+    return;
+  }
+  const lab =
+    nome.startsWith("hoje-laboratorio/") &&
+    catalogo.laboratorios.find(
+      (l) => l.id === nome.slice("hoje-laboratorio/".length),
+    );
+  if (lab) laboratorio.estado.id = lab.id;
+  lenteLei = lab ? "laboratorio" : "texto";
+  institutoLei = { id: lab?.institutoId, etapa: "instituto" };
+  pedirTextoIntegral();
+  navegar(
+    "Lei",
+    { consulta: "", selecao: undefined, artigo: undefined },
+    false,
+  );
+  main
+    .querySelector(lab ? "#titulo-laboratorio" : "#titulo-escolha")
+    ?.focus({ preventScroll: true });
+  globalThis.scrollTo(0, 0);
+}
+
 function seguirNoInstituto(d, sentido) {
   const passo = passoNoInstituto(catalogo, institutoLei.id, d, sentido);
   if (passo.fixar) return mostrarFixar(passo.aviso);
@@ -1128,6 +1157,8 @@ async function executar(acao) {
     ].includes(nome)
   ) {
     await copia.executar(nome, db);
+  } else if (/^hoje-(escolher|artigo\/.+|laboratorio\/.+)$/.test(nome)) {
+    abrirDeHoje(nome);
   } else if (areas.includes(nome)) {
     if (nome === "Lei" && view !== "Lei" && campoBusca.value.trim()) {
       limiteResultados = LIMITE_RESULTADOS_LEI;

@@ -363,7 +363,7 @@ test("as lentes da Lei trocam o centro e mantêm as conexões no painel", () => 
   assert.match(render("outra"), /class="lei-capitulo"/);
 });
 
-test("cada área tem cabeçalho com objeto e estado, trabalho e contexto", () => {
+test("cada área tem cabeçalho com objeto e estado, trabalho e contexto (Hoje, desde a R02, é uma coluna só)", () => {
   const db = vazio();
   const casos = [
     ["Hoje", contexto({ primeiroAcesso: true })],
@@ -375,14 +375,16 @@ test("cada área tem cabeçalho com objeto e estado, trabalho e contexto", () =>
     const saida = tela(db, area, ctx);
     assert.match(
       saida,
-      new RegExp(
-        `<header class="pagina-cabecalho[^"]*">(?:<div class="hero-texto">)?<h1>${area}</h1>`,
-      ),
+      new RegExp(`<header class="pagina-cabecalho[^"]*"><h1>${area}</h1>`),
       area,
     );
     assert.match(saida, /class="pagina-objeto"/, area);
-    assert.match(saida, /class="pagina-estado"/, area);
     assert.equal(saida.match(/data-regiao="trabalho"/g)?.length, 1, area);
+    if (area === "Hoje") {
+      assert.doesNotMatch(saida, /data-regiao="contexto"/);
+      continue;
+    }
+    assert.match(saida, /class="pagina-estado"/, area);
     assert.ok(saida.match(/data-regiao="contexto"/g)?.length >= 1, area);
   }
 });

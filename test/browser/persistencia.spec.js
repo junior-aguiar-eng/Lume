@@ -236,14 +236,18 @@ test("migração abortada preserva o legado e outra abertura não reaplica a con
 
   await definirFalha(page, null);
   await page.reload();
-  await expect(botao(page, "Retomar revisão")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: /^Retomar revisão/ }),
+  ).toBeVisible();
   const restaurado = await lerBanco(page);
   expect(restaurado.estado.cards[id].dueAt).toEqual(card.dueAt);
   expect(restaurado.estado.historico).toHaveLength(1);
   expect(restaurado.estado.casos).toHaveLength(1);
   expect(restaurado.estado.pausa.etapa).toBe("leitura");
   await page.reload();
-  await expect(botao(page, "Retomar revisão")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: /^Retomar revisão/ }),
+  ).toBeVisible();
   expect(await lerBanco(page)).toEqual(restaurado);
   expect(await lerBanco(page, "lume.amostra.1")).toEqual(original);
 });

@@ -71,39 +71,18 @@ export function cargaEmBarras(carga, compacto = false) {
   return `${resumo}<ol class="carga-barras" aria-label="Revisões por dia">${colunas.join("")}</ol>${legenda}`;
 }
 
-// Etapa do mapa do instituto que mais precisa de reforço.
+// "Reler agora" em Progresso: a etapa do mapa do instituto que mais precisa
+// de reforço.
 export function etapaFracaHtml(institutos) {
   const alvo = institutos.find((i) => i.fraca);
   if (!alvo) return "";
   const { etapa, lado, dominio } = alvo.fraca;
   const medida = dominio ? porcento(dominio) : "sem medida";
   return `<section class="hoje-reforco" aria-labelledby="titulo-reforco">
-    <h2 id="titulo-reforco">Etapa para reforçar</h2>
+    <h2 id="titulo-reforco">Reler agora</h2>
     <p><strong>${html(etapa.etapa.titulo)}</strong> · ${html(alvo.mapa.instituto)}</p>
     <p class="lei-nota">O lado ${html(lado)} está com domínio ${html(medida)}. A etapa só conta como integrada com as camadas estudadas.</p>
     ${abrirMapa(alvo)}</section>`;
-}
-
-export function unidadesHtml(unidades) {
-  if (!unidades.length) return "";
-  const itens = unidades
-    .map(({ unidade: u, siglas, dominio, concluida }) => {
-      const meta = [
-        siglas.join(" · "),
-        plural(u.perguntas.length, "pergunta", "perguntas"),
-        plural(u.casos.length, "caso", "casos"),
-      ]
-        .filter(Boolean)
-        .join(" · ");
-      const estado = concluida
-        ? "Concluída"
-        : dominio === undefined
-          ? "Nova"
-          : "Domínio " + porcento(dominio);
-      return `<li><button type="button" data-a="selecionar/${html(u.id)}"><span class="lei-cap-titulo">${html(u.titulo)}</span><small>${html(meta)} · ${html(estado)}</small></button></li>`;
-    })
-    .join("");
-  return `<h3>Unidades de estudo</h3><ul class="lista-disciplinas">${itens}</ul>`;
 }
 
 // Cada artigo é um quadrado; a cor segue o estado de estudo, o mesmo em

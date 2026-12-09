@@ -330,7 +330,7 @@ test("a revisão revela o artigo completo do CPC dentro da solução somente ap�
   });
   await page.clock.setFixedTime(card.dueAt);
   await page.goto("/");
-  await botao(page, "Iniciar revisões").click();
+  await page.getByRole("button", { name: /^Para revisar/ }).click();
   await expect(page.getByText(p.texto, { exact: true })).toBeVisible();
   await expect(page.locator("main .solucao, main a")).toHaveCount(0);
   const a = artigo(idRecorte);
@@ -466,8 +466,8 @@ test.describe("leitura em celular", () => {
     );
     await botao(page, "Salvar e sair").tap();
     await expect(titulo(page)).toHaveText("Hoje");
-    const aviso = page.getByRole("heading", {
-      name: "1 artigo para revisar agora",
+    const aviso = page.getByRole("button", {
+      name: /^Para revisar.*Venceram: 1 artigo/,
     });
     await page.clock.fastForward(+vence - +agora - 1);
     await expect(aviso).toHaveCount(0);
