@@ -18,6 +18,19 @@ O domínio recebe dados e devolve decisões de estudo. A interface exibe essas d
 
 A mudança atende ao pedido, tem escopo identificável, passa nas verificações pertinentes e preserva os dados anteriores. Registre limitações e o que foi efetivamente testado. Atualize a documentação no mesmo conjunto de mudanças se o comportamento ou a estrutura mudou. Nunca silencie uma falha apenas para obter um resultado verde.
 
+## Superfícies da interface: uma camada por função
+
+O Lume cresceu por acréscimo: cada fase somou telas, modos, lentes e barras sem retirar as anteriores, e o caminho do estudo se perdeu. A partir da revisão 3.0 (`D40`), vale a regra da subtração.
+
+1. **Registro único.** [`docs/superficies.md`](superficies.md) lista toda superfície visível como Principal, Complementar ou Sai. O que não está no registro não entra na tela. Uma mudança de interface atualiza o registro no mesmo PR.
+2. **Substituir, não somar.** Uma superfície nova que cumpre a função de outra remove a antiga no mesmo PR: código, CSS, testes e textos. Não há chave, preferência ou modo escondido para manter o caminho antigo.
+3. **Uma função, um lugar.** Duas superfícies com a mesma função na mesma tela são proibidas (por exemplo, abas do capítulo e uma barra de etapas que também diz “Ler, Recordar, Aplicar”). O registro aponta qual é a canônica.
+4. **Complementar fica fora do caminho.** Cada tela tem no máximo uma entrada “Ferramentas complementares”. Nada complementar aparece entre o estudante e a ação principal da tela.
+5. **Retirar a tela, não o dado.** Sair da tela não apaga histórico, IDs, cartões, casos nem a chave `lume.progresso.2`. Os endereços antigos redirecionam para o destino novo. Retirar dado continua exigindo migração documentada e testada.
+6. **Código sem uso sai.** Ao retirar uma superfície, procure as referências (`data-a`, classes CSS, funções exportadas, testes) e remova o que ficou órfão. O Git guarda a versão anterior.
+7. **A pergunta antes de cada fase.** A descrição do PR responde: o que entra, o que sai e qual linha do registro mudou. Um PR que só acrescenta precisa justificar por que nada foi substituído.
+8. **Documento descreve o presente.** O README e o registro descrevem só o que existe hoje. O histórico de fases fica no plano e no Git, sem ser reescrito, e não serve de manual da tela atual.
+
 ## Conteúdo e histórico
 
 - Organize por disciplina, instituto e unidade. A pasta indica onde encontrar a unidade. Uma unidade pode citar vários diplomas.
