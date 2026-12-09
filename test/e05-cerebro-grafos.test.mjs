@@ -3,9 +3,12 @@ import { createHash } from "node:crypto";
 import { globSync, readFileSync } from "node:fs";
 import test from "node:test";
 import { criarCatalogo } from "../src/dados/catalogo.js";
+import { conexoesDoArtigo, seloDaLigacao } from "../src/dominio/conexoes.js";
 import {
   conceitosDoArtigo,
   conceitosDoMapa,
+  notasEditoriaisDoArtigo,
+  tensoesDoArtigo,
 } from "../src/dominio/mapa-instituto.js";
 import { conexoesDoPainel } from "../src/interface/mapa.js";
 import { mapaDoInstitutoHtml } from "../src/interface/mapa-instituto.js";
@@ -127,13 +130,12 @@ test("V08 (E05): Cérebro Conceitual abre todos os artigos completos abaixo, des
   assert.doesNotMatch(htmlCaso, /class="cerebro-canvas"/);
 });
 
-test("V08 (E05): o grafo de conexões usa curvas Bézier e alternativa textual", () => {
+test("V08 (E05, R05): o painel lista o que mexe no artigo, sem desenho, com o atalho do conceito", () => {
   const agora = new Date("2026-12-07T12:00:00Z");
   const cc1815 = catalogo.artigo("CC", "1.815");
   const painel = conexoesDoPainel(vazio(), catalogo, cc1815, agora);
-  assert.match(painel, /class="mapa-svg mapa-svg-fluxo"/);
-  assert.match(painel, /<path d="M /);
-  assert.doesNotMatch(painel, /<line /);
+  assert.doesNotMatch(painel, /<svg/);
+  assert.match(painel, /O que mexe neste artigo/);
   assert.match(painel, /data-a="conceito-painel\/exclusao-indignidade"/);
   assert.doesNotMatch(painel, semEmojis);
 });
@@ -157,4 +159,26 @@ test("V08 (E05): Leitura Espelhada fixa o artigo correlato no painel direito pre
   assert.match(html, /id="painel-titulo"[^>]*>CC, art\. 1\.796</);
   assert.match(html, /data-a="espelhada-fechar"/);
   assert.doesNotMatch(html, semEmojis);
+});
+
+// R05: o selo e as notas saem do dado do mapa, nunca do nome do instituto.
+test("R05: o CPC 611 altera o CC 1.796, a outra ponte completa e a etapa traz notas", () => {
+  const cc1796 = catalogo.artigo("CC", "1.796");
+  const { ligacoes } = conexoesDoArtigo(catalogo, cc1796);
+  const selo = (sigla, artigo) =>
+    seloDaLigacao(
+      catalogo,
+      ligacoes.find(
+        (l) => l.artigo.sigla === sigla && l.artigo.artigo === artigo,
+      ),
+    );
+  assert.equal(selo("CPC", "611"), "altera");
+  assert.equal(selo("CPC", "610"), "completa");
+  const notas = notasEditoriaisDoArtigo(catalogo, cc1796);
+  assert.ok(notas.length >= 1);
+  assert.ok(notas.every((n) => n.rotulo && n.texto));
+  assert.deepEqual(
+    tensoesDoArtigo(catalogo, cc1796).map((t) => t.rotulo),
+    ["Superado na prática · CPC 611"],
+  );
 });

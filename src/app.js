@@ -53,11 +53,7 @@ import {
   desenharArestasCerebro,
   instalarCerebroConceitual,
 } from "./interface/mapa-instituto.js";
-import {
-  LIMITE_RESULTADOS_LEI,
-  instalarTesteRapido,
-  temaDoArtigo,
-} from "./interface/tela-lei.js";
+import { LIMITE_RESULTADOS_LEI, temaDoArtigo } from "./interface/tela-lei.js";
 import { instalarAbas } from "./interface/tela-revisar.js";
 import {
   caderno,
@@ -150,12 +146,9 @@ let db,
   // Lei por instituto: instituto aberto, etapa (instituto ou capítulo) e aviso.
   institutoLei = { id: undefined, etapa: "instituto", aviso: undefined },
   lenteLei = "texto",
-  focoLei = false,
   oclusaoLei = {
     ativa: false,
-    funcao: "todos",
     reveladas: new Set(),
-    todasReveladas: false,
   },
   notaStatus = null,
   retornoLei,
@@ -254,7 +247,6 @@ function espelharArtigo(id) {
   if (!catalogo.dispositivos.has(id) || view !== "Lei") return;
   const y = globalThis.scrollY;
   artigoEspelhado = id;
-  focoLei = false;
   render();
   globalThis.scrollTo(0, y);
   main.querySelector("#espelhada-titulo")?.focus({ preventScroll: true });
@@ -272,7 +264,6 @@ const remissoes = instalarRemissoes(document, catalogo, {
   podeEspelhar: () => view === "Lei",
   aoEspelhar: espelharArtigo,
 });
-instalarTesteRapido(main);
 instalarCerebroConceitual(main);
 instalarAbas(
   main,
@@ -332,7 +323,6 @@ function conteudo(now) {
     instituto: institutoLei,
     laboratorio: laboratorio.estado,
     lente: lenteLei,
-    focoLei,
     retornoLei,
     abaRevisar,
     limiteResultados,
@@ -437,7 +427,6 @@ function atualizarBusca() {
       instituto: institutoLei,
       laboratorio: laboratorio.estado,
       lente: lenteLei,
-      focoLei,
       retornoLei,
       limiteResultados,
       filtrosDeGrifos,
@@ -1427,15 +1416,7 @@ document.addEventListener("click", async (e) => {
     const chave = alvo.dataset.oclusaoTarja;
     if (!chave) return;
     let revelada;
-    if (oclusaoLei.todasReveladas) {
-      oclusaoLei.reveladas = new Set(
-        [...main.querySelectorAll("[data-oclusao-tarja]")]
-          .map((b) => b.dataset.oclusaoTarja)
-          .filter((k) => k && k !== chave),
-      );
-      oclusaoLei.todasReveladas = false;
-      revelada = false;
-    } else if (oclusaoLei.reveladas.has(chave)) {
+    if (oclusaoLei.reveladas.has(chave)) {
       oclusaoLei.reveladas.delete(chave);
       revelada = false;
     } else {
@@ -1680,53 +1661,16 @@ document.addEventListener("click", async (e) => {
       ?.focus({ preventScroll: true });
     return;
   }
-  if (nome === "lei-foco") {
-    focoLei = !focoLei;
-    render();
-    main.querySelector('[data-a="lei-foco"]')?.focus({ preventScroll: true });
-    return;
-  }
   if (nome === "lei-oclusao") {
     oclusaoLei = {
       ativa: !oclusaoLei.ativa,
-      funcao: oclusaoLei.funcao,
       reveladas: new Set(),
-      todasReveladas: false,
     };
     controleGrifos.limpar();
     render();
     main.querySelector('[data-a="lei-oclusao"]')?.focus({
       preventScroll: true,
     });
-    return;
-  }
-  if (nome.startsWith("lei-oclusao-filtro/")) {
-    const funcao = nome.slice("lei-oclusao-filtro/".length);
-    if (!["todos", "prazo", "excecao", "quem", "regra"].includes(funcao))
-      return;
-    oclusaoLei = {
-      ...oclusaoLei,
-      funcao,
-      reveladas: new Set(),
-      todasReveladas: false,
-    };
-    render();
-    main.querySelector(`[data-a="${globalThis.CSS.escape(nome)}"]`)?.focus({
-      preventScroll: true,
-    });
-    return;
-  }
-  if (
-    nome === "lei-oclusao-revelar-todos" ||
-    nome === "lei-oclusao-ocultar-todos"
-  ) {
-    oclusaoLei = {
-      ...oclusaoLei,
-      reveladas: new Set(),
-      todasReveladas: nome === "lei-oclusao-revelar-todos",
-    };
-    render();
-    main.querySelector(`[data-a="${nome}"]`)?.focus({ preventScroll: true });
     return;
   }
   if (nome === "retorno-lei" && retornoLei) {

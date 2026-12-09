@@ -199,18 +199,56 @@ test("V18/V19: o último artigo leva à fixação, o próximo capítulo é opcio
   await expect(posicao(page)).toContainText("CC, art. 1.814");
 });
 
-test("V18: 'Preciso revisar' grava o artigo para revisão e segue", async ({
+test("V18 (R05): 'Revisar depois' grava o artigo para revisão e segue", async ({
   page,
 }) => {
   await abrirCapituloIV(page);
   await focarPrimeiro(page);
-  await botao(page, "Preciso revisar").click();
+  await botao(page, "Revisar depois").click();
   await expect(posicao(page)).toContainText("CC, art. 1.805 · artigo 2 de 10");
   await botao(page, "Artigo anterior").click();
   await expect(posicao(page)).toContainText("CC, art. 1.804 · artigo 1 de 10");
   await expect(
-    barraDoPasso(page).getByRole("button", { name: "Preciso revisar" }),
+    barraDoPasso(page).getByRole("button", { name: "Revisar depois" }),
   ).toHaveAttribute("aria-pressed", "true");
+});
+
+test("R05: o artigo em foco oculta trechos, revela por clique e teclado e volta a mostrar", async ({
+  page,
+}) => {
+  await abrirCapituloIV(page);
+  await focarPrimeiro(page);
+  // Um grifo pelo teclado dá o trecho que o Ocultar cobre.
+  await page.getByText("Grifar", { exact: true }).click();
+  await page.getByText("Grifar CC, art. 1.804 pelo teclado").click();
+  await page.locator("[data-selecao-grifo]").evaluate((el) => {
+    const alvo = "desde a abertura da sucessão";
+    const i = el.value.indexOf(alvo);
+    el.focus();
+    el.setSelectionRange(i, i + alvo.length);
+    el.dispatchEvent(new globalThis.Event("select", { bubbles: true }));
+  });
+  await page
+    .getByRole("toolbar", { name: "Marca-texto" })
+    .getByRole("button", { name: "Regra" })
+    .click();
+  await expect(
+    page.locator('[data-lei-artigo="cc.1804.v1"] mark.grifo-regra'),
+  ).toHaveText("desde a abertura da sucessão");
+  const tarjas = page.locator("[data-lei-artigo] button.oclusao-tarja");
+  await expect(tarjas).toHaveCount(0);
+  await botao(page, "Ocultar").click();
+  await expect(botao(page, "Mostrar")).toHaveAttribute("aria-pressed", "true");
+  const tarja = tarjas.first();
+  await expect(tarja).toBeVisible();
+  await expect(tarja).toHaveAttribute("aria-pressed", "false");
+  await tarja.click();
+  await expect(tarja).toHaveAttribute("aria-pressed", "true");
+  await expect(tarja).toHaveClass(/oclusao-revelada/);
+  await tarja.press("Enter");
+  await expect(tarja).toHaveAttribute("aria-pressed", "false");
+  await botao(page, "Mostrar").click();
+  await expect(tarjas).toHaveCount(0);
 });
 
 test.describe("toque", () => {

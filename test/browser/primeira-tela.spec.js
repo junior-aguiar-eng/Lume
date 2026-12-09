@@ -21,7 +21,7 @@ const semRolagemHorizontal = (page) =>
   );
 
 for (const [largura, altura] of tamanhos) {
-  test(`Lei ${largura}×${altura}: ferramentas inteiras e começo do primeiro artigo sem rolar (V15)`, async ({
+  test(`Lei ${largura}×${altura}: começo do primeiro artigo sem rolar e sem barra de ferramentas (V15, R05)`, async ({
     page,
   }) => {
     await page.setViewportSize({ width: largura, height: altura });
@@ -30,13 +30,10 @@ for (const [largura, altura] of tamanhos) {
     await expect(page.locator("main")).toHaveAttribute("aria-busy", "false");
     // O aviso de carga da lei integral é passageiro e não conta no espaço.
     await expect(page.locator("[data-carga]")).toBeHidden();
-    const ferramentas = page.locator(".lei-ferramentas");
-    const caixa = await ferramentas.boundingBox();
-    // A barra de ferramentas herdava os 4 px da barra de progresso.
-    expect(caixa.height).toBeGreaterThan(32);
-    expect(caixa.y + caixa.height).toBeLessThanOrEqual(altura);
+    // Sem barra de ferramentas, modo foco nem oclusão na lei seca (R05).
+    await expect(page.locator(".lei-ferramentas")).toHaveCount(0);
     for (const nome of ["Modo oclusão", "Modo foco"])
-      await expect(botao(page, nome)).toBeInViewport({ ratio: 1 });
+      await expect(botao(page, nome)).toHaveCount(0);
     const texto = await page
       .locator(".lei-artigo .norma-integral")
       .first()

@@ -223,7 +223,7 @@ test("Seu dia fica em Progresso (R02), não em Hoje, e a Lei abre sem a trilha",
   assert.doesNotMatch(lei, /Trilha do método|aria-current="step"/);
 });
 
-test("Hoje, depois de concluir uma unidade, mostra só as linhas do protótipo (R02) e a Lei abre em foco", async () => {
+test("Hoje, depois de concluir uma unidade, mostra só as linhas do protótipo (R02) e a Lei, sem modo foco (R05)", async () => {
   const db = vazio();
   const primeira = catalogo.unidades[0];
   // Conclui a primeira unidade e agenda revisões futuras para exibir fechamento e legenda da carga.
@@ -250,12 +250,11 @@ test("Hoje, depois de concluir uma unidade, mostra só as linhas do protótipo (
   assert.match(saida, /Próxima revisão em/);
   assert.match(saida, /Escolher o que estudar/);
 
-  // Lei com modo foco e barra de retorno contextual.
+  // Lei com barra de retorno contextual; o modo foco saiu (R05).
   const leiFoco = tela(
     db,
     "Lei",
     contexto({
-      focoLei: true,
       retornoLei: {
         tipo: "mapa",
         etapaId: "civil.sucessoes.mapa.abertura-inventario",
@@ -263,8 +262,7 @@ test("Hoje, depois de concluir uma unidade, mostra só as linhas do protótipo (
       },
     }),
   );
-  assert.match(leiFoco, /class="lei lei-foco"/);
-  assert.match(leiFoco, /Sair do modo foco/);
+  assert.doesNotMatch(leiFoco, /lei-foco"|Modo foco|Sair do modo foco/);
   assert.match(leiFoco, /← Voltar ao Mapa · Etapa 3/);
 });
 

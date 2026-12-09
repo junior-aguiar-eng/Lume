@@ -104,19 +104,17 @@ export function criarAgenda({
   }
 
   // Na Lei, atualiza margens, situação e controles de avaliação no painel
-  // preservando <details class="teste-resposta" open> no teste rápido.
+  // sem redesenhar o painel inteiro.
   function atualizarSituacaoNaLei(id, agora = new Date()) {
     const modelo = document.createElement("template");
     modelo.innerHTML = conteudo(agora);
     const seletores = id
       ? [
           `[data-lei-estado="${globalThis.CSS.escape(id)}"]`,
-          "[data-mapa-estado]",
           '#lei-painel section[aria-labelledby="painel-historico"]',
         ]
       : [
           "[data-lei-estado]",
-          "[data-mapa-estado]",
           "#lei-painel [data-avaliacao-artigo]",
           '#lei-painel section[aria-labelledby="painel-historico"]',
         ];

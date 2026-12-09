@@ -307,3 +307,41 @@ test("V30: unidade escolhida fora da Lei abre destacada no instituto e a rota an
   await expect(page.locator('.lei[data-modo="unidade"]')).toBeVisible();
   await expect(botao(page, "Iniciar leitura")).toBeVisible();
 });
+
+test("R05: o artigo em foco mostra a tensão do mapa, o selo de cada norma e a nota editorial", async ({
+  page,
+}) => {
+  await abrirSucessoes(page);
+  await page
+    .getByRole("button", { name: /Da Herança e de sua Administração/ })
+    .click();
+  await page.locator('[data-a="capitulo-artigo/cc.1796.v1"]').click();
+  await page
+    .locator('[data-cartao-artigo] [data-a="instituto-artigo/cc.1796.v1"]')
+    .click();
+  await expect(page.locator("[data-lei-posicao]")).toContainText(
+    "CC, art. 1.796",
+  );
+  const cartao = page.locator('[data-lei-artigo="cc.1796.v1"]');
+  await expect(cartao.locator("[data-tensao]")).toHaveText(
+    "Superado na prática · CPC 611",
+  );
+  await expect(
+    page.getByRole("heading", { name: "O que mexe neste artigo" }),
+  ).toBeVisible();
+  const ligas = page.locator(".lei-ligas");
+  await expect(
+    ligas
+      .locator("details:not(.lei-liga-nota)")
+      .filter({
+        has: page.locator("summary strong", { hasText: /^Art\. 611$/ }),
+      })
+      .locator("summary .lei-selo"),
+  ).toHaveText("altera");
+  const nota = ligas.locator("details.lei-liga-nota").first();
+  await expect(nota.locator(".lei-selo")).toHaveText("nota");
+  await nota.locator("summary").click();
+  await expect(nota).toContainText("Resumo editorial, não é texto de lei.");
+  await expect(botao(page, "Revisar depois")).toBeVisible();
+  await expect(page.locator("svg.mapa-svg")).toHaveCount(0);
+});

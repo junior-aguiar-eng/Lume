@@ -308,86 +308,27 @@ test("E08/V10: notas marginais curtas (<=280), migração, backup, lei integral 
   assert.equal(notaMarginalDoDispositivo(db, d), null);
 });
 
-test("E08/V10: Modo Oclusão na Lei oculta trechos curados e grifos sem aninhar botões", () => {
+// R05: a oclusão do texto contínuo saiu (o "Ocultar" fica no artigo em
+// foco). O texto da Lei seca completa ignora o estado de oclusão.
+test("E08/V10 (R05): a Lei seca completa não oculta trechos e as tarjas não aninham botões", () => {
   const db = migrarLegado(undefined);
-  const d1807 = catalogo.dispositivos.get("cc.1807.v1");
-  const texto1807 = textoDoLeitor(d1807.texto);
-  const trechoPrazo = "prazo razoável, não maior de trinta dias";
-  const i = texto1807.indexOf(trechoPrazo);
-  assert.ok(i >= 0);
-  assert.equal(
-    alterarGrifos(
-      db,
-      {
-        nome: "grifar",
-        origem: "lei",
-        referenciaId: d1807.id,
-        versaoNormativa: d1807.versaoNormativa,
-        versaoTexto: d1807.versaoTexto,
-        inicio: i,
-        fim: i + trechoPrazo.length,
-        trecho: trechoPrazo,
-        funcao: "prazo",
-      },
-      catalogo,
-    ),
-    true,
-  );
-
-  const htmlTodos = telaLei(
+  const html = telaLei(
     db,
     catalogo,
     {
       selecao: "civil.sucessoes.aceitacao-renuncia",
       artigo: "cc.1806.v1",
       lente: "texto",
-      oclusaoLei: {
-        ativa: true,
-        funcao: "todos",
-        reveladas: new Set(),
-        todasReveladas: false,
-      },
+      oclusaoLei: { ativa: true, reveladas: new Set() },
     },
     () => "",
     new Date("2026-12-07T15:00:00.000Z"),
     false,
   );
-  assert.match(htmlTodos, /Sair da oclusão/);
-  assert.match(htmlTodos, /data-oclusao-barra/);
-  // Contém tanto tarja do trecho curado (cc.1806.v1) quanto tarja do grifo (cc.1807.v1).
-  assert.match(
-    htmlTodos,
-    /class="oclusao-tarja oclusao-trecho"[^>]*data-oclusao-tarja="t:cc\.1806\.v1:/,
-  );
-  assert.match(
-    htmlTodos,
-    /class="oclusao-tarja oclusao-prazo"[^>]*data-oclusao-tarja="g:cc\.1807\.v1:/,
-  );
-  // Em modo oclusão, a barra do marca-texto da Lei não aparece para evitar conflito.
-  assert.doesNotMatch(htmlTodos, /data-barra-grifo/);
-  assert.doesNotMatch(htmlTodos, EMOJI);
-
-  // Filtro "prazo" oculta apenas grifos de prazo (não os trechos curados).
-  const htmlPrazo = telaLei(
-    db,
-    catalogo,
-    {
-      selecao: "civil.sucessoes.aceitacao-renuncia",
-      artigo: "cc.1806.v1",
-      lente: "texto",
-      oclusaoLei: {
-        ativa: true,
-        funcao: "prazo",
-        reveladas: new Set(),
-        todasReveladas: false,
-      },
-    },
-    () => "",
-    new Date("2026-12-07T15:00:00.000Z"),
-    false,
-  );
-  assert.match(htmlPrazo, /data-oclusao-tarja="g:cc\.1807\.v1:/);
-  assert.doesNotMatch(htmlPrazo, /data-oclusao-tarja="t:cc\.1806\.v1:/);
+  assert.doesNotMatch(html, /data-oclusao-tarja|data-oclusao-barra/);
+  assert.doesNotMatch(html, /Modo oclusão|Modo foco/);
+  assert.match(html, /data-barra-grifo/);
+  assert.doesNotMatch(html, EMOJI);
 
   // Garante que linhasDaNorma nunca aninha <button> dentro de <button> quando há remissão + oclusão.
   const comRemissao = linhasDaNorma(

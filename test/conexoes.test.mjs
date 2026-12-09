@@ -134,7 +134,9 @@ test("uma remissão recíproca é uma só ligação, nos dois sentidos", () => {
   );
 });
 
-test("com muitas ligações o desenho se limita e a lista traz todas", () => {
+// R05: o desenho radial saiu do painel; a lista "O que mexe neste artigo"
+// traz todas as ligações, com o papel de cada uma.
+test("R05: o painel lista todas as ligações, sem desenho", () => {
   const numeros = Array.from({ length: 12 }, (_, i) => i + 1);
   const textos = Object.fromEntries(
     numeros.map((n) => [n, n === 1 ? "Cita os arts. 2, 3 e 4." : "Texto."]),
@@ -143,24 +145,19 @@ test("com muitas ligações o desenho se limita e a lista traz todas", () => {
   const d = catalogo.artigo("CC", "1");
   const saida = conexoesDoPainel(vazio(), catalogo, d, t);
   assert.equal(conexoesDoArtigo(catalogo, d).ligacoes.length, 11);
-  assert.equal(saida.match(/<g class="mapa-no" data-remissao/g).length, 8);
+  assert.doesNotMatch(saida, /<svg/);
   assert.equal(saida.match(/<a class="remissao[ "]/g).length, 11);
-  assert.match(saida, /O desenho mostra 8 dos 11 artigos ligados/);
-  assert.match(saida, /<span class="lei-contador">11<\/span>/);
-});
-
-test("o desenho não entra na árvore de acessibilidade e resume as ligações em texto", () => {
-  const d = real.artigo("CC", "1.814");
-  const saida = conexoesDoPainel(vazio(), real, d, t);
   assert.match(
     saida,
-    /<svg[^>]+role="img" aria-label="Mapa de conexões de CC, art\. 1\.814\./,
+    /O que mexe neste artigo <span class="lei-contador">11<\/span>/,
   );
-  assert.match(saida, /<g aria-hidden="true">/);
-  const desenho = /<svg[\s\S]+?<\/svg>/.exec(saida)[0];
-  assert.doesNotMatch(desenho, /<a\b|tabindex=/);
-  assert.match(saida, /CC, art\. 1\.815, nova, cita este artigo/);
-  assert.match(saida, /O CC, art\. 1\.815-A cita este artigo\./);
+  const real1814 = conexoesDoPainel(
+    vazio(),
+    real,
+    real.artigo("CC", "1.814"),
+    t,
+  );
+  assert.match(real1814, /O CC, art\. 1\.815-A cita este artigo\./);
 });
 
 test("os estados de estudo têm um só nome em todas as telas", async () => {
