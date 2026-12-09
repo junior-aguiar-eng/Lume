@@ -171,16 +171,30 @@ function portasDoInstituto(catalogo, instituto, conteudo) {
 // retomar, com a pedida (por exemplo, "Ver unidade") em destaque.
 function sessoesDoInstituto(conteudo, cartaoDoTema, destaque) {
   if (!conteudo.unidades.length || !cartaoDoTema) return "";
-  const cartoes = conteudo.unidades
-    .map(
-      (u) =>
-        `<li${u.id === destaque ? ' class="lei-sessao-destaque" data-sessao-destaque' : ""}>${cartaoDoTema(u)}</li>`,
-    )
-    .join("");
-  return `<section class="lei-sessoes" aria-labelledby="titulo-sessoes">
+  const cartoes = (unidades) =>
+    unidades
+      .map(
+        (u) =>
+          `<li${u.id === destaque ? ' class="lei-sessao-destaque" data-sessao-destaque' : ""}>${cartaoDoTema(u)}</li>`,
+      )
+      .join("");
+  const pilotos = conteudo.unidades.filter((u) => u.pilotoTematico);
+  const demais = conteudo.unidades.filter((u) => !u.pilotoTematico);
+  return `${
+    pilotos.length
+      ? `<section class="lei-pilotos" aria-labelledby="titulo-pilotos">
+    <h3 id="titulo-pilotos" class="lei-rotulo-grupo">Percursos piloto</h3>
+    <ul class="lei-sessoes-lista">${cartoes(pilotos)}</ul></section>`
+      : ""
+  }
+    ${
+      demais.length
+        ? `<section class="lei-sessoes" aria-labelledby="titulo-sessoes">
     <h3 id="titulo-sessoes" class="lei-rotulo-grupo">Temas de estudo</h3>
     <p class="lei-ajuda">Ler, recordar e aplicar em sequência, seção por seção.</p>
-    <ul class="lei-sessoes-lista">${cartoes}</ul></section>`;
+    <ul class="lei-sessoes-lista">${cartoes(demais)}</ul></section>`
+        : ""
+    }`;
 }
 
 // Instituto: o código em colunas, um grupo por Título, uma linha por capítulo.

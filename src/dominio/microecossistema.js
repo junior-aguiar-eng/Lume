@@ -74,11 +74,13 @@ export function conteudoDoInstituto(catalogo, instituto) {
     unidades,
     mapas,
     laboratorios: catalogo.laboratoriosDoInstituto(instituto.id),
-    perguntas: unidades
-      .flatMap((u) => u.perguntas)
-      .filter((p) => ativas.has(p.id)).length,
-    casos:
-      unidades.reduce((n, u) => n + u.casos.length, 0) +
-      mapas.reduce((n, m) => n + m.casos.length, 0),
+    perguntas: new Set(
+      unidades
+        .flatMap((u) => u.perguntas.map((p) => p.id))
+        .filter((id) => ativas.has(id)),
+    ).size,
+    casos: new Set(
+      [...unidades, ...mapas].flatMap((item) => item.casos.map((c) => c.id)),
+    ).size,
   };
 }

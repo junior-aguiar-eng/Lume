@@ -22,6 +22,14 @@
         {
           "id": "cpc.616.vi.amostra-v1",
           "papel": "Legitimidade do credor do herdeiro para requerer o inventário."
+        },
+        {
+          "id": "cpc.616.v1",
+          "papel": "Inclui o credor do herdeiro entre os legitimados concorrentes."
+        },
+        {
+          "id": "cc.1813.v1",
+          "papel": "Delimita a atuação do credor prejudicado e o efeito sobre o remanescente."
         }
       ]
     }
@@ -31,7 +39,7 @@
       "id": "renuncia.autorizacao",
       "texto": "Se a renúncia o prejudica, de que depende o credor para aceitar a herança em nome do renunciante?",
       "resposta": "De autorização judicial.",
-      "fontes": ["cc.1813.caput-par1.amostra-v1"],
+      "fontes": ["cc.1813.v1"],
       "secaoId": "civil.sucessoes.credores.poderes",
       "essenciais": ["Autorização judicial."]
     },
@@ -39,7 +47,7 @@
       "id": "renuncia.habilitacao",
       "texto": "Qual é o prazo de habilitação dos credores prejudicados e quando começa?",
       "resposta": "São 30 dias a partir do conhecimento do fato. Prazo e termo inicial são essenciais.",
-      "fontes": ["cc.1813.caput-par1.amostra-v1"],
+      "fontes": ["cc.1813.v1"],
       "secaoId": "civil.sucessoes.credores.poderes",
       "essenciais": [
         "Trinta dias.",
@@ -50,7 +58,7 @@
       "id": "inventario.legitimidade",
       "texto": "O credor particular de um herdeiro pode requerer a abertura do inventário?",
       "resposta": "Sim. Tem legitimidade concorrente.",
-      "fontes": ["cpc.616.vi.amostra-v1"],
+      "fontes": ["cpc.616.v1"],
       "secaoId": "civil.sucessoes.credores.poderes",
       "essenciais": ["Legitimidade concorrente para requerer o inventário."]
     }

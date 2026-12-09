@@ -38,6 +38,28 @@ test("distribuição de estudo carrega e mantém a navegação sem a amostra", a
   expect(erros).toEqual([]);
 });
 
+test("os dois percursos temáticos ficam fora da distribuição de estudo", async ({
+  page,
+}) => {
+  await page.goto("/#/lei");
+  await page
+    .locator(".lei-escolha")
+    .getByRole("button", { name: /Sucessões/ })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "Temas de estudo" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("region", { name: "Percursos piloto" }),
+  ).toHaveCount(0);
+  for (const id of ["piloto-aceitacao", "piloto-credores"]) {
+    await page.goto("/#/lei/civil.sucessoes." + id);
+    await expect(
+      page.getByRole("heading", { name: "Página indisponível" }),
+    ).toBeVisible();
+  }
+});
+
 test("voltar à seção anterior do piloto preserva a agenda", async ({
   page,
 }) => {

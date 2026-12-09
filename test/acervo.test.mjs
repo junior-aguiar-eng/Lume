@@ -227,6 +227,45 @@ test("remissão a pergunta exige definição existente, seção com suas fontes 
   assert.throws(validar, /pergunta repetida/);
 });
 
+test("uma referência a caso preserva a definição e depende das fontes e da unidade de origem", () => {
+  const cc = dispositivo();
+  const cpc = dispositivo("CPC");
+  const origem = unidade("tema.origem", "Origem", cc);
+  const piloto = unidade("tema.piloto", "Piloto", cpc);
+  const caso = origem.casos[0];
+  piloto.situacao = "amostra";
+  piloto.conferencia = null;
+  piloto.pilotoTematico = true;
+  piloto.casos = [{ casoId: "caso.inexistente" }];
+  const validar = () =>
+    validarAcervo(
+      [arquivoUnidade(piloto), arquivoUnidade(origem)],
+      [arquivoDispositivo(cc), arquivoDispositivo(cpc)],
+    );
+  assert.throws(validar, /casoId.*caso ausente/);
+  piloto.casos = [{ casoId: caso.id }];
+  assert.throws(validar, /casoId.*Referência ausente/);
+  piloto.secoes[0].referencias.push({ id: cc.id, papel: "Fonte do caso" });
+  validar();
+
+  const fontes = [cc, cpc];
+  const unidades = [piloto, origem];
+  const demonstracao = { demonstracao: true };
+  const catalogo = criarCatalogo(
+    recortarAcervo(unidades, fontes, demonstracao),
+  );
+  assert.deepEqual(catalogo.unidades.find((u) => u.id === piloto.id).casos, [
+    caso,
+  ]);
+  assert.deepEqual(
+    recortarAcervo(unidades, fontes).unidades.map((u) => u.id),
+    [origem.id],
+  );
+  assert.deepEqual(recortarAcervo([piloto], fontes, demonstracao).unidades, []);
+  piloto.casos.push({ casoId: caso.id });
+  assert.throws(validar, /caso repetido/);
+});
+
 test("pesquisa por título, diploma, sigla, artigo e subdivisão distingue temas e diplomas", () => {
   const cc = dispositivo();
   const cpc = dispositivo("CPC");
