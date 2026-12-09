@@ -1,0 +1,34 @@
+{
+  "id": "cc.132.v1",
+  "diploma": "Código Civil",
+  "sigla": "CC",
+  "artigo": "132",
+  "ref": "CC, art. 132",
+  "tipo": "literal",
+  "texto": "Art. 132. Salvo disposição legal ou convencional em contrário, computam-se os prazos, excluído o dia do começo, e incluído o do vencimento.\n\n§ 1º Se o dia do vencimento cair em feriado, considerar-se-á prorrogado o prazo até o seguinte dia útil.\n\n§ 2º Meado considera-se, em qualquer mês, o seu décimo quinto dia.\n\n§ 3º Os prazos de meses e anos expiram no dia de igual número do de início, ou no imediato, se faltar exata correspondência.\n\n§ 4º Os prazos fixados por hora contar-se-ão de minuto a minuto.",
+  "url": "https://www2.camara.leg.br/legin/fed/lei/2002/lei-10406-10-janeiro-2002-432893-normaatualizada-pl.html#:~:text=Art.%20132.%20Salvo%20disposi%C3%A7%C3%A3o%20legal%20ou%20convencional%20em",
+  "localizacao": [
+    {
+      "nivel": "Parte",
+      "titulo": "Parte Geral"
+    },
+    {
+      "nivel": "Livro",
+      "numero": "III",
+      "titulo": "Dos Fatos Jurídicos"
+    },
+    {
+      "nivel": "Título",
+      "numero": "I",
+      "titulo": "Do Negócio Jurídico"
+    },
+    {
+      "nivel": "Capítulo",
+      "numero": "III",
+      "titulo": "Da Condição, do Termo e do Encargo"
+    }
+  ],
+  "notasRedacao": [],
+  "versaoNormativa": "Texto importado da lei integral do Código Civil em 2026-12-09, pendente de conferência na fonte oficial",
+  "consultadoEm": "2026-12-09"
+}

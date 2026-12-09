@@ -1,0 +1,180 @@
+{
+  "id": "civil.sucessoes.laboratorio.prazos",
+  "versaoFormato": 1,
+  "revisaoEditorial": 1,
+  "situacao": "amostra",
+  "conferencia": null,
+  "ordem": 4,
+  "modelo": "linha-do-tempo",
+  "institutoId": "civil.sucessoes",
+  "titulo": "Prazos do inventário",
+  "objetivo": "Escolher a data do óbito e a da abertura do inventário e ver, na linha do tempo, até quando abrir e até quando concluir.",
+  "entradas": [
+    {
+      "id": "obito",
+      "tipo": "data",
+      "rotulo": "Data do óbito",
+      "padrao": "2026-03-15"
+    },
+    {
+      "id": "aberto",
+      "tipo": "opcao",
+      "rotulo": "O inventário já foi aberto?",
+      "padrao": "nao",
+      "opcoes": [
+        {
+          "valor": "nao",
+          "rotulo": "Não"
+        },
+        {
+          "valor": "sim",
+          "rotulo": "Sim"
+        }
+      ]
+    },
+    {
+      "id": "abertura",
+      "tipo": "data",
+      "rotulo": "Data em que o inventário foi aberto",
+      "padrao": "2026-04-10",
+      "visivelQuando": {
+        "campo": "aberto",
+        "valores": ["sim"]
+      }
+    }
+  ],
+  "premissas": [
+    {
+      "texto": "A morte abre a sucessão e marca o início dos prazos.",
+      "fontes": ["cc.1784.v1"]
+    },
+    {
+      "texto": "Os prazos não caem em feriado nem foram prorrogados pelo juiz.",
+      "fontes": ["cc.132.v1", "cpc.611.v1"]
+    }
+  ],
+  "regras": [
+    {
+      "id": "abertura",
+      "texto": "A sucessão se abre com a morte, e a herança se transmite desde logo aos herdeiros.",
+      "fontes": ["cc.1784.v1"]
+    },
+    {
+      "id": "prazo-abrir",
+      "texto": "O processo de inventário e de partilha deve ser instaurado dentro de 2 meses, a contar da abertura da sucessão.",
+      "fontes": ["cpc.611.v1"],
+      "notas": [
+        {
+          "natureza": "interpretacao",
+          "texto": "O Código Civil fixa 30 dias para instaurar o inventário. O CPC de 2015, posterior, fixa 2 meses e prevalece na leitura corrente.",
+          "fonte": "Pendente de conferência: CC, art. 1.796, e CPC, art. 611; doutrina sobre a revogação."
+        }
+      ]
+    },
+    {
+      "id": "prazo-concluir",
+      "texto": "O inventário deve terminar nos 12 meses subsequentes, e o juiz pode prorrogar os prazos, de ofício ou a requerimento de parte.",
+      "fontes": ["cpc.611.v1"],
+      "notas": [
+        {
+          "natureza": "interpretacao",
+          "texto": "O laboratório conta os 12 meses da data de abertura do inventário, quando informada; sem ela, do fim do prazo para abrir. O termo inicial é uma leitura do art. 611.",
+          "fonte": "Pendente de conferência: doutrina sobre o termo inicial dos 12 meses do CPC, art. 611."
+        }
+      ]
+    },
+    {
+      "id": "contagem-meses",
+      "texto": "Os prazos de meses expiram no dia de igual número do de início, ou no imediato, se faltar exata correspondência.",
+      "fontes": ["cc.132.v1"]
+    }
+  ],
+  "avisos": [
+    {
+      "id": "aberto-no-prazo",
+      "texto": "O inventário foi aberto dentro dos 2 meses."
+    },
+    {
+      "id": "aberto-fora-do-prazo",
+      "texto": "O inventário foi aberto depois dos 2 meses. A lei estadual pode impor multa sobre o imposto de transmissão pelo atraso."
+    },
+    {
+      "id": "abertura-antes-do-obito",
+      "texto": "A data de abertura do inventário é anterior ao óbito: corrija as datas."
+    }
+  ],
+  "saidas": {
+    "grupos": [
+      {
+        "id": "linha",
+        "titulo": "Linha do tempo"
+      }
+    ],
+    "linhas": [
+      {
+        "id": "abertura-sucessao",
+        "rotulo": "Abertura da sucessão",
+        "grupo": "linha"
+      },
+      {
+        "id": "prazo-abrir",
+        "rotulo": "Último dia para abrir o inventário",
+        "grupo": "linha"
+      },
+      {
+        "id": "inventario-aberto",
+        "rotulo": "Inventário aberto em",
+        "grupo": "linha"
+      },
+      {
+        "id": "prazo-concluir",
+        "rotulo": "Último dia para concluir",
+        "grupo": "linha"
+      }
+    ]
+  },
+  "marcos": [
+    {
+      "id": "abertura-sucessao",
+      "de": "obito",
+      "regras": ["abertura"]
+    },
+    {
+      "id": "prazo-abrir",
+      "de": "obito",
+      "meses": 2,
+      "regras": ["prazo-abrir", "contagem-meses"]
+    },
+    {
+      "id": "inventario-aberto",
+      "de": "abertura",
+      "regras": []
+    },
+    {
+      "id": "prazo-concluir",
+      "de": ["abertura", "prazo-abrir"],
+      "meses": 12,
+      "regras": ["prazo-concluir", "contagem-meses"]
+    }
+  ],
+  "verificacoes": [
+    {
+      "data": "obito",
+      "ate": "abertura",
+      "fora": "abertura-antes-do-obito",
+      "bloqueia": true
+    },
+    {
+      "data": "abertura",
+      "ate": "prazo-abrir",
+      "dentro": "aberto-no-prazo",
+      "fora": "aberto-fora-do-prazo"
+    }
+  ],
+  "naoCobre": [
+    "Feriados e dias sem expediente no vencimento, e prazos em dias úteis.",
+    "A prorrogação dos prazos pelo juiz.",
+    "O valor da multa estadual pelo atraso, que depende da lei de cada Estado.",
+    "O prazo de 30 dias do Código Civil, art. 1.796 (veja a nota)."
+  ]
+}

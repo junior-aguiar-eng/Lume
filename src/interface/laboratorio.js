@@ -35,6 +35,8 @@ function campo(entrada, valor, erro) {
           `<option value="${html(o.valor)}"${o.valor === valor ? " selected" : ""}>${html(o.rotulo)}</option>`,
       )
       .join("")}</select>`;
+  else if (entrada.tipo === "data")
+    controle = `<input ${comum} type="date" value="${html(valor)}">`;
   else if (entrada.tipo === "moeda")
     controle = `<input ${comum} type="text" inputmode="decimal" autocomplete="off" value="${html(valor)}">`;
   else
@@ -70,6 +72,13 @@ function fundamento(catalogo, lab, ids) {
     .join("")}</ul>`;
 }
 
+// A linha traz um valor em reais, uma data ou, no enquadramento, um texto.
+function valorDaLinha(l) {
+  if (l.texto !== undefined) return html(l.texto);
+  if (l.data !== undefined) return l.data.split("-").reverse().join("/");
+  return formatarReais(l.valor);
+}
+
 // Cada grupo é uma lista: o nome e o valor na mesma linha, o fundamento logo
 // abaixo, aberto só quando o estudante quer.
 function grupoDeLinhas(catalogo, lab, grupo, linhas) {
@@ -79,10 +88,12 @@ function grupoDeLinhas(catalogo, lab, grupo, linhas) {
     <ul class="lab-linhas">${linhas
       .map(
         (l) =>
-          `<li data-lab-linha="${html(l.id)}"><div class="lab-linha-topo"><span class="lab-nome">${html(rotulos.get(l.id))}${l.indice ? " " + l.indice : ""}</span><strong class="lab-valor">${formatarReais(l.valor)}</strong></div>${
+          `<li data-lab-linha="${html(l.id)}"><div class="lab-linha-topo"><span class="lab-nome">${html(rotulos.get(l.id))}${l.indice ? " " + l.indice : ""}</span><strong class="lab-valor${l.texto !== undefined ? " lab-valor-texto" : ""}">${valorDaLinha(l)}</strong></div>${
             l.regras.length
               ? `<details><summary>Ver fundamento</summary>${fundamento(catalogo, lab, l.regras)}</details>`
-              : "<small>Sem regra aplicada: valor zero.</small>"
+              : l.valor !== undefined
+                ? "<small>Sem regra aplicada: valor zero.</small>"
+                : ""
           }</li>`,
       )
       .join("")}</ul></section>`;

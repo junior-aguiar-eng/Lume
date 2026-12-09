@@ -8,6 +8,7 @@ import {
   formatarReais,
   reaisParaCentavos,
 } from "../src/dominio/laboratorios/centavos.js";
+import { lerEntradas } from "../src/dominio/laboratorios/formulario.js";
 import {
   calcularLaboratorio,
   modeloTemMotor,
@@ -346,25 +347,16 @@ test("o acervo real valida e cada laboratório fala a língua do seu motor", () 
           ? e.opcoes.map((o) => o.valor)
           : e.tipo === "inteiro"
             ? [String(e.min), e.padrao, String(e.max)]
-            : ["0", e.padrao, "123456789,01"];
+            : e.tipo === "data"
+              ? ["2025-12-31", e.padrao, "2027-02-28"]
+              : ["0", e.padrao, "123456789,01"];
       for (const base of casos.splice(0))
         for (const v of variantes) casos.push({ ...base, [e.id]: v });
     }
     for (const c of casos) {
-      const entradas = Object.fromEntries(
-        lab.entradas.map((e) => {
-          const visivel =
-            !e.visivelQuando ||
-            e.visivelQuando.valores.includes(c[e.visivelQuando.campo]);
-          if (!visivel) return [e.id, e.tipo === "opcao" ? c[e.id] : 0];
-          if (e.tipo === "opcao") return [e.id, c[e.id]];
-          return [
-            e.id,
-            e.tipo === "moeda" ? reaisParaCentavos(c[e.id]) : Number(c[e.id]),
-          ];
-        }),
-      );
-      const r = calcularLaboratorio(lab.modelo, entradas);
+      const { entradas, erros } = lerEntradas(lab, c);
+      assert.deepEqual(erros, {}, lab.id);
+      const r = calcularLaboratorio(lab.modelo, entradas, lab);
       for (const l of r.linhas) {
         assert.ok(linhas.has(l.id), lab.id + ": linha " + l.id);
         for (const x of l.regras) assert.ok(regras.has(x), lab.id + ": " + x);
@@ -475,7 +467,7 @@ test("o catálogo entrega os laboratórios do instituto e o código não cita ne
   );
   assert.deepEqual(
     catalogo.laboratoriosDoInstituto("civil.sucessoes").map((l) => l.modelo),
-    ["partilha-conjugal", "legitima"],
+    ["partilha-conjugal", "legitima", "enquadramento", "linha-do-tempo"],
     "a ordem do acervo decide qual abre primeiro",
   );
   assert.deepEqual(catalogo.laboratoriosDoInstituto("outro"), []);
