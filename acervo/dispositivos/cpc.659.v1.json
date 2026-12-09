@@ -1,0 +1,39 @@
+{
+  "id": "cpc.659.v1",
+  "diploma": "Código de Processo Civil",
+  "sigla": "CPC",
+  "artigo": "659",
+  "ref": "CPC, art. 659",
+  "tipo": "literal",
+  "texto": "Art. 659. A partilha amigável, celebrada entre partes capazes, nos termos da lei, será homologada de plano pelo juiz, com observância dos arts. 660 a 663.\n\n§ 1º O disposto neste artigo aplica-se, também, ao pedido de adjudicação, quando houver herdeiro único.\n\n§ 2º Transitada em julgado a sentença de homologação de partilha ou de adjudicação, será lavrado o formal de partilha ou elaborada a carta de adjudicação e, em seguida, serão expedidos os alvarás referentes aos bens e às rendas por ele abrangidos, intimando-se o fisco para lançamento administrativo do imposto de transmissão e de outros tributos porventura incidentes, conforme dispuser a legislação tributária, nos termos do § 2º do art. 662.",
+  "url": "https://www2.camara.leg.br/legin/fed/lei/2015/lei-13105-16-marco-2015-780273-normaatualizada-pl.html#:~:text=Art.%20659.%20A%20partilha%20amig%C3%A1vel%2C%20celebrada%20entre%20partes",
+  "localizacao": [
+    {
+      "nivel": "Parte",
+      "titulo": "Parte Especial"
+    },
+    {
+      "nivel": "Livro",
+      "numero": "I",
+      "titulo": "Do Processo de Conhecimento e do Cumprimento de Sentença"
+    },
+    {
+      "nivel": "Título",
+      "numero": "III",
+      "titulo": "Dos Procedimentos Especiais"
+    },
+    {
+      "nivel": "Capítulo",
+      "numero": "VI",
+      "titulo": "Do Inventário e da Partilha"
+    },
+    {
+      "nivel": "Seção",
+      "numero": "IX",
+      "titulo": "Do Arrolamento"
+    }
+  ],
+  "notasRedacao": [],
+  "versaoNormativa": "Texto importado da lei integral do Código de Processo Civil em 2026-12-09, pendente de conferência na fonte oficial",
+  "consultadoEm": "2026-12-09"
+}

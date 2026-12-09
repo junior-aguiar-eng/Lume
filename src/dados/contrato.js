@@ -824,7 +824,8 @@ export function validarInstitutoContraLei(instituto, lei, local) {
       );
 }
 
-const tiposDeEntrada = ["opcao", "moeda", "inteiro"];
+const tiposDeEntrada = ["opcao", "moeda", "inteiro", "data"];
+const reDataLab = /^\d{4}-\d{2}-\d{2}$/;
 const reMoeda = /^(?:\d{1,3}(?:\.\d{3})+|\d+)(?:,\d{1,2})?$/;
 
 function validarEntradasDoLaboratorio(entradas, local) {
@@ -843,7 +844,10 @@ function validarEntradasDoLaboratorio(entradas, local) {
     porId.set(entrada.id, entrada);
     if (!tiposDeEntrada.includes(entrada.tipo))
       falhar(campo + ".tipo", "esperado " + tiposDeEntrada.join(", "));
-    textos(entrada, ["rotulo", "padrao"], campo);
+    texto(entrada.rotulo, campo + ".rotulo");
+    // Só a data opcional admite padrão vazio.
+    if (!(entrada.tipo === "data" && entrada.opcional === true))
+      texto(entrada.padrao, campo + ".padrao");
     if (entrada.ajuda !== undefined) texto(entrada.ajuda, campo + ".ajuda");
     if (entrada.tipo === "opcao") {
       const valores = new Set();
@@ -861,6 +865,15 @@ function validarEntradasDoLaboratorio(entradas, local) {
       }
       if (!valores.has(entrada.padrao))
         falhar(campo + ".padrao", "o padrão não está entre as opções");
+    } else if (entrada.tipo === "data") {
+      if (
+        entrada.opcional !== undefined &&
+        typeof entrada.opcional !== "boolean"
+      )
+        falhar(campo + ".opcional", "esperado verdadeiro ou falso");
+      const vazio = entrada.padrao === "" && entrada.opcional === true;
+      if (!vazio && !reDataLab.test(entrada.padrao))
+        falhar(campo + ".padrao", "esperada data AAAA-MM-DD");
     } else if (entrada.tipo === "moeda") {
       if (!reMoeda.test(entrada.padrao))
         falhar(campo + ".padrao", "esperado valor em reais, como 1.000,00");
@@ -1011,6 +1024,109 @@ function validarLaboratorio(lab, local, dispositivos, institutos) {
   }
   for (const [i, item] of lista(lab.naoCobre, local + ".naoCobre").entries())
     texto(item, local + ".naoCobre[" + i + "]");
+  validarTabelasDoLaboratorio(lab, local, { regras, avisos, linhas });
+}
+
+// Os modelos genéricos leem tabelas do próprio dado: decisões (enquadramento)
+// e marcos (linha do tempo). Toda referência precisa existir no laboratório.
+function validarTabelasDoLaboratorio(lab, local, { regras, avisos, linhas }) {
+  const entradas = new Map(lab.entradas.map((e) => [e.id, e]));
+  const existentes = (ids, conjunto, campo, nome) => {
+    if (ids === undefined) return;
+    if (!Array.isArray(ids))
+      falhar(campo, "lista obrigatória, ainda que vazia");
+    for (const id of ids)
+      if (!conjunto.has(id)) falhar(campo, nome + " inexistente: " + id);
+  };
+  if (lab.modelo === "enquadramento") {
+    const usadas = new Set();
+    for (const [i, decisao] of lista(
+      lab.decisoes,
+      local + ".decisoes",
+    ).entries()) {
+      const campo = local + ".decisoes[" + i + "]";
+      objeto(decisao, campo);
+      if (!linhas.has(decisao.linha))
+        falhar(
+          campo + ".linha",
+          "linha de saída inexistente: " + decisao.linha,
+        );
+      if (usadas.has(decisao.linha))
+        falhar(campo + ".linha", "linha repetida: " + decisao.linha);
+      usadas.add(decisao.linha);
+      for (const [j, caso] of lista(
+        decisao.casos,
+        campo + ".casos",
+      ).entries()) {
+        const origem = campo + ".casos[" + j + "]";
+        objeto(caso, origem);
+        texto(caso.resultado, origem + ".resultado");
+        objeto(caso.quando, origem + ".quando");
+        for (const [id, valores] of Object.entries(caso.quando)) {
+          const entrada = entradas.get(id);
+          if (entrada?.tipo !== "opcao")
+            falhar(origem + ".quando", "esperada entrada de opção: " + id);
+          const validos = new Set(entrada.opcoes.map((o) => o.valor));
+          for (const v of lista(valores, origem + ".quando." + id))
+            if (!validos.has(v))
+              falhar(origem + ".quando." + id, "opção inexistente: " + v);
+        }
+        existentes(caso.regras, regras, origem + ".regras", "regra");
+        existentes(caso.avisos, avisos, origem + ".avisos", "aviso");
+      }
+    }
+  } else if (lab.decisoes !== undefined)
+    falhar(local + ".decisoes", "só vale para o modelo enquadramento");
+  if (lab.modelo === "linha-do-tempo") {
+    const datas = new Set(
+      lab.entradas.filter((e) => e.tipo === "data").map((e) => e.id),
+    );
+    for (const [i, marco] of lista(lab.marcos, local + ".marcos").entries()) {
+      const campo = local + ".marcos[" + i + "]";
+      objeto(marco, campo);
+      if (!linhas.has(marco.id))
+        falhar(campo + ".id", "linha de saída inexistente: " + marco.id);
+      if (datas.has(marco.id))
+        falhar(campo + ".id", "ID repetido: " + marco.id);
+      for (const id of [marco.de].flat())
+        if (!datas.has(id))
+          falhar(campo + ".de", "data ou marco anterior inexistente: " + id);
+      for (const chave of ["meses", "dias"])
+        if (
+          marco[chave] !== undefined &&
+          (!Number.isSafeInteger(marco[chave]) || marco[chave] < 0)
+        )
+          falhar(campo + "." + chave, "esperado inteiro não negativo");
+      existentes(marco.regras, regras, campo + ".regras", "regra");
+      for (const [origem, ids] of Object.entries(marco.regrasPorOrigem ?? {})) {
+        if (![marco.de].flat().includes(origem))
+          falhar(campo + ".regrasPorOrigem", "origem fora de de: " + origem);
+        existentes(ids, regras, campo + ".regrasPorOrigem", "regra");
+      }
+      datas.add(marco.id);
+    }
+    for (const [i, v] of lista(
+      lab.verificacoes ?? [],
+      local + ".verificacoes",
+    ).entries()) {
+      const campo = local + ".verificacoes[" + i + "]";
+      objeto(v, campo);
+      for (const chave of ["data", "ate"])
+        if (!datas.has(v[chave]))
+          falhar(campo + "." + chave, "data ou marco inexistente: " + v[chave]);
+      existentes(
+        [v.dentro, v.fora].filter((x) => x !== undefined),
+        avisos,
+        campo,
+        "aviso",
+      );
+      if (v.bloqueia !== undefined && typeof v.bloqueia !== "boolean")
+        falhar(campo + ".bloqueia", "esperado verdadeiro ou falso");
+      if (v.bloqueia && v.fora === undefined)
+        falhar(campo + ".fora", "a verificação que bloqueia precisa de aviso");
+    }
+  } else if (lab.marcos !== undefined || lab.verificacoes !== undefined)
+    falhar(local + ".marcos", "só vale para o modelo linha-do-tempo");
 }
 
 export function validarAcervo(

@@ -296,6 +296,14 @@ Em 7 de dezembro de 2026, `npm run verify` aprovou 209 testes unitários e 110 c
 - [x] Os botões “Ver unidade na Lei” (Hoje, mapa, painel, Progresso e paleta) levam ao instituto da unidade, com a sessão guiada em destaque.
 - **Critério (`V28`–`V30`).**
 
+### E21 · Foro, via e prazo do inventário
+
+- [x] A ficha `docs/curadoria/piloto-1c-sucessoes-inventario.md` (`D25`) traz os modelos, os dispositivos, as regras, as notas e os casos I1–I9 e T1–T5, todos pendentes de conferência.
+- [x] Dois modelos **genéricos** em `src/dominio/laboratorios/`: `enquadramento` lê a tabela `decisoes` do laboratório (vence o primeiro caso que bate) e `linha-do-tempo` lê `marcos` e `verificacoes` (meses pelo `CC, art. 132, § 3º`). O motor recebe o laboratório e não conhece o instituto (`D22`, `D35`, `D36`). O contrato valida as tabelas e o novo tipo de entrada `data`.
+- [x] Os laboratórios `civil.sucessoes.laboratorio.foro-via` e `.prazos` ficam em `amostra`. Os dispositivos novos (`CC 132`; `CPC 23, 659, 664, 665, 666`) foram cadastrados da lei integral e estão pendentes de conferência. Também ficam pendentes a Lei 6.858/1980 (como `fundamentoPendente`), a regulamentação do CNJ e o conflito entre o `CC, art. 1.796` e o `CPC, art. 611`, que ficam em notas.
+- [x] A interface mostra resultados em texto e em data além de reais, e o campo de data.
+- **Critério (`V31`–`V32`).**
+
 ### Curadoria humana e próximos institutos
 
 Os itens abaixo dependem do responsável e não são tarefa de agente: conferir `acervo/mapas/civil.sucessoes.mapa.json` (enquanto em `amostra`, a lente Instituto, as pontes CC × CPC e o caso da Ana não aparecem no site público), conferir a ficha 1b (laboratórios só na demonstração até lá), conferir os capítulos além de Aceitação/renúncia e Excluídos (têm texto, “Entendi” e grifos, sem perguntas nem casos) e as lacunas e itens de certo ou errado, hoje pendentes. Na ficha 1b, decidir também sobre a união estável (STF, Tema 809), fora do primeiro laboratório.
@@ -304,7 +312,7 @@ Receita para o próximo instituto (`D36`): ficha de curadoria; arquivo em `acerv
 
 ---
 
-## 8. Matriz de aceitação da v2 (`V01–V30`)
+## 8. Matriz de aceitação da v2 (`V01–V32`)
 
 | ID  | Onda | Cenário de verificação                                                                            | Resultado exigido                                                                                                 |
 | --- | ---- | ------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
@@ -338,10 +346,12 @@ Receita para o próximo instituto (`D36`): ficha de curadoria; arquivo em `acerv
 | V28 | 5    | Abrir a Lei pelo menu e o instituto de Sucessões                                                  | Mapa, laboratórios e sessões guiadas no instituto; volta ao instituto sem perder o lugar                          |
 | V29 | 5    | Recordar no capítulo Aceitação e renúncia, sem ler os artigos                                     | Resposta oculta até mostrar; a primeira nota cria o cartão e aparece em Revisar; a sessão aberta não muda         |
 | V30 | 5    | Abrir endereços antigos `#/lei/<unidade>` e `#/lei?artigo=<id>`                                   | Continuam funcionando                                                                                             |
+| V31 | 5    | Variar os fatos no laboratório de foro e via                                                      | Foro e via mudam pelo primeiro caso da tabela, com fundamento, nota pendente e o que não foi considerado          |
+| V32 | 5    | Variar as datas na linha do tempo do inventário                                                   | Meses contados pelo CC, art. 132, § 3º; aviso de atraso; datas invertidas não calculam; 320 px sem rolagem        |
 
 ---
 
-## 9. Controle de andamento (`E01–E20`)
+## 9. Controle de andamento (`E01–E21`)
 
 | Fase | Onda | Escopo resumido                                        | Situação  | Evidência / Commit                                                                                                                                      |
 | ---- | ---- | ------------------------------------------------------ | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -365,5 +375,6 @@ Receita para o próximo instituto (`D36`): ficha de curadoria; arquivo em `acerv
 | E18  | 5    | Laboratórios de partilha e legítima                    | Concluída | PR #66 · `npm run verify` verde (V23, V24, V25 e 320 px; laboratórios em `amostra`, só na demonstração)                                                 |
 | E19  | 5    | Progresso ampliado e motivo do erro                    | Pendente  | —                                                                                                                                                       |
 | E20  | 5    | Microecossistema de ponta a ponta (`D39`)              | Concluída | PR #68 · `npm run verify` verde (V28, V29, V30; 256 unitários e 148 Playwright)                                                                         |
+| E21  | 5    | Foro, via e prazo do inventário                        | Concluída | PR a abrir · `npm run verify` verde (V31, V32)                                                                                                          |
 
 **Ordem de execução.** `E13 → E14` e `E15` (independentes entre si) `→ E16 → E17` e `E18` (esta também exige a ficha 1b) `→ E19`, antes de `E09–E12`. A branch de cada fase parte da `main` com a anterior fundida; se não estiver, avisar e declarar a dependência.

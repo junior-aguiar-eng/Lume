@@ -1,0 +1,34 @@
+{
+  "id": "cpc.23.v1",
+  "diploma": "Código de Processo Civil",
+  "sigla": "CPC",
+  "artigo": "23",
+  "ref": "CPC, art. 23",
+  "tipo": "literal",
+  "texto": "Art. 23. Compete à autoridade judiciária brasileira, com exclusão de qualquer outra:\n\nI - conhecer de ações relativas a imóveis situados no Brasil;\n\nII - em matéria de sucessão hereditária, proceder à confirmação de testamento particular e ao inventário e à partilha de bens situados no Brasil, ainda que o autor da herança seja de nacionalidade estrangeira ou tenha domicílio fora do território nacional;\n\nIII - em divórcio, separação judicial ou dissolução de união estável, proceder à partilha de bens situados no Brasil, ainda que o titular seja de nacionalidade estrangeira ou tenha domicílio fora do território nacional.",
+  "url": "https://www2.camara.leg.br/legin/fed/lei/2015/lei-13105-16-marco-2015-780273-normaatualizada-pl.html#:~:text=Art.%2023.%20Compete%20%C3%A0%20autoridade%20judici%C3%A1ria%20brasileira%2C%20com",
+  "localizacao": [
+    {
+      "nivel": "Parte",
+      "titulo": "Parte Geral"
+    },
+    {
+      "nivel": "Livro",
+      "numero": "II",
+      "titulo": "Da Função Jurisdicional"
+    },
+    {
+      "nivel": "Título",
+      "numero": "II",
+      "titulo": "Dos Limites da Jurisdição Nacional"
+    },
+    {
+      "nivel": "Capítulo",
+      "numero": "I",
+      "titulo": "Dos Limites da Jurisdição Nacional"
+    }
+  ],
+  "notasRedacao": [],
+  "versaoNormativa": "Texto importado da lei integral do Código de Processo Civil em 2026-12-09, pendente de conferência na fonte oficial",
+  "consultadoEm": "2026-12-09"
+}

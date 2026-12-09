@@ -1,0 +1,381 @@
+{
+  "id": "civil.sucessoes.laboratorio.foro-via",
+  "versaoFormato": 1,
+  "revisaoEditorial": 1,
+  "situacao": "amostra",
+  "conferencia": null,
+  "ordem": 3,
+  "modelo": "enquadramento",
+  "institutoId": "civil.sucessoes",
+  "titulo": "Foro e via do inventário",
+  "objetivo": "Variar o domicílio do falecido, os imóveis, o testamento, a presença de incapaz e o acordo entre os herdeiros e ver onde e por qual via o inventário se faz.",
+  "entradas": [
+    {
+      "id": "domicilio",
+      "tipo": "opcao",
+      "rotulo": "Último domicílio do falecido",
+      "padrao": "brasil",
+      "opcoes": [
+        {
+          "valor": "brasil",
+          "rotulo": "Certo, no Brasil"
+        },
+        {
+          "valor": "incerto",
+          "rotulo": "Sem domicílio certo"
+        },
+        {
+          "valor": "exterior",
+          "rotulo": "No exterior"
+        }
+      ]
+    },
+    {
+      "id": "imoveis",
+      "tipo": "opcao",
+      "rotulo": "Imóveis no Brasil",
+      "padrao": "um",
+      "ajuda": "Só importa quando não há domicílio certo no Brasil.",
+      "visivelQuando": {
+        "campo": "domicilio",
+        "valores": ["incerto", "exterior"]
+      },
+      "opcoes": [
+        {
+          "valor": "um",
+          "rotulo": "Em um só foro"
+        },
+        {
+          "valor": "varios",
+          "rotulo": "Em foros diferentes"
+        },
+        {
+          "valor": "nenhum",
+          "rotulo": "Nenhum imóvel"
+        }
+      ]
+    },
+    {
+      "id": "bens",
+      "tipo": "opcao",
+      "rotulo": "O que o falecido deixou",
+      "padrao": "outros",
+      "opcoes": [
+        {
+          "valor": "outros",
+          "rotulo": "Bens a partilhar"
+        },
+        {
+          "valor": "valores",
+          "rotulo": "Só FGTS, PIS-PASEP e saldos de pequeno valor"
+        }
+      ]
+    },
+    {
+      "id": "testamento",
+      "tipo": "opcao",
+      "rotulo": "Há testamento?",
+      "padrao": "nao",
+      "opcoes": [
+        {
+          "valor": "nao",
+          "rotulo": "Não"
+        },
+        {
+          "valor": "sim",
+          "rotulo": "Sim"
+        }
+      ]
+    },
+    {
+      "id": "incapaz",
+      "tipo": "opcao",
+      "rotulo": "Há herdeiro ou interessado incapaz?",
+      "padrao": "nao",
+      "opcoes": [
+        {
+          "valor": "nao",
+          "rotulo": "Não"
+        },
+        {
+          "valor": "sim",
+          "rotulo": "Sim"
+        }
+      ]
+    },
+    {
+      "id": "acordo",
+      "tipo": "opcao",
+      "rotulo": "Todos estão de acordo com a partilha?",
+      "padrao": "sim",
+      "opcoes": [
+        {
+          "valor": "sim",
+          "rotulo": "Sim"
+        },
+        {
+          "valor": "nao",
+          "rotulo": "Não"
+        }
+      ]
+    },
+    {
+      "id": "valor",
+      "tipo": "opcao",
+      "rotulo": "Valor dos bens do espólio",
+      "padrao": "acima",
+      "opcoes": [
+        {
+          "valor": "ate",
+          "rotulo": "Até 1.000 salários mínimos"
+        },
+        {
+          "valor": "acima",
+          "rotulo": "Acima de 1.000 salários mínimos"
+        }
+      ]
+    }
+  ],
+  "premissas": [
+    {
+      "texto": "A sucessão se abre com a morte, e a herança se transmite desde logo aos herdeiros.",
+      "fontes": ["cc.1784.v1"]
+    },
+    {
+      "texto": "A sucessão abre-se no lugar do último domicílio do falecido.",
+      "fontes": ["cc.1785.v1"]
+    }
+  ],
+  "regras": [
+    {
+      "id": "foro-domicilio",
+      "texto": "O foro de domicílio do autor da herança, no Brasil, é o competente para o inventário e a partilha, ainda que o óbito tenha ocorrido no estrangeiro.",
+      "fontes": ["cpc.48.v1", "cc.1785.v1"]
+    },
+    {
+      "id": "foro-imoveis",
+      "texto": "Se o autor da herança não tinha domicílio certo, é competente o foro de situação dos bens imóveis.",
+      "fontes": ["cpc.48.v1"]
+    },
+    {
+      "id": "foro-imoveis-varios",
+      "texto": "Havendo bens imóveis em foros diferentes, qualquer destes é competente.",
+      "fontes": ["cpc.48.v1"]
+    },
+    {
+      "id": "foro-qualquer-bem",
+      "texto": "Não havendo bens imóveis, é competente o foro do local de qualquer dos bens do espólio.",
+      "fontes": ["cpc.48.v1"]
+    },
+    {
+      "id": "jurisdicao-exclusiva",
+      "texto": "Compete só à autoridade judiciária brasileira o inventário e a partilha de bens situados no Brasil, ainda que o autor da herança tenha domicílio fora do território nacional.",
+      "fontes": ["cpc.23.v1"]
+    },
+    {
+      "id": "alvara-sem-inventario",
+      "texto": "O pagamento dos valores previstos na Lei 6.858/1980 independe de inventário ou de arrolamento.",
+      "fontes": ["cpc.666.v1"],
+      "notas": [
+        {
+          "natureza": "interpretacao",
+          "texto": "Os requisitos do levantamento (dependentes habilitados, espécies de valores e limite) estão na Lei 6.858/1980, ainda não cadastrada no acervo.",
+          "fonte": "Pendente de cadastro e conferência: Lei 6.858/1980, arts. 1º e 2º."
+        }
+      ]
+    },
+    {
+      "id": "judicial-obrigatorio",
+      "texto": "Havendo testamento ou interessado incapaz, procede-se ao inventário judicial.",
+      "fontes": ["cpc.610.v1"],
+      "notas": [
+        {
+          "natureza": "regulamento",
+          "texto": "A regulamentação do CNJ sobre inventário por escritura e precedentes do STJ admitem a via extrajudicial em hipóteses com testamento ou com incapaz, sob condições. O laboratório segue a letra do Código.",
+          "fonte": "Pendente de conferência: Resolução CNJ 35/2007 e alterações de 2024; precedentes do STJ sobre inventário extrajudicial com testamento."
+        }
+      ]
+    },
+    {
+      "id": "extrajudicial",
+      "texto": "Se todos forem capazes e concordes, o inventário e a partilha podem ser feitos por escritura pública, com todas as partes assistidas por advogado ou defensor público.",
+      "fontes": ["cpc.610.v1"]
+    },
+    {
+      "id": "arrolamento-sumario",
+      "texto": "A partilha amigável, celebrada entre partes capazes, é homologada de plano pelo juiz (arrolamento sumário).",
+      "fontes": ["cpc.659.v1"]
+    },
+    {
+      "id": "arrolamento-comum",
+      "texto": "Quando o valor dos bens do espólio for igual ou inferior a 1.000 salários mínimos, o inventário se processa na forma de arrolamento.",
+      "fontes": ["cpc.664.v1"]
+    },
+    {
+      "id": "arrolamento-comum-incapaz",
+      "texto": "O arrolamento do art. 664 cabe também com interessado incapaz, desde que concordem todas as partes e o Ministério Público.",
+      "fontes": ["cpc.665.v1", "cpc.664.v1"]
+    },
+    {
+      "id": "inventario-comum",
+      "texto": "Sem acordo e acima do valor do arrolamento, o inventário segue o procedimento judicial completo.",
+      "fontes": ["cpc.610.v1", "cpc.615.v1"]
+    }
+  ],
+  "avisos": [
+    {
+      "id": "so-bens-no-brasil",
+      "texto": "Com domicílio no exterior, o inventário brasileiro alcança só os bens situados no Brasil; os bens de fora seguem a jurisdição estrangeira."
+    },
+    {
+      "id": "alvara-prevalece",
+      "texto": "Com só esses valores, o testamento, o incapaz e o acordo não mudam a via: não há inventário."
+    }
+  ],
+  "saidas": {
+    "grupos": [
+      {
+        "id": "enquadramento",
+        "titulo": "Enquadramento"
+      }
+    ],
+    "linhas": [
+      {
+        "id": "foro",
+        "rotulo": "Foro competente",
+        "grupo": "enquadramento"
+      },
+      {
+        "id": "via",
+        "rotulo": "Via cabível",
+        "grupo": "enquadramento"
+      }
+    ]
+  },
+  "decisoes": [
+    {
+      "linha": "foro",
+      "casos": [
+        {
+          "quando": {
+            "domicilio": ["brasil"]
+          },
+          "resultado": "Foro do último domicílio do falecido no Brasil.",
+          "regras": ["foro-domicilio"]
+        },
+        {
+          "quando": {
+            "domicilio": ["incerto"],
+            "imoveis": ["um"]
+          },
+          "resultado": "Foro da situação dos imóveis.",
+          "regras": ["foro-imoveis"]
+        },
+        {
+          "quando": {
+            "domicilio": ["incerto"],
+            "imoveis": ["varios"]
+          },
+          "resultado": "Qualquer dos foros em que há imóveis.",
+          "regras": ["foro-imoveis-varios"]
+        },
+        {
+          "quando": {
+            "domicilio": ["incerto"],
+            "imoveis": ["nenhum"]
+          },
+          "resultado": "Foro do local de qualquer dos bens do espólio.",
+          "regras": ["foro-qualquer-bem"]
+        },
+        {
+          "quando": {
+            "domicilio": ["exterior"],
+            "imoveis": ["um"]
+          },
+          "resultado": "Foro da situação dos imóveis no Brasil, com jurisdição exclusiva brasileira.",
+          "regras": ["foro-imoveis", "jurisdicao-exclusiva"],
+          "avisos": ["so-bens-no-brasil"]
+        },
+        {
+          "quando": {
+            "domicilio": ["exterior"],
+            "imoveis": ["varios"]
+          },
+          "resultado": "Qualquer dos foros em que há imóveis no Brasil, com jurisdição exclusiva brasileira.",
+          "regras": ["foro-imoveis-varios", "jurisdicao-exclusiva"],
+          "avisos": ["so-bens-no-brasil"]
+        },
+        {
+          "quando": {
+            "domicilio": ["exterior"],
+            "imoveis": ["nenhum"]
+          },
+          "resultado": "Foro do local de qualquer dos bens no Brasil, com jurisdição exclusiva brasileira.",
+          "regras": ["foro-qualquer-bem", "jurisdicao-exclusiva"],
+          "avisos": ["so-bens-no-brasil"]
+        }
+      ]
+    },
+    {
+      "linha": "via",
+      "casos": [
+        {
+          "quando": {
+            "bens": ["valores"]
+          },
+          "resultado": "Levantamento pelos dependentes, sem inventário nem arrolamento.",
+          "regras": ["alvara-sem-inventario"],
+          "avisos": ["alvara-prevalece"]
+        },
+        {
+          "quando": {
+            "testamento": ["sim"]
+          },
+          "resultado": "Inventário judicial.",
+          "regras": ["judicial-obrigatorio"]
+        },
+        {
+          "quando": {
+            "incapaz": ["sim"],
+            "acordo": ["sim"],
+            "valor": ["ate"]
+          },
+          "resultado": "Arrolamento comum, com a concordância de todas as partes e do Ministério Público.",
+          "regras": ["arrolamento-comum-incapaz"]
+        },
+        {
+          "quando": {
+            "incapaz": ["sim"]
+          },
+          "resultado": "Inventário judicial.",
+          "regras": ["judicial-obrigatorio"]
+        },
+        {
+          "quando": {
+            "acordo": ["sim"]
+          },
+          "resultado": "Escritura pública em cartório, com advogado; ou, se preferirem o juízo, arrolamento sumário.",
+          "regras": ["extrajudicial", "arrolamento-sumario"]
+        },
+        {
+          "quando": {
+            "valor": ["ate"]
+          },
+          "resultado": "Arrolamento comum, no juízo.",
+          "regras": ["arrolamento-comum"]
+        },
+        {
+          "quando": {},
+          "resultado": "Inventário judicial pelo procedimento completo.",
+          "regras": ["inventario-comum"]
+        }
+      ]
+    }
+  ],
+  "naoCobre": [
+    "As exigências da regulamentação do CNJ para a escritura além do Código, como a quitação de tributos.",
+    "Os requisitos materiais da Lei 6.858/1980, como dependentes habilitados e limite de valor.",
+    "A sobrepartilha, o inventário negativo e a cumulação de inventários.",
+    "O inventário de bens situados no exterior."
+  ]
+}

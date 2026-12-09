@@ -1,5 +1,6 @@
 import { reaisParaCentavos } from "./centavos.js";
 import { calcularLaboratorio } from "./index.js";
+import { dataValida } from "./linha-do-tempo.js";
 
 // Do que o estudante digita ao que o motor recebe. Os campos vêm do acervo
 // (`entradas`); aqui não há nome de instituto, só tipos de campo.
@@ -27,6 +28,11 @@ export function lerEntradas(lab, valores) {
       if (centavos === undefined)
         erros[e.id] = "Digite um valor em reais, como 1.250,00.";
       else entradas[e.id] = centavos;
+    } else if (e.tipo === "data") {
+      // Data opcional em branco simplesmente não existe para a hipótese.
+      if (!bruto && e.opcional) continue;
+      if (dataValida(bruto)) entradas[e.id] = bruto;
+      else erros[e.id] = "Escolha uma data válida.";
     } else {
       const n = /^\d+$/.test(bruto) ? Number(bruto) : Number.NaN;
       if (n >= e.min && n <= e.max) entradas[e.id] = n;
@@ -39,7 +45,7 @@ export function lerEntradas(lab, valores) {
 export function calcularDoFormulario(lab, valores) {
   const { entradas, erros } = lerEntradas(lab, valores);
   if (Object.keys(erros).length) return { erros };
-  return { erros, resultado: calcularLaboratorio(lab.modelo, entradas) };
+  return { erros, resultado: calcularLaboratorio(lab.modelo, entradas, lab) };
 }
 
 // O palpite é opcional e não é gravado: só compara com a linha declarada.

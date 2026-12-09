@@ -190,3 +190,75 @@ test("V25: em 320 px não há rolagem lateral, e o foco fica no campo ao recalcu
   await expect(page.locator(".lab-regras").first()).toBeVisible();
   expect(await semRolagem()).toBe(true);
 });
+
+// E21 (V31, V32): foro, via e prazo do inventário, nos modelos genéricos.
+
+test("V31: o enquadramento muda o foro e a via conforme os fatos, com fundamento e nota", async ({
+  page,
+}) => {
+  await abrir(page);
+  await botao(page, "Foro e via do inventário").click();
+  const via = valor(page, "via");
+  // Caso I1 da ficha 1c.
+  await expect(valor(page, "foro")).toHaveText(
+    "Foro do último domicílio do falecido no Brasil.",
+  );
+  await expect(via).toContainText("Escritura pública");
+  // Caso I2: o testamento leva ao juízo e a nota do CNJ fica à vista no fundamento.
+  await page.getByLabel("Há testamento?").selectOption("sim");
+  await expect(via).toHaveText("Inventário judicial.");
+  await page
+    .locator('[data-lab-linha="via"] summary', { hasText: "Ver fundamento" })
+    .click();
+  await expect(page.locator('[data-lab-linha="via"] .lab-nota')).toContainText(
+    "pendente de conferência",
+  );
+  // Caso I8: domicílio no exterior pede os imóveis e avisa da jurisdição.
+  await expect(page.getByLabel("Imóveis no Brasil")).toHaveCount(0);
+  await page
+    .getByLabel("Último domicílio do falecido")
+    .selectOption("exterior");
+  await page.getByLabel("Imóveis no Brasil").selectOption("varios");
+  await expect(valor(page, "foro")).toContainText("Qualquer dos foros");
+  await expect(page.locator('[data-aviso="so-bens-no-brasil"]')).toBeVisible();
+  await expect(page.locator(".lab-nao-cobre")).toBeVisible();
+});
+
+test("V32: a linha do tempo conta os meses pelo CC, avisa do atraso e recusa datas invertidas", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await abrir(page);
+  await botao(page, "Prazos do inventário").click();
+  // Caso T1.
+  await expect(valor(page, "prazo-abrir")).toHaveText("15/05/2026");
+  await expect(valor(page, "prazo-concluir")).toHaveText("15/05/2027");
+  // Caso T2: falta o dia 31 em fevereiro.
+  await page.getByLabel("Data do óbito").fill("2025-12-31");
+  await expect(valor(page, "prazo-abrir")).toHaveText("01/03/2026");
+  // Caso T4: aberto depois dos 2 meses.
+  await page.getByLabel("Data do óbito").fill("2026-03-15");
+  await page.getByLabel("O inventário já foi aberto?").selectOption("sim");
+  await page
+    .getByLabel("Data em que o inventário foi aberto")
+    .fill("2026-06-20");
+  await expect(valor(page, "prazo-concluir")).toHaveText("20/06/2027");
+  await expect(
+    page.locator('[data-aviso="aberto-fora-do-prazo"]'),
+  ).toBeVisible();
+  // Caso T5: abertura antes do óbito não calcula.
+  await page
+    .getByLabel("Data em que o inventário foi aberto")
+    .fill("2026-03-01");
+  await expect(
+    page.locator('[data-aviso="abertura-antes-do-obito"]'),
+  ).toBeVisible();
+  await expect(page.locator("[data-lab-linha]")).toHaveCount(0);
+  const largura = await page.evaluate(
+    () => globalThis.document.documentElement.scrollWidth,
+  );
+  expect(largura).toBe(320);
+  // Nada do laboratório é gravado.
+  const { estado } = await lerBanco(page);
+  expect(estado.historico).toEqual([]);
+});

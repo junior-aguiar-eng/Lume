@@ -1,0 +1,39 @@
+{
+  "id": "cpc.665.v1",
+  "diploma": "Código de Processo Civil",
+  "sigla": "CPC",
+  "artigo": "665",
+  "ref": "CPC, art. 665",
+  "tipo": "literal",
+  "texto": "Art. 665. O inventário processar-se-á também na forma do art. 664, ainda que haja interessado incapaz, desde que concordem todas as partes e o Ministério Público.",
+  "url": "https://www2.camara.leg.br/legin/fed/lei/2015/lei-13105-16-marco-2015-780273-normaatualizada-pl.html#:~:text=Art.%20665.%20O%20invent%C3%A1rio%20processar-se-%C3%A1%20tamb%C3%A9m%20na%20forma",
+  "localizacao": [
+    {
+      "nivel": "Parte",
+      "titulo": "Parte Especial"
+    },
+    {
+      "nivel": "Livro",
+      "numero": "I",
+      "titulo": "Do Processo de Conhecimento e do Cumprimento de Sentença"
+    },
+    {
+      "nivel": "Título",
+      "numero": "III",
+      "titulo": "Dos Procedimentos Especiais"
+    },
+    {
+      "nivel": "Capítulo",
+      "numero": "VI",
+      "titulo": "Do Inventário e da Partilha"
+    },
+    {
+      "nivel": "Seção",
+      "numero": "IX",
+      "titulo": "Do Arrolamento"
+    }
+  ],
+  "notasRedacao": [],
+  "versaoNormativa": "Texto importado da lei integral do Código de Processo Civil em 2026-12-09, pendente de conferência na fonte oficial",
+  "consultadoEm": "2026-12-09"
+}

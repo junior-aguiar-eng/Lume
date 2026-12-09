@@ -133,6 +133,12 @@
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
+/* No enquadramento, o resultado é uma frase: quebra e ocupa a linha. */
+.lab-valor-texto {
+  white-space: normal;
+  flex-basis: 100%;
+  font-weight: 600;
+}
 .lab-linhas details {
   margin-top: 0.3rem;
   font-size: 0.95rem;
