@@ -174,96 +174,7 @@ main[data-view="Progresso"]:not([hidden]) {
   margin-top: 0.5rem;
 }
 
-/* Hero em trilha e painéis de Hoje e Progresso (F16). */
-.pagina-hero {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
-  align-items: center;
-  gap: clamp(1rem, 3vw, 2.5rem);
-  padding: clamp(1.25rem, 2.6vw, 2rem) clamp(1.25rem, 3vw, 2.4rem);
-  border: 1px solid color-mix(in srgb, var(--principal) 14%, var(--borda));
-  border-radius: var(--raio-grande);
-  background: var(--destaque);
-  color: var(--tinta-destaque);
-  box-shadow: var(--sombra-cartao);
-}
-.hero-texto {
-  min-width: 0;
-}
-.hero-trilha {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.hero-passo {
-  position: relative;
-  min-width: 0;
-}
-/* A linha que liga um passo ao seguinte passa por trás das marcas. */
-.hero-passo:not(:last-child)::after {
-  content: "";
-  position: absolute;
-  top: 1.2rem;
-  left: 50%;
-  width: 100%;
-  height: 2px;
-  background: color-mix(in srgb, var(--principal) 32%, transparent);
-}
-.hero-no {
-  position: relative;
-  z-index: 1;
-  display: grid;
-  justify-items: center;
-  gap: 0.3rem;
-  width: 100%;
-  padding: 0 0.25rem;
-  color: inherit;
-  text-align: center;
-}
-.hero-marca {
-  display: grid;
-  place-items: center;
-  width: 2.4rem;
-  height: 2.4rem;
-  border: 2px solid var(--principal);
-  border-radius: 50%;
-  background: var(--superficie);
-  color: var(--principal);
-  font-weight: 800;
-}
-.hero-passo-ativo .hero-marca {
-  background: var(--principal);
-  color: var(--superficie);
-}
-.hero-passo-alerta .hero-marca {
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--principal) 22%, transparent);
-}
-.hero-rotulo {
-  font-weight: 800;
-}
-.hero-valor {
-  max-width: 11ch;
-  color: var(--secundario);
-  font-size: 0.82rem;
-  line-height: 1.3;
-}
-.hero-valor strong {
-  color: var(--texto);
-  font-variant-numeric: tabular-nums;
-}
-.hero-valor span {
-  display: block;
-}
-@media (max-width: 52rem) {
-  .pagina-hero {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-/* Hero em linha (E14): Lei e Revisar mostram caminho e estado numa linha e a
-   trilha em passos pequenos, sem a medida por extenso. */
+/* Cabeçalho em linha (E14): Lei e Revisar mostram caminho e estado numa linha. */
 .pagina-cabecalho-linha {
   display: flex;
   flex-wrap: wrap;
@@ -289,115 +200,15 @@ main[data-view="Progresso"]:not([hidden]) {
 .pagina-cabecalho-linha > .revisar-progresso::before {
   content: none;
 }
-.pagina-hero-linha {
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: var(--espaco-2) clamp(1rem, 3vw, 2rem);
-  padding: 0.6rem clamp(1rem, 2vw, 1.4rem);
-  margin-bottom: var(--espaco-3);
-  box-shadow: none;
-}
-.pagina-hero-linha .hero-texto {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  column-gap: 0.6rem;
-}
-.pagina-hero-linha h1 {
-  font-size: 1.4rem;
-}
-.pagina-hero-linha .hero-texto > :where(p, small) {
-  margin-top: 0;
-}
-.pagina-hero-linha .hero-texto > :where(p, small)::before {
-  content: "·";
-  margin-inline-end: 0.6rem;
-  color: var(--secundario);
-}
-.pagina-hero-linha .hero-trilha {
-  grid-template-columns: repeat(4, auto);
-  column-gap: clamp(0.75rem, 1.6vw, 1.25rem);
-}
-.pagina-hero-linha .hero-passo:not(:last-child)::after {
-  display: none;
-}
-.pagina-hero-linha .hero-no {
-  grid-auto-flow: column;
-  align-items: center;
-  justify-items: start;
-  gap: 0.4rem;
-  padding: 0;
-  font-size: 0.85rem;
-}
-.pagina-hero-linha .hero-marca {
-  width: 1.55rem;
-  height: 1.55rem;
-  font-size: 0.8rem;
-}
-.pagina-hero-linha .hero-valor {
-  max-width: none;
-  white-space: nowrap;
-  font-size: 0.8rem;
-}
-.pagina-hero-linha .hero-valor span {
-  display: inline;
-}
-@media (max-width: 80rem) {
-  /* Sem espaço para a medida: ela continua lida pelos leitores de tela. */
-  .pagina-hero-linha .hero-valor {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
-}
-@media (max-width: 52rem) {
-  .pagina-hero-linha {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .pagina-hero-linha .hero-trilha {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-}
 @media (max-width: 40rem) {
-  /* No celular, o hero é só o título, o caminho e o estado; a trilha fica em Hoje e Progresso. */
-  .pagina-hero-linha {
-    padding-block: 0.5rem;
-    margin-bottom: var(--espaco-2);
-  }
-  .pagina-hero-linha .hero-trilha {
-    display: none;
-  }
-  .pagina-hero-linha .hero-texto {
-    column-gap: 0.4rem;
-  }
-  .pagina-hero-linha .hero-texto > :where(p, small)::before,
   .pagina-cabecalho-linha > :where(p, small)::before {
     margin-inline-end: 0.4rem;
   }
-  .pagina-hero-linha .pagina-objeto {
-    font-size: 0.95rem;
-  }
 }
 @media (max-width: 30rem) {
-  .hero-rotulo {
-    font-size: 0.82rem;
-    overflow-wrap: normal;
-    hyphens: none;
-  }
   .carga-rotulo {
     font-size: 0.66rem;
     white-space: nowrap;
-  }
-  .hero-marca {
-    width: 2rem;
-    height: 2rem;
-  }
-  .hero-passo:not(:last-child)::after {
-    top: 1rem;
-  }
-  .hero-valor {
-    font-size: 0.74rem;
   }
 }
 

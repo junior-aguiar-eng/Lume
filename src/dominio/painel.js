@@ -26,55 +26,6 @@ export function diaLocal(data) {
   return [data.getFullYear(), mes, dia].join("-");
 }
 
-// Trilha do método: onde o estudo está em cada passo, com denominador.
-export function trilhaDoMetodo(db, catalogo, now, aRevisar = 0) {
-  const { unidades, perguntas } = catalogo;
-  const avaliadas = perguntas.filter((p) =>
-    Object.hasOwn(db.cards, p.id),
-  ).length;
-  const casosDoAcervo = new Set([
-    ...unidades.flatMap((u) => u.casos.map((c) => u.id + "/" + c.id)),
-    ...casosIntegrados(catalogo).map(
-      ({ mapa, caso }) => mapa.id + "/" + caso.id,
-    ),
-  ]);
-  const casosFeitos = new Set(
-    db.casos
-      .map((c) => c.unidadeId + "/" + c.casoId)
-      .filter((chave) => casosDoAcervo.has(chave)),
-  ).size;
-  return [
-    {
-      id: "ler",
-      rotulo: "Ler",
-      valor: unidadesConcluidas(db, unidades).size,
-      total: unidades.length,
-      unidade: "unidades",
-    },
-    {
-      id: "recordar",
-      rotulo: "Recordar",
-      valor: avaliadas,
-      total: perguntas.length,
-      unidade: "perguntas",
-    },
-    {
-      id: "aplicar",
-      rotulo: "Aplicar",
-      valor: casosFeitos,
-      total: casosDoAcervo.size,
-      unidade: "casos",
-    },
-    {
-      id: "revisar",
-      rotulo: "Revisar",
-      valor: aRevisar,
-      unidade: "agora",
-      alerta: aRevisar > 0,
-    },
-  ];
-}
-
 // Ritmo de estudo para o "Seu dia" de Hoje: avaliações e casos feitos hoje, os
 // últimos `dias` dias com estudo e a sequência de dias seguidos. A sequência
 // só quebra quando passa um dia inteiro sem estudo: se hoje ainda não teve,
@@ -252,13 +203,6 @@ export function unidadesDoAcervo(db, catalogo, now) {
       concluida: unidadesConcluidas(db, [u]).size > 0,
     };
   });
-}
-
-// Primeiro passo da trilha que ainda não foi cumprido; a revisão vencida
-// tem prioridade. Sem acervo, nenhum passo fica em destaque.
-export function passoAtivo(trilha) {
-  if (trilha.find((p) => p.id === "revisar")?.alerta) return "revisar";
-  return trilha.find((p) => p.total && p.valor < p.total)?.id;
 }
 
 // Pontos críticos (E07): reúne perguntas com mais lapsos/falhas, artigos de

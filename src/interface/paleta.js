@@ -1,11 +1,12 @@
+import { alternarFonte, alternarTema } from "./ajustes.js";
 import { conterFocoNoDialogo, html } from "./elementos.js";
 
 const { document } = globalThis;
 
 // Paleta de comandos (Ctrl/Cmd+K, F16): um campo e uma lista de botões que
 // repetem o que já existe na navegação. Cada comando é um botão `data-a`,
-// tratado pelo mesmo ouvinte de cliques do resto do site; o comando de tema
-// aciona o botão do cabeçalho. A lista é montada ao abrir, com o acervo e a
+// tratado pelo mesmo ouvinte de cliques do resto do site; os comandos de tema
+// e de tamanho do texto usam os Ajustes. A lista é montada ao abrir, com o acervo e a
 // fila daquele instante.
 
 const normalizar = (texto) =>
@@ -114,11 +115,11 @@ export function criarPaleta(obter) {
     executou = true;
     dialogo.close();
     if (comando === "tema") {
-      document.querySelector("#alternar-tema")?.click();
+      alternarTema();
       if (origem?.isConnected) origem.focus({ preventScroll: true });
     }
     if (comando === "fonte") {
-      document.querySelector("#alternar-fonte")?.click();
+      alternarFonte();
       if (origem?.isConnected) origem.focus({ preventScroll: true });
     }
   });

@@ -15,26 +15,28 @@
 
 :root {
   color-scheme: light;
-  /* Sistema visual da seção 6.3 do plano: fundo quente, cartões brancos e coral como cor de ação. */
-  --fundo: #f7f5f3;
+  /* Revisão 3.0 (D40): fundo gelo, cartões brancos com borda fina, carmim
+     para ações e índigo para citações de artigo. Sem sombras: a profundidade
+     vem da passagem do fundo ao cartão. */
+  --fundo: #f8fafc;
   --superficie: #ffffff;
-  --suave: #fbf1ed;
+  --suave: #f1f5f9;
   --texto: #25262b;
   --secundario: #62666f;
-  --borda: #ebe6e2;
+  --borda: #e2e8f0;
   --borda-controle: #8a8683;
   --principal: #c9281c;
   --principal-forte: #a91f15;
+  --principal-pressionado: #7f160f;
   --sobre-principal: #ffffff;
   --acento-lume: #c9281c;
   --acento-lume-fundo: #fdeae6;
-  --destaque: linear-gradient(120deg, #fdeee8 0%, #fbd8cd 100%);
+  --destaque: #ffffff;
   --tinta-destaque: var(--texto);
   --foco: #c9281c;
   --disco-topo: #f0634f;
   --disco-base: #b3261a;
-  --sombra-cartao:
-    0 1px 2px rgba(60, 30, 20, 0.05), 0 10px 28px -14px rgba(60, 30, 20, 0.16);
+  --sombra-cartao: none;
   /* Estado: sempre acompanhado de texto ou símbolo. */
   --erro: #b42318;
   --erro-fundo: #feeceb;
@@ -62,10 +64,14 @@
   --espaco-2: 1rem;
   --espaco-3: 1.5rem;
   --espaco-4: 2rem;
-  --raio: 1.25rem;
-  --raio-grande: 1.5rem;
+  --raio-pequeno: 0.5rem;
+  --raio: 1rem;
+  --raio-grande: 1.25rem;
   --raio-controle: 0.75rem;
   --alvo: 44px;
+  --alvo-acao: 48px;
+  --movimento-estado: 120ms ease-out;
+  --movimento-entrada: 200ms cubic-bezier(0.2, 0, 0, 1);
   --anel: 3px solid var(--foco);
   font: 100%/1.55 var(--interface);
   font-feature-settings: "cv11", "ss01";
@@ -79,20 +85,21 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-tema="claro"]) {
     color-scheme: dark;
-    --fundo: #141211;
-    --superficie: #1c1a19;
-    --suave: #262120;
-    --texto: #f4efed;
-    --secundario: #b0a8a5;
-    --borda: #322c2a;
-    --borda-controle: #7a7370;
-    --principal: #ff8a78;
-    --principal-forte: #ffa89b;
-    --sobre-principal: #2a0d08;
-    --acento-lume: #ff9d8d;
+    --fundo: #131413;
+    --superficie: #1b1c1b;
+    --suave: #1f201f;
+    --texto: #e4e2e0;
+    --secundario: #c8c6c4;
+    --borda: #3a3836;
+    --borda-controle: #8a8683;
+    --principal: #ffb4a8;
+    --principal-forte: #ffdad5;
+    --principal-pressionado: #ffe3df;
+    --sobre-principal: #690001;
+    --acento-lume: #ffb4a8;
     --acento-lume-fundo: #35201c;
-    --foco: #ff9d8d;
-    --destaque: linear-gradient(120deg, #2e1d19 0%, #3d231d 100%);
+    --foco: #ffb4a8;
+    --destaque: #1b1c1b;
     --disco-topo: #ff7a68;
     --disco-base: #a32a1c;
     --sombra-cartao: none;
@@ -102,7 +109,7 @@
     --atencao-fundo: #33270f;
     --acerto: #7ccfa6;
     --acerto-fundo: #15301f;
-    --cc: #a9b8ec;
+    --cc: #b6c4ff;
     --cpc: #f0a27c;
     --cf: #7ccfa6;
     --cp: #f099b8;
@@ -115,20 +122,21 @@
 }
 :root[data-tema="escuro"] {
   color-scheme: dark;
-  --fundo: #141211;
-  --superficie: #1c1a19;
-  --suave: #262120;
-  --texto: #f4efed;
-  --secundario: #b0a8a5;
-  --borda: #322c2a;
-  --borda-controle: #7a7370;
-  --principal: #ff8a78;
-  --principal-forte: #ffa89b;
-  --sobre-principal: #2a0d08;
-  --acento-lume: #ff9d8d;
+  --fundo: #131413;
+  --superficie: #1b1c1b;
+  --suave: #1f201f;
+  --texto: #e4e2e0;
+  --secundario: #c8c6c4;
+  --borda: #3a3836;
+  --borda-controle: #8a8683;
+  --principal: #ffb4a8;
+  --principal-forte: #ffdad5;
+  --principal-pressionado: #ffe3df;
+  --sobre-principal: #690001;
+  --acento-lume: #ffb4a8;
   --acento-lume-fundo: #35201c;
-  --foco: #ff9d8d;
-  --destaque: linear-gradient(120deg, #2e1d19 0%, #3d231d 100%);
+  --foco: #ffb4a8;
+  --destaque: #1b1c1b;
   --disco-topo: #ff7a68;
   --disco-base: #a32a1c;
   --sombra-cartao: none;
@@ -138,7 +146,7 @@
   --atencao-fundo: #33270f;
   --acerto: #7ccfa6;
   --acerto-fundo: #15301f;
-  --cc: #a9b8ec;
+  --cc: #b6c4ff;
   --cpc: #f0a27c;
   --cf: #7ccfa6;
   --cp: #f099b8;
@@ -174,9 +182,9 @@ input[type="search"],
 textarea,
 summary {
   transition:
-    background-color 0.15s ease,
-    border-color 0.15s ease,
-    color 0.15s ease;
+    background-color var(--movimento-estado),
+    border-color var(--movimento-estado),
+    color var(--movimento-estado);
 }
 button,
 input[type="search"],
@@ -201,7 +209,7 @@ button:hover {
   background: var(--suave);
 }
 button.main {
-  border-radius: 999px;
+  min-height: var(--alvo-acao);
   padding-inline: 1.4rem;
   border-color: var(--principal);
   background: var(--principal);
@@ -211,6 +219,10 @@ button.main {
 button.main:hover {
   background: var(--principal-forte);
   border-color: var(--principal-forte);
+}
+button.main:active {
+  background: var(--principal-pressionado);
+  border-color: var(--principal-pressionado);
 }
 button:disabled {
   cursor: default;
@@ -234,8 +246,7 @@ a:hover {
   outline: var(--anel);
   outline-offset: 3px;
 }
-button:not(.marca) > svg,
-#alternar-tema svg {
+button:not(.marca) > svg {
   width: 1.2rem;
   height: 1.2rem;
   flex: none;
@@ -370,7 +381,7 @@ body > aside,
   gap: 0.45rem;
   background: transparent;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--raio-controle);
   color: var(--secundario);
   padding-inline: 0.95rem;
   font-weight: 600;
@@ -380,9 +391,8 @@ body > aside,
   color: var(--texto);
 }
 .cabecalho nav button[aria-current="page"] {
-  background: var(--acento-lume-fundo);
+  background: var(--suave);
   color: var(--acento-lume);
-  font-weight: 700;
 }
 .contagem {
   color: var(--erro);
@@ -444,7 +454,6 @@ body > aside,
   gap: var(--espaco-1);
 }
 .revisar-agora {
-  border-radius: 999px;
   white-space: nowrap;
   background: var(--principal);
   color: var(--sobre-principal);
@@ -459,21 +468,64 @@ body > aside,
 .shell-saida {
   display: none;
 }
-#alternar-fonte,
-#alternar-tema {
-  display: grid;
-  place-items: center;
-  width: var(--alvo);
-  height: var(--alvo);
-  padding: 0;
-  border-radius: var(--raio-controle);
+.abrir-ajustes {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
   border-color: transparent;
-  background: var(--suave);
+  background: transparent;
+  color: var(--secundario);
+}
+.abrir-ajustes:hover {
   color: var(--texto);
 }
-:root[data-tema="claro"] .icone-sol,
-:root[data-tema="escuro"] .icone-lua {
-  display: none;
+.ajustes {
+  width: min(24rem, calc(100vw - 2rem));
+  padding: var(--espaco-3);
+  border: 1px solid var(--borda);
+  border-radius: var(--raio-grande);
+  background: var(--superficie);
+  color: var(--texto);
+}
+.ajustes::backdrop {
+  background: rgb(15 23 42 / 0.4);
+}
+.ajustes form {
+  display: grid;
+  gap: var(--espaco-3);
+}
+.ajustes h2 {
+  font-size: 1.25rem;
+}
+.ajustes fieldset {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.ajustes legend {
+  margin-bottom: 0.25rem;
+  color: var(--secundario);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+.ajustes label {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: var(--alvo);
+  padding-inline: 0.75rem;
+  border: 1px solid var(--borda);
+  border-radius: var(--raio-controle);
+  font-weight: 500;
+}
+.ajustes label:has(:checked) {
+  border-color: var(--principal);
+}
+.ajustes input[type="radio"] {
+  margin: 0;
+  accent-color: var(--principal);
 }
 #aviso-tema:empty {
   display: none;
@@ -513,23 +565,24 @@ h2,
 h3 {
   text-wrap: balance;
 }
+/* Títulos em Inter 600, como no protótipo (display-sm 28 px, headline-md 20 px). */
 h1 {
   font-family: var(--interface);
-  font-weight: 800;
-  line-height: 1.08;
-  letter-spacing: -0.025em;
-  font-size: clamp(1.75rem, 2.6vw, 2.5rem);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+  font-size: clamp(1.75rem, 2.2vw, 2rem);
 }
 h2 {
   font-family: var(--interface);
-  font-weight: 800;
-  line-height: 1.15;
-  letter-spacing: -0.02em;
-  font-size: clamp(1.15rem, 1.6vw, 1.375rem);
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  font-size: clamp(1.125rem, 1.4vw, 1.25rem);
 }
 h3 {
   font-size: 1rem;
-  font-weight: 750;
+  font-weight: 600;
   line-height: 1.45;
   letter-spacing: -0.01em;
 }
@@ -849,7 +902,6 @@ main > button + button {
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas:
       "marca acoes"
-      "nav nav"
       "busca busca";
     gap: 0.5rem;
     padding-bottom: 0.5rem;
@@ -866,38 +918,67 @@ main > button + button {
   .revisar-agora {
     padding-inline: 0.75rem;
   }
-  /* D38: o menu fica no alto, na linha abaixo da marca, e rola com a página. */
+  /* Revisão 3.0: no celular, o menu fica embaixo, em quatro colunas, com o
+     ícone sobre o rótulo e um filete carmim na área atual. */
+  body {
+    padding-bottom: calc(4rem + env(safe-area-inset-bottom));
+  }
   .cabecalho nav {
-    display: flex;
-    flex-wrap: wrap;
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 4;
     justify-self: stretch;
-    gap: 0.25rem;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0;
+    padding-bottom: env(safe-area-inset-bottom);
+    border-top: 1px solid var(--borda);
+    background: var(--superficie);
   }
   .cabecalho nav button {
     position: relative;
-    flex: 1 1 auto;
-    justify-content: center;
-    gap: 0.35rem;
-    font-size: 0.82rem;
-    min-height: 2.6rem;
-    padding: 0.3rem 0.25rem;
+    flex-direction: column;
+    gap: 0.25rem;
+    min-height: 3.5rem;
+    padding: 0.5rem 0.25rem;
+    border-top: 2px solid transparent;
+    border-radius: 0;
+    font-size: 0.75rem;
+    font-weight: 500;
+    letter-spacing: 0.0125em;
+  }
+  .cabecalho nav button[aria-current="page"] {
+    border-top-color: var(--principal);
+    background: transparent;
   }
   .cabecalho nav button > svg {
-    width: 1.1rem;
-    height: 1.1rem;
+    width: 1.25rem;
+    height: 1.25rem;
     flex: none;
   }
   .cabecalho nav .contagem {
-    font-size: 0.75rem;
+    position: absolute;
+    top: 0.35rem;
+    inset-inline-start: calc(50% + 0.6rem);
+    font-size: 0.7rem;
+  }
+  body[data-sessao="true"] {
+    padding-bottom: 0;
   }
   body[data-sessao="true"] .cabecalho nav {
     display: none;
   }
-  /* A 320 px (ou com texto ampliado) os rótulos têm prioridade sobre os ícones; a linha quebra em vez de vazar. */
-  @media (max-width: 22rem) {
-    .cabecalho nav button > svg {
-      display: none;
-    }
+  .abrir-ajustes span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .abrir-ajustes {
+    width: var(--alvo);
+    justify-content: center;
+    padding: 0;
   }
   body[data-sessao="true"] .shell-saida {
     display: block;

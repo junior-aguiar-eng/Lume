@@ -42,7 +42,7 @@
           document.documentElement.dataset.fonte = fonte;
         document
           .querySelector('meta[name="theme-color"]')
-          ?.setAttribute("content", escuro ? "#1c1a19" : "#ffffff");
+          ?.setAttribute("content", escuro ? "#1b1c1b" : "#ffffff");
       } catch {
         // Sem acesso a preferências locais, o CSS usa o tema do sistema.
       }
@@ -243,32 +243,41 @@
           </button>
           <button
             type="button"
-            id="alternar-fonte"
+            class="abrir-ajustes"
+            data-abrir-ajustes
+            aria-haspopup="dialog"
             hidden
-            aria-label="Tamanho do texto da lei"
           >
-            <span aria-hidden="true" class="fonte-letra">M</span>
-          </button>
-          <button
-            type="button"
-            id="alternar-tema"
-            hidden
-            aria-label="Alternar tema"
-          >
-            <svg class="icone-lua" aria-hidden="true" viewBox="0 0 24 24">
-              <path d="M20.5 14a8.7 8.7 0 0 1-10.6-11A9.2 9.2 0 1 0 20.5 14Z" />
-            </svg>
-            <svg class="icone-sol" aria-hidden="true" viewBox="0 0 24 24">
-              <circle cx="12" cy="12" r="4" />
-              <path
-                d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.6 1.6m10.8 10.8L19 19M19 5l-1.6 1.6M6.6 17.4 5 19"
-              />
-            </svg>
+            <svg aria-hidden="true" viewBox="0 0 24 24">
+              <path d="M4 7h10m4 0h2M4 17h4m4 0h8" />
+              <circle cx="16" cy="7" r="2" />
+              <circle cx="10" cy="17" r="2" /></svg
+            ><span>Ajustes</span>
           </button>
         </div>
       </div>
     </header>
     <p id="aviso-tema" role="status"></p>
+    <dialog id="ajustes" class="ajustes" aria-labelledby="ajustes-titulo">
+      <form method="dialog">
+        <h2 id="ajustes-titulo">Ajustes</h2>
+        <fieldset>
+          <legend>Tamanho do texto da lei</legend>
+          <label><input type="radio" name="fonte" value="p" />Pequeno</label>
+          <label><input type="radio" name="fonte" value="m" />Médio</label>
+          <label><input type="radio" name="fonte" value="g" />Grande</label>
+        </fieldset>
+        <fieldset>
+          <legend>Tema</legend>
+          <label
+            ><input type="radio" name="tema" value="sistema" />Do sistema</label
+          >
+          <label><input type="radio" name="tema" value="claro" />Claro</label>
+          <label><input type="radio" name="tema" value="escuro" />Escuro</label>
+        </fieldset>
+        <button class="main">Fechar</button>
+      </form>
+    </dialog>
     <main id="conteudo" tabindex="-1">
       <p id="carregando" role="status">Abrindo o estudo…</p>
       <div id="erro-carga" hidden role="alert">

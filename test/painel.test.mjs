@@ -10,9 +10,7 @@ import {
   desempenhoPorTipo,
   integracaoPorInstituto,
   mapaDoValeMecum,
-  passoAtivo,
   ritmoDeEstudo,
-  trilhaDoMetodo,
   unidadesDoAcervo,
 } from "../src/dominio/painel.js";
 import { avaliar } from "../src/dominio/revisao.js";
@@ -41,39 +39,14 @@ const agora = new Date("2026-12-05T12:00:00Z");
 const dias = (n) => new Date(+agora + n * 864e5);
 const vazio = () => migrarLegado(undefined);
 
-test("histórico vazio: a trilha traz denominadores e nenhuma medida fictícia", () => {
+test("histórico vazio: carga, desempenho e integração sem medidas fictícias", () => {
   const db = vazio();
-  const trilha = trilhaDoMetodo(db, catalogo, agora, 0);
-  assert.deepEqual(
-    trilha.map((p) => p.id),
-    ["ler", "recordar", "aplicar", "revisar"],
-  );
-  for (const p of trilha.slice(0, 3)) {
-    assert.equal(p.valor, 0);
-    assert.ok(p.total > 0, p.id);
-  }
-  assert.equal(trilha[3].alerta, false);
-  assert.equal(passoAtivo(trilha), "ler");
   const carga = cargaUnificada(db, catalogo, agora, 7);
   assert.equal(carga.total, 0);
   assert.equal(carga.dias.length, 7);
   const t = desempenhoPorTipo(db);
   assert.ok(Object.values(t).every((x) => x.total === 0));
   assert.equal(integracaoPorInstituto(db, catalogo, agora)[0].fraca, undefined);
-});
-
-test("a trilha conta perguntas, casos e o que está vencido; a revisão vencida tem prioridade", async () => {
-  const db = vazio();
-  const [p] = catalogo.perguntas;
-  db.cards[p.id] = (await avaliar(undefined, Rating.Good, dias(-5))).card;
-  const item = casosIntegrados(catalogo)[0];
-  await avaliarCaso(db, item, "errei", dias(-3));
-  const trilha = trilhaDoMetodo(db, catalogo, agora, 2);
-  assert.equal(trilha[1].valor, 1);
-  assert.equal(trilha[2].valor, 1);
-  assert.equal(trilha[3].valor, 2);
-  assert.equal(trilha[3].alerta, true);
-  assert.equal(passoAtivo(trilha), "revisar");
 });
 
 test("a carga soma perguntas, artigos e casos por dia local e separa o que venceu", async () => {
@@ -143,7 +116,7 @@ const contexto = (extra = {}) => ({
   ...extra,
 });
 
-test("Hoje, Revisar e Progresso abrem com o hero em trilha, sem números fictícios", () => {
+test("Hoje, Revisar e Progresso abrem sem a trilha do método (R01) e sem números fictícios", () => {
   const db = vazio();
   for (const [area, ctx] of [
     ["Hoje", contexto({ primeiroAcesso: true })],
@@ -151,18 +124,10 @@ test("Hoje, Revisar e Progresso abrem com o hero em trilha, sem números fictíc
     ["Progresso", contexto({ copia: { persistencia: "indisponivel" } })],
   ]) {
     const saida = tela(db, area, ctx);
-    // Hoje e Progresso mantêm o hero completo; Revisar o reduz a uma linha (E14).
-    const classe = area === "Revisar" ? " pagina-hero-linha" : "";
-    assert.match(
-      saida,
-      new RegExp(`class="pagina-cabecalho pagina-hero${classe}"`),
-      area,
-    );
-    assert.match(
-      saida,
-      /<ol class="hero-trilha" aria-label="Trilha do método">/,
-    );
-    assert.equal(saida.match(/class="hero-no/g).length, 4, area);
+    // Revisar mantém o cabeçalho em linha (E14).
+    const classe = area === "Revisar" ? " pagina-cabecalho-linha" : "";
+    assert.match(saida, new RegExp(`class="pagina-cabecalho${classe}"`), area);
+    assert.doesNotMatch(saida, /Trilha do método|hero-trilha/, area);
     if (area !== "Progresso") assert.doesNotMatch(saida, /\d\s*%/, area);
   }
   const hoje = tela(db, "Hoje", contexto({ primeiroAcesso: true }));
@@ -233,7 +198,7 @@ test("o ritmo de estudo conta o dia, a semana e a sequência sem gravar nada", (
   assert.equal(JSON.stringify(ritmoDeEstudo(db, agora)), JSON.stringify(cheio));
 });
 
-test("Hoje mostra Seu dia depois do primeiro acesso e a Lei abre com o hero", async () => {
+test("Hoje mostra Seu dia depois do primeiro acesso e a Lei abre sem a trilha", async () => {
   const db = vazio();
   const primeiro = tela(db, "Hoje", contexto({ primeiroAcesso: true }));
   assert.doesNotMatch(primeiro, /id="titulo-seu-dia"/);
@@ -246,9 +211,8 @@ test("Hoje mostra Seu dia depois do primeiro acesso e a Lei abre com o hero", as
   assert.match(saida, /<strong>1<\/strong> dia seguido</);
   assert.match(saida, /aria-label="Últimos 7 dias"/);
   const lei = tela(db, "Lei", contexto());
-  assert.match(lei, /class="pagina-cabecalho pagina-hero pagina-hero-linha"/);
-  assert.match(lei, /aria-current="step"[^>]*>\s*<span[^>]*>1<\/span>/);
-  assert.equal(lei.match(/class="hero-no/g).length, 4);
+  assert.match(lei, /class="pagina-cabecalho pagina-cabecalho-linha"/);
+  assert.doesNotMatch(lei, /Trilha do método|aria-current="step"/);
 });
 
 test("Hoje unifica reforço na lateral, exibe fechamento após concluir unidade e legenda na carga (D20, A43)", async () => {

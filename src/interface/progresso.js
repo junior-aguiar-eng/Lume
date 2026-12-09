@@ -19,7 +19,6 @@ import {
   mapaDoValeMecum,
   pontosCriticos,
   projecaoAteDataAlvo,
-  trilhaDoMetodo,
 } from "../dominio/painel.js";
 import {
   cargaEmBarras,
@@ -399,14 +398,12 @@ export function painelProgresso(
   const projecao = dataAlvo
     ? projecaoAteDataAlvo(db, catalogo, dataAlvo, now)
     : null;
-  const trilha = trilhaDoMetodo(db, catalogo, now, m.carga.agora);
   const cabecalho = cabecalhoDaPagina("Progresso", {
     objeto: "Seu histórico neste navegador",
     estado: copia?.ultima
       ? `Última cópia de segurança em ${data(copia.ultima)}`
       : "Nenhuma cópia de segurança exportada",
     demonstracao,
-    trilha,
   });
   return (
     cabecalho +

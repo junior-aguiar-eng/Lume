@@ -229,7 +229,7 @@ Em 7 de dezembro de 2026, `npm run verify` aprovou 209 testes unitários e 110 c
 - **Revisar:** mantém a ordem por vencimento (`implementacao.md`, 4.1). Rótulo canônico: “Preciso revisar”.
 - **Identidade e telas:** vale a seção 6.3 da v1 (sem copiar CSS do protótipo). O capítulo (cartões por artigo), o artigo em foco e o caso aberto pelo capítulo têm tela própria dentro de `#/lei`, como no protótipo; a Lei por unidade e por diploma conserva o painel e o modo foco. No computador, três colunas (`N13`).
 - **Laboratório:** a interface escolhe o motor pelo campo `modelo`; nunca testa nome de instituto, unidade ou ramo (`D22`, `D35`).
-- **Menu:** fica no alto, no cabeçalho, em todas as larguras (`D38`).
+- **Menu:** fica no alto, no cabeçalho, em todas as larguras (`D38`). Superado pela `D40` na R01: no celular, o menu fica embaixo, em quatro colunas; na tela larga, no alto.
 
 ### E13 · Documentos e decisões
 
@@ -398,7 +398,7 @@ A onda refaz a interface por subtração, tela a tela, na ordem do caminho princ
 | E19  | 5    | Progresso ampliado e motivo do erro                    | Pendente  | —                                                                                                                                                       |
 | E20  | 5    | Microecossistema de ponta a ponta (`D39`)              | Concluída | PR #68 · `npm run verify` verde (V28, V29, V30; 256 unitários e 148 Playwright)                                                                         |
 | E21  | 5    | Foro, via e prazo do inventário                        | Concluída | PR #69 · `npm run verify` verde (V31, V32)                                                                                                              |
-| R01  | 6    | Tokens 3.0 e navegação                                 | Pendente  | —                                                                                                                                                       |
+| R01  | 6    | Tokens 3.0 e navegação                                 | Concluída | Tokens 3.0, menu inferior no celular, Ajustes; trilha do método e botões fixos de letra e tema removidos · `npm run verify` verde                       |
 | R02  | 6    | Hoje                                                   | Pendente  | —                                                                                                                                                       |
 | R03  | 6    | Lei · índice                                           | Pendente  | —                                                                                                                                                       |
 | R04  | 6    | Capítulo                                               | Pendente  | —                                                                                                                                                       |

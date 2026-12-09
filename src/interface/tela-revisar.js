@@ -398,7 +398,7 @@ function unidadeDoItem(item, catalogo) {
   );
 }
 
-export function cabecalhoRevisar(s, demonstracao, total = 0, trilha) {
+export function cabecalhoRevisar(s, demonstracao, total = 0) {
   const feitos = s ? Math.min(s.i ?? s.ids.length, s.ids.length) : 0;
   const resumo = s
     ? {
@@ -421,8 +421,6 @@ export function cabecalhoRevisar(s, demonstracao, total = 0, trilha) {
     compacto: true,
     demonstracao,
     extra: progresso,
-    trilha,
-    ativo: "revisar",
   });
 }
 

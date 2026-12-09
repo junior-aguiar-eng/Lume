@@ -20,7 +20,6 @@ import { btn, classeDaSigla, data, html } from "./elementos.js";
 import { grifosDaLei, linhasDaNorma, rotulosDeGrifo } from "./grifos.js";
 import { cabecalhoDaPagina } from "./esqueleto.js";
 import { pontesDoArtigo, tensoesDoArtigo } from "../dominio/mapa-instituto.js";
-import { trilhaDoMetodo } from "../dominio/painel.js";
 import {
   dataCurta,
   localizacao,
@@ -829,16 +828,9 @@ export function telaLei(db, catalogo, estado, cartaoDoTema, now, demonstracao) {
       ? `<button type="button" class="lei-oclusao-btn" data-a="lei-oclusao" aria-pressed="${Boolean(oclusao?.ativa)}">${oclusao?.ativa ? "Sair da oclusão" : "Modo oclusão"}</button>`
       : "";
   const botaoFoco = `<button type="button" class="lei-foco-btn" data-a="lei-foco" aria-pressed="${foco}">${foco ? "Sair do modo foco" : "Modo foco"}</button>`;
-  // O hero da Lei traz a trilha do método com "Ler" em destaque, como as
-  // outras áreas; sem artigo escolhido, o cabeçalho fica no título.
+  // Sem artigo escolhido, o cabeçalho da Lei fica no título.
   const cabecalho = (resumo) =>
-    cabecalhoDaPagina("Lei", {
-      ...resumo,
-      compacto: true,
-      demonstracao,
-      trilha: trilhaDoMetodo(db, catalogo, now, estado.aRevisar ?? 0),
-      ativo: "ler",
-    });
+    cabecalhoDaPagina("Lei", { ...resumo, compacto: true, demonstracao });
   if (buscaDoInstituto)
     return `${cabecalho({})}<div class="lei lei-sem-painel lei-so-texto" data-modo="instituto">
       <div class="lei-texto" data-regiao="trabalho">
