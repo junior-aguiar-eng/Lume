@@ -329,6 +329,9 @@ test("R05: o artigo em foco mostra a tensão do mapa, o selo de cada norma e a n
   await expect(
     page.getByRole("heading", { name: "O que mexe neste artigo" }),
   ).toBeVisible();
+  await expect(page.locator(".lei-liga-topo small")).toHaveText(
+    "4 normas · 2 notas",
+  );
   const ligas = page.locator(".lei-ligas");
   await expect(
     ligas

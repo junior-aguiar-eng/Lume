@@ -381,6 +381,14 @@ export function artigoEmFoco(db, catalogo, instituto, d, partes) {
         <p>${html(n.texto)}</p><p class="lei-nota">Resumo editorial, não é texto de lei.${n.fonte ? " " + html(n.fonte) : ""}</p></details>`,
   );
   const itens = [...normas, ...notas];
+  // Nota editorial não é norma: o cabeçalho conta cada uma pelo nome.
+  const contar = (n, um, varios) => (n ? `${n} ${n === 1 ? um : varios}` : "");
+  const contagem = [
+    contar(normas.length, "norma", "normas"),
+    contar(notas.length, "nota", "notas"),
+  ]
+    .filter(Boolean)
+    .join(" · ");
   const tensoes = tensoesDoArtigo(catalogo, d)
     .map(
       (t) =>
@@ -403,7 +411,7 @@ export function artigoEmFoco(db, catalogo, instituto, d, partes) {
       <details><summary>Grifar</summary>${partes.grifos}</details>
       <details><summary>Anotar</summary>${partes.nota}</details>
     </div>
-    ${itens.length ? `<div class="lei-liga-topo"><h3>O que mexe neste artigo</h3><small>${itens.length} ${itens.length === 1 ? "norma" : "normas"}</small></div><div class="lei-ligas">${itens.join("")}</div>` : ""}</section>`;
+    ${itens.length ? `<div class="lei-liga-topo"><h3>O que mexe neste artigo</h3><small>${html(contagem)}</small></div><div class="lei-ligas">${itens.join("")}</div>` : ""}</section>`;
 }
 
 // Coluna da esquerda no capítulo: o instituto em árvore, com o Título atual
