@@ -7,9 +7,9 @@ const botao = (page, nome) =>
   page.getByRole("button", { name: nome, exact: true });
 const revisoes = (page) =>
   page.getByRole("button", { name: "Iniciar revisões", exact: true });
-// Em Hoje (R02), a fila vencida é a linha "Para revisar" com "Venceram: …".
+// Em Hoje (R02), a fila vencida é a linha "Para revisar" com "Na fila: …".
 const paraRevisar = (page) =>
-  page.getByRole("button", { name: /^Para revisar.*Venceram/ });
+  page.getByRole("button", { name: /^Para revisar.*Na fila/ });
 const primeira = "renuncia.autorizacao";
 const segunda = "renuncia.habilitacao";
 const inicio = new Date("2026-12-15T02:59:30.000Z");

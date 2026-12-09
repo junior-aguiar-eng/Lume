@@ -34,7 +34,7 @@ async function casosDoBloco(page) {
   };
 }
 
-test("V21: cada capítulo do piloto mostra os casos que o tocam, e os que cruzam ficam abertos", async ({
+test("V21 (R04): cada capítulo do piloto mostra os casos que o tocam, e os que cruzam abrem depois da leitura", async ({
   page,
 }) => {
   await abrirCapitulo(page, /Da Aceitação e Renúncia da Herança/);
@@ -48,12 +48,13 @@ test("V21: cada capítulo do piloto mostra os casos que o tocam, e os que cruzam
     "civil.sucessoes.indignidade.caso-bia",
     "sucessoes.caso.duas-dividas",
   ]);
-  // O que cruza diz com quais artigos de fora, e o que ainda não foi estudado.
+  // O que cruza fica trancado e diz o que falta ler fora do capítulo.
   const dividas = page.locator('[data-caso$="/sucessoes.caso.duas-dividas"]');
   await expect(dividas).toContainText(
-    "Cruza com Código de Processo Civil, arts. 615, 616 e 642 (nenhum estudado)",
+    "Libera quando você ler também Código de Processo Civil, arts. 615, 616 e 642.",
   );
-  await expect(dividas).toBeEnabled();
+  await expect(dividas).toHaveAttribute("data-trancado", "");
+  await expect(dividas.getByRole("button")).toHaveCount(0);
 
   await page.getByRole("button", { name: /← Sucessões/ }).click();
   await page.getByRole("button", { name: /Dos Excluídos da Sucessão/ }).click();
@@ -67,7 +68,7 @@ test("V21: cada capítulo do piloto mostra os casos que o tocam, e os que cruzam
   expect(excluidos.cruzam).toEqual(["civil.sucessoes.indignidade.caso-bia"]);
   await expect(
     page.locator('[data-caso$="/civil.sucessoes.indignidade.caso-bia"]'),
-  ).toContainText("Código Civil, art. 1.811 (nenhum estudado)");
+  ).toContainText("Libera quando você ler também Código Civil, art. 1.811.");
 
   // Capítulo que nenhum caso cita diz isso, sem inventar caso.
   await page.getByRole("button", { name: /← Sucessões/ }).click();
@@ -157,7 +158,9 @@ test.describe("320 px", () => {
       );
     await abrirCapitulo(page, /Da Aceitação e Renúncia da Herança/);
     expect(await estoura()).toBe(false);
-    await page.locator('[data-caso$="/sucessoes.caso.duas-dividas"]').click();
+    await page
+      .locator('[data-caso$="/sucessoes.caso.guarda-e-silencio"]')
+      .click();
     await botao(page, "Conferir solução").click();
     await expect(botao(page, "Acertei")).toBeVisible();
     expect(await estoura()).toBe(false);

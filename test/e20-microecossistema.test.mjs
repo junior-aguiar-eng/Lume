@@ -11,10 +11,17 @@ import {
 } from "../src/dominio/instituto.js";
 import {
   conteudoDoInstituto,
-  perguntasDoCapitulo,
   unidadesDoInstituto,
 } from "../src/dominio/microecossistema.js";
-import { registrarPerguntaAvulsa } from "../src/dominio/sessao.js";
+import { agir, filaDeRevisao, perguntasNovas } from "../src/dominio/sessao.js";
+import {
+  avaliarArtigo,
+  chaveDoArtigo,
+} from "../src/dominio/revisao-artigos.js";
+import {
+  casoLiberadoNoCapitulo,
+  casosDoCapitulo,
+} from "../src/dominio/casos-do-capitulo.js";
 import { dispositivo, unidade } from "./fixtures/catalogo.mjs";
 
 // E20 (D39): o que pertence ao instituto sai do dado, nunca do nome.
@@ -103,31 +110,83 @@ test("a unidade pertence ao instituto quando cita artigo do tronco", () => {
   assert.deepEqual(conteudo.mapas, []);
 });
 
-test("o Recordar do capítulo traz só as perguntas com fonte nele", () => {
-  const catalogo = catalogoDoInstituto();
-  const ids = (numero) =>
-    perguntasDoCapitulo(catalogo, capituloDe(catalogo, numero)).map(
-      ({ pergunta }) => pergunta.id,
-    );
-  assert.deepEqual(ids("10"), ["tema.um.pergunta"]);
-  assert.deepEqual(ids("13"), []);
-  assert.deepEqual(ids("16"), ["tema.tres.pergunta"]);
-});
-
-test("a primeira nota fora da sessão cria o cartão sem sessaoId e não repete", async () => {
+// R04 (decisão de 9/12): o Recordar sai do capítulo. A pergunta cujas fontes
+// já foram lidas entra em Revisar, depois dos itens vencidos, e a primeira
+// nota é dada lá, pelo mesmo adaptador FSRS.
+test("R04: a pergunta do capítulo lido entra em Revisar depois dos vencidos", async () => {
   const catalogo = catalogoDoInstituto();
   const db = migrarLegado(undefined);
-  const sessaoAntes = structuredClone(db.sessao ?? null);
+  const fila = (agora) =>
+    filaDeRevisao(
+      db,
+      catalogo.perguntas,
+      catalogo.dispositivos.values(),
+      agora,
+    );
+  assert.deepEqual(perguntasNovas(db, catalogo.perguntas, []), []);
+  assert.deepEqual(fila(t), []);
+
+  // Ler o art. 11 (Entendi) libera a pergunta que o testa, e só ela.
+  assert.ok(await avaliarArtigo(db, catalogo.artigo("CC", "11"), "entendi", t));
+  assert.deepEqual(fila(t), ["tema.um.pergunta"]);
+
+  // Um artigo vencido vem antes da pergunta nova.
+  const depois = new Date(
+    +db.revisoesArtigos[chaveDoArtigo(catalogo.artigo("CC", "11"))].card.dueAt +
+      1,
+  );
+  const ids = fila(depois);
+  assert.equal(ids.length, 2);
+  assert.ok(ids[0].includes("@"));
+  assert.equal(ids[1], "tema.um.pergunta");
+});
+
+test("R04: na rodada de Revisar, a primeira nota da pergunta nova cria o cartão", async () => {
+  const catalogo = catalogoDoInstituto();
+  const db = migrarLegado(undefined);
+  const dispositivos = [...catalogo.dispositivos.values()];
+  await avaliarArtigo(db, catalogo.artigo("CC", "11"), "entendi", t);
   const u = catalogo.unidades.find((x) => x.id === "tema.um");
   const p = u.perguntas[0];
-  assert.equal(await registrarPerguntaAvulsa(db, u, p, Rating.Good, t), true);
+  assert.equal(
+    await agir(
+      db,
+      "revisar",
+      undefined,
+      catalogo.perguntas,
+      t,
+      undefined,
+      dispositivos,
+    ),
+    undefined,
+  );
+  assert.deepEqual(db.sessao.ids, [p.id]);
+  // Sem revelar, a nota não vale.
+  assert.equal(
+    await agir(db, "3", u, catalogo.perguntas, t, p.id, dispositivos),
+    false,
+  );
+  await agir(db, "abrir", u, catalogo.perguntas, t, p.id, dispositivos);
+  await agir(db, "3", u, catalogo.perguntas, t, p.id, dispositivos);
   assert.ok(db.cards[p.id]);
-  assert.equal(db.historico.length, 1);
-  assert.equal(db.historico[0].perguntaId, p.id);
-  assert.equal(db.historico[0].sessaoId, undefined);
-  assert.deepEqual(db.sessao ?? null, sessaoAntes);
-  const cartao = structuredClone(db.cards[p.id]);
-  assert.equal(await registrarPerguntaAvulsa(db, u, p, Rating.Again, t), false);
-  assert.deepEqual(db.cards[p.id], cartao);
-  assert.equal(db.historico.length, 1);
+  const [evento] = db.historico.filter((h) => h.perguntaId === p.id);
+  assert.equal(evento.revisao, true);
+  assert.equal(evento.registro.rating, Rating.Good);
+  // Com cartão e ainda não vencida, a pergunta sai da fila.
+  assert.deepEqual(perguntasNovas(db, catalogo.perguntas, dispositivos), []);
+});
+
+test("R04: o caso que cruza capítulos abre só depois de ler as normas de fora", async () => {
+  const catalogo = catalogoDoInstituto();
+  const db = migrarLegado(undefined);
+  // O caso da unidade "Um" passa a citar também o art. 15, de outro capítulo.
+  const u = catalogo.unidades.find((x) => x.id === "tema.um");
+  u.casos[0].quesitos[0].fontes = ["cc.11.v1", "cc.15.v1"];
+  const capitulo = capituloDe(catalogo, "11");
+  const caso = () => casosDoCapitulo(db, catalogo, capitulo).cruzam[0];
+  assert.equal(caso().liberado, false);
+  assert.equal(casoLiberadoNoCapitulo(db, catalogo, capitulo, caso()), false);
+  await avaliarArtigo(db, catalogo.artigo("CC", "15"), "revisar", t);
+  assert.equal(caso().liberado, true);
+  assert.equal(casoLiberadoNoCapitulo(db, catalogo, capitulo, caso()), true);
 });

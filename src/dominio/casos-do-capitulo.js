@@ -5,8 +5,9 @@ import { registrarCasoAvulso } from "./sessao.js";
 // Fixar o capítulo (E17, D34): o caso pertence aos artigos que seus quesitos
 // citam. Os casos de unidade e os integrados do mapa que tocam o capítulo se
 // dividem em "deste capítulo" (todas as fontes nele) e "cruzam" (alguma fonte
-// fora). Nada trava: o caso que cruza traz as fontes de fora, com a marca das
-// que o estudante ainda não estudou, e continua aberto.
+// fora). O caso que cruza traz as fontes de fora, com a marca das que o
+// estudante ainda não estudou, e só abre depois que todas forem lidas (R04,
+// protótipo 3.0: "Libera quando você ler também…").
 
 const chave = (d) => d.sigla + ":" + d.artigo;
 
@@ -65,9 +66,24 @@ export function casosDoCapitulo(db, catalogo, capitulo) {
         estudado: Boolean(estadoDoArtigo(db, a)),
         dispositivo: a,
       }));
-    (fora.length ? cruzam : proprios).push({ ...item, fora });
+    (fora.length ? cruzam : proprios).push({
+      ...item,
+      fora,
+      liberado: fora.every((a) => a.estudado),
+    });
   }
   return { proprios, cruzam };
+}
+
+// O caso aberto pelo capítulo do artigo: só um caso do capítulo e liberado.
+export function casoLiberadoNoCapitulo(db, catalogo, capitulo, item) {
+  const { proprios, cruzam } = casosDoCapitulo(db, catalogo, capitulo);
+  return [...proprios, ...cruzam].some(
+    (c) =>
+      c.liberado &&
+      c.container.id === item.container.id &&
+      c.caso.id === item.caso.id,
+  );
 }
 
 // Resultado mais recente do estudante neste caso, ou nada se nunca o fez.

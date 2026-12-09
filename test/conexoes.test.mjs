@@ -367,15 +367,17 @@ test("Revisar tem abas contadas e o Progresso termina em ações", async () => {
   const db = vazio();
   const d = real.artigo("CC", "1.817");
   const [p] = real.perguntasDoArtigo(d);
-  // Uma pergunta que venceu há dias e um artigo que vence agora.
+  // Uma pergunta que venceu há dias e um artigo que vence agora. Lido o
+  // artigo, as outras perguntas dele entram como novas, em "De hoje" (R04).
+  const novas = real.perguntasDoArtigo(d).length - 1;
   db.cards[p.id] = (await avaliar(undefined, Rating.Good, dias(-5))).card;
   assert.ok(await avaliarArtigo(db, d, "revisar", dias(-1)));
   const saida = tela(db, "Revisar", contexto());
   assert.match(saida, /role="tablist"/);
   for (const [aba, total] of [
-    ["todos", 2],
+    ["todos", 2 + novas],
     ["atrasadas", 1],
-    ["hoje", 0],
+    ["hoje", novas],
     ["artigos", 1],
   ])
     assert.match(

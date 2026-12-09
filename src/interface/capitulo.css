@@ -1,0 +1,118 @@
+/* Lei · capítulo (R04, revisão 3.0): um artigo por vez, com os chips dos
+   artigos, Anterior e Próximo; o bloco "Fixar este capítulo" vem depois. */
+.capitulo {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: var(--espaco-2);
+}
+.capitulo-escolha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem var(--espaco-2);
+}
+.capitulo-escolha p {
+  margin: 0;
+}
+.capitulo-posicao {
+  color: var(--secundario);
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+.capitulo-chips {
+  display: flex;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0 0 0.25rem;
+  overflow-x: auto;
+  list-style: none;
+  scrollbar-width: thin;
+}
+.capitulo-chips > li {
+  flex-shrink: 0;
+}
+.capitulo-chip {
+  white-space: nowrap;
+  min-height: var(--alvo);
+  padding-inline: 1rem;
+  border: 1px solid var(--borda);
+  border-radius: 999px;
+  background: var(--superficie);
+  color: var(--secundario);
+  font: 600 0.85rem/1 var(--interface);
+  font-variant-numeric: tabular-nums;
+}
+.capitulo-chip-lido {
+  border-color: var(--acerto);
+  background: var(--acerto-fundo);
+  color: var(--acerto);
+}
+.capitulo-chip[aria-current="true"] {
+  border-color: var(--principal);
+  background: var(--principal);
+  color: var(--sobre-principal);
+}
+/* O <article> global lê em serifa e preserva quebras; o cartão é interface e
+   só o texto da lei usa a serifa. */
+.capitulo-artigo {
+  max-width: none;
+  padding: clamp(0.9rem, 2vw, 1.25rem);
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+  background: var(--superficie);
+  white-space: normal;
+  font: 400 0.95rem/1.4 var(--interface);
+}
+.capitulo-artigo .norma-integral {
+  font: 400 1.0625rem/1.6 var(--editorial);
+}
+.capitulo-liga {
+  display: flex;
+  flex-direction: column;
+  margin: 0.75rem 0 0;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--borda);
+}
+.capitulo-liga small {
+  color: var(--secundario);
+  font-size: 0.75rem;
+}
+.capitulo-liga strong {
+  font-size: 0.85rem;
+}
+.capitulo-artigo-acoes {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+.capitulo-artigo-acoes button {
+  min-height: var(--alvo);
+  padding-inline: 0.9rem;
+}
+.lei-foco-link {
+  border-color: transparent;
+  background: transparent;
+  color: var(--principal-forte);
+  font-weight: 600;
+}
+.lei-lido {
+  color: var(--acerto);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.capitulo-passos {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.capitulo-passos button {
+  min-height: var(--alvo);
+  padding-inline: 1rem;
+}
+.lei-caso-trancado {
+  border-style: dashed;
+  color: var(--secundario);
+}

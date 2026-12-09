@@ -32,8 +32,34 @@ export const fila = (db, perguntas, now = new Date()) => {
 export const ehArtigo = (id) => id.includes("@");
 export { ehCaso, ehContraste };
 
+// Pergunta nova do capítulo lido (R04): ainda sem cartão e com todas as
+// fontes num artigo já avaliado pela leitura (Entendi ou Preciso revisar).
+// A primeira avaliação dela acontece em Revisar, depois dos itens vencidos;
+// antes, acontecia no Recordar do capítulo. Fonte fora do acervo carregado
+// deixa a pergunta de fora.
+export function perguntasNovas(db, perguntas, dispositivos = []) {
+  const lista = [...dispositivos];
+  const porId = new Map(lista.map((d) => [d.id, d]));
+  const artigo = (d) => d.sigla + "|" + d.artigo;
+  const lidos = new Set(
+    lista.filter((d) => estadoDoArtigo(db, d)).map((d) => artigo(d)),
+  );
+  return perguntas
+    .filter(
+      (p) =>
+        !Object.hasOwn(db.cards, p.id) &&
+        p.fontes?.length &&
+        p.fontes.every(
+          (id) => porId.has(id) && lidos.has(artigo(porId.get(id))),
+        ),
+    )
+    .map((p) => p.id)
+    .sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+}
+
 // Fila do dia: perguntas, artigos, casos integrados e contrastes vencidos,
-// pelo vencimento e depois pelo ID.
+// pelo vencimento e depois pelo ID; em seguida, as perguntas novas do
+// capítulo lido, pelo ID.
 export function filaDeRevisao(
   db,
   perguntas,
@@ -42,6 +68,7 @@ export function filaDeRevisao(
   casos = [],
   contrastes = [],
 ) {
+  dispositivos = [...dispositivos];
   const itens = fila(db, perguntas, now).map((id) => [id, db.cards[id].dueAt]);
   for (const d of dispositivos) {
     const registro = estadoDoArtigo(db, d);
@@ -60,9 +87,12 @@ export function filaDeRevisao(
     if (registro && registro.card.dueAt <= now)
       itens.push([chaveDoContraste(item.contraste), registro.card.dueAt]);
   }
-  return itens
-    .sort(([a, va], [b, vb]) => va - vb || (a < b ? -1 : a > b ? 1 : 0))
-    .map(([id]) => id);
+  return [
+    ...itens
+      .sort(([a, va], [b, vb]) => va - vb || (a < b ? -1 : a > b ? 1 : 0))
+      .map(([id]) => id),
+    ...perguntasNovas(db, perguntas, dispositivos),
+  ];
 }
 
 export function artigoDaChave(chave, dispositivos = []) {
@@ -404,7 +434,9 @@ async function recuperacao(db, s, a, unidade, perguntasAtivas, itemId, now) {
     avancarPergunta(s, unidade);
     return true;
   }
-  if (s.revisao && (!anterior || anterior.dueAt > now)) {
+  // Sem cartão, a pergunta está na rodada como nova do capítulo lido: a nota
+  // cria o cartão. Com cartão ainda não vencido, já foi avaliada em outro lugar.
+  if (s.revisao && anterior && anterior.dueAt > now) {
     if (a === "pular-indisponivel") {
       avancarPergunta(s, unidade);
       return true;
@@ -559,34 +591,6 @@ export function registrarCasoAvulso(db, unidade, caso, acerto, now) {
       acerto,
     ),
   );
-}
-
-// Pergunta recordada pelo capítulo (E20): a primeira nota cria o cartão com o
-// mesmo evento da recuperação guiada, sem `sessaoId`. Pergunta que já tem
-// cartão fica para Revisar; devolve falso sem gravar nada.
-export async function registrarPerguntaAvulsa(
-  db,
-  unidade,
-  pergunta,
-  nota,
-  now,
-) {
-  if (Object.hasOwn(db.cards, pergunta.id)) return false;
-  const resultado = await avaliar(null, nota, now);
-  if (Object.hasOwn(db.cards, pergunta.id)) return false;
-  db.cards[pergunta.id] = resultado.card;
-  db.historico.push({
-    idEvento: globalThis.crypto.randomUUID(),
-    unidadeId: unidade.id,
-    revisaoEditorial: unidade.revisaoEditorial,
-    data: now,
-    revisao: false,
-    id: pergunta.id,
-    perguntaId: pergunta.id,
-    registro: resultado.revlog,
-    motor: resultado.motor,
-  });
-  return true;
 }
 
 function aplicacao(db, s, a, unidade, now) {

@@ -6,8 +6,6 @@ import { camadasDoMapa, referenciasDaCamada } from "./mapa-instituto.js";
 // cujo tronco contém algum artigo que citam; o laboratório, pelo `institutoId`.
 // Nada aqui conhece um instituto pelo nome.
 
-const chave = (d) => d.sigla + ":" + d.artigo;
-
 function doInstituto(catalogo, instituto, ids) {
   return ids.some((id) => {
     const d = catalogo.dispositivos.get(id);
@@ -36,34 +34,6 @@ export const mapasDoInstituto = (catalogo, instituto) =>
   (catalogo.mapas ?? []).filter((m) =>
     doInstituto(catalogo, instituto, idsDoMapa(m)),
   );
-
-// O artigo inteiro de uma fonte (que pode ser um trecho conferido), na versão
-// do código quando ele está carregado.
-function artigoDaFonte(catalogo, id) {
-  const fonte = catalogo.dispositivos.get(id);
-  return fonte && (catalogo.artigo(fonte.sigla, fonte.artigo) ?? fonte);
-}
-
-// Recordar no capítulo: as perguntas das unidades com alguma fonte nele, na
-// ordem das unidades e das perguntas, sem repetição.
-export function perguntasDoCapitulo(catalogo, capitulo) {
-  const doCapitulo = new Set(capitulo.artigos.map(chave));
-  const ativas = new Set(catalogo.perguntas.map((p) => p.id));
-  const vistas = new Set();
-  const lista = [];
-  for (const unidade of catalogo.unidades)
-    for (const pergunta of unidade.perguntas) {
-      if (!ativas.has(pergunta.id) || vistas.has(pergunta.id)) continue;
-      const toca = (pergunta.fontes ?? []).some((id) => {
-        const a = artigoDaFonte(catalogo, id);
-        return a && doCapitulo.has(chave(a));
-      });
-      if (!toca) continue;
-      vistas.add(pergunta.id);
-      lista.push({ unidade, pergunta });
-    }
-  return lista;
-}
 
 // O que o microecossistema oferece, para o instituto mostrar de uma vez.
 export function conteudoDoInstituto(catalogo, instituto) {

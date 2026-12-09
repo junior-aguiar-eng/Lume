@@ -45,10 +45,27 @@ function textoDasFontes(fora) {
   return "Cruza com " + juntar(leis, "; ") + ".";
 }
 
+// "Libera quando você ler também Código de Processo Civil, arts. 615 e 616":
+// o que falta ler, por lei, para abrir o caso que cruza.
+function textoDaTrava(fora) {
+  const faltam = fora.filter((a) => !a.estudado);
+  const porLei = Map.groupBy(faltam, (a) => nomeDaLei(a.dispositivo).nome);
+  const leis = [...porLei].map(
+    ([lei, itens]) =>
+      `${lei}, ${itens.length === 1 ? "art." : "arts."} ${juntar(itens.map((a) => a.artigo))}`,
+  );
+  return "Libera quando você ler também " + juntar(leis, "; ") + ".";
+}
+
 function linhaDoCaso(db, item) {
   const { caso, container, fora } = item;
   const resultado = ultimoResultado(db, item);
   const n = caso.quesitos.length;
+  if (!item.liberado)
+    return `<li><div class="lei-caso lei-caso-trancado" data-caso="${html(container.id + "/" + caso.id)}" data-trancado>
+    <strong>${html(resumo(caso.fatos))}</strong>
+    <small>${n} ${n === 1 ? "quesito" : "quesitos"}</small>
+    <small class="lei-caso-fora">${html(textoDaTrava(fora))}</small></div></li>`;
   return `<li><button type="button" class="lei-caso" data-a="instituto-caso/${html(container.id)}/${html(caso.id)}" data-caso="${html(container.id + "/" + caso.id)}">
     <strong>${html(resumo(caso.fatos))}</strong>
     <small>${n} ${n === 1 ? "quesito" : "quesitos"}${resultado ? ` · último resultado: ${resultado.acerto ? "acertei" : "preciso rever"}` : ""}</small>
@@ -56,7 +73,8 @@ function linhaDoCaso(db, item) {
 }
 
 // O bloco ao fim do capítulo: os casos que pedem só o que há nele, os que
-// cruzam capítulos (sempre abertos, sem trava) e o caminho para o seguinte.
+// cruzam capítulos (abertos depois de ler as normas de fora) e o caminho
+// para o seguinte.
 export function fixarOCapitulo(db, catalogo, instituto, d) {
   const estrutura = estruturaDoInstituto(catalogo, instituto);
   const capitulo = capituloDoArtigo(estrutura, d);
@@ -69,7 +87,7 @@ export function fixarOCapitulo(db, catalogo, instituto, d) {
     proprios.length || cruzam.length
       ? (proprios.length ? `<h3>Deste capítulo</h3>${lista(proprios)}` : "") +
         (cruzam.length
-          ? `<h3>Cruzam capítulos</h3><p class="lei-ajuda">Juntam normas de fora deste capítulo. Você pode abri-los quando quiser.</p>${lista(cruzam)}`
+          ? `<h3>Cruzam capítulos</h3><p class="lei-ajuda">Juntam normas de fora deste capítulo e abrem depois que você as ler.</p>${lista(cruzam)}`
           : "")
       : "<p>Este capítulo ainda não tem caso.</p>";
   return `<section class="lei-fixar" data-fixar-capitulo aria-labelledby="titulo-fixar">
