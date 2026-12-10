@@ -88,6 +88,12 @@ Cada tela tem uma ação principal. No celular, a navegação fica num menu infe
 | Carga de revisões                                 | Principal              | “Revisões dos próximos 14 dias”                                                     | R09  |
 | Próximas ações                                    | Sai                    | Hoje já diz o que fazer                                                             | R09  |
 | Cópia de segurança e retenção-alvo                | Complementar (Ajustes) | —                                                                                   | R09  |
+| Pontos críticos e o caderno offline               | Complementar           | Último bloco do Progresso, com o caderno para imprimir ou baixar                    | R10  |
+| Mapa do vade-mécum                                | Sai                    | “Artigos lidos” e “Domínio por artigo”                                              | R10  |
+| Desempenho por tipo                               | Sai                    | “Lembrou na revisão” e “Casos certos”                                               | R10  |
+| Dificuldades recentes                             | Sai                    | “Pontos críticos” e “Reler agora”                                                   | R10  |
+| Data da prova (projeção até a data-alvo)          | Sai                    | Fora do protótipo; a preferência local deixa de ser lida                            | R10  |
+| Agendamento por pergunta                          | Sai                    | “Revisões dos próximos 14 dias”; o “hoje” soma as mesmas colunas                    | R10  |
 
 ## Fora desta revisão (fases próprias, depois de `R10`)
 

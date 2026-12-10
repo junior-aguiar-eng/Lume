@@ -25,11 +25,7 @@ import {
   desfazerUltimaAvaliacao,
   prepararDesfazerRevisao,
 } from "../src/dominio/sessao.js";
-import {
-  dataAlvoValida,
-  pontosCriticos,
-  projecaoAteDataAlvo,
-} from "../src/dominio/painel.js";
+import { pontosCriticos } from "../src/dominio/painel.js";
 import { cadernoDePontosCriticos } from "../src/interface/caderno.js";
 import { painelProgresso } from "../src/interface/progresso.js";
 import { revisarSessao } from "../src/interface/tela-revisar.js";
@@ -299,46 +295,13 @@ test("E07: leeches em Revisar, pontosCriticos e Caderno de Pontos Críticos offl
   assert.doesNotMatch(html, semEmojis);
 });
 
-test("E07: data-alvo projeta carga diária e lista cartões cuja retenção cairá abaixo da meta", async () => {
+test("E07/R10: o Progresso mantém os Pontos Críticos, sem a data da prova", async () => {
   const agora = new Date("2026-12-07T12:00:00Z");
-  assert.equal(dataAlvoValida("2026-02-30"), null);
-  assert.equal(dataAlvoValida("invalida"), null);
-  assert.ok(dataAlvoValida("2027-01-15"));
-
   const db = vazio();
-  const passada = projecaoAteDataAlvo(db, catalogo, "2026-12-01", agora);
-  assert.equal(passada.passada, true);
-
   const p1 = catalogo.perguntas[0];
-  const p2 = catalogo.perguntas[1];
-  const p3 = catalogo.perguntas[2];
   db.cards[p1.id] = (await avaliar(null, Rating.Again, agora)).card;
-  db.cards[p2.id] = (await avaliar(null, Rating.Good, agora)).card;
-  db.cards[p3.id] = (await avaliar(null, Rating.Easy, agora)).card;
-
-  const proj = projecaoAteDataAlvo(db, catalogo, "2027-01-06", agora);
-  assert.equal(proj.passada, false);
-  assert.ok(proj.diasRestantes >= 29 && proj.diasRestantes <= 31);
-  assert.equal(proj.totalCartoes, 3);
-  assert.equal(proj.aVencer, 3);
-  assert.ok(proj.cargaDiaria > 0);
-  // Again e Good caem abaixo da meta de 90% em 30 dias; Easy fica acima e não entra em risco.
-  assert.equal(proj.emRisco.length, 2);
-  assert.equal(proj.emRisco[0].id, p1.id);
-  assert.equal(proj.emRisco[1].id, p2.id);
-  assert.ok(proj.emRisco[0].retencaoNaProva < proj.emRisco[1].retencaoNaProva);
-
-  const html = painelProgresso(
-    db,
-    catalogo,
-    true,
-    agora,
-    undefined,
-    "2027-01-06",
-  );
+  const html = painelProgresso(db, catalogo, true, agora, undefined);
   assert.match(html, /id="pontos-criticos"/);
-  assert.match(html, /id="data-alvo"/);
-  assert.match(html, /data-em-risco/);
-  assert.match(html, /Limpar data/);
+  assert.doesNotMatch(html, /id="data-alvo"|data-em-risco|Limpar data/);
   assert.doesNotMatch(html, semEmojis);
 });

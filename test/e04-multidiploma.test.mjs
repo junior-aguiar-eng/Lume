@@ -12,7 +12,6 @@ import { validarAcervo, validarLeiIntegral } from "../src/dados/contrato.js";
 import { resumirProgresso } from "../src/dados/copia.js";
 import { validarEstado } from "../src/dados/migracao.js";
 import { conexoesDoArtigo } from "../src/dominio/conexoes.js";
-import { indicadores } from "../src/dominio/indicadores.js";
 import {
   camadasDoMapa,
   estadoDoContraste,
@@ -444,7 +443,6 @@ test("V07 (E04): Contraste persiste em revisoesContrastes, entra na fila de Revi
   const t1 = new Date(registro.card.dueAt.getTime() + 60000);
   const filaVencida = filaDeRevisao(db, [], [], t1, [], todosContrastes);
   assert.deepEqual(filaVencida, [chave]);
-  assert.equal(indicadores(db, catalogoBase, t1).carga.agora, 1);
   const carga = cargaUnificada(db, catalogoBase, t1, 7);
   assert.equal(carga.atrasados.contrastes, 1);
   assert.equal(carga.total, 1);

@@ -62,8 +62,9 @@ test("Progresso distingue histórico vazio e falha inicial nos indicadores (R09)
   // A primeira resposta não é revisão: "Lembrou na revisão" segue sem medida.
   await expect(indicador("Lembrou na revisão")).toContainText("—");
   await expect(indicador("Dias estudados")).toContainText("1 de 7");
-  await expect(regiao(page, "Dificuldades recentes")).toContainText(
-    "Se a renúncia o prejudica",
+  // Uma falha isolada não é ponto crítico (E07).
+  await expect(regiao(page, "Pontos críticos")).toContainText(
+    "Nenhum ponto crítico detectado",
   );
 });
 

@@ -22,12 +22,6 @@ test("sem histórico, Hoje e Progresso mostram as ausências sem números fictí
     page.getByRole("heading", { name: "Próximos 7 dias" }),
   ).toHaveCount(0);
   await botao(page, "Progresso").click();
-  await expect(
-    page.getByRole("heading", { name: "Mapa do vade-mécum" }),
-  ).toBeVisible();
-  await expect(
-    page.getByText("Ainda sem avaliações para comparar os tipos de item."),
-  ).toBeVisible();
   // R09: os blocos do protótipo, sem a cobertura nem Próximas ações.
   for (const nome of [
     "Domínio por artigo",
@@ -36,16 +30,12 @@ test("sem histórico, Hoje e Progresso mostram as ausências sem números fictí
     "Revisões dos próximos 14 dias",
   ])
     await expect(page.getByRole("heading", { name: nome })).toBeVisible();
+  // R10: nada fora do registro de superfícies.
   await expect(
-    page.getByRole("heading", { name: /Próximas ações|Cobertura do acervo/ }),
+    page.getByRole("heading", {
+      name: /Próximas ações|Cobertura do acervo|Mapa do vade-mécum|Desempenho por tipo|Dificuldades recentes|Data da prova|Agendamento por pergunta/,
+    }),
   ).toHaveCount(0);
-});
-
-test("o vade-mécum leva ao artigo (A34)", async ({ page }) => {
-  // Um quadrado do vade-mécum abre o artigo na Lei.
-  await page.goto("/#/progresso");
-  await page.locator(".vm-no").first().click();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Lei");
 });
 
 test("a Lei abre com o cabeçalho em linha e as colunas laterais acompanham a rolagem da página", async ({
@@ -190,7 +180,7 @@ test("Lei mantém as colunas laterais, sem modo foco, e oferece retorno contextu
   }
 });
 
-test("E07: Progresso reúne Pontos críticos com caderno offline e projeta carga até a data da prova", async ({
+test("E07: Progresso reúne Pontos críticos com caderno offline", async ({
   page,
 }) => {
   await page.goto("/");
@@ -236,24 +226,6 @@ test("E07: Progresso reúne Pontos críticos com caderno offline e projeta carga
   const conteudo = readFileSync(caminho, "utf8");
   expect(conteudo).toContain("Caderno de Pontos Críticos");
   expect(conteudo).toContain("Perguntas com mais lapsos e falhas");
-
-  // Define data-alvo 30 dias adiante e valida projeção e persistência em localStorage.
-  const futura = new Date(Date.now() + 30 * 86400000);
-  const iso = [
-    futura.getFullYear(),
-    String(futura.getMonth() + 1).padStart(2, "0"),
-    String(futura.getDate()).padStart(2, "0"),
-  ].join("-");
-  const blocoData = page.locator("#data-alvo");
-  await blocoData.locator("#campo-data-alvo").fill(iso);
-  await blocoData.locator("#campo-data-alvo").dispatchEvent("change");
-  await expect(blocoData).toContainText("média de");
-  await expect(blocoData.locator("[data-em-risco]")).toBeVisible();
-
-  await page.reload();
-  await expect(page.locator("#campo-data-alvo")).toHaveValue(iso);
-  await botao(page, "Limpar data").click();
-  await expect(page.locator("#campo-data-alvo")).toHaveValue("");
 });
 
 test("Hoje continua a leitura no artigo e abre a ferramenta em destaque (R02)", async ({

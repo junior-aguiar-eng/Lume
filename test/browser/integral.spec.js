@@ -81,13 +81,19 @@ test("os códigos vêm inteiros, com a situação de conferência de cada artigo
   await busca(page).fill("");
   await expect(resultados).toHaveCount(0);
 
-  // O mapa do vade-mécum resume o que ainda não entrou em estudo.
+  // Artigos lidos não conta o texto importado que ainda não entrou em estudo.
   await botao(page, "Progresso").click();
-  const mapa = page.locator(".vm-diploma").first();
-  await expect(mapa).toContainText("2031 artigos");
-  await expect(mapa).toContainText("importados ainda sem estudo");
-  // O mapa não vira uma grade do código inteiro.
-  expect(await mapa.locator(".vm-no").count()).toBeLessThan(100);
+  const lidos = page
+    .locator("#indicadores li")
+    .filter({ hasText: "Artigos lidos" });
+  await expect(lidos).toBeVisible();
+  const total = Number(
+    (await lidos.locator(".indicador-valor span").innerText()).replace(
+      /\D/g,
+      "",
+    ),
+  );
+  expect(total).toBeLessThan(100);
   expect(erros).toEqual([]);
 });
 

@@ -334,7 +334,7 @@ test("a Lei seca não tem seletor de lentes e Meus grifos ocupa a tela (R03)", (
   assert.doesNotMatch(grifos, /lei-estrutura|lei-conexoes-bloco/);
 });
 
-test("cada área tem cabeçalho com objeto e estado, trabalho e contexto (Hoje, desde a R02, é uma coluna só)", () => {
+test("cada área tem cabeçalho com objeto e estado, trabalho e contexto (Hoje, desde a R02, e Progresso, desde a R10, são uma coluna só)", () => {
   const db = vazio();
   const casos = [
     ["Hoje", contexto({ primeiroAcesso: true })],
@@ -351,11 +351,11 @@ test("cada área tem cabeçalho com objeto e estado, trabalho e contexto (Hoje, 
     );
     assert.match(saida, /class="pagina-objeto"/, area);
     assert.equal(saida.match(/data-regiao="trabalho"/g)?.length, 1, area);
-    if (area === "Hoje") {
-      assert.doesNotMatch(saida, /data-regiao="contexto"/);
+    if (area !== "Hoje") assert.match(saida, /class="pagina-estado"/, area);
+    if (area === "Hoje" || area === "Progresso") {
+      assert.doesNotMatch(saida, /data-regiao="contexto"/, area);
       continue;
     }
-    assert.match(saida, /class="pagina-estado"/, area);
     assert.ok(saida.match(/data-regiao="contexto"/g)?.length >= 1, area);
   }
 });
