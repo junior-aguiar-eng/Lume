@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { criarCatalogo } from "../src/dados/catalogo.js";
 import { hashDoTexto } from "../src/dados/importacao-lei.js";
 import { dispositivosDaLei } from "../src/dados/lei-integral.js";
+import { exportarCopia, lerCopia } from "../src/dados/copia.js";
 import { migrarLegado, validarEstado } from "../src/dados/migracao.js";
 import {
   casoPodeSerAvaliado,
@@ -224,6 +225,17 @@ test("R09: os motivos dos quesitos errados vão no evento do caso, validados na 
     { motivo: "artigo", vezes: 1 },
     { motivo: "aplicacao", vezes: 0 },
   ]);
+  // V27 (E19): a cópia leva os motivos de ida e volta, e a cópia anterior,
+  // sem o campo, continua válida e igual.
+  const lida = lerCopia(exportarCopia(db, { agora: t })).estado;
+  assert.deepEqual(lida.casos[1].motivos, ["norma", "artigo"]);
+  assert.equal(Object.hasOwn(lida.casos[0], "motivos"), false);
+  const anterior = structuredClone(db);
+  delete anterior.casos[1].motivos;
+  assert.deepEqual(
+    lerCopia(exportarCopia(anterior, { agora: t })).estado.casos,
+    anterior.casos,
+  );
   // A migração aceita o campo e recusa um motivo fora da lista.
   validarEstado(db);
   db.casos[1].motivos = ["qualquer"];

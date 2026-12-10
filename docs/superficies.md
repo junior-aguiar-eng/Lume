@@ -85,7 +85,7 @@ Cada tela tem uma ação principal. No celular, a navegação fica num menu infe
 | Primeira recordação, recordação em revisão, casos | Principal              | Quatro indicadores: artigos lidos, lembrou na revisão, casos certos, dias estudados | R09  |
 | Etapa mais frágil e “Reforçar etapa”              | Principal              | “Reler agora · menor domínio”                                                       | R09  |
 | Equilíbrio por camada (CC, CPC)                   | Principal              | “Domínio por artigo”, agrupado por diploma                                          | R09  |
-| Motivo do erro                                    | Principal              | “Não liguei a outra norma”, “Não sabia o artigo”, “Apliquei errado”                 | R09  |
+| Motivo do erro                                    | Principal              | “Não sabia o artigo”, “Não liguei a outra norma”, “Apliquei errado” ou **Pular**    | E19  |
 | Carga de revisões                                 | Principal              | “Revisões dos próximos 14 dias”                                                     | R09  |
 | Próximas ações                                    | Sai                    | Hoje já diz o que fazer                                                             | R09  |
 | Cópia de segurança e retenção-alvo                | Complementar (Ajustes) | —                                                                                   | R09  |

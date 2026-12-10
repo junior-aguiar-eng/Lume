@@ -1003,9 +1003,13 @@ async function casoDoCapitulo(nome, aberto) {
     return;
   }
   const motivo = /^instituto-caso-motivo\/([a-z]+)$/.exec(nome)?.[1];
+  // "Pular" (E19, V26) segue sem motivo: o erro conta igual.
   if (motivo !== undefined) {
-    if (!institutoLei.porque || !motivoValido(motivo)) return;
-    motivos[atual] = motivo;
+    if (!institutoLei.porque) return;
+    if (motivo !== "pular") {
+      if (!motivoValido(motivo)) return;
+      motivos[atual] = motivo;
+    }
   } else acertos[atual] = true;
   // Antes do último quesito, a nota fica na tela e o caso segue (R06).
   if (atual < total - 1) {

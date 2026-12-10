@@ -2132,6 +2132,13 @@ mark[data-grifo]:focus-visible {
   justify-content: flex-start;
   text-align: left;
 }
+/* "Pular" (E19) é a saída discreta: sem moldura, centrado. */
+.lei-caso-motivo .lei-caso-pular {
+  justify-content: center;
+  border-color: transparent;
+  background: none;
+  color: var(--secundario);
+}
 /* No celular, Acertei e Errei ficam logo acima do menu inferior (R01, R06). */
 @media (max-width: 40rem) {
   body:not([data-sessao="true"]) .lei-caso-resultado {

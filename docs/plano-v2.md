@@ -284,9 +284,9 @@ Em 7 de dezembro de 2026, `npm run verify` aprovou 209 testes unitários e 110 c
 
 ### E19 · Progresso e motivo do erro
 
-- [ ] Tela apenas de leitura, reaproveitando `painel.js` e `indicadores.js` (sem calcular a mesma coisa duas vezes): artigos estudados, lembrou na revisão, casos certos, dias estudados, reler agora, domínio por artigo e por tipo de item, 7 e 14 dias, data-alvo e “Por que você erra”.
-- [ ] Campo novo `motivo`, opcional, no registro de `db.casos` com `acerto: false` (`artigo`, `ligacao` ou `aplicacao`), perguntado depois da autoavaliação e podendo ser pulado. Vale para caso de unidade e para caso integrado. Validar em `migracao.js` quando presente; registros antigos seguem válidos. Testar a exportação e a importação da cópia.
-- [ ] Sem dado, mostrar a frase de ausência, nunca 0%.
+- [x] Tela apenas de leitura, reaproveitando `painel.js`, `indicadores.js` e `progresso.js` (sem calcular a mesma coisa duas vezes): artigos lidos, lembrou na revisão, casos certos, dias estudados, reler agora, domínio por artigo, 7 e 14 dias e “Por que você erra” (`R09`). O desempenho por tipo de item e a data-alvo saíram na `R10`, por estarem fora do protótipo e do registro de superfícies.
+- [x] Campo opcional `motivos` (lista, um por quesito errado) no evento de `db.casos` do caso aberto pelo capítulo, de unidade ou que cruza capítulos: `artigo`, `norma` (a ligação com a outra norma) ou `aplicacao`, perguntado em “Por quê?” depois de Errei, com **Pular**. Validado em `migracao.js` quando presente; registros antigos seguem válidos; a cópia leva o campo de ida e volta. A sessão guiada (complementar) e a revisão do caso integrado em Revisar não perguntam o motivo: Revisar segue a recordação, sem etapa a mais.
+- [x] Sem dado, a frase de ausência, nunca 0%.
 - **Critério (`V26`, `V27`).**
 
 ### E20 · Microecossistema de ponta a ponta (`D39`)
@@ -395,7 +395,7 @@ A onda refaz a interface por subtração, tela a tela, na ordem do caminho princ
 | E16  | 5    | Área → instituto → capítulo → artigo                   | Concluída | PR #59; apresentação refeita para tela larga (linhas em colunas, trilho do código, painel recolhido) · `npm run verify` verde (136 Playwright, V18–V20) |
 | E17  | 5    | Fixar o capítulo com casos                             | Concluída | PR #65 · `npm run verify` verde (V21, V22 e 320 px; tabela da E17 travada no build público)                                                             |
 | E18  | 5    | Laboratórios de partilha e legítima                    | Concluída | PR #66 · `npm run verify` verde (V23, V24, V25 e 320 px; laboratórios em `amostra`, só na demonstração)                                                 |
-| E19  | 5    | Progresso ampliado e motivo do erro                    | Pendente  | —                                                                                                                                                       |
+| E19  | 5    | Progresso ampliado e motivo do erro                    | Concluída | Entregue com a R09 e a R10; Pular no Por quê? (V26) e cópia com motivos de ida e volta (V27) · `npm run verify` verde                                   |
 | E20  | 5    | Microecossistema de ponta a ponta (`D39`)              | Concluída | PR #68 · `npm run verify` verde (V28, V29, V30; 256 unitários e 148 Playwright)                                                                         |
 | E21  | 5    | Foro, via e prazo do inventário                        | Concluída | PR #69 · `npm run verify` verde (V31, V32)                                                                                                              |
 | R01  | 6    | Tokens 3.0 e navegação                                 | Concluída | Tokens 3.0, menu inferior no celular, Ajustes; trilha do método e botões fixos de letra e tema removidos · `npm run verify` verde                       |
