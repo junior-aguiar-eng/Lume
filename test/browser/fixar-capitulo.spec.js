@@ -118,6 +118,18 @@ test("V22 (R06): o caso do capítulo segue quesito a quesito e registra como na 
   await expect(page.locator("[data-resposta]")).toBeFocused();
   await expect(botao(page, "Conferir solução")).toHaveCount(0);
   await botao(page, "Errei").click();
+  // Errei pergunta o motivo (R09); a escolha leva ao quesito seguinte.
+  const porque = page.getByRole("group", { name: "Por quê?" });
+  await expect(porque.getByRole("button")).toHaveText([
+    "Não sabia o artigo",
+    "Não liguei a outra norma",
+    "Apliquei errado",
+  ]);
+  await expect(porque.getByRole("button").first()).toBeFocused();
+  await expect(botao(page, "Acertei")).toHaveCount(0);
+  await porque
+    .getByRole("button", { name: "Não liguei a outra norma" })
+    .click();
   // O primeiro quesito não grava nada: o caso segue ao segundo.
   await expect(posicao).toHaveText("Quesito 2 de 2");
   await expect(page.locator(".lei-caso-quesito")).toBeFocused();
@@ -153,6 +165,7 @@ test("V22 (R06): o caso do capítulo segue quesito a quesito e registra como na 
     casoId: "sucessoes.caso.guarda-e-silencio",
     acerto: false,
     revisao: false,
+    motivos: ["norma"],
   });
   // Sem sessão: o evento não conta como caso respondido da sessão aberta nem
   // como conclusão da unidade, e a sessão segue exatamente como estava.

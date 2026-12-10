@@ -124,7 +124,7 @@ test("palavra do texto legal encontra o artigo com o diploma (A31)", async ({
   await expect(painel(page, "CPC, art. 615")).toBeVisible();
 });
 
-test("painel do artigo mostra situação, teste rápido e histórico sem sair da Lei", async ({
+test("painel do artigo mostra situação e a leitura sem sair da Lei, sem o histórico (R09)", async ({
   page,
 }) => {
   await page.goto("/#/lei/civil.sucessoes.indignidade");
@@ -161,9 +161,10 @@ test("painel do artigo mostra situação, teste rápido e histórico sem sair da
   await expect(
     capitulo.getByRole("button", { name: /^Art\. 1\.815:/ }),
   ).toContainText("Em estudo");
+  // O histórico do artigo saiu da Lei: o domínio fica em Progresso (R09).
   await expect(
     p.getByRole("region", { name: "Seu histórico neste artigo" }),
-  ).toContainText("Leitura do artigo Entendi");
+  ).toHaveCount(0);
   await page.goBack();
   await expect(painel(page, "CC, art. 1.814")).toBeVisible();
 });
@@ -189,11 +190,6 @@ test("domínio aparece após a primeira recordação, nunca como 0%", async ({
   await expect(
     painel(page, "CC, art. 1.814").locator(".lei-situacao"),
   ).toHaveText(/^Em estudo · Domínio \d+%\s*Conferido$/);
-  await expect(
-    painel(page, "CC, art. 1.814").getByRole("region", {
-      name: "Seu histórico neste artigo",
-    }),
-  ).toContainText("Acertei");
 });
 
 test("a barra contextual grifa pela função e o painel da Lei mostra a cor", async ({

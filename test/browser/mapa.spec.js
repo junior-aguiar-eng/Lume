@@ -1,6 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { avaliar } from "../../src/dominio/revisao.js";
-import { chaveAtual, lerBanco, semearBanco } from "./banco.js";
+import { lerBanco } from "./banco.js";
 
 test.use({ timezoneId: "America/Fortaleza" });
 const botao = (page, nome) =>
@@ -372,33 +371,33 @@ test("V08 (E05): Cérebro Conceitual cabe em 320px/390px nos temas claro e escur
   }
 });
 
-test("E06: Progresso mostra equilíbrio por camada, aponta etapa mais frágil e Reforçar etapa abre o mapa na etapa", async ({
+test("R09: Progresso mostra o domínio por artigo, as etapas do mapa e Reler agora abre o artigo na Lei", async ({
   page,
 }) => {
-  await page.goto("/");
-  await expect(page.locator("main")).toHaveAttribute("aria-busy", "false");
-  const envelope = await lerBanco(page);
-  const { card } = await avaliar(null, 3, new Date());
-  envelope.estado.cards["civil.sucessoes.aceitacao-renuncia.transmissao"] =
-    card;
-  await semearBanco(page, chaveAtual, envelope);
-
+  await page.goto("/#/lei/civil.sucessoes.indignidade");
+  const capitulo = page.getByRole("region", {
+    name: "Dos Excluídos da Sucessão",
+  });
+  await capitulo.getByRole("button", { name: /^Art\. 1\.815:/ }).click();
+  await page
+    .locator("aside")
+    .getByRole("button", { name: "Preciso revisar" })
+    .first()
+    .click();
   await page.goto("/#/progresso");
   await expect(page.locator("main")).toHaveAttribute("aria-busy", "false");
-  const camadas = page.locator(".integracao-camadas");
-  await expect(camadas).toBeVisible();
-  await expect(camadas).toContainText("CC");
-  await expect(camadas).toContainText("%");
-  await expect(camadas).toContainText("CPC");
-  await expect(camadas).toContainText("sem medida");
-
-  const fragil = page.locator(".integracao-fragil");
-  await expect(fragil).toBeVisible();
-  await fragil.getByRole("button", { name: "Reforçar etapa" }).click();
-
+  const dominio = page.getByRole("region", { name: "Domínio por artigo" });
+  await expect(dominio).toContainText("Código Civil");
+  await expect(dominio).toContainText("Art. 1.815");
+  await expect(dominio).toContainText(
+    /Etapas com CC e CPC dominados: \d+ de \d+/,
+  );
+  const reler = page.getByRole("region", { name: /Reler agora/ });
+  await reler
+    .getByRole("button", { name: /Art\. 1\.815 · menor domínio/ })
+    .click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Lei");
-  await expect(page.locator(".lei-instituto")).toBeVisible();
-  await expect(page.locator("#titulo-etapa")).toBeVisible();
+  await expect(page).toHaveURL(/artigo=cc\.1815\.v1/);
 });
 
 test("E06: Caderno do Microecossistema baixa como HTML completo a partir do mapa do instituto", async ({

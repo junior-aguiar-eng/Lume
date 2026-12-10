@@ -121,13 +121,17 @@ test("o caderno da unidade baixa como documento completo (A35)", async ({
 test("a retenção-alvo é preferência do aparelho e não reescreve o histórico (A35)", async ({
   page,
 }) => {
+  // A retenção-alvo fica em Ajustes desde a R09.
+  const abrirAjustes = () => botao(page, "Ajustes").click();
   await page.goto("/#/progresso");
+  await abrirAjustes();
   const controle = page.getByRole("slider", { name: "Retenção-alvo" });
   await expect(controle).toHaveValue("90");
   await controle.fill("95");
   await expect(page.locator("output")).toContainText("95%");
   await expect(botao(page, "Voltar para 90%")).toBeVisible();
   await page.reload();
+  await abrirAjustes();
   await expect(page.getByRole("slider", { name: "Retenção-alvo" })).toHaveValue(
     "95",
   );

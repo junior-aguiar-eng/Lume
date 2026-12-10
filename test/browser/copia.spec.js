@@ -8,6 +8,16 @@ const botao = (page, name) => page.getByRole("button", { name, exact: true });
 const regiao = (page, name) => page.getByRole("region", { name, exact: true });
 const h1 = (page) => page.getByRole("heading", { level: 1 });
 const copia = (page) => regiao(page, "Cópia de segurança");
+// A cópia fica no diálogo Ajustes desde a R09.
+async function abrirAjustes(page) {
+  await botao(page, "Ajustes").click();
+  await expect(page.getByRole("dialog", { name: "Ajustes" })).toBeVisible();
+}
+// Dias estudados, o indicador do Progresso que a cópia restaura.
+const diasEstudados = (page) =>
+  page
+    .locator(".progresso-indicadores li")
+    .filter({ hasText: "Dias estudados" });
 
 async function estudarUmaPergunta(page) {
   await page.goto("/#/lei/" + amostra);
@@ -19,6 +29,7 @@ async function estudarUmaPergunta(page) {
   await botao(page, "Salvar e sair").click();
   await botao(page, "Progresso").click();
   await expect(h1(page)).toHaveText("Progresso");
+  await abrirAjustes(page);
 }
 
 async function exportar(page) {
@@ -59,9 +70,8 @@ test("exporta e restaura o progresso em um perfil limpo", async ({
   const limpo = await contexto.newPage();
   await limpo.goto("/");
   await botao(limpo, "Progresso").click();
-  await expect(regiao(limpo, "Primeira recordação")).toContainText(
-    "Ainda sem primeiras avaliações",
-  );
+  await expect(diasEstudados(limpo)).toContainText("0 de 7");
+  await abrirAjustes(limpo);
   await limpo.waitForFunction(
     () => globalThis.navigator.serviceWorker.controller !== null,
   );
@@ -79,14 +89,14 @@ test("exporta e restaura o progresso em um perfil limpo", async ({
   );
   await botao(limpo, "Substituir pelo da cópia").click();
   await expect(copia(limpo)).toContainText("Progresso restaurado da cópia");
-  await expect(regiao(limpo, "Primeira recordação")).toContainText("0 de 1");
+  await expect(diasEstudados(limpo)).toContainText("1 de 7");
   const restaurado = await lerBanco(limpo);
   expect(restaurado.estado).toEqual(original.estado);
   expect(restaurado.revisao).toBe(1);
 
   await limpo.reload();
   await botao(limpo, "Progresso").click();
-  await expect(regiao(limpo, "Primeira recordação")).toContainText("0 de 1");
+  await expect(diasEstudados(limpo)).toContainText("1 de 7");
   await botao(limpo, "Hoje").click();
   await expect(limpo.getByText("Escolher minha primeira unidade")).toHaveCount(
     0,
@@ -206,7 +216,7 @@ test("pede armazenamento persistente e oferece instalação na tela inicial", as
     });
   });
   await page.goto("/");
-  await botao(page, "Progresso").click();
+  await abrirAjustes(page);
   await expect(copia(page)).toContainText("ainda pode apagar os dados");
   await botao(page, "Pedir para manter os dados").click();
   await expect(copia(page)).toContainText(
@@ -255,7 +265,7 @@ test("importação migra percurso legado e alternar tema atualiza theme-color", 
   expect(await metaTema.getAttribute("content")).not.toBe(corDepois);
   await ajustes.getByRole("button", { name: "Fechar" }).click();
 
-  await botao(limpo, "Progresso").click();
+  await abrirAjustes(limpo);
   await importar(limpo, "legado.json", JSON.stringify(valida));
   await botao(limpo, "Substituir pelo da cópia").click();
   await expect(copia(limpo)).toContainText("Progresso restaurado da cópia");
