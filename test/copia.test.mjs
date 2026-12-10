@@ -214,7 +214,7 @@ test("E02: confirmar importação aplica ajustarAgenda e solicita texto integral
   let salvo;
   let pediuIntegral = 0;
   const copia = criarCopia({
-    main: { querySelector: () => null },
+    raiz: { querySelector: () => null },
     catalogo: { unidades: [], dispositivos: new Map() },
     render: () => {},
     confirmar: async (proximo) => {

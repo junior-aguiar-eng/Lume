@@ -1,5 +1,6 @@
 import { estadoDoArtigo } from "./revisao-artigos.js";
 import { avaliarCaso, estadoDoCaso } from "./revisao-casos.js";
+import { motivoValido } from "./progresso.js";
 import { registrarCasoAvulso } from "./sessao.js";
 
 // Fixar o capítulo (E17, D34): o caso pertence aos artigos que seus quesitos
@@ -107,16 +108,28 @@ export function casoPodeSerAvaliado(db, item, now) {
 }
 
 // Registra o resultado pelo caminho do próprio tipo de caso. Devolve falso se o
-// caso integrado ainda não venceu.
-export async function registrarCasoDoCapitulo(db, item, acerto, now) {
+// caso integrado ainda não venceu. Os motivos dos quesitos errados (R09) vão no
+// mesmo evento, só quando há algum.
+export async function registrarCasoDoCapitulo(
+  db,
+  item,
+  acerto,
+  now,
+  motivos = [],
+) {
   if (!casoPodeSerAvaliado(db, item, now)) return false;
-  if (item.origem === "mapa")
-    return avaliarCaso(
+  const antes = db.casos.length;
+  if (item.origem === "mapa") {
+    const registrado = await avaliarCaso(
       db,
       { mapa: item.container, caso: item.caso },
       acerto ? "acertei" : "errei",
       now,
     );
-  registrarCasoAvulso(db, item.container, item.caso, acerto, now);
+    if (!registrado) return false;
+  } else registrarCasoAvulso(db, item.container, item.caso, acerto, now);
+  const validos = motivos.filter(motivoValido);
+  if (validos.length && db.casos.length > antes)
+    db.casos.at(-1).motivos = validos;
   return true;
 }

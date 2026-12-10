@@ -12,7 +12,6 @@ import { integracaoPorInstituto } from "../src/dominio/painel.js";
 import { avaliar } from "../src/dominio/revisao.js";
 import { cadernoDoMapa } from "../src/interface/caderno.js";
 import { entrada } from "../src/interface/entrada.js";
-import { integracaoHtml } from "../src/interface/painel.js";
 
 const ler = (caminho) =>
   JSON.parse(readFileSync(new URL(caminho, import.meta.url), "utf8"));
@@ -94,18 +93,6 @@ test("E06: equilibrioPorCamada separa domínio real por camada sem duplicar arti
   assert.equal(institutos.length, 1);
   assert.equal(institutos[0].camadas.length, 2);
   assert.ok(institutos[0].fraca);
-
-  const html = integracaoHtml(institutos);
-  assert.match(html, /class="integracao-camadas"/);
-  assert.match(html, /class="integracao-fragil"/);
-  assert.match(html, /Reforçar etapa/);
-  assert.match(
-    html,
-    new RegExp(
-      `data-a="etapa-mapa/${institutos[0].fraca.etapa.etapa.id}" data-lente="instituto"`,
-    ),
-  );
-  assert.doesNotMatch(html, semEmojis);
 });
 
 test("E06: cadernoDoMapa gera documento HTML offline completo com quadro comparativo, conceitos, tensões, contrastes e casos", () => {

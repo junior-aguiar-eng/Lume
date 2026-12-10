@@ -68,7 +68,7 @@ async function lerArquivo(arquivo) {
 }
 
 export function criarCopia({
-  main,
+  raiz,
   catalogo,
   render,
   confirmar,
@@ -82,7 +82,7 @@ export function criarCopia({
 
   function mostrarCopia(focar) {
     render();
-    const alvo = main.querySelector(focar);
+    const alvo = raiz.querySelector(focar);
     if (!alvo) return;
     alvo.tabIndex = -1;
     alvo.focus();

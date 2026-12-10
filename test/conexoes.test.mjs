@@ -360,7 +360,7 @@ test("cada área tem cabeçalho com objeto e estado, trabalho e contexto (Hoje, 
   }
 });
 
-test("R08: Revisar põe os artigos primeiro, sem abas, e o Progresso termina em ações", async () => {
+test("R08: Revisar põe os artigos primeiro, sem abas; o Progresso não tem Próximas ações (R09)", async () => {
   const db = vazio();
   const d = real.artigo("CC", "1.817");
   const [p] = real.perguntasDoArtigo(d);
@@ -384,11 +384,10 @@ test("R08: Revisar põe os artigos primeiro, sem abas, e o Progresso termina em 
   assert.match(saida, />Prioridade</);
   assert.match(saida, /\d+ pendentes/);
   assert.doesNotMatch(saida, /vencidos</);
+  // Hoje já diz o que fazer: o Progresso não repete as ações (R09).
   const progresso = tela(db, "Progresso", contexto());
-  const acoes = progresso.slice(progresso.indexOf('id="acoes"'));
-  assert.match(acoes, /Próximas ações/);
-  assert.match(acoes, /data-a="revisar"[^>]*>Iniciar revisões/);
-  assert.match(acoes, /data-a="Lei"/);
+  assert.doesNotMatch(progresso, /Próximas ações|id="acoes"/);
+  assert.match(progresso, /Revisões dos próximos 14 dias/);
 });
 
 test("V01 (E01): erros consecutivos em learning ou lapso em relearning não marcam artigo como dominada", async () => {

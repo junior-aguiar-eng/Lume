@@ -584,7 +584,6 @@ main section a.remissao,
 .lei-temas,
 .lei-resultados ol,
 .lei-conexoes,
-.lei-historico,
 .lei-grifos {
   list-style: none;
   margin: 0;
@@ -827,23 +826,16 @@ main section a.remissao,
 }
 
 .lei-conexoes li,
-.lei-historico li,
 .lei-grifos li {
   padding-block: 0.4rem;
 }
-.lei-conexoes li + li,
-.lei-historico li + li {
+.lei-conexoes li + li {
   border-top: 1px solid var(--borda);
 }
-.lei-conexoes span,
-.lei-historico span {
+.lei-conexoes span {
   display: block;
   color: var(--secundario);
   font-size: 0.9rem;
-}
-.lei-historico time {
-  color: var(--secundario);
-  font-size: 0.85rem;
 }
 .remissao-dialogo footer {
   display: flex;
@@ -1503,37 +1495,6 @@ mark[data-grifo]:focus-visible {
   gap: 0.5rem;
 }
 
-/* Equilíbrio do microecossistema em Progresso e degustação interdiploma (E06). */
-.integracao-camadas {
-  display: grid;
-  gap: 0.45rem;
-  margin: 0.75rem 0;
-  padding: 0;
-  list-style: none;
-}
-.integracao-camadas li {
-  display: grid;
-  grid-template-columns: minmax(6rem, 11rem) minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 0.6rem;
-  font-size: 0.875rem;
-}
-.medida-barra-fraca > span {
-  background: var(--erro);
-}
-.integracao-fragil {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
-  margin: 0.6rem 0 0.75rem;
-  padding: 0.6rem 0.8rem;
-  border: 1px solid var(--borda);
-  border-left: 3px solid var(--atencao);
-  border-radius: var(--raio-controle);
-  background: var(--suave);
-  font-size: 0.875rem;
-}
 .degustacao-abas {
   display: flex;
   flex-wrap: wrap;
@@ -2179,6 +2140,19 @@ mark[data-grifo]:focus-visible {
   bottom: 0;
   padding: 2rem 0 max(1rem, env(safe-area-inset-bottom));
   background: linear-gradient(to bottom, transparent, var(--fundo) 1.75rem);
+}
+/* "Por quê?" depois de Errei (R09): os três motivos, um por linha. */
+.lei-caso-motivo {
+  display: grid;
+  gap: 0.5rem;
+}
+.lei-caso-motivo h4 {
+  margin: 0;
+  font: 700 1rem/1.4 var(--interface);
+}
+.lei-caso-motivo button {
+  justify-content: flex-start;
+  text-align: left;
 }
 /* No celular, Acertei e Errei ficam logo acima do menu inferior (R01, R06). */
 @media (max-width: 40rem) {

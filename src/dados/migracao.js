@@ -5,6 +5,7 @@ import {
   notasDoContraste,
 } from "../dominio/revisao-contrastes.js";
 import { validarGrifos, validarNotasMarginais } from "../dominio/grifos.js";
+import { motivoValido } from "../dominio/progresso.js";
 import { esquemasFsrs } from "../dominio/revisao.js";
 
 // Identidades da única unidade distribuída antes do catálogo da F02.
@@ -351,6 +352,12 @@ function verificar(estado, migrar, conferirFsrs) {
     const campo = "casos[" + i + "]";
     verificarEvento(item, campo);
     exigir(typeof item.acerto === "boolean", campo + ".acerto");
+    // Motivos dos quesitos errados (R09): opcionais, sempre chaves conhecidas.
+    if (item.motivos !== undefined)
+      exigir(
+        Array.isArray(item.motivos) && item.motivos.every(motivoValido),
+        campo + ".motivos",
+      );
     // A versão anterior à F02 era a única que gravava somente acerto e data.
     // A F02 sempre gravou também unidadeId e casoId.
     if (

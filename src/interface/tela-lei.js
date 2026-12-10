@@ -13,10 +13,8 @@ import {
   rotulosDeEstado,
   situacaoDoArtigo,
 } from "../dominio/lei.js";
-import { notas } from "../dominio/revisao.js";
-import { estadoDoArtigo, notasDoArtigo } from "../dominio/revisao-artigos.js";
 import { avaliacaoArtigo } from "./avaliacao-artigo.js";
-import { btn, classeDaSigla, data, html } from "./elementos.js";
+import { btn, classeDaSigla, html } from "./elementos.js";
 import { grifosDaLei, linhasDaNorma, rotulosDeGrifo } from "./grifos.js";
 import { cabecalhoDaPagina } from "./esqueleto.js";
 import { pontesDoArtigo, tensoesDoArtigo } from "../dominio/mapa-instituto.js";
@@ -443,41 +441,6 @@ function caso(catalogo, d) {
     <p class="lei-nota">Caso da unidade “${html(primeiro.unidade.titulo)}”, resolvido ao final da sessão.</p></section>`;
 }
 
-const escolhaDaNota = new Map(
-  [...notasDoArtigo].map(([escolha, nota]) => [
-    nota,
-    escolha === "entendi" ? "Entendi" : "Preciso revisar",
-  ]),
-);
-
-function historico(db, d, perguntas) {
-  const porId = new Map(perguntas.map((p) => [p.id, p]));
-  const eventos = db.historico
-    .filter((e) => porId.has(e.perguntaId ?? e.id))
-    .map((e) => ({
-      // Registros migrados da versão 1 não guardam a data do evento.
-      quando: e.data ?? e.registro.reviewTime,
-      texto: porId.get(e.perguntaId ?? e.id).texto,
-      nota: notas.get(e.registro.rating),
-    }));
-  for (const { registro } of estadoDoArtigo(db, d)?.historico ?? [])
-    eventos.push({
-      quando: registro.reviewTime,
-      texto: "Leitura do artigo",
-      nota: escolhaDaNota.get(registro.rating),
-    });
-  eventos.sort((a, b) => b.quando - a.quando);
-  const itens = eventos
-    .slice(0, 5)
-    .map(
-      (e) =>
-        `<li><time datetime="${e.quando.toISOString()}">${data(e.quando)}</time> <span>${html(e.texto)}</span> <strong>${html(e.nota ?? "")}</strong></li>`,
-    )
-    .join("");
-  return `<section aria-labelledby="painel-historico"><h3 id="painel-historico">Seu histórico neste artigo</h3>
-    ${itens ? '<ol class="lei-historico">' + itens + "</ol>" : "<p>Nenhuma tentativa registrada.</p>"}</section>`;
-}
-
 function grifos(db, catalogo, d) {
   const entradas = grifosDoArtigoNaLei(db, catalogo, d);
   const lista = entradas.map(({ grifo }) => grifo);
@@ -542,7 +505,7 @@ function painel(db, catalogo, d, modo, now, artigoEspelhado, notaStatus) {
     ${localizacao(d)}${modo === "unidade" ? `<button type="button" class="lei-ver-codigo" data-a="lei-modo/diploma">Ver na estrutura do ${html(d.sigla)}</button>` : ""}
     <h2 id="painel-titulo" tabindex="-1">${html(d.ref)}</h2>
     <p class="lei-situacao" data-lei-estado="${html(d.id)}">${etiquetaDeEstado(s.estado)}${s.dominio === undefined ? "" : " · " + rotuloDominio(s.dominio)}${etiquetaDeConferencia(catalogo, d)}</p>
-    ${conexoesDoPainel(db, catalogo, d, now)}${pontesDoPainel(catalogo, d)}${leituraDoArtigo(db, d, now)}${caso(catalogo, d)}${historico(db, d, perguntas)}${notaMarginalHtml(db, d, notaStatus)}${grifos(db, catalogo, d)}</aside>`;
+    ${conexoesDoPainel(db, catalogo, d, now)}${pontesDoPainel(catalogo, d)}${leituraDoArtigo(db, d, now)}${caso(catalogo, d)}${notaMarginalHtml(db, d, notaStatus)}${grifos(db, catalogo, d)}</aside>`;
 }
 
 // Centro da tela, conforme a lente: o texto da lei continua sendo o padrão e

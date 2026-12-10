@@ -510,7 +510,7 @@ body > aside,
   font-size: 0.8rem;
   font-weight: 600;
 }
-.ajustes label {
+.ajustes fieldset label {
   display: flex;
   align-items: center;
   gap: 0.6rem;
@@ -520,7 +520,7 @@ body > aside,
   border-radius: var(--raio-controle);
   font-weight: 500;
 }
-.ajustes label:has(:checked) {
+.ajustes fieldset label:has(:checked) {
   border-color: var(--principal);
 }
 .ajustes input[type="radio"] {
