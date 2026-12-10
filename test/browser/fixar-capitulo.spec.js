@@ -183,5 +183,11 @@ test.describe("320 px", () => {
     await botao(page, "Responda de cabeça e confira").click();
     await expect(botao(page, "Acertei")).toBeVisible();
     expect(await estoura()).toBe(false);
+    // Acertei e Errei ficam acima do menu inferior, nunca sob ele (R06).
+    const acertei = await botao(page, "Acertei").boundingBox();
+    const menu = await page
+      .getByRole("navigation", { name: "Navegação principal" })
+      .boundingBox();
+    expect(acertei.y + acertei.height).toBeLessThanOrEqual(menu.y);
   });
 });
