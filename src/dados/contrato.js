@@ -1030,16 +1030,6 @@ function validarLaboratorio(lab, local, dispositivos, institutos) {
     if (!grupos.has(linha.grupo))
       falhar(campo + ".grupo", "grupo inexistente: " + linha.grupo);
   }
-  if (lab.palpite !== undefined) {
-    const campo = local + ".palpite";
-    objeto(lab.palpite, campo);
-    if (!linhas.has(lab.palpite.linha))
-      falhar(
-        campo + ".linha",
-        "linha de saída inexistente: " + lab.palpite.linha,
-      );
-    texto(lab.palpite.pergunta, campo + ".pergunta");
-  }
   for (const [i, item] of lista(lab.naoCobre, local + ".naoCobre").entries())
     texto(item, local + ".naoCobre[" + i + "]");
   validarTabelasDoLaboratorio(lab, local, { regras, avisos, linhas });

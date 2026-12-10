@@ -47,15 +47,3 @@ export function calcularDoFormulario(lab, valores) {
   if (Object.keys(erros).length) return { erros };
   return { erros, resultado: calcularLaboratorio(lab.modelo, entradas, lab) };
 }
-
-// O palpite é opcional e não é gravado: só compara com a linha declarada.
-// Linha ausente do resultado vale zero (por exemplo, o cônjuge que não herda).
-export function compararPalpite(lab, resultado, texto) {
-  if (!lab.palpite || !String(texto ?? "").trim() || !resultado.calculavel)
-    return undefined;
-  const arriscado = reaisParaCentavos(texto);
-  if (arriscado === undefined) return { erro: true };
-  const real =
-    resultado.linhas.find((l) => l.id === lab.palpite.linha)?.valor ?? 0;
-  return { arriscado, real, igual: arriscado === real };
-}

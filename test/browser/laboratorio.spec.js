@@ -20,7 +20,7 @@ async function abrir(page) {
   await expect(page.locator("[data-laboratorio]")).toBeVisible();
 }
 
-test("V23: a partilha mostra a meação à parte e o fundamento de cada linha", async ({
+test("V23 (R07): a partilha mostra a meação à parte e o porquê das regras aplicadas", async ({
   page,
 }) => {
   await abrir(page);
@@ -39,16 +39,17 @@ test("V23: a partilha mostra a meação à parte e o fundamento de cada linha", 
   await expect(
     page.locator('[data-lab-grupo="heranca"] [data-lab-linha="meacao"]'),
   ).toHaveCount(0);
-  // Cada linha explica por que vale o que vale, com a fonte da lei.
-  const conjuge = page.locator('[data-lab-linha="conjuge"]');
-  await conjuge.getByText("Ver fundamento").click();
-  await expect(conjuge).toContainText(
+  // "Por quê?" reúne as regras aplicadas, com a fonte da lei (R07).
+  await expect(page.getByText("Ver fundamento")).toHaveCount(0);
+  const porque = page.locator("[data-lab-porque]");
+  await porque.getByText("Por quê?").click();
+  await expect(porque).toContainText(
     "concorre com os descendentes só nos bens particulares",
   );
   await expect(
-    conjuge.getByRole("link", { name: "CC, art. 1.829" }).first(),
+    porque.getByRole("link", { name: "CC, art. 1.829" }).first(),
   ).toBeVisible();
-  await expect(conjuge).toContainText("pendente de conferência");
+  await expect(porque).toContainText("pendente de conferência");
   // O que não foi considerado fica sempre à vista.
   await expect(page.locator(".lab-nao-cobre")).toContainText("União estável");
   await expect(page.locator("[data-lab-situacao]")).toContainText(
@@ -60,11 +61,13 @@ test("V23: a partilha mostra a meação à parte e o fundamento de cada linha", 
   await page
     .getByLabel("Bens particulares do falecido (R$)")
     .fill("1.000.000,00");
-  await page.getByLabel("Filhos comuns (do falecido e do cônjuge)").fill("4");
+  await page
+    .getByLabel("Filhos comuns (do falecido e do cônjuge)", { exact: true })
+    .fill("4");
   await expect(valor(page, "conjuge")).toHaveText("R$ 250.000,00");
   await expect(valor(page, "filho-comum").first()).toHaveText("R$ 187.500,00");
   await expect(
-    conjuge.locator('[data-regra="reserva-quarta-parte"]'),
+    porque.locator('[data-regra="reserva-quarta-parte"]'),
   ).toBeVisible();
 
   // Trocar o regime esconde o que não se aplica; sem herdeiros, avisa.
@@ -72,7 +75,7 @@ test("V23: a partilha mostra a meação à parte e o fundamento de cada linha", 
     .getByLabel("Regime de bens do casamento")
     .selectOption("sem-conjuge");
   await expect(page.getByLabel("Bens comuns (R$)")).toHaveCount(0);
-  await page.getByLabel("Filhos só do falecido").fill("0");
+  await page.getByLabel("Filhos só do falecido", { exact: true }).fill("0");
   await expect(
     page.locator("[data-aviso='colaterais-nao-cobertos']"),
   ).toContainText("colaterais");
@@ -119,76 +122,76 @@ test("V23: a legítima separa a colação da parte disponível e mostra o excess
   await expect(page.locator("[data-lab-linha]")).toHaveCount(0);
 });
 
-test("o estudante pode arriscar antes de ver, sem que isso seja gravado", async ({
+test("R07: Ocultar valores para prever esconde os valores até o estudante mostrar, sem gravar nada", async ({
   page,
 }) => {
   await abrir(page);
-  await page.getByLabel("Arriscar antes de ver").check();
-  await expect(page.locator("[data-lab-linha]")).toHaveCount(0);
+  await expect(page.getByLabel("Arriscar antes de ver")).toHaveCount(0);
+  const ocultar = botao(page, "Ocultar valores para prever");
+  await expect(ocultar).toHaveAttribute("aria-pressed", "false");
+  await ocultar.click();
+  const mostrar = botao(page, "Mostrar valores");
+  await expect(mostrar).toBeFocused();
+  await expect(mostrar).toHaveAttribute("aria-pressed", "true");
+  // As linhas continuam, mas sem os valores: o estudante prevê de cabeça.
+  await expect(page.locator('[data-lab-linha="conjuge"]')).toBeVisible();
+  await expect(valor(page, "conjuge")).toHaveText("•••valor oculto");
+  // Mudar a hipótese mantém os valores ocultos.
   await page
-    .getByLabel(/Quanto você acha que o cônjuge vai herdar/)
-    .fill("100.000,00");
-  await botao(page, "Ver resultado").click();
-  await expect(valor(page, "conjuge")).toHaveText("R$ 100.000,00");
-  await expect(page.locator("[data-lab-comparacao]")).toContainText(
-    "Você arriscou R$ 100.000,00; o resultado é R$ 100.000,00: acertou.",
-  );
-  // Uma hipótese nova esconde o resultado e apaga o palpite.
-  await page.getByLabel("Pais vivos do falecido (0 a 2)").fill("1");
-  await expect(page.locator("[data-lab-linha]")).toHaveCount(0);
-  await page.getByLabel(/Quanto você acha que o cônjuge vai herdar/).fill("1");
-  await botao(page, "Ver resultado").click();
-  await expect(page.locator("[data-lab-comparacao]")).toContainText(
-    "Você arriscou R$ 1,00",
-  );
-  await page.getByLabel("Arriscar antes de ver").uncheck();
-  await expect(page.locator("[data-lab-comparacao]")).toHaveCount(0);
+    .getByLabel("Pais vivos do falecido (0 a 2)", { exact: true })
+    .fill("1");
+  await expect(valor(page, "conjuge")).toHaveText("•••valor oculto");
+  await mostrar.click();
+  await expect(valor(page, "conjuge")).toHaveText(/^R\$ /);
   const { estado } = await lerBanco(page);
   expect(estado.casos).toEqual([]);
 });
 
-test("V25: revelar o resultado pelo teclado leva o foco ao título", async ({
+test("R07: o contador − + muda o número dentro do intervalo e mantém o foco", async ({
   page,
 }) => {
   await abrir(page);
-  await page.getByLabel("Arriscar antes de ver").check();
-  await page
-    .getByLabel(/Quanto você acha que o cônjuge vai herdar/)
-    .fill("100.000,00");
-  await botao(page, "Ver resultado").press("Enter");
-
-  await expect(valor(page, "conjuge")).toHaveText("R$ 100.000,00");
-  await expect(
-    page.getByRole("heading", { name: "Resultado", exact: true }),
-  ).toBeFocused();
+  const filhos = page.getByLabel("Filhos comuns (do falecido e do cônjuge)", {
+    exact: true,
+  });
+  const mais = botao(page, "Aumentar Filhos comuns (do falecido e do cônjuge)");
+  await expect(filhos).toHaveValue("2");
+  await mais.click();
+  await expect(filhos).toHaveValue("3");
+  await expect(mais).toBeFocused();
+  await expect(page.locator('[data-lab-linha="filho-comum"]')).toHaveCount(3);
+  // No mínimo, o "−" fica desativado e o foco vai ao número.
+  const pais = page.getByLabel("Pais vivos do falecido (0 a 2)", {
+    exact: true,
+  });
+  const menosPais = botao(page, "Diminuir Pais vivos do falecido (0 a 2)");
+  await expect(menosPais).toBeDisabled();
+  const maisPais = botao(page, "Aumentar Pais vivos do falecido (0 a 2)");
+  await maisPais.press("Enter");
+  await maisPais.press("Enter");
+  await expect(pais).toHaveValue("2");
+  await expect(maisPais).toBeDisabled();
+  await expect(pais).toBeFocused();
+  await expect(menosPais).toBeEnabled();
 });
 
-test("V25: recalcular preserva só os fundamentos abertos das linhas correspondentes", async ({
+test("V25 (R07): recalcular mantém o Por quê? aberto e o foco no campo", async ({
   page,
 }) => {
   await abrir(page);
-  const filhos = page.locator('[data-lab-linha="filho-comum"]');
-  const conjuge = page.locator('[data-lab-linha="conjuge"] details');
-  const segundo = filhos.nth(1).locator("details");
-  await conjuge.locator("summary").click();
-  await expect(conjuge.locator(".lab-regras")).toBeVisible();
-  await segundo.locator("summary").click();
-  await expect(segundo.locator(".lab-regras")).toBeVisible();
-  await expect(conjuge.locator(".lab-regras")).toBeVisible();
-
+  const porque = page.locator("[data-lab-porque]");
+  await porque.locator("summary").click();
+  await expect(porque.locator(".lab-regras")).toBeVisible();
   const campo = page.getByLabel("Bens particulares do falecido (R$)");
   await campo.fill("600.000,00");
   await expect(valor(page, "conjuge")).toHaveText("R$ 200.000,00");
-  await expect(conjuge.locator(".lab-regras")).toBeVisible();
-  await expect(segundo.locator(".lab-regras")).toBeVisible();
-  await expect(filhos.first().locator(".lab-regras")).toBeHidden();
+  await expect(porque.locator(".lab-regras")).toBeVisible();
   await expect(campo).toBeFocused();
-
-  await page.getByLabel("Filhos comuns (do falecido e do cônjuge)").fill("3");
-  await expect(filhos).toHaveCount(3);
-  await expect(conjuge.locator(".lab-regras")).toBeVisible();
-  await expect(segundo.locator(".lab-regras")).toBeVisible();
-  await expect(filhos.last().locator(".lab-regras")).toBeHidden();
+  await page
+    .getByLabel("Filhos comuns (do falecido e do cônjuge)", { exact: true })
+    .fill("3");
+  await expect(page.locator('[data-lab-linha="filho-comum"]')).toHaveCount(3);
+  await expect(porque.locator(".lab-regras")).toBeVisible();
 });
 
 test("V25: em 320 px não há rolagem lateral, e o foco fica no campo ao recalcular", async ({
@@ -224,8 +227,8 @@ test("V25: em 320 px não há rolagem lateral, e o foco fica no campo ao recalcu
     page.getByLabel("Bens particulares do falecido (R$)"),
   ).toHaveCount(0);
   expect(await semRolagem()).toBe(true);
-  // O fundamento abre por teclado.
-  const resumo = page.locator("summary", { hasText: "Ver fundamento" }).first();
+  // O "Por quê?" abre por teclado.
+  const resumo = page.locator("[data-lab-porque] summary");
   await resumo.focus();
   await page.keyboard.press("Enter");
   await expect(page.locator(".lab-regras").first()).toBeVisible();
@@ -234,7 +237,7 @@ test("V25: em 320 px não há rolagem lateral, e o foco fica no campo ao recalcu
 
 // E21 (V31, V32): foro, via e prazo do inventário, nos modelos genéricos.
 
-test("V31: o enquadramento muda o foro e a via conforme os fatos, com fundamento e nota", async ({
+test("V31: o enquadramento muda o foro e a via conforme os fatos, com o porquê e a nota", async ({
   page,
 }) => {
   await abrir(page);
@@ -248,12 +251,10 @@ test("V31: o enquadramento muda o foro e a via conforme os fatos, com fundamento
   // Caso I2: o testamento leva ao juízo e a nota do CNJ fica à vista no fundamento.
   await page.getByLabel("Há testamento?").selectOption("sim");
   await expect(via).toHaveText("Inventário judicial.");
-  await page
-    .locator('[data-lab-linha="via"] summary', { hasText: "Ver fundamento" })
-    .click();
-  await expect(page.locator('[data-lab-linha="via"] .lab-nota')).toContainText(
-    "pendente de conferência",
-  );
+  await page.locator("[data-lab-porque] summary").click();
+  await expect(
+    page.locator("[data-lab-porque] .lab-nota").first(),
+  ).toContainText("pendente de conferência");
   // Caso I8: domicílio no exterior pede os imóveis e avisa da jurisdição.
   await expect(page.getByLabel("Imóveis no Brasil")).toHaveCount(0);
   await page
