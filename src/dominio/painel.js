@@ -1,11 +1,12 @@
 import { Rating } from "ts-fsrs";
-import { situacaoDoArtigo, estados } from "./lei.js";
-import { ehPontoCritico, retencao, retencaoAlvo } from "./revisao.js";
+import { ehPontoCritico, retencao } from "./revisao.js";
 import { artigosAgendados, estadoDoArtigo } from "./revisao-artigos.js";
-import { casosIntegrados, estadoDoCaso } from "./revisao-casos.js";
+import { casosIntegrados, ehCaso, estadoDoCaso } from "./revisao-casos.js";
+import { ehArtigo } from "./sessao.js";
 import {
   contrastesAgendados,
   contrastesDoAcervo,
+  ehContraste,
   estadoDoContrasteSalvo,
 } from "./revisao-contrastes.js";
 import {
@@ -61,7 +62,10 @@ export function ritmoDeEstudo(db, now, dias = 7) {
 
 // Vencimentos dos próximos `dias` dias locais, somando perguntas, artigos e
 // casos integrados. O que já venceu fica à parte, em `atrasados`.
-export function cargaUnificada(db, catalogo, now, dias) {
+// Com `fila` (a fila de Revisar, a mesma do selo do cabeçalho), a coluna
+// "Agora" conta essa fila, perguntas novas dos capítulos lidos incluídas, em
+// vez dos cartões vencidos; os dias seguintes não mudam.
+export function cargaUnificada(db, catalogo, now, dias, fila) {
   const inicio = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const lista = Array.from({ length: dias }, (_, i) => {
     const data = new Date(
@@ -109,6 +113,20 @@ export function cargaUnificada(db, catalogo, now, dias) {
   }
   for (const { contraste } of contrastesAgendados(db, catalogo))
     somar("contrastes", estadoDoContrasteSalvo(db, contraste)?.card?.dueAt);
+  if (fila) {
+    for (const tipo of Object.keys(atrasados)) atrasados[tipo] = 0;
+    for (const id of fila) {
+      const tipo = ehArtigo(id)
+        ? "artigos"
+        : ehCaso(id)
+          ? "casos"
+          : ehContraste(id)
+            ? "contrastes"
+            : "perguntas";
+      atrasados[tipo]++;
+      atrasados.total++;
+    }
+  }
   const maximo = Math.max(1, atrasados.total, ...lista.map((d) => d.total));
   return {
     dias: lista,
@@ -116,59 +134,6 @@ export function cargaUnificada(db, catalogo, now, dias) {
     maximo,
     total: lista.reduce((s, d) => s + d.total, 0) + atrasados.total,
   };
-}
-
-// Primeira nota de cada tentativa, por tipo de item: perguntas (histórico),
-// artigos relidos e casos. `total` zero significa dado insuficiente.
-export function desempenhoPorTipo(db) {
-  const perguntas = { acertos: 0, total: 0 };
-  for (const e of db.historico) {
-    if (e.legadoAmbiguo || e.revisao !== true) continue;
-    perguntas.total++;
-    if (e.registro.rating >= 2) perguntas.acertos++;
-  }
-  const artigos = { acertos: 0, total: 0 };
-  for (const r of Object.values(db.revisoesArtigos ?? {}))
-    for (const h of r.historico ?? []) {
-      artigos.total++;
-      if (h.registro.rating >= 2) artigos.acertos++;
-    }
-  const casos = { acertos: 0, total: 0 };
-  for (const c of db.casos) {
-    casos.total++;
-    if (c.acerto) casos.acertos++;
-  }
-  return { perguntas, artigos, casos };
-}
-
-// Mapa do vade-mécum: cada artigo em estudo, por diploma, no seu estado. O
-// texto importado que ainda não entrou em estudo (D12) só entra na contagem
-// `importados`, para o mapa não virar uma grade do código inteiro.
-export function mapaDoValeMecum(db, catalogo, now) {
-  const porDiploma = new Map();
-  for (const artigo of catalogo.artigos) {
-    const situacao = situacaoDoArtigo(
-      db,
-      catalogo.perguntasDoArtigo(artigo),
-      artigo,
-      now,
-    );
-    const grupo = porDiploma.get(artigo.sigla) ?? {
-      sigla: artigo.sigla,
-      diploma: artigo.diploma,
-      artigos: [],
-      importados: 0,
-      contagem: Object.fromEntries(estados.map((e) => [e, 0])),
-    };
-    porDiploma.set(artigo.sigla, grupo);
-    if (artigo.situacao === "importado" && situacao.estado === "nova") {
-      grupo.importados++;
-      continue;
-    }
-    grupo.artigos.push({ artigo, estado: situacao.estado });
-    grupo.contagem[situacao.estado]++;
-  }
-  return [...porDiploma.values()];
 }
 
 // Integração por instituto: etapas dos dois diplomas já medidas.
@@ -359,117 +324,5 @@ export function pontosCriticos(db, catalogo, now = new Date()) {
     contrastes,
     total: perguntas.length + artigos.length + casos.length + contrastes.length,
     totalLeeches,
-  };
-}
-
-export function dataAlvoValida(valor) {
-  if (typeof valor !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(valor))
-    return null;
-  const [ano, mes, dia] = valor.split("-").map(Number);
-  const data = new Date(ano, mes - 1, dia, 23, 59, 59, 999);
-  if (
-    data.getFullYear() !== ano ||
-    data.getMonth() !== mes - 1 ||
-    data.getDate() !== dia
-  )
-    return null;
-  return data;
-}
-
-// Projeção até a data-alvo da prova (E07): carga média diária prevista até o
-// dia da prova e cartões cuja retenção estimada cairá abaixo da meta atual.
-export function projecaoAteDataAlvo(
-  db,
-  catalogo,
-  dataAlvoIso,
-  now = new Date(),
-) {
-  const alvo = dataAlvoValida(dataAlvoIso);
-  if (!alvo) return null;
-  const meta = retencaoAlvo();
-  const msRestantes = alvo - now;
-  const diasRestantes = Math.ceil(msRestantes / 86400000);
-  if (diasRestantes <= 0) {
-    return {
-      dataAlvo: dataAlvoIso,
-      alvo,
-      passada: true,
-      diasRestantes: 0,
-      totalCartoes: 0,
-      aVencer: 0,
-      cargaDiaria: 0,
-      meta,
-      emRisco: [],
-    };
-  }
-  const todos = [];
-  for (const p of catalogo.perguntas ?? []) {
-    const card = db.cards?.[p.id];
-    if (!card) continue;
-    const d = catalogo.dispositivos.get(p.trecho?.fonte ?? p.fontes?.[0]);
-    todos.push({
-      tipo: "pergunta",
-      id: p.id,
-      titulo: p.texto,
-      dispositivo: d,
-      card,
-    });
-  }
-  for (const d of artigosAgendados(db, catalogo)) {
-    const reg = estadoDoArtigo(db, d);
-    if (!reg?.card) continue;
-    todos.push({
-      tipo: "artigo",
-      id: d.id,
-      titulo: d.ref,
-      dispositivo: d,
-      card: reg.card,
-    });
-  }
-  for (const { mapa, caso } of casosIntegrados(catalogo)) {
-    const reg = estadoDoCaso(db, caso);
-    if (!reg?.card) continue;
-    todos.push({
-      tipo: "caso",
-      id: caso.id,
-      titulo: "Caso integrado · " + mapa.titulo,
-      mapa,
-      card: reg.card,
-    });
-  }
-  for (const { mapa, contraste } of contrastesDoAcervo(catalogo)) {
-    const reg = estadoDoContrasteSalvo(db, contraste);
-    if (!reg?.card) continue;
-    todos.push({
-      tipo: "contraste",
-      id: contraste.id,
-      titulo: "Contraste · " + contraste.titulo,
-      mapa,
-      card: reg.card,
-    });
-  }
-
-  let aVencer = 0;
-  const emRisco = [];
-  for (const item of todos) {
-    if (item.card.dueAt <= alvo) aVencer += 1;
-    const estimada = retencao(item.card, alvo);
-    if (estimada !== undefined && estimada < meta) {
-      emRisco.push({ ...item, retencaoNaProva: estimada });
-    }
-  }
-  emRisco.sort(
-    (a, b) => a.retencaoNaProva - b.retencaoNaProva || a.id.localeCompare(b.id),
-  );
-  return {
-    dataAlvo: dataAlvoIso,
-    alvo,
-    passada: false,
-    diasRestantes,
-    totalCartoes: todos.length,
-    aVencer,
-    cargaDiaria: aVencer / diasRestantes,
-    meta,
-    emRisco,
   };
 }

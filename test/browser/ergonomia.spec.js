@@ -204,7 +204,7 @@ test("zero rolagem horizontal em 320 px e 390 px nas quatro áreas e na sessão 
   }
 });
 
-test("E02: paleta restaura foco em tema/fonte, .vm-no tem >= 24px, Lei sem ID duplicado e caso do mapa mantém solução aberta", async ({
+test("E02: paleta restaura foco em tema/fonte, alvos do Progresso têm >= 24px, Lei sem ID duplicado e caso do mapa mantém solução aberta", async ({
   page,
 }) => {
   await page.goto("/");
@@ -221,12 +221,15 @@ test("E02: paleta restaura foco em tema/fonte, .vm-no tem >= 24px, Lei sem ID du
   await expect(paleta).toBeHidden();
   await expect(acionador).toBeFocused();
 
-  // Progresso: alvo tátil de .vm-no >= 24px (WCAG 2.5.8).
+  // Progresso: todo alvo tátil tem >= 24px (WCAG 2.5.8).
   await acionador.click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Progresso");
-  const caixaNo = await page.locator(".vm-no").first().boundingBox();
-  expect(caixaNo.width).toBeGreaterThanOrEqual(24);
-  expect(caixaNo.height).toBeGreaterThanOrEqual(24);
+  for (const alvo of await page.locator("main button").all()) {
+    const caixa = await alvo.boundingBox();
+    if (!caixa) continue;
+    expect(caixa.width).toBeGreaterThanOrEqual(24);
+    expect(caixa.height).toBeGreaterThanOrEqual(24);
+  }
 
   // Lei seca completa em artigo compartilhado (cc.1811.v1): nenhum ID duplicado.
   await page.goto("/#/lei?artigo=cc.1811.v1");

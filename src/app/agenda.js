@@ -155,9 +155,6 @@ export function criarAgenda({
     for (const anterior of main.querySelectorAll("[data-agenda]")) {
       const nova = modelo.content.getElementById(anterior.id);
       if (!nova) continue;
-      const detalhes = anterior.querySelector(".agenda-perguntas");
-      const novosDetalhes = nova.querySelector(".agenda-perguntas");
-      if (detalhes && novosDetalhes) novosDetalhes.open = detalhes.open;
       for (const aberto of anterior.querySelectorAll(
         "details[data-lei-artigo][open]",
       )) {

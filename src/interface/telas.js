@@ -370,13 +370,12 @@ export function tela(
     degustacao,
     now = new Date(),
     copia,
-    dataAlvo = "",
     desfazerRevisao,
   },
 ) {
   const s = db.sessao;
   if (view === "Progresso")
-    return painelProgresso(db, catalogo, demonstracao, now, copia, dataAlvo);
+    return painelProgresso(db, catalogo, demonstracao, now, copia);
   const vencidas = fila(db, perguntas, now);
   const proxima = proximoVencimento(db.cards, perguntas, now);
   const proximaUnificada = proximaRevisao(db, catalogo, proxima, now);

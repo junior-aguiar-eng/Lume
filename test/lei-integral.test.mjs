@@ -23,7 +23,7 @@ import {
   refDoArtigo,
   resumoDaLei,
 } from "../src/dados/lei-integral.js";
-import { mapaDoValeMecum } from "../src/dominio/painel.js";
+import { artigosLidos } from "../src/dominio/progresso.js";
 import { conferenciaDoArtigo } from "../src/dominio/lei.js";
 import { LIMITE_RESULTADOS_LEI, telaLei } from "../src/interface/tela-lei.js";
 import {
@@ -412,14 +412,17 @@ test("a tela Lei informa que o artigo importado aguarda conferência", () => {
   assert.doesNotMatch(html, /Carregando/);
 });
 
-test("o mapa do vade-mécum só lista o importado que entrou em estudo", () => {
+test("Artigos lidos só conta o importado que entrou em estudo", () => {
   const lei = converterPagina(pagina, meta);
   const catalogo = criarCatalogo({ unidades: [], dispositivos: [] });
   catalogo.incorporar(dispositivosDaLei(lei));
   const db = { cards: {}, grifos: [], historico: [], revisoesArtigos: {} };
-  const [grupo] = mapaDoValeMecum(db, catalogo, new Date());
-  assert.equal(grupo.artigos.length, 0);
-  assert.equal(grupo.importados, 7);
+  assert.equal(catalogo.artigos.length, 7);
+  assert.deepEqual(artigosLidos(db, catalogo), {
+    n: 0,
+    total: 0,
+    porDiploma: [],
+  });
 });
 
 test("perfis de prova são opcionais, únicos e não filtram a lei seca", () => {

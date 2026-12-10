@@ -16,14 +16,15 @@ Cada tela tem uma ação principal. No celular, a navegação fica num menu infe
 
 ## Geral
 
-| Superfície                                                                  | Estado                                       | Destino no protótipo                                  | Fase |
-| --------------------------------------------------------------------------- | -------------------------------------------- | ----------------------------------------------------- | ---- |
-| Navegação Hoje, Lei, Revisar, Progresso                                     | Principal                                    | Menu inferior (celular) e superior (tela larga)       | R01  |
-| Trilha do método no cabeçalho (Ler, Recordar, Aplicar, Revisar com números) | Sai                                          | Sem equivalente; o capítulo mostra o próprio “n de N” | R01  |
-| Busca no cabeçalho (`/`)                                                    | Principal, dentro do índice da Lei e de Hoje | Campo “Buscar instituto ou artigo”                    | R03  |
-| Paleta de comandos (`Ctrl/Cmd+K`)                                           | Complementar (atalho, sem botão fixo)        | —                                                     | R01  |
-| Tamanho da letra (`P/M/G`) e tema claro ou escuro                           | Complementar (Ajustes)                       | —                                                     | R01  |
-| Degustação de 60 s no primeiro acesso                                       | Complementar (só no primeiro acesso)         | —                                                     | R02  |
+| Superfície                                                                  | Estado                                                 | Destino no protótipo                                  | Fase |
+| --------------------------------------------------------------------------- | ------------------------------------------------------ | ----------------------------------------------------- | ---- |
+| Navegação Hoje, Lei, Revisar, Progresso                                     | Principal                                              | Menu inferior (celular) e superior (tela larga)       | R01  |
+| Trilha do método no cabeçalho (Ler, Recordar, Aplicar, Revisar com números) | Sai                                                    | Sem equivalente; o capítulo mostra o próprio “n de N” | R01  |
+| Busca no cabeçalho (`/`)                                                    | Principal, dentro do índice da Lei e de Hoje           | Campo “Buscar instituto ou artigo”                    | R03  |
+| Paleta de comandos (`Ctrl/Cmd+K`)                                           | Complementar (atalho, sem botão fixo)                  | —                                                     | R01  |
+| “Revisar agora” no cabeçalho, com o selo de pendentes de Revisar            | Principal (atalho; some em Revisar e durante a rodada) | Começa a rodada com a mesma fila que o selo conta     | R10  |
+| Tamanho da letra (`P/M/G`) e tema claro ou escuro                           | Complementar (Ajustes)                                 | —                                                     | R01  |
+| Degustação de 60 s no primeiro acesso                                       | Complementar (só no primeiro acesso)                   | —                                                     | R02  |
 
 ## Hoje
 
@@ -88,6 +89,12 @@ Cada tela tem uma ação principal. No celular, a navegação fica num menu infe
 | Carga de revisões                                 | Principal              | “Revisões dos próximos 14 dias”                                                     | R09  |
 | Próximas ações                                    | Sai                    | Hoje já diz o que fazer                                                             | R09  |
 | Cópia de segurança e retenção-alvo                | Complementar (Ajustes) | —                                                                                   | R09  |
+| Pontos críticos e o caderno offline               | Complementar           | Último bloco do Progresso, com o caderno para imprimir ou baixar                    | R10  |
+| Mapa do vade-mécum                                | Sai                    | “Artigos lidos” e “Domínio por artigo”                                              | R10  |
+| Desempenho por tipo                               | Sai                    | “Lembrou na revisão” e “Casos certos”                                               | R10  |
+| Dificuldades recentes                             | Sai                    | “Pontos críticos” e “Reler agora”                                                   | R10  |
+| Data da prova (projeção até a data-alvo)          | Sai                    | Fora do protótipo; a preferência local deixa de ser lida                            | R10  |
+| Agendamento por pergunta                          | Sai                    | “Revisões dos próximos 14 dias”; o “hoje” e a coluna “Já” contam a fila do selo     | R10  |
 
 ## Fora desta revisão (fases próprias, depois de `R10`)
 

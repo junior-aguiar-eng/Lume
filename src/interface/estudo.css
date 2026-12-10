@@ -461,13 +461,6 @@ main section a.remissao,
     gap: 0.4rem;
   }
 
-  .lei-lentes button {
-    padding-inline: 0.15rem;
-    font-size: 0.74rem;
-    font-weight: 700;
-    overflow-wrap: normal;
-    white-space: nowrap;
-  }
   .lei .lei-texto > :not([hidden]) ~ :not([hidden]) {
     margin-top: var(--espaco-2);
   }
@@ -569,12 +562,6 @@ main section a.remissao,
   background: transparent;
   font-weight: 800;
   font-size: 0.85rem;
-}
-/* Com seis lentes (Instituto e Laboratório incluídos), o rótulo vale mais que
-   a divisão igual: a barra quebra em duas linhas em vez de cortar o texto. */
-.lei-lentes button {
-  flex: 1 1 auto;
-  min-width: max-content;
 }
 .lei-diplomas [aria-pressed="true"] {
   background: var(--superficie);
@@ -1266,17 +1253,8 @@ a:has(.grifo):hover {
   margin-bottom: var(--espaco-2);
 }
 
-.lei-lentes,
 .lei-filtros {
   margin-bottom: var(--espaco-2);
-}
-.lei-lentes button {
-  min-width: 0;
-  padding-inline: 0.3rem;
-  font-size: 0.8rem;
-  word-break: keep-all;
-  overflow-wrap: normal;
-  white-space: nowrap;
 }
 .lei-filtros button {
   flex: 0 1 auto;

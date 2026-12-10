@@ -7,14 +7,14 @@ import { criarCatalogo, recortarAcervo } from "../src/dados/catalogo.js";
 import { migrarLegado } from "../src/dados/migracao.js";
 import {
   cargaUnificada,
-  desempenhoPorTipo,
   integracaoPorInstituto,
-  mapaDoValeMecum,
   ritmoDeEstudo,
 } from "../src/dominio/painel.js";
 import { avaliar } from "../src/dominio/revisao.js";
 import { avaliarArtigo } from "../src/dominio/revisao-artigos.js";
 import { avaliarCaso, casosIntegrados } from "../src/dominio/revisao-casos.js";
+import { contrastesDoAcervo } from "../src/dominio/revisao-contrastes.js";
+import { filaDeRevisao } from "../src/dominio/sessao.js";
 import { tela } from "../src/interface/telas.js";
 
 const ler = (padrao) =>
@@ -38,13 +38,11 @@ const agora = new Date("2026-12-05T12:00:00Z");
 const dias = (n) => new Date(+agora + n * 864e5);
 const vazio = () => migrarLegado(undefined);
 
-test("histórico vazio: carga, desempenho e integração sem medidas fictícias", () => {
+test("histórico vazio: carga e integração sem medidas fictícias", () => {
   const db = vazio();
   const carga = cargaUnificada(db, catalogo, agora, 7);
   assert.equal(carga.total, 0);
   assert.equal(carga.dias.length, 7);
-  const t = desempenhoPorTipo(db);
-  assert.ok(Object.values(t).every((x) => x.total === 0));
   assert.equal(integracaoPorInstituto(db, catalogo, agora)[0].fraca, undefined);
 });
 
@@ -67,35 +65,6 @@ test("a carga soma perguntas, artigos e casos por dia local e separa o que vence
     carga.maximo,
     Math.max(1, carga.atrasados.total, ...carga.dias.map((x) => x.total)),
   );
-});
-
-test("o desempenho separa perguntas, artigos relidos e casos", async () => {
-  const db = vazio();
-  const d = catalogo.artigo("CC", "1.817");
-  await avaliarArtigo(db, d, "revisar", dias(-9));
-  await avaliarArtigo(db, d, "entendi", dias(-1));
-  await avaliarCaso(db, casosIntegrados(catalogo)[0], "errei", agora);
-  const t = desempenhoPorTipo(db);
-  assert.deepEqual(t.artigos, { acertos: 1, total: 2 });
-  assert.deepEqual(t.casos, { acertos: 0, total: 1 });
-  assert.deepEqual(t.perguntas, { acertos: 0, total: 0 });
-});
-
-test("o mapa do vade-mécum cobre todo artigo cadastrado, por diploma e estado", async () => {
-  const db = vazio();
-  const d = catalogo.artigo("CC", "1.817");
-  const [p] = catalogo.perguntasDoArtigo(d);
-  db.cards[p.id] = (await avaliar(undefined, Rating.Good, dias(-5))).card;
-  const grupos = mapaDoValeMecum(db, catalogo, agora);
-  const total = grupos.reduce((s, g) => s + g.artigos.length, 0);
-  assert.equal(total, catalogo.artigos.length);
-  for (const g of grupos)
-    assert.equal(
-      Object.values(g.contagem).reduce((s, n) => s + n, 0),
-      g.artigos.length,
-    );
-  const cc = grupos.find((g) => g.sigla === "CC");
-  assert.equal(cc.artigos.find((a) => a.artigo === d).estado, "para revisar");
 });
 
 test("a integração por instituto aponta o mapa da unidade", () => {
@@ -137,10 +106,10 @@ test("Hoje, Revisar e Progresso abrem sem a trilha do método (R01) e sem númer
     "Progresso",
     contexto({ copia: { persistencia: "indisponivel" } }),
   );
-  assert.match(progresso, /Mapa do vade-mécum/);
-  assert.match(
+  // R10: os blocos fora do registro de superfícies saíram.
+  assert.doesNotMatch(
     progresso,
-    /Ainda sem avaliações para comparar os tipos de item/,
+    /Mapa do vade-mécum|Desempenho por tipo|Dificuldades recentes|Data da prova|Agendamento por pergunta/,
   );
   // R09: os quatro indicadores e os blocos do protótipo.
   for (const rotulo of [
@@ -314,4 +283,42 @@ test("E02: cargaUnificada ignora revisões de artigos obsoletas", async () => {
   const carga = cargaUnificada(db, catalogo, agora, 7);
   assert.equal(carga.atrasados.artigos, 0);
   assert.equal(carga.total, 0);
+});
+
+test("R10: o “hoje” do Progresso e a coluna Já contam a mesma fila do selo de Revisar", async () => {
+  const db = vazio();
+  const [p, q] = catalogo.perguntas;
+  db.cards[p.id] = (await avaliar(undefined, Rating.Again, dias(-3))).card;
+  db.cards[q.id] = (await avaliar(undefined, Rating.Easy, agora)).card;
+  assert.ok(
+    await avaliarArtigo(
+      db,
+      catalogo.artigo("CC", "1.817"),
+      "entendi",
+      dias(-5),
+    ),
+  );
+  const fila = filaDeRevisao(
+    db,
+    catalogo.perguntas,
+    catalogo.dispositivos.values(),
+    agora,
+    casosIntegrados(catalogo),
+    contrastesDoAcervo(catalogo),
+  );
+  const esperado = fila.length;
+  // As perguntas novas do artigo lido entram na fila sem cartão.
+  assert.ok(fila.some((id) => !id.includes("@") && !db.cards[id]));
+  const carga = cargaUnificada(db, catalogo, agora, 14, fila);
+  assert.equal(carga.atrasados.total, esperado);
+  assert.ok(
+    carga.atrasados.total >
+      cargaUnificada(db, catalogo, agora, 14).atrasados.total,
+  );
+  const progresso = tela(
+    db,
+    "Progresso",
+    contexto({ copia: { persistencia: "indisponivel" } }),
+  );
+  assert.match(progresso, new RegExp(`hoje: <strong>${esperado}</strong>`));
 });

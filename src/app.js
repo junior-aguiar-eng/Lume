@@ -3,7 +3,6 @@ import {
   salvar,
   chaveVisita,
   chaveRetencao,
-  chaveDataAlvo,
 } from "./dados/progresso.js";
 import { catalogo, demonstracao, leis } from "./dados/unidade.js";
 import { ajustarAgenda, definirRetencaoAlvo } from "./dominio/revisao.js";
@@ -38,7 +37,7 @@ import {
   secaoNaTrilha,
   unidadeDaSessao,
 } from "./dominio/sessao.js";
-import { dataAlvoValida, pontosCriticos } from "./dominio/painel.js";
+import { pontosCriticos } from "./dominio/painel.js";
 import { tela, lei } from "./interface/telas.js";
 import { areas, endereco, lerEndereco } from "./interface/navegacao.js";
 import {
@@ -110,24 +109,6 @@ function salvarTrilha(modo) {
   }
 }
 
-// Data-alvo opcional da prova (E07): preferência do aparelho, fora do progresso.
-function lerDataAlvo() {
-  try {
-    const salvo = globalThis.localStorage.getItem(chaveDataAlvo) ?? "";
-    return dataAlvoValida(salvo) ? salvo : "";
-  } catch {
-    return "";
-  }
-}
-function salvarDataAlvo(valor) {
-  try {
-    if (valor) globalThis.localStorage.setItem(chaveDataAlvo, valor);
-    else globalThis.localStorage.removeItem(chaveDataAlvo);
-  } catch {
-    // Sem armazenamento local, a escolha vale só nesta aba.
-  }
-}
-
 const main = document.querySelector("main");
 const formBusca = document.querySelector("[data-busca-lei]");
 const campoBusca = formBusca.elements["busca-lei"];
@@ -162,7 +143,6 @@ let db,
   contrastes = {},
   perfil = lerPerfil(),
   trilha = lerTrilha(),
-  dataAlvo = lerDataAlvo(),
   desfazerRevisao = null,
   timerDesfazer,
   avisoTrilha,
@@ -325,7 +305,6 @@ function conteudo(now) {
     now,
     unidade: unidadeDaSessao(db.sessao, catalogo.unidades),
     copia: copia.dados(),
-    dataAlvo,
     desfazerRevisao,
     oclusaoLei,
     notaStatus,
@@ -1383,14 +1362,6 @@ dadosDosAjustesEl.addEventListener("change", async (e) => {
   }
 });
 main.addEventListener("change", async (e) => {
-  if (e.target.name === "data-alvo") {
-    const valor = e.target.value;
-    dataAlvo = dataAlvoValida(valor) ? valor : "";
-    salvarDataAlvo(dataAlvo);
-    render();
-    main.querySelector("#campo-data-alvo")?.focus({ preventScroll: true });
-    return;
-  }
   if (e.target.name === "lei-perfil") {
     perfil = e.target.value || undefined;
     try {
@@ -1545,13 +1516,6 @@ document.addEventListener("click", async (e) => {
   }
   if (nome === "retencao-padrao") {
     await mudarRetencao(90);
-    return;
-  }
-  if (nome === "data-alvo-limpar") {
-    dataAlvo = "";
-    salvarDataAlvo("");
-    render();
-    main.querySelector("#campo-data-alvo")?.focus({ preventScroll: true });
     return;
   }
   const acaoDeCaderno = /^caderno\/(imprimir|baixar)$/.exec(nome);

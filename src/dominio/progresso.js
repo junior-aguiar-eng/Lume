@@ -9,7 +9,7 @@ export const motivosDoErro = ["norma", "artigo", "aplicacao"];
 export const motivoValido = (m) => motivosDoErro.includes(m);
 
 // Artigos lidos: os do acervo em estudo, com o texto importado que ainda não
-// entrou em estudo fora do total (D12), como no mapa do vade-mécum.
+// entrou em estudo fora do total (D12).
 export function artigosLidos(db, catalogo) {
   const porDiploma = new Map();
   let n = 0;

@@ -4,19 +4,6 @@ import { indicadores } from "../src/dominio/indicadores.js";
 import { avaliar } from "../src/dominio/revisao.js";
 import { migrarLegado } from "../src/dados/migracao.js";
 
-const perguntas = ["a", "b", "c"].map((id) => ({
-  id,
-  texto: "Pergunta " + id,
-  fontes: ["cc." + id],
-}));
-const unidades = ["tema1", "tema2"].map((id) => ({
-  id,
-  revisaoEditorial: 1,
-  perguntas,
-  casos: [],
-  secoes: [],
-}));
-const catalogo = { unidades, perguntas };
 const vazio = () => migrarLegado(undefined);
 async function responder(db, id, nota, instante, revisao) {
   const { card, revlog } = await avaliar(
@@ -31,29 +18,17 @@ async function responder(db, id, nota, instante, revisao) {
 test("A20: histórico vazio e primeira exposição não fabricam observações de revisão", async () => {
   const db = vazio();
   const agora = new Date(2026, 5, 8, 12);
-  let r = indicadores(db, catalogo, agora);
-  assert.deepEqual(r.cobertura, { concluidas: 0, total: 2 });
-  assert.deepEqual(r.primeira, { acertos: 0, total: 0 });
-  assert.deepEqual(r.revisao, { acertos: 0, total: 0, dias: 30 });
-  assert.deepEqual(r.aplicacao, { acertos: 0, total: 0 });
-  assert.deepEqual(r.carga, { agora: 0, dias: [], proximo: undefined });
+  let r = indicadores(db, agora);
+  assert.deepEqual(r, {
+    revisao: { acertos: 0, total: 0, dias: 30 },
+    aplicacao: { acertos: 0, total: 0 },
+  });
   await responder(db, "a", 2, agora, false);
   await responder(db, "b", 1, agora, false);
   db.casos.push({ acerto: false, data: agora });
-  r = indicadores(db, catalogo, agora);
-  assert.deepEqual(r.primeira, { acertos: 1, total: 2 });
+  r = indicadores(db, agora);
   assert.deepEqual(r.revisao, { acertos: 0, total: 0, dias: 30 });
   assert.deepEqual(r.aplicacao, { acertos: 0, total: 1 });
-  assert.deepEqual(r.cobertura, { concluidas: 0, total: 2 });
-  assert.deepEqual(r.dificuldades, [
-    {
-      perguntaId: "b",
-      texto: "Pergunta b",
-      unidadeId: "tema1",
-      fontes: ["cc.b"],
-      falhas: 1,
-    },
-  ]);
 });
 
 test("A22: 30 dias civis locais, tentativas no mesmo dia e mudança de horário de verão", async (t) => {
@@ -78,14 +53,12 @@ test("A22: 30 dias civis locais, tentativas no mesmo dia e mudança de horário 
   await responder(db, "b", 2, "2026-03-30T00:00:00-04:00", true);
   db.historico.reverse();
   const copia = structuredClone(db);
-  const r = indicadores(db, catalogo, agora);
+  const r = indicadores(db, agora);
   assert.deepEqual(r.revisao, { acertos: 3, total: 4, dias: 30 });
-  assert.deepEqual(r.primeira, { acertos: 1, total: 2 });
-  assert.equal(r.dificuldades.find((d) => d.perguntaId === "a").falhas, 1);
   assert.deepEqual(copia, db);
 });
 
-test("histórico incompleto de versões antigas não promove revisão à primeira exposição nem classifica releitura como revisão", async () => {
+test("histórico incompleto de versões antigas não conta a revisão no dia da exposição nem classifica releitura como revisão", async () => {
   const db = vazio(),
     agora = new Date(2026, 5, 8, 12);
   await responder(db, "a", 1, new Date(2026, 5, 4), false);
@@ -96,57 +69,6 @@ test("histórico incompleto de versões antigas não promove revisão à primeir
   await responder(db, "b", 4, new Date(2026, 5, 6), undefined);
   await responder(db, "retirada", 4, new Date(2026, 5, 7), false);
   db.historico.push({ ...db.historico[0], id: undefined, legadoAmbiguo: true });
-  const r = indicadores(db, catalogo, agora);
-  assert.deepEqual(r.primeira, { acertos: 1, total: 2 });
+  const r = indicadores(db, agora);
   assert.deepEqual(r.revisao, { acertos: 1, total: 1, dias: 30 });
-});
-
-test("agenda usa uma data por cartão disponível e separa agora do restante do dia", () => {
-  const db = vazio(),
-    agora = new Date(2026, 5, 8, 12);
-  const depois = new Date(2026, 5, 8, 18),
-    amanha = new Date(2026, 5, 9, 9);
-  db.cards = {
-    a: { dueAt: agora },
-    b: { dueAt: depois },
-    c: { dueAt: amanha },
-    fora: { dueAt: agora },
-  };
-  const carga = indicadores(db, catalogo, agora).carga;
-  assert.deepEqual(carga, {
-    agora: 1,
-    proximo: depois,
-    dias: [
-      { dia: "2026-06-08", quantidade: 1, vencimento: depois },
-      { dia: "2026-06-09", quantidade: 1, vencimento: amanha },
-    ],
-  });
-  db.cards.a.dueAt = amanha;
-  assert.equal(indicadores(db, catalogo, agora).carga.dias[1].quantidade, 2);
-});
-
-test("temas compartilham agenda e dificuldade; cobertura exige a versão concluída", async () => {
-  const db = vazio(),
-    agora = new Date(2026, 9, 10, 12);
-  await responder(db, "a", 1, new Date(2026, 9, 6), false);
-  db.historico.at(-1).unidadeId = "tema1";
-  await responder(db, "a", 1, new Date(2026, 9, 7), true);
-  db.historico.at(-1).unidadeId = "tema2";
-  db.conclusoes = [
-    { sessaoId: "s1", unidadeId: "tema1", revisaoEditorial: 1, data: agora },
-    { sessaoId: "s2", unidadeId: "tema1", revisaoEditorial: 1, data: agora },
-    { sessaoId: "s3", unidadeId: "tema2", revisaoEditorial: 2, data: agora },
-  ];
-  const r = indicadores(db, catalogo, agora);
-  assert.deepEqual(r.cobertura, { concluidas: 1, total: 2 });
-  assert.deepEqual(r.dificuldades, [
-    {
-      perguntaId: "a",
-      texto: "Pergunta a",
-      fontes: ["cc.a"],
-      falhas: 2,
-      unidadeId: "tema2",
-    },
-  ]);
-  assert.deepEqual(r.carga, { agora: 1, dias: [], proximo: undefined });
 });

@@ -1,14 +1,7 @@
 main[data-view="Progresso"]:not([hidden]) {
   max-width: var(--largura);
 }
-.progresso-grade {
-  display: grid;
-  gap: clamp(1.5rem, 3vw, 3rem);
-  grid-template-columns: minmax(0, 1.8fr) minmax(17.5rem, 1fr);
-  align-items: start;
-}
-.progresso-principal,
-.progresso-lateral {
+.progresso-principal {
   min-width: 0;
   display: grid;
   gap: var(--espaco-3);
@@ -32,11 +25,6 @@ main[data-view="Progresso"]:not([hidden]) {
 .fundamentos-item {
   color: var(--secundario);
   font-size: 0.9rem;
-}
-@media (max-width: 56rem) {
-  .progresso-grade {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
 .acoes-copia {
   display: flex;
@@ -158,85 +146,12 @@ main[data-view="Progresso"]:not([hidden]) {
   line-height: 1.15;
 }
 
-.vm-diploma + .vm-diploma {
-  margin-top: var(--espaco-3);
-}
-.vm-diploma h3 small {
-  color: var(--secundario);
-  font-weight: 600;
-}
-.vm-diploma[data-diploma="cc"] {
-  --cor-diploma: var(--cc);
-}
-.vm-diploma[data-diploma="cpc"] {
-  --cor-diploma: var(--cpc);
-}
-.vm-grade {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem;
-  margin: 0.5rem 0 0;
-  padding: 0;
-  list-style: none;
-}
-.vm-no {
-  display: block;
-  width: 1.5rem;
-  height: 1.5rem;
-  min-height: 0;
-  padding: 0;
-  border: 1.5px solid var(--borda-controle);
-  border-radius: 0.3rem;
-  background: var(--superficie);
-}
-.vm-no[data-estado="nova"] {
-  border-style: dashed;
-}
-.vm-no[data-estado="em estudo"] {
-  background: var(--suave);
-  border-color: var(--cor-diploma, var(--borda-controle));
-}
-.vm-no[data-estado="para revisar"] {
-  background: var(--atencao-fundo);
-  border-color: var(--atencao);
-}
-.vm-no[data-estado="dominada"] {
-  background: var(--acerto-fundo);
-  border-color: var(--acerto);
-}
-
-.desempenho {
-  display: grid;
-  gap: 0.6rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.desempenho li {
-  display: grid;
-  grid-template-columns: minmax(8rem, 1fr) minmax(5rem, 2fr) auto;
-  align-items: center;
-  gap: 0.75rem;
-}
 @media (max-width: 36rem) {
   .carga-barras {
     padding-bottom: 0.25rem;
   }
   .carga-barra {
     flex: 1 0 1.65rem;
-  }
-}
-@media (max-width: 30rem) {
-  .desempenho li {
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 0.3rem 0.65rem;
-  }
-  .desempenho .medida-barra {
-    grid-column: 1 / -1;
-    order: 3;
-  }
-  .desempenho .medida-vazia {
-    grid-column: auto;
   }
 }
 .medida-vazia {
@@ -322,57 +237,6 @@ main[data-view="Progresso"]:not([hidden]) {
   font-size: 0.75rem;
   font-weight: 700;
   vertical-align: middle;
-}
-.data-alvo-controle {
-  display: grid;
-  gap: 0.35rem;
-}
-.data-alvo-controle label {
-  font-weight: 600;
-  font-size: 0.9rem;
-}
-.data-alvo-controle input[type="date"] {
-  min-height: var(--alvo);
-  padding: 0.45rem 0.75rem;
-  border: 1px solid var(--borda-controle);
-  border-radius: var(--raio-controle);
-  background: var(--superficie);
-  color: var(--texto);
-  font: inherit;
-}
-.lista-data-alvo {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  display: grid;
-  gap: 0.6rem;
-}
-.lista-data-alvo li {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: 0.5rem 0.75rem;
-  padding-top: 0.6rem;
-  border-top: 1px solid var(--borda);
-}
-.lista-data-alvo li:first-child {
-  padding-top: 0;
-  border-top: 0;
-}
-.lista-data-alvo li > span {
-  display: grid;
-  gap: 0.15rem;
-  min-width: 0;
-}
-.lista-data-alvo strong {
-  font-size: 0.92rem;
-  font-weight: 650;
-}
-.lista-data-alvo small {
-  color: var(--erro);
-  font-size: 0.82rem;
-  font-weight: 600;
 }
 
 /* Progresso da revisão 3.0 (R09): os quatro indicadores, Reler agora, o
