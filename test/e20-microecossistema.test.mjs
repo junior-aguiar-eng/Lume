@@ -22,6 +22,7 @@ import {
   casoLiberadoNoCapitulo,
   casosDoCapitulo,
 } from "../src/dominio/casos-do-capitulo.js";
+import { telaDoCaso } from "../src/interface/fixar-capitulo.js";
 import { dispositivo, unidade } from "./fixtures/catalogo.mjs";
 
 // E20 (D39): o que pertence ao instituto sai do dado, nunca do nome.
@@ -189,4 +190,38 @@ test("R04: o caso que cruza capítulos abre só depois de ler as normas de fora"
   await avaliarArtigo(db, catalogo.artigo("CC", "15"), "revisar", t);
   assert.equal(caso().liberado, true);
   assert.equal(casoLiberadoNoCapitulo(db, catalogo, capitulo, caso()), true);
+});
+
+// R06: o caso aberto pelo capítulo mostra um quesito por vez, com a resposta
+// só depois de "Responda de cabeça e confira" e Acertei ou Errei.
+test("R06: o caso do capítulo segue quesito a quesito", () => {
+  const catalogo = catalogoDoInstituto();
+  const db = migrarLegado(undefined);
+  const u = catalogo.unidades.find((x) => x.id === "tema.um");
+  const caso = u.casos[0];
+  caso.quesitos = [
+    { ...caso.quesitos[0], texto: "Primeiro quesito?", resposta: "Um." },
+    { ...caso.quesitos[0], texto: "Segundo quesito?", resposta: "Dois." },
+  ];
+  const d = catalogo.artigo("CC", "11");
+  const tela = (estado) =>
+    telaDoCaso(
+      db,
+      catalogo,
+      instituto,
+      d,
+      { caso: [u.id, caso.id], ...estado },
+      t,
+    );
+  const fechado = tela({ quesito: 1, aberta: false });
+  assert.match(fechado, /Quesito 2 de 2/);
+  assert.match(fechado, /Segundo quesito\?/);
+  assert.doesNotMatch(fechado, /Primeiro quesito\?/);
+  assert.match(fechado, /Responda de cabeça e confira/);
+  assert.doesNotMatch(fechado, /Dois\.|data-a="instituto-caso-acerto"/);
+  const aberto = tela({ quesito: 1, aberta: true });
+  assert.match(aberto, /Dois\./);
+  assert.match(aberto, /data-a="instituto-caso-acerto">Acertei</);
+  assert.match(aberto, /data-a="instituto-caso-erro">Errei</);
+  assert.doesNotMatch(aberto, /Conferir solução|Preciso rever/);
 });

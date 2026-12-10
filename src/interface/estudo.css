@@ -1882,7 +1882,8 @@ mark[data-grifo]:focus-visible {
   margin-inline: auto;
   padding-bottom: 6rem;
 }
-.lei-zoom-topo {
+.lei-zoom-topo,
+.lei-caso-topo {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -2154,6 +2155,17 @@ mark[data-grifo]:focus-visible {
 .lei-caso-tela .estudo-fatos {
   font: 400 1.05rem/1.55 var(--editorial);
 }
+.lei-caso-topo .lei-voltar {
+  text-align: start;
+}
+[data-caso-posicao] {
+  white-space: nowrap;
+}
+/* O quesito atual (R06): a pergunta em destaque, abaixo dos fatos. */
+.lei-caso-quesito {
+  margin-top: var(--espaco-2);
+  font: 700 1.15rem/1.4 var(--interface);
+}
 .lei-caso-acoes {
   display: flex;
   flex-wrap: wrap;
@@ -2167,4 +2179,10 @@ mark[data-grifo]:focus-visible {
   bottom: 0;
   padding: 2rem 0 max(1rem, env(safe-area-inset-bottom));
   background: linear-gradient(to bottom, transparent, var(--fundo) 1.75rem);
+}
+/* No celular, Acertei e Errei ficam logo acima do menu inferior (R01, R06). */
+@media (max-width: 40rem) {
+  body:not([data-sessao="true"]) .lei-caso-resultado {
+    bottom: calc(3.5rem + 1px + env(safe-area-inset-bottom));
+  }
 }
