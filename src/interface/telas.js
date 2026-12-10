@@ -353,7 +353,6 @@ export function tela(
     notaStatus,
     retornoLei,
     limiteResultados,
-    abaRevisar = "todos",
     filtrosDeGrifos,
     etapaDoMapa,
     visaoDoMapa,
@@ -394,12 +393,12 @@ export function tela(
   if (view === "Revisar" && catalogo.unidades.length && !rodada)
     return (
       cabecalhoRevisar(undefined, demonstracao, filaDoDia.length) +
-      revisarVisao(db, catalogo, filaDoDia, proximaUnificada, now, abaRevisar)
+      revisarVisao(db, catalogo, filaDoDia, proximaUnificada)
     );
   if (rodada?.etapa === "recuperação")
     return (
       cabecalhoRevisar(rodada, demonstracao) +
-      revisarSessao(db, rodada, catalogo, now, abaRevisar, desfazerRevisao)
+      revisarSessao(db, rodada, catalogo, now, desfazerRevisao)
     );
   if (["Hoje", "Lei", "Revisar", "indisponível"].includes(view) && !rodada)
     return entrada(db, view, {

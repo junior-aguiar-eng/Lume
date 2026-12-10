@@ -372,7 +372,7 @@ test("rota antiga do Acervo chega à Lei com a seleção e o retorno preservados
   ).toBeVisible();
 });
 
-test("cabeçalho conta vencidos, oferece Revisar agora e leva a busca à Lei", async ({
+test("cabeçalho conta pendentes, oferece Revisar agora e leva a busca à Lei", async ({
   page,
 }) => {
   const ids = ["renuncia.autorizacao", piloto + ".transmissao"];
@@ -391,7 +391,7 @@ test("cabeçalho conta vencidos, oferece Revisar agora e leva a busca à Lei", a
   await page.goto("/#/progresso");
   const cabecalho = page.locator("header");
   const revisar = cabecalho.getByRole("button", {
-    name: "Revisar 2 vencidos",
+    name: "Revisar 2 pendentes",
   });
   await expect(revisar).toBeVisible();
   await revisar.click();
@@ -420,7 +420,7 @@ test("cabeçalho conta vencidos, oferece Revisar agora e leva a busca à Lei", a
     .getByRole("button", { name: "Hoje" })
     .click();
   await expect(
-    cabecalho.getByRole("button", { name: "Revisar 1 vencido" }),
+    cabecalho.getByRole("button", { name: "Revisar 1 pendente" }),
   ).toBeVisible();
   // Com a rodada aberta, a retomada fica em Hoje e em Revisar.
   await expect(botao(page, "Revisar agora")).toBeHidden();

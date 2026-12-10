@@ -38,9 +38,9 @@ export function criarAgenda({
     ).length;
     contagem.hidden = !total;
     contagem.innerHTML = total
-      ? `${total}<span class="oculto"> ${total === 1 ? "vencido" : "vencidos"}</span>`
+      ? `${total}<span class="oculto"> ${total === 1 ? "pendente" : "pendentes"}</span>`
       : "";
-    // A rodada reúne perguntas, artigos, casos e contrastes vencidos e começa direto.
+    // A rodada reúne artigos, perguntas, casos e contrastes pendentes e começa direto.
     revisarAgora.dataset.a = !db.sessao?.revisao ? "revisar" : "Revisar";
     revisarAgora.hidden =
       !total || view === "Revisar" || Boolean(db.sessao?.revisao);

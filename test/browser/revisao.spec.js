@@ -265,7 +265,7 @@ test("a conclusão de rodada com item retirado informa ausência de agenda", asy
   expect((await lerBanco(page)).estado.historico).toEqual([]);
 });
 
-test("Revisar mostra abas contadas que filtram a fila sem alterá-la", async ({
+test("Revisar mostra a fila em partes, sem abas, e a rodada segue a fila (R08)", async ({
   page,
 }) => {
   const legado = await estadoComCartoes([
@@ -275,35 +275,24 @@ test("Revisar mostra abas contadas que filtram a fila sem alterá-la", async ({
   await semearLegado(page, legado);
   await page.clock.setFixedTime(new Date("2026-12-15T15:00:00.000Z"));
   await page.goto("/#/revisar");
-  const abas = page.getByRole("tablist", { name: "Grupos da fila" });
-  const aba = (nome) => abas.getByRole("tab", { name: new RegExp("^" + nome) });
-  await expect(aba("Todos")).toContainText("2");
-  await expect(aba("Atrasadas")).toContainText("1");
-  await expect(aba("De hoje")).toContainText("1");
-  await expect(aba("Artigos")).toContainText("0");
-  const itens = page.locator("[data-fila-item]:visible");
-  await expect(itens).toHaveCount(2);
-  await aba("Atrasadas").click();
-  await expect(aba("Atrasadas")).toHaveAttribute("aria-selected", "true");
-  await expect(itens).toHaveCount(1);
-  // As setas movem entre as abas, como em qualquer lista de abas.
-  await aba("Atrasadas").press("ArrowRight");
-  await expect(aba("De hoje")).toBeFocused();
-  await expect(aba("De hoje")).toHaveAttribute("aria-selected", "true");
-  await expect(itens).toHaveCount(1);
-  await aba("De hoje").press("End");
-  await expect(aba("Artigos")).toHaveAttribute("aria-selected", "true");
-  await expect(page.getByText("Nenhum item neste grupo.")).toBeVisible();
-  await aba("Todos").click();
-  await expect(itens).toHaveCount(2);
-  // Filtrar não muda a rodada: ela começa com as duas perguntas.
+  await expect(page.getByRole("tablist")).toHaveCount(0);
+  await expect(page.locator("main")).toContainText("2 pendentes");
+  // Sem artigo vencido, a parte da lei não aparece; as perguntas vêm depois.
+  await expect(
+    page.getByRole("heading", { name: "Artigos para reler" }),
+  ).toHaveCount(0);
+  const depois = page.getByRole("region", {
+    name: "Depois, o que testa a leitura",
+  });
+  await expect(depois.locator("[data-fila-item]")).toHaveCount(2);
+  await expect(page.getByText("A lei vem primeiro na fila.")).toBeVisible();
   await revisoes(page).click();
   await expect(
     page.getByRole("heading", { name: "Item 1 de 2" }),
   ).toBeVisible();
 });
 
-test("fila clicável e abas em Revisar sincronizam o item ao centro sem perder a rodada (A44)", async ({
+test("fila clicável em Revisar puxa o item ao centro sem perder a rodada (A44)", async ({
   page,
 }) => {
   const legado = await estadoComCartoes([
@@ -317,19 +306,15 @@ test("fila clicável e abas em Revisar sincronizam o item ao centro sem perder a
   await expect(
     page.getByRole("heading", { name: "Item 1 de 2" }),
   ).toBeVisible();
-
-  // O primeiro item é atrasado; trocar para a aba "De hoje" sincroniza o item ao centro.
-  const abas = page.getByRole("tablist", { name: "Grupos da fila" });
-  const aba = (nome) => abas.getByRole("tab", { name: new RegExp("^" + nome) });
-  await aba("De hoje").click();
-  await expect(aba("De hoje")).toHaveAttribute("aria-selected", "true");
+  await expect(page.locator(`[data-fila-item="${primeira}"]`)).toHaveAttribute(
+    "aria-current",
+    "step",
+  );
+  await page.locator(`[data-fila-item="${segunda}"] button.fila-botao`).click();
   await expect(page.locator(`[data-fila-item="${segunda}"]`)).toHaveAttribute(
     "aria-current",
     "step",
   );
-
-  // Voltar para "Todos" e clicar diretamente no item pendente puxa-o ao centro.
-  await aba("Todos").click();
   await page
     .locator(`[data-fila-item="${primeira}"] button.fila-botao`)
     .click();

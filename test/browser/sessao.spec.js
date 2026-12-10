@@ -478,11 +478,11 @@ test.describe("leitura em celular", () => {
     await expect(
       cabecalho.getByRole("button", { name: "Revisar agora" }),
     ).toHaveAttribute("data-a", "revisar");
-    await cabecalho.getByRole("button", { name: "Revisar 1 vencido" }).tap();
+    await cabecalho.getByRole("button", { name: "Revisar 1 pendente" }).tap();
     await expect(titulo(page)).toHaveText("Revisar");
     await expect(
       page.locator('.revisar-fila [data-fila-item="' + chaveA + '"]'),
-    ).toContainText("Artigo");
+    ).toContainText("Prioridade");
     await botao(page, "Iniciar revisões").tap();
     await expect(
       page.getByRole("heading", { name: "Item 1 de 1" }),

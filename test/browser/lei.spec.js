@@ -268,11 +268,11 @@ test("vencimento na Lei atualiza cabeçalho e painel e avalia retorno", async ({
   // Lido o artigo, a pergunta que só ele fundamenta entra na fila como nova
   // (R04); o artigo entra quando vence.
   await expect(
-    page.getByRole("button", { name: "Revisar 1 vencido" }),
+    page.getByRole("button", { name: "Revisar 1 pendente" }),
   ).toBeVisible();
   await page.clock.runFor(65_000);
   await expect(
-    page.getByRole("button", { name: "Revisar 2 vencidos" }),
+    page.getByRole("button", { name: "Revisar 2 pendentes" }),
   ).toBeVisible();
   await expect(
     p.getByRole("button", { name: "Preciso revisar" }),
@@ -282,7 +282,7 @@ test("vencimento na Lei atualiza cabeçalho e painel e avalia retorno", async ({
   ).toContainText("Para revisar");
   await p.getByRole("button", { name: "Entendi" }).click();
   await expect(
-    page.getByRole("button", { name: "Revisar 1 vencido" }),
+    page.getByRole("button", { name: "Revisar 1 pendente" }),
   ).toBeVisible();
 
   // Recarga preserva o deep-link do artigo.
