@@ -35,15 +35,11 @@ export function criarLaboratorio({ main, catalogo, render }) {
       lab.id,
       estado.estados,
     );
-    // Identifique a linha para manter o fundamento aberto quando a lista muda.
-    const abertos = new Set(
-      [...bloco.querySelectorAll("[data-lab-fundamento][open]")].map(
-        (detalhe) => detalhe.dataset.labFundamento,
-      ),
-    );
+    // O "Por quê?" aberto continua aberto quando o resultado muda.
+    const aberto = Boolean(bloco.querySelector("[data-lab-porque][open]"));
     const novoBloco = modelo.content.firstElementChild;
-    for (const detalhe of novoBloco.querySelectorAll("[data-lab-fundamento]"))
-      detalhe.open = abertos.has(detalhe.dataset.labFundamento);
+    const porque = novoBloco.querySelector("[data-lab-porque]");
+    if (porque) porque.open = aberto;
     atualizarPorPartes(bloco, novoBloco.innerHTML, 8);
     if (!id) return;
     const campo = main.ownerDocument.getElementById(id);
@@ -53,38 +49,13 @@ export function criarLaboratorio({ main, catalogo, render }) {
       campo.setSelectionRange(marca[0], marca[1]);
   }
 
-  // Uma hipótese nova invalida o palpite e esconde o resultado de novo.
-  function hipoteseNova(e) {
-    if (e.arriscar) {
-      e.revelado = false;
-      e.palpite = "";
-    }
-  }
-
   return {
     estado,
     // Digitar num campo ou trocar uma opção.
     aoDigitar(alvo) {
       const lab = labDaRegiao();
-      if (!lab) return false;
-      if (alvo.hasAttribute("data-lab-palpite")) {
-        estadoDe(lab).palpite = alvo.value;
-        return true;
-      }
-      if (!alvo.hasAttribute("data-lab-campo")) return false;
-      const e = estadoDe(lab);
-      e.valores[alvo.dataset.labCampo] = alvo.value;
-      hipoteseNova(e);
-      atualizar();
-      return true;
-    },
-    aoMudar(alvo) {
-      const lab = labDaRegiao();
-      if (!lab || !alvo.hasAttribute("data-lab-arriscar")) return false;
-      const e = estadoDe(lab);
-      e.arriscar = alvo.checked;
-      e.revelado = false;
-      e.palpite = "";
+      if (!lab || !alvo.hasAttribute("data-lab-campo")) return false;
+      estadoDe(lab).valores[alvo.dataset.labCampo] = alvo.value;
       atualizar();
       return true;
     },
@@ -102,17 +73,43 @@ export function criarLaboratorio({ main, catalogo, render }) {
         return true;
       }
       const lab = labDaRegiao();
-      if (!lab || !["lab-ver", "lab-restaurar"].includes(nome)) return false;
-      if (nome === "lab-ver") {
-        estadoDe(lab).revelado = true;
+      if (!lab) return false;
+      // Contador − e + (R07): um passo, dentro do intervalo do campo.
+      const passo = /^lab-(menos|mais)\/(.+)$/.exec(nome);
+      if (passo) {
+        const entrada = lab.entradas.find(
+          (e) => e.id === passo[2] && e.tipo === "inteiro",
+        );
+        if (!entrada) return true;
+        const e = estadoDe(lab);
+        const atual = Number(e.valores[entrada.id]);
+        const base = Number.isInteger(atual) ? atual : entrada.min;
+        const novo = Math.min(
+          entrada.max,
+          Math.max(entrada.min, base + (passo[1] === "mais" ? 1 : -1)),
+        );
+        e.valores[entrada.id] = String(novo);
+        atualizar();
+        // No limite, o botão usado fica desativado: o foco vai ao número.
+        const botao = main.querySelector(`[data-a="${nome}"]`);
+        (botao && !botao.disabled
+          ? botao
+          : main.querySelector("#lab-" + entrada.id)
+        )?.focus({ preventScroll: true });
+        return true;
+      }
+      if (nome === "lab-ocultar") {
+        const e = estadoDe(lab);
+        e.ocultar = !e.ocultar;
         atualizar();
         main
-          .querySelector("#lab-titulo-resultado")
+          .querySelector('[data-a="lab-ocultar"]')
           ?.focus({ preventScroll: true });
-      } else {
-        estado.estados.delete(lab.id);
-        atualizar();
+        return true;
       }
+      if (nome !== "lab-restaurar") return false;
+      estado.estados.delete(lab.id);
+      atualizar();
       return true;
     },
   };

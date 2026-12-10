@@ -397,7 +397,6 @@ test("o contrato localiza cada violação do laboratório pelo campo", () => {
   falha((l) => (l.entradas[3].padrao = "99"), "entradas[3].padrao");
   falha((l) => (l.entradas[1].visivelQuando.campo = "pais"), "visivelQuando");
   falha((l) => (l.entradas[1].visivelQuando.valores = ["x"]), "valores");
-  falha((l) => (l.palpite.linha = "fantasma"), "palpite.linha");
   falha((l) => (l.saidas.linhas[0].grupo = "fantasma"), "grupo");
   falha((l) => (l.naoCobre = []), "naoCobre");
   falha((l) => delete l.ordem, "ordem");
@@ -492,4 +491,50 @@ test("o catálogo entrega os laboratórios do instituto e o código não cita ne
         arquivo,
       );
   }
+});
+
+// R07: o laboratório no padrão do protótipo, sem "Arriscar antes de ver".
+test("R07: seletor em blocos, contador − +, Ocultar valores para prever e Por quê?", async () => {
+  const { laboratorioHtml, estadoInicialDoLaboratorio } =
+    await import("../src/interface/laboratorio.js");
+  const { unidades, dispositivos, mapas, institutos, laboratorios } =
+    acervoReal();
+  const dados = (lista) => lista.map((a) => a.dado);
+  const catalogo = criarCatalogo(
+    recortarAcervo(dados(unidades), dados(dispositivos), {
+      demonstracao: true,
+      mapas: dados(mapas),
+      institutos: dados(institutos),
+      laboratorios: dados(laboratorios),
+    }),
+  );
+  const labs = catalogo.laboratoriosDoInstituto("civil.sucessoes");
+  const lab = labs[0];
+  const tela = (estado) =>
+    laboratorioHtml(catalogo, labs, lab.id, new Map([[lab.id, estado]]));
+  const inicial = estadoInicialDoLaboratorio(lab);
+  const html = tela(inicial);
+  assert.match(html, /class="lab-escolha" role="group"/);
+  assert.doesNotMatch(
+    html,
+    /lei-lentes|Arriscar antes de ver|data-lab-palpite/,
+  );
+  // O campo inteiro no mínimo desativa o "−" e mantém o "+".
+  const contador = (id) =>
+    html.match(new RegExp(`data-a="lab-menos/${id}"[^>]*>`))[0];
+  assert.match(contador("filhosProprios"), /disabled/);
+  assert.doesNotMatch(contador("filhosComuns"), /disabled/);
+  assert.match(html, /data-a="lab-mais\/pais"/);
+  // Um bloco "Por quê?" só, sem repetir regra, no lugar do fundamento por linha.
+  assert.equal(html.match(/data-lab-porque/g).length, 1);
+  assert.doesNotMatch(html, /Ver fundamento|data-lab-fundamento/);
+  const regras = [...html.matchAll(/data-regra="([^"]+)"/g)].map((m) => m[1]);
+  assert.ok(regras.length > 0);
+  assert.equal(new Set(regras).size, regras.length);
+  assert.match(html, /aria-pressed="false">Ocultar valores para prever</);
+  assert.match(html, /R\$/);
+  const oculto = tela({ ...inicial, ocultar: true });
+  assert.match(oculto, /aria-pressed="true">Mostrar valores</);
+  assert.doesNotMatch(oculto, /class="lab-valor[^"]*">R\$/);
+  assert.match(oculto, /valor oculto/);
 });

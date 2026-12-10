@@ -1354,7 +1354,6 @@ async function mudarRetencao(percentual) {
   main.querySelector("#campo-retencao")?.focus({ preventScroll: true });
 }
 main.addEventListener("change", async (e) => {
-  if (laboratorio.aoMudar(e.target)) return;
   if (e.target.name === "retencao-alvo") {
     await mudarRetencao(Number(e.target.value));
     return;
