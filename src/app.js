@@ -17,6 +17,7 @@ import {
   casoPelaChave,
   registrarCasoDoCapitulo,
 } from "./dominio/casos-do-capitulo.js";
+import { motivoValido } from "./dominio/progresso.js";
 import { avaliarCaso, casosIntegrados } from "./dominio/revisao-casos.js";
 import {
   avaliarContraste,
@@ -28,6 +29,7 @@ import {
   estadoDoContraste,
 } from "./dominio/mapa-instituto.js";
 import { avaliacaoArtigo } from "./interface/avaliacao-artigo.js";
+import { dadosDosAjustes } from "./interface/ajustes-dados.js";
 import {
   agir,
   desfazerUltimaAvaliacao,
@@ -277,8 +279,10 @@ const laboratorio = criarLaboratorio({
   catalogo,
   render: () => render(),
 });
+// Cópia de segurança e retenção-alvo ficam no diálogo Ajustes (R09).
+const dadosDosAjustesEl = document.querySelector("#ajustes-dados");
 const copia = criarCopia({
-  main,
+  raiz: document,
   catalogo,
   render: () => render(),
   confirmar,
@@ -328,6 +332,20 @@ function conteudo(now) {
   });
 }
 
+// Há o que perder se os dados do site forem apagados: o aviso de cópia atrasada.
+const temHistorico = (db) =>
+  Boolean(
+    db.historico.length ||
+    db.casos.length ||
+    Object.keys(db.cards).length ||
+    Object.keys(db.revisoesArtigos ?? {}).length ||
+    (db.grifos?.length ?? 0) ||
+    (db.conclusoes?.length ?? 0) ||
+    db.sessao ||
+    db.pausa ||
+    (db.sessoesGuardadas?.length ?? 0),
+  );
+
 function render(recolherIndice = false) {
   remissoes.fechar();
   const now = new Date();
@@ -336,6 +354,11 @@ function render(recolherIndice = false) {
   const manterIndice =
     indiceAnterior && main.dataset.etapaSessao === etapaAtual;
   main.innerHTML = conteudo(now);
+  dadosDosAjustesEl.innerHTML = dadosDosAjustes(
+    copia.dados(),
+    now,
+    temHistorico(db),
+  );
   main.dataset.etapaSessao = etapaAtual;
   if (etapaAtual === "leitura") main.dataset.secao = db.sessao.secaoId ?? "";
   else {
@@ -509,6 +532,8 @@ const estadoDaLei = () => ({
     // o resultado do caso, gravado no último quesito, sairia errado.
     quesito: institutoLei.quesito,
     acertos: institutoLei.acertos,
+    motivos: institutoLei.motivos,
+    porque: institutoLei.porque,
     destaque: institutoLei.destaque,
   },
   lente: lenteLei,
@@ -952,6 +977,8 @@ async function casoDoCapitulo(nome, aberto) {
       caso: [aberto[1], aberto[2]],
       quesito: 0,
       acertos: [],
+      motivos: [],
+      porque: false,
       aberta: false,
     };
     registrarContextoDaLei();
@@ -985,13 +1012,30 @@ async function casoDoCapitulo(nome, aberto) {
     return;
   }
   const acertos = [...(institutoLei.acertos ?? [])];
-  acertos[atual] = nome === "instituto-caso-acerto";
+  const motivos = [...(institutoLei.motivos ?? [])];
+  // Errei pergunta o motivo antes de seguir (R09): o quesito fica na tela com
+  // "Por quê?", e a escolha leva adiante como a nota levava.
+  if (nome === "instituto-caso-erro") {
+    acertos[atual] = false;
+    institutoLei = { ...institutoLei, acertos, porque: true };
+    registrarContextoDaLei(true);
+    render();
+    main.querySelector("[data-motivo] button")?.focus({ preventScroll: true });
+    return;
+  }
+  const motivo = /^instituto-caso-motivo\/([a-z]+)$/.exec(nome)?.[1];
+  if (motivo !== undefined) {
+    if (!institutoLei.porque || !motivoValido(motivo)) return;
+    motivos[atual] = motivo;
+  } else acertos[atual] = true;
   // Antes do último quesito, a nota fica na tela e o caso segue (R06).
   if (atual < total - 1) {
     institutoLei = {
       ...institutoLei,
       quesito: atual + 1,
       acertos,
+      motivos,
+      porque: false,
       aberta: false,
     };
     registrarContextoDaLei(true);
@@ -1002,7 +1046,15 @@ async function casoDoCapitulo(nome, aberto) {
   const certos = acertos.filter(Boolean).length;
   const acerto = certos === total;
   const proximo = globalThis.structuredClone(db);
-  if (!(await registrarCasoDoCapitulo(proximo, item, acerto, new Date())))
+  if (
+    !(await registrarCasoDoCapitulo(
+      proximo,
+      item,
+      acerto,
+      new Date(),
+      motivos.filter(Boolean),
+    ))
+  )
     return;
   await confirmar(proximo);
   if (retornoPendente) return;
@@ -1309,13 +1361,28 @@ async function mudarRetencao(percentual) {
     // Sem armazenamento local, o valor vale só nesta aba.
   }
   render();
-  main.querySelector("#campo-retencao")?.focus({ preventScroll: true });
+  dadosDosAjustesEl
+    .querySelector("#campo-retencao")
+    ?.focus({ preventScroll: true });
 }
-main.addEventListener("change", async (e) => {
+dadosDosAjustesEl.addEventListener("change", async (e) => {
   if (e.target.name === "retencao-alvo") {
     await mudarRetencao(Number(e.target.value));
     return;
   }
+  if (e.target.name !== "importar-copia") return;
+  const arquivo = e.target.files?.[0];
+  e.target.value = "";
+  if (!arquivo || interagindo || falhas.ativa() || !db) return;
+  interagindo = true;
+  try {
+    await copia.selecionarArquivo(arquivo, db);
+  } finally {
+    interagindo = false;
+    if (retornoPendente && !falhas.ativa()) await aplicarRetorno();
+  }
+});
+main.addEventListener("change", async (e) => {
   if (e.target.name === "data-alvo") {
     const valor = e.target.value;
     dataAlvo = dataAlvoValida(valor) ? valor : "";
@@ -1349,18 +1416,6 @@ main.addEventListener("change", async (e) => {
       false,
     );
     main.querySelector("#lei-diploma")?.focus({ preventScroll: true });
-    return;
-  }
-  if (e.target.name !== "importar-copia") return;
-  const arquivo = e.target.files?.[0];
-  e.target.value = "";
-  if (!arquivo || interagindo || falhas.ativa() || !db) return;
-  interagindo = true;
-  try {
-    await copia.selecionarArquivo(arquivo, db);
-  } finally {
-    interagindo = false;
-    if (retornoPendente && !falhas.ativa()) await aplicarRetorno();
   }
 });
 main.addEventListener("input", (e) => {
@@ -1579,7 +1634,8 @@ document.addEventListener("click", async (e) => {
         "instituto-caso-acerto",
         "instituto-caso-erro",
         "instituto-caso-proximo",
-      ].includes(nome))
+      ].includes(nome) ||
+      /^instituto-caso-motivo\/[a-z]+$/.test(nome))
   ) {
     await casoDoCapitulo(nome, casoAberto);
     return;

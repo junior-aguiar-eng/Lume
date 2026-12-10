@@ -1,0 +1,72 @@
+/* Ajustes, parte dos dados (R09): cópia de segurança e retenção-alvo, que
+   saíram do Progresso. O diálogo rola quando a altura não basta. */
+.ajustes {
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+}
+#ajustes-dados {
+  display: grid;
+  gap: var(--espaco-3);
+  margin-block: var(--espaco-3);
+}
+.ajustes-bloco {
+  display: grid;
+  gap: 0.6rem;
+  padding-top: var(--espaco-3);
+  border-top: 1px solid var(--borda);
+}
+.ajustes-bloco h3 {
+  font-size: 1rem;
+}
+.importar-copia {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--alvo);
+  padding-inline: 1rem;
+  border: 1px solid var(--borda-controle);
+  border-radius: var(--raio-controle);
+  background: var(--superficie);
+  color: var(--texto);
+  cursor: pointer;
+  font-weight: 600;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease;
+}
+.importar-copia:hover {
+  background: var(--suave);
+}
+.importar-copia:focus-within {
+  outline: 3px solid var(--foco);
+  outline-offset: 2px;
+}
+.importar-copia input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+.copia-alerta {
+  color: var(--erro);
+  font-weight: 600;
+}
+.copia-sucesso {
+  font-weight: 600;
+}
+.copia-confirmacao {
+  border-inline-start: 4px solid var(--erro);
+  padding-inline-start: 0.9rem;
+}
+.copia-confirmacao > * + * {
+  margin-top: 0.5rem;
+}
+
+.retencao-controle {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.75rem;
+}
+.retencao-controle input {
+  accent-color: var(--principal);
+}

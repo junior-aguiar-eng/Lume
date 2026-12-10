@@ -96,9 +96,17 @@ export function fixarOCapitulo(db, catalogo, instituto, d) {
     ${seguinte ? `<p class="lei-fixar-segue"><button type="button" class="lei-continuar" data-a="artigo/${html(seguinte.artigos[0].id)}">Próximo capítulo · ${html(seguinte.titulo)} ›</button></p>` : ""}</section>`;
 }
 
+// Os motivos do erro, na ordem do protótipo (R09).
+export const motivos = [
+  ["artigo", "Não sabia o artigo"],
+  ["norma", "Não liguei a outra norma"],
+  ["aplicacao", "Apliquei errado"],
+];
+
 // O caso aberto pelo capítulo, quesito a quesito (R06, protótipo 3.0): os
 // fatos, o quesito atual, a resposta só depois de "Responda de cabeça e
-// confira" (D21) e Acertei ou Errei, que leva ao quesito seguinte. O resultado
+// confira" (D21) e Acertei ou Errei, que leva ao quesito seguinte (Errei pergunta
+// antes "Por quê?", R09). O resultado
 // do caso é gravado no último quesito: acerta quem acertou todos.
 export function telaDoCaso(db, catalogo, instituto, d, estado, now) {
   const estrutura = estruturaDoInstituto(catalogo, instituto);
@@ -114,15 +122,19 @@ export function telaDoCaso(db, catalogo, instituto, d, estado, now) {
   const acoes = !estado.aberta
     ? `<p class="lei-caso-acoes"><button type="button" class="main" data-a="instituto-caso-conferir">Responda de cabeça e confira</button></p>`
     : solucao(quesito, catalogo.dispositivos, "Resposta", false, true) +
-      (avaliavel
-        ? `<div class="lei-caso-acoes lei-caso-resultado" role="group" aria-label="Como foi no quesito ${i + 1}">
+      (avaliavel && estado.porque
+        ? `<div class="lei-caso-motivo lei-caso-resultado" role="group" aria-labelledby="titulo-motivo" data-motivo>
+            <h4 id="titulo-motivo">Por quê?</h4>
+            ${motivos.map(([chave, rotulo]) => `<button type="button" data-a="instituto-caso-motivo/${chave}">${rotulo}</button>`).join("")}</div>`
+        : avaliavel
+          ? `<div class="lei-caso-acoes lei-caso-resultado" role="group" aria-label="Como foi no quesito ${i + 1}">
             <button type="button" class="main" data-a="instituto-caso-acerto">Acertei</button>
             <button type="button" data-a="instituto-caso-erro">Errei</button></div>`
-        : `<p class="lei-ajuda">Este caso já tem cartão em Revisar e só é avaliado quando vencer.</p>${
-            ultimo
-              ? ""
-              : `<p class="lei-caso-acoes"><button type="button" data-a="instituto-caso-proximo">Próximo quesito ›</button></p>`
-          }`);
+          : `<p class="lei-ajuda">Este caso já tem cartão em Revisar e só é avaliado quando vencer.</p>${
+              ultimo
+                ? ""
+                : `<p class="lei-caso-acoes"><button type="button" data-a="instituto-caso-proximo">Próximo quesito ›</button></p>`
+            }`);
   return `<section class="lei-caso-tela" data-caso-tela aria-labelledby="titulo-caso">
     <div class="lei-caso-topo">
       <button type="button" class="lei-voltar" data-a="instituto-voltar-fixar">‹ ${html(capitulo.titulo)}</button>

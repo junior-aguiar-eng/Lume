@@ -8,14 +8,10 @@ main[data-view="Progresso"]:not([hidden]) {
   align-items: start;
 }
 .progresso-principal,
-.progresso-lateral,
-.progresso-memoria {
+.progresso-lateral {
   min-width: 0;
   display: grid;
   gap: var(--espaco-3);
-}
-.progresso-memoria {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 .progresso-bloco {
   border: 1px solid var(--borda);
@@ -33,96 +29,12 @@ main[data-view="Progresso"]:not([hidden]) {
 .progresso-bloco > * + * {
   margin-top: 0.7rem;
 }
-.progresso-principal > section:first-child {
-  background: var(--suave);
-  border-color: var(--borda);
-}
-.progresso-principal > section:first-child h2 {
-  color: var(--texto);
-}
-.medida {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 0.65rem;
-  line-height: 1.2;
-}
-.medida strong {
-  color: var(--texto);
-  font: 800 clamp(2rem, 3vw, 2.75rem)/1.1 var(--interface);
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.03em;
-}
-.medida span,
-.alcance-perguntas,
 .fundamentos-item {
   color: var(--secundario);
   font-size: 0.9rem;
 }
-.alcance-perguntas {
-  border-block-start: 1px solid var(--borda-controle);
-  padding-block-start: 0.65rem;
-}
-.alcance-perguntas + .alcance-perguntas {
-  border: 0;
-  padding: 0;
-  margin-top: 0.25rem;
-}
-.notas-sessao,
-.lista-dificuldades,
-.agenda-perguntas ul {
-  list-style: none;
-  padding: 0;
-}
-.notas-sessao li {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 0.85rem;
-  padding-block: 0.55rem;
-  border-top: 1px solid var(--borda);
-}
-.progresso-bloco h3:not(:first-child) {
-  margin-top: 1.25rem;
-}
-.lista-dificuldades > li + li,
-.agenda-perguntas li + li {
-  padding-top: 0.9rem;
-  margin-top: 0.9rem;
-  border-top: 1px solid var(--borda);
-}
-.lista-dificuldades li > * + * {
-  margin-top: 0.4rem;
-}
-.lista-dificuldades strong {
-  font-weight: 650;
-}
-.lista-dificuldades h3 {
-  font-size: 1.05rem;
-}
-.lista-dificuldades ol {
-  padding-inline-start: 1.3rem;
-}
-.lista-dificuldades ol li + li {
-  margin-top: 0.75rem;
-}
-.progresso-bloco .fundamentos-item a {
-  margin: 0;
-}
-.agenda-perguntas {
-  border-top: 1px solid var(--borda);
-}
-.agenda-perguntas small {
-  display: block;
-  margin-top: 0.25rem;
-}
 @media (max-width: 56rem) {
   .progresso-grade {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-@media (max-width: 40rem) {
-  .progresso-memoria {
     grid-template-columns: minmax(0, 1fr);
   }
 }
@@ -131,49 +43,6 @@ main[data-view="Progresso"]:not([hidden]) {
   flex-wrap: wrap;
   gap: 0.6rem;
 }
-.importar-copia {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--alvo);
-  padding-inline: 1rem;
-  border: 1px solid var(--borda-controle);
-  border-radius: var(--raio-controle);
-  background: var(--superficie);
-  color: var(--texto);
-  cursor: pointer;
-  font-weight: 600;
-  transition:
-    background-color 0.15s ease,
-    border-color 0.15s ease;
-}
-.importar-copia:hover {
-  background: var(--suave);
-}
-.importar-copia:focus-within {
-  outline: 3px solid var(--foco);
-  outline-offset: 2px;
-}
-.importar-copia input {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  opacity: 0;
-}
-.copia-alerta {
-  color: var(--erro);
-  font-weight: 600;
-}
-.copia-sucesso {
-  font-weight: 600;
-}
-.copia-confirmacao {
-  border-inline-start: 4px solid var(--erro);
-  padding-inline-start: 0.9rem;
-}
-.copia-confirmacao > * + * {
-  margin-top: 0.5rem;
-}
-
 /* Cabeçalho em linha (E14): Lei e Revisar mostram caminho e estado numa linha. */
 .pagina-cabecalho-linha {
   display: flex;
@@ -210,20 +79,6 @@ main[data-view="Progresso"]:not([hidden]) {
     font-size: 0.66rem;
     white-space: nowrap;
   }
-}
-
-.hoje-reforco {
-  padding: clamp(1.15rem, 2.1vw, 1.75rem);
-  border: 1px solid var(--borda);
-  border-radius: var(--raio);
-  background: var(--superficie);
-  box-shadow: var(--sombra-cartao);
-}
-.hoje-reforco > * + * {
-  margin-top: 0.6rem;
-}
-.hoje-reforco {
-  border-left: 4px solid var(--principal);
 }
 
 .carga-resumo {
@@ -401,21 +256,6 @@ main[data-view="Progresso"]:not([hidden]) {
   height: 100%;
   background: var(--principal);
 }
-.integracao-item + .integracao-item {
-  margin-top: var(--espaco-3);
-}
-.integracao-item > * + * {
-  margin-top: 0.5rem;
-}
-.retencao-controle {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 0.75rem;
-}
-.retencao-controle input {
-  accent-color: var(--principal);
-}
 .degustacao {
   padding: clamp(1.15rem, 2.1vw, 1.75rem);
   border: 1px dashed var(--borda-controle);
@@ -434,65 +274,6 @@ main[data-view="Progresso"]:not([hidden]) {
   background: var(--suave);
 }
 
-/* Seu dia (Hoje): anel do dia, sequência e a última semana. */
-.seu-dia {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: var(--espaco-3) clamp(1rem, 2.4vw, 1.75rem);
-  padding: clamp(1rem, 2vw, 1.4rem) clamp(1.1rem, 2.4vw, 1.75rem);
-  border: 1px solid var(--borda);
-  border-radius: var(--raio-grande);
-  background: var(--superficie);
-  box-shadow: var(--sombra-cartao);
-}
-.anel {
-  position: relative;
-  display: grid;
-  place-items: center;
-  align-content: center;
-  width: 5.5rem;
-  height: 5.5rem;
-}
-.anel svg {
-  position: absolute;
-  inset: 0;
-  transform: rotate(-90deg);
-}
-.anel circle {
-  fill: none;
-  stroke-width: 3.4;
-}
-.anel-fundo {
-  stroke: var(--suave);
-}
-.anel-valor {
-  stroke: var(--principal);
-  stroke-linecap: round;
-  stroke-dasharray: var(--parte) 100;
-}
-.anel strong {
-  font-size: 1.6rem;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
-}
-.anel span {
-  color: var(--secundario);
-  font-size: 0.75rem;
-}
-.seu-dia-texto h2 {
-  margin: 0;
-  font-size: 1.25rem;
-}
-.seu-dia-texto p {
-  margin: 0.25rem 0 0;
-  color: var(--secundario);
-}
-.seu-dia-sequencia strong {
-  color: var(--principal);
-  font-size: 1.15rem;
-  font-variant-numeric: tabular-nums;
-}
 .semana {
   display: flex;
   gap: 0.45rem;
@@ -524,44 +305,6 @@ main[data-view="Progresso"]:not([hidden]) {
 .semana-hoje:not(.semana-feito) i {
   border-style: dashed;
   border-color: var(--principal);
-}
-.seu-dia-cumprido {
-  border-color: color-mix(in srgb, var(--principal) 35%, var(--borda));
-}
-@media (max-width: 40rem) {
-  .seu-dia {
-    grid-template-columns: auto minmax(0, 1fr);
-  }
-  .semana {
-    grid-column: 1 / -1;
-    justify-content: space-between;
-  }
-}
-/* Movimento discreto: o anel se completa e os blocos de Hoje entram em
-   sequência. Quem pede menos movimento recebe a tela já pronta. */
-@media (prefers-reduced-motion: no-preference) {
-  .anel-valor {
-    animation: anel-enche 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
-  }
-  .seu-dia-cumprido .anel {
-    animation: anel-brilho 1.6s ease-out 0.9s 1 both;
-  }
-}
-@keyframes anel-enche {
-  from {
-    stroke-dasharray: 0 100;
-  }
-}
-@keyframes anel-brilho {
-  0%,
-  100% {
-    filter: none;
-  }
-  40% {
-    filter: drop-shadow(
-      0 0 0.6rem color-mix(in srgb, var(--principal) 55%, transparent)
-    );
-  }
 }
 @keyframes entrada-suave {
   from {
@@ -630,4 +373,108 @@ main[data-view="Progresso"]:not([hidden]) {
   color: var(--erro);
   font-size: 0.82rem;
   font-weight: 600;
+}
+
+/* Progresso da revisão 3.0 (R09): os quatro indicadores, Reler agora, o
+   domínio por artigo, os motivos do erro e a semana. */
+.progresso-indicadores ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+  gap: var(--espaco-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.progresso-indicadores li {
+  display: grid;
+  gap: 0.2rem;
+  padding: 1rem;
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+  background: var(--superficie);
+}
+.indicador-rotulo,
+.progresso-indicadores small {
+  color: var(--secundario);
+  font-size: 0.8rem;
+}
+.indicador-valor {
+  margin: 0;
+  line-height: 1.1;
+}
+.indicador-valor strong {
+  font: 800 1.9rem/1.1 var(--interface);
+  font-variant-numeric: tabular-nums;
+}
+.indicador-valor span {
+  color: var(--secundario);
+}
+.progresso-reler {
+  border-left: 4px solid var(--principal);
+}
+.progresso-reler h2 small {
+  display: block;
+  color: var(--secundario);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+.progresso-reler ul,
+.dominio-lista,
+.motivos-lista {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.reler-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  width: 100%;
+  text-align: left;
+}
+.reler-item span:first-child {
+  grid-column: 1;
+  color: var(--secundario);
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+.reler-item strong {
+  grid-column: 1;
+}
+.reler-item span[aria-hidden] {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  align-self: center;
+  color: var(--principal);
+}
+.dominio-lista li,
+.motivos-lista li {
+  display: grid;
+  grid-template-columns: 6rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.9rem;
+}
+.dominio-lista .medida-vazia {
+  grid-column: 2 / -1;
+}
+.motivos-lista li {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.medida-barra-fraca > span {
+  background: var(--erro);
+}
+.dominio-etapas {
+  padding-top: 0.6rem;
+  border-top: 1px solid var(--borda);
+  color: var(--secundario);
+  font-size: 0.9rem;
+}
+.carga-hoje {
+  margin: 0;
+  color: var(--secundario);
+}
+.semana {
+  justify-content: space-between;
 }

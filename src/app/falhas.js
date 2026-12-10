@@ -45,6 +45,9 @@ export function criarFalhas({ main, temBanco, temPendente }) {
           : botao("tentar", "Tentar novamente"),
       );
       aviso.hidden = false;
+      // O aviso precisa ficar ao alcance: um diálogo aberto (Ajustes, onde
+      // fica a cópia desde a R09) tornaria o resto da página inerte.
+      document.querySelector("dialog#ajustes[open]")?.close();
       if (temPendente()) statusRascunho("Rascunho pendente de gravação.");
     },
     limpar() {

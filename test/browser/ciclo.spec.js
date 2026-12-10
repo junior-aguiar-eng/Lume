@@ -35,28 +35,20 @@ async function visibilidade(page, estado) {
   }, estado);
 }
 
-test("Progresso distingue histórico vazio, falha inicial e unidade incompleta", async ({
+test("Progresso distingue histórico vazio e falha inicial nos indicadores (R09)", async ({
   page,
 }) => {
-  await page.goto("/#/lei/" + amostra);
-  const temas = page.locator('.lei-temas button[data-a^="selecionar/"]');
-  await expect(temas.first()).toBeVisible();
-  const totalTemas = await temas.count();
-  await botao(page, "Progresso").click();
+  await page.goto("/#/progresso");
   await expect(h1(page)).toHaveText("Progresso");
-  const cobertura = regiao(page, "Cobertura do acervo"),
-    primeira = regiao(page, "Primeira recordação"),
-    revisoes = regiao(page, "Recordação em revisão"),
-    casos = regiao(page, "Aplicação em casos");
-  await expect(cobertura).toContainText(`0 de ${totalTemas}`);
-  for (const r of [primeira, revisoes, casos]) {
-    await expect(r).toBeVisible();
-    await expect(r).not.toContainText(/\d\s*%/);
+  const indicador = (nome) =>
+    page.locator(".progresso-indicadores li").filter({ hasText: nome });
+  // Sem dado, o indicador mostra um traço, nunca um número fictício.
+  for (const nome of ["Lembrou na revisão", "Casos certos"]) {
+    await expect(indicador(nome)).toContainText("—");
+    await expect(indicador(nome)).not.toContainText(/\d\s*%/);
   }
-  await expect(revisoes).toContainText(
-    "Ainda sem revisões suficientes para calcular.",
-  );
-  await expect(regiao(page, "Carga de revisões")).toContainText(
+  await expect(indicador("Dias estudados")).toContainText("0 de 7");
+  await expect(regiao(page, "Revisões dos próximos 14 dias")).toContainText(
     "Ainda não há revisões agendadas.",
   );
   await page.goto("/#/lei/" + amostra);
@@ -67,12 +59,9 @@ test("Progresso distingue histórico vazio, falha inicial e unidade incompleta",
   await expect(h1(page)).toHaveText("Pergunta 2 de 3");
   await botao(page, "Salvar e sair").click();
   await botao(page, "Progresso").click();
-  await expect(cobertura).toContainText(`0 de ${totalTemas}`);
-  await expect(primeira).toContainText("0 de 1");
-  await expect(revisoes).toContainText(
-    "Ainda sem revisões suficientes para calcular.",
-  );
-  await expect(casos).not.toContainText(/\d\s*%/);
+  // A primeira resposta não é revisão: "Lembrou na revisão" segue sem medida.
+  await expect(indicador("Lembrou na revisão")).toContainText("—");
+  await expect(indicador("Dias estudados")).toContainText("1 de 7");
   await expect(regiao(page, "Dificuldades recentes")).toContainText(
     "Se a renúncia o prejudica",
   );
@@ -144,7 +133,9 @@ test("Progresso recalcula a janela local à meia-noite e ao voltar de uma aba oc
   await page.clock.install({ time: new Date(+noite - 60_000) });
   await page.clock.pauseAt(noite);
   await page.goto("/#/progresso");
-  const revisoes = regiao(page, "Recordação em revisão");
+  const revisoes = page
+    .locator(".progresso-indicadores li")
+    .filter({ hasText: "Lembrou na revisão" });
   await expect(revisoes).toContainText("1 de 2");
   await expect(revisoes).toContainText(/30 dias/);
   await page.clock.runFor(9999);
@@ -158,9 +149,7 @@ test("Progresso recalcula a janela local à meia-noite e ao voltar de uma aba oc
   );
   await expect(revisoes).toContainText("1 de 1");
   await visibilidade(page, "visible");
-  await expect(revisoes).toContainText(
-    "Ainda sem revisões suficientes para calcular.",
-  );
+  await expect(revisoes).toContainText("—");
   await expect(revisoes).not.toContainText(/\d\s*%/);
 });
 

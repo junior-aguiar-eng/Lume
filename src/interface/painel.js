@@ -1,8 +1,8 @@
 import { html } from "./elementos.js";
 import { rotulosDeEstado } from "../dominio/lei.js";
 
-// Peças de Hoje e Progresso (F16): barras de carga, etapa fraca, unidades,
-// mapa do vade-mécum, desempenho e integração. Cada uma trata a falta de
+// Peças do Progresso (F16, R09): barras de carga, últimos 7 dias, mapa do
+// vade-mécum e desempenho. Cada uma trata a falta de
 // dado com uma frase, nunca com um número fictício.
 
 const porcento = (v) => Math.round(v * 100) + "%";
@@ -16,17 +16,11 @@ const diaCompleto = new Intl.DateTimeFormat("pt-BR", {
   month: "long",
 });
 const plural = (n, um, varios) => n + " " + (n === 1 ? um : varios);
-const inicialDoDia = new Intl.DateTimeFormat("pt-BR", { weekday: "narrow" });
 
 // "1 nova", "2 novas"; "para revisar" e "em estudo" não variam.
 function rotuloContado(estado, n) {
   const base = rotulosDeEstado.get(estado).toLowerCase();
   return n === 1 || !/a$/.test(base) ? base : base + "s";
-}
-
-function abrirMapa(item, rotulo = "Abrir o mapa do instituto") {
-  if (!item.unidade) return "";
-  return `<button type="button" data-a="selecionar/${html(item.unidade.id)}" data-lente="instituto">${html(rotulo)}</button>`;
 }
 
 function detalheDoDia(d) {
@@ -69,20 +63,6 @@ export function cargaEmBarras(carga, compacto = false) {
   const resumo = `<p class="carga-resumo">Total previsto: <strong>${plural(carga.total, "item", "itens")}</strong>${carga.atrasados.total ? ` (${plural(carga.atrasados.total, "já vencido", "já vencidos")} agora)` : ""}.</p>`;
   const legenda = `<ul class="carga-legenda" aria-hidden="true"><li><i class="legenda-agora"></i>Agora (já vencidos)</li><li><i class="legenda-futuro"></i>Previstos nos próximos dias (perguntas, artigos, casos e contrastes)</li></ul>`;
   return `${resumo}<ol class="carga-barras" aria-label="Revisões por dia">${colunas.join("")}</ol>${legenda}`;
-}
-
-// "Reler agora" em Progresso: a etapa do mapa do instituto que mais precisa
-// de reforço.
-export function etapaFracaHtml(institutos) {
-  const alvo = institutos.find((i) => i.fraca);
-  if (!alvo) return "";
-  const { etapa, lado, dominio } = alvo.fraca;
-  const medida = dominio ? porcento(dominio) : "sem medida";
-  return `<section class="hoje-reforco" aria-labelledby="titulo-reforco">
-    <h2 id="titulo-reforco">Reler agora</h2>
-    <p><strong>${html(etapa.etapa.titulo)}</strong> · ${html(alvo.mapa.instituto)}</p>
-    <p class="lei-nota">O lado ${html(lado)} está com domínio ${html(medida)}. A etapa só conta como integrada com as camadas estudadas.</p>
-    ${abrirMapa(alvo)}</section>`;
 }
 
 // Cada artigo é um quadrado; a cor segue o estado de estudo, o mesmo em
@@ -133,65 +113,16 @@ export function desempenhoHtml(desempenho) {
   return `<ul class="desempenho">${linhas}</ul><p class="lei-nota">Acertos autodeclarados em revisões, artigos relidos e casos avaliados.</p>`;
 }
 
-export function integracaoHtml(institutos) {
-  if (!institutos.length)
-    return "<p>Nenhum mapa de instituto disponível no acervo atual.</p>";
-  return institutos
-    .map((i) => {
-      const iniciadas = i.etapas.filter((e) => e.situacao !== "nova").length;
-      const texto = iniciadas
-        ? `${i.integradas} de ${i.total} etapas integradas`
-        : "Nenhuma etapa iniciada";
-      const camadasLista = (i.camadas ?? [])
-        .map((c) => {
-          const rotulo =
-            c.rotulo === c.sigla ? c.rotulo : `${c.rotulo} (${c.sigla})`;
-          if (c.dominio === undefined)
-            return `<li><span>${html(rotulo)}</span><span class="medida-vazia">sem medida</span></li>`;
-          const fraco = c.dominio < 0.4 ? " medida-barra-fraca" : "";
-          return `<li><span>${html(rotulo)}</span><span class="medida-barra${fraco}" role="img" aria-label="${html(rotulo)}: domínio de ${porcento(c.dominio)}"><span style="width:${Math.round(c.dominio * 100)}%"></span></span><strong>${porcento(c.dominio)}</strong></li>`;
-        })
-        .join("");
-      const equilibrio = camadasLista
-        ? `<ul class="integracao-camadas" aria-label="Domínio por camada normativa">${camadasLista}</ul>`
-        : "";
-      const fragil = i.fraca
-        ? `<p class="integracao-fragil">Etapa mais frágil: <strong>${html(i.fraca.etapa.etapa.titulo)}</strong> (${html(i.fraca.lado)} · ${i.fraca.dominio ? porcento(i.fraca.dominio) : "sem medida"}). <button type="button" data-a="etapa-mapa/${html(i.fraca.etapa.etapa.id)}" data-lente="instituto" data-mapa="${html(i.mapa.id)}">Reforçar etapa</button></p>`
-        : "";
-      return `<div class="integracao-item" data-instituto="${html(i.mapa.id)}"><h3>${html(i.mapa.titulo)}</h3>
-        <p><strong>${html(texto)}</strong></p>
-        <span class="medida-barra" role="img" aria-label="${html(texto)}"><span style="width:${Math.round((i.integradas / i.total) * 100)}%"></span></span>
-        ${equilibrio}${fragil}
-        ${abrirMapa(i, "Abrir o mapa")}</div>`;
-    })
-    .join("");
-}
-
-// "Seu dia": o que já foi feito hoje frente ao que ainda vence, a sequência
-// de dias com estudo e a última semana. Tudo vem do histórico; sem estudo, o
-// bloco convida a começar em vez de mostrar zeros.
-export function seuDiaHtml(ritmo, faltam) {
-  const total = ritmo.hoje + faltam;
-  const parte = total ? ritmo.hoje / total : 0;
-  const cumprido = ritmo.hoje > 0 && faltam === 0;
-  const frase = cumprido
-    ? "Fila de hoje concluída. Bom trabalho."
-    : faltam
-      ? `Faltam ${plural(faltam, "item", "itens")} na fila de hoje.`
-      : "Nada vence hoje. Uma leitura nova mantém o ritmo.";
-  const sequencia = ritmo.sequencia
-    ? `<strong>${ritmo.sequencia}</strong> ${ritmo.sequencia === 1 ? "dia seguido" : "dias seguidos"}`
-    : "Sem sequência ainda";
+// Últimos 7 dias (R09): um marco por dia, cheio quando houve estudo.
+export function semanaHtml(ritmo) {
   const dias = ritmo.dias
     .map((d) => {
       const nome = diaCompleto.format(d.data);
-      return `<li class="${d.feito ? "semana-feito" : ""}${d.hoje ? " semana-hoje" : ""}"><span aria-hidden="true">${html(inicialDoDia.format(d.data).toUpperCase())}</span><i aria-hidden="true"></i><span class="oculto">${html(nome)}: ${d.feito ? "houve estudo" : "sem estudo"}</span></li>`;
+      return `<li class="${d.feito ? "semana-feito" : ""}${d.hoje ? " semana-hoje" : ""}"><i aria-hidden="true"></i><span aria-hidden="true">${html(semana.format(d.data).replace(".", ""))}</span><span class="oculto">${html(nome)}: ${d.feito ? "houve estudo" : "sem estudo"}</span></li>`;
     })
     .join("");
-  return `<section class="seu-dia${cumprido ? " seu-dia-cumprido" : ""}" aria-labelledby="titulo-seu-dia" data-agenda>
-    <div class="anel" role="img" aria-label="${ritmo.hoje} ${ritmo.hoje === 1 ? "item feito" : "itens feitos"} hoje${total ? ` de ${total}` : ""}">
-      <svg viewBox="0 0 36 36" aria-hidden="true"><circle class="anel-fundo" cx="18" cy="18" r="15.9155"/><circle class="anel-valor" cx="18" cy="18" r="15.9155" pathLength="100" style="--parte:${(parte * 100).toFixed(1)}"/></svg>
-      <strong>${ritmo.hoje}</strong><span>hoje</span></div>
-    <div class="seu-dia-texto"><h2 id="titulo-seu-dia">Seu dia</h2><p>${html(frase)}</p><p class="seu-dia-sequencia">${sequencia}</p></div>
-    <ol class="semana" aria-label="Últimos 7 dias">${dias}</ol></section>`;
+  const sequencia = ritmo.sequencia
+    ? `<p class="lei-nota">${plural(ritmo.sequencia, "dia seguido", "dias seguidos")} com estudo.</p>`
+    : "";
+  return `<ol class="semana" aria-label="Últimos 7 dias">${dias}</ol>${sequencia}`;
 }

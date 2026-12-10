@@ -28,19 +28,20 @@ test("sem histórico, Hoje e Progresso mostram as ausências sem números fictí
   await expect(
     page.getByText("Ainda sem avaliações para comparar os tipos de item."),
   ).toBeVisible();
-  await expect(page.getByText("Nenhuma etapa iniciada")).toBeVisible();
+  // R09: os blocos do protótipo, sem a cobertura nem Próximas ações.
+  for (const nome of [
+    "Domínio por artigo",
+    "Por que você erra",
+    "Últimos 7 dias",
+    "Revisões dos próximos 14 dias",
+  ])
+    await expect(page.getByRole("heading", { name: nome })).toBeVisible();
   await expect(
-    page.getByRole("heading", { name: "Próximos 14 dias" }),
-  ).toBeVisible();
+    page.getByRole("heading", { name: /Próximas ações|Cobertura do acervo/ }),
+  ).toHaveCount(0);
 });
 
-test("o mapa abre pela integração e o vade-mécum leva ao artigo (A34)", async ({
-  page,
-}) => {
-  await page.goto("/#/progresso");
-  await botao(page, "Abrir o mapa").click();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Lei");
-  await expect(page.locator(".lei-instituto")).toBeVisible();
+test("o vade-mécum leva ao artigo (A34)", async ({ page }) => {
   // Um quadrado do vade-mécum abre o artigo na Lei.
   await page.goto("/#/progresso");
   await page.locator(".vm-no").first().click();
@@ -74,7 +75,7 @@ test("a Lei abre com o cabeçalho em linha e as colunas laterais acompanham a ro
   }
 });
 
-test("Seu dia fica em Progresso e mostra o que foi feito hoje e a sequência (R02)", async ({
+test("Últimos 7 dias ficam em Progresso e mostram os dias com estudo e a sequência (R02, R09)", async ({
   page,
 }) => {
   await page.goto("/");
@@ -98,12 +99,13 @@ test("Seu dia fica em Progresso e mostra o que foi feito hoje e a sequência (R0
   await expect(page.getByRole("heading", { name: "Seu dia" })).toHaveCount(0);
   await page.goto("/#/progresso");
   await expect(page.locator("main")).toHaveAttribute("aria-busy", "false");
-  const bloco = page.locator("section.seu-dia");
-  await expect(bloco.getByRole("heading", { name: "Seu dia" })).toBeVisible();
-  await expect(bloco).toContainText("3 dias seguidos");
+  const bloco = page.getByRole("region", { name: "Últimos 7 dias" });
+  await expect(bloco).toContainText("3 dias seguidos com estudo");
   await expect(
-    bloco.getByRole("img", { name: /1 item feito hoje/ }),
-  ).toBeVisible();
+    page
+      .locator(".progresso-indicadores li")
+      .filter({ hasText: "Dias estudados" }),
+  ).toContainText("3 de 7");
   await expect(
     bloco.getByRole("list", { name: "Últimos 7 dias" }).getByRole("listitem"),
   ).toHaveCount(7);

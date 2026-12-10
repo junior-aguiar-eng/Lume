@@ -142,11 +142,25 @@ test("Hoje, Revisar e Progresso abrem sem a trilha do método (R01) e sem númer
     progresso,
     /Ainda sem avaliações para comparar os tipos de item/,
   );
-  assert.match(progresso, /Nenhuma etapa iniciada/);
-  assert.match(progresso, /Próximos 14 dias/);
+  // R09: os quatro indicadores e os blocos do protótipo.
+  for (const rotulo of [
+    "Artigos lidos",
+    "Lembrou na revisão",
+    "Casos certos",
+    "Dias estudados",
+    "Domínio por artigo",
+    "Por que você erra",
+    "Últimos 7 dias",
+    "Revisões dos próximos 14 dias",
+  ])
+    assert.match(progresso, new RegExp(rotulo), rotulo);
+  assert.doesNotMatch(
+    progresso,
+    /Cobertura do acervo|Próximas ações|Integração por instituto|Cópia de segurança|Retenção-alvo/,
+  );
 });
 
-test("Reler agora aparece em Progresso (não em Hoje) só depois de estudar um lado do mapa (R02)", async () => {
+test("Reler agora aparece em Progresso (não em Hoje) com o artigo de menor domínio (R02, R09)", async () => {
   const db = vazio();
   const progresso = () =>
     tela(
@@ -155,11 +169,23 @@ test("Reler agora aparece em Progresso (não em Hoje) só depois de estudar um l
       contexto({ copia: { persistencia: "indisponivel" } }),
     );
   assert.doesNotMatch(progresso(), /Reler agora/);
-  const d = catalogo.artigo("CC", "1.813");
-  for (const p of catalogo.perguntasDoArtigo(d))
-    db.cards[p.id] = (await avaliar(undefined, Rating.Easy, dias(-3))).card;
-  assert.match(progresso(), /Reler agora/);
-  assert.match(progresso(), /data-lente="instituto"/);
+  const forte = catalogo.artigo("CC", "1.813");
+  const fraco = catalogo.artigo("CC", "1.814");
+  assert.ok(await avaliarArtigo(db, forte, "entendi", dias(-3)));
+  assert.ok(await avaliarArtigo(db, fraco, "revisar", dias(-3)));
+  const saida = progresso();
+  assert.match(saida, /Reler agora/);
+  // O de menor domínio vem primeiro e abre direto na Lei.
+  const reler = saida.slice(saida.indexOf('id="reler"'));
+  assert.ok(
+    reler.indexOf(`artigo/${fraco.id}`) < reler.indexOf(`artigo/${forte.id}`),
+  );
+  assert.match(reler, /Art\. 1\.814 · menor domínio/);
+  // Domínio por artigo mostra os dois, agrupados por diploma, com a medida.
+  const dominio = saida.slice(saida.indexOf('id="dominio"'));
+  assert.match(dominio, /<h3>Código Civil<\/h3>/);
+  assert.match(dominio, /Art\. 1\.813[\s\S]*\d+%/);
+  assert.match(saida, /Artigos lidos[\s\S]*?<strong>2<\/strong>[\s\S]*?CC 2/);
   const hoje = tela(
     db,
     "Hoje",
@@ -200,24 +226,24 @@ test("o ritmo de estudo conta o dia, a semana e a sequência sem gravar nada", (
   assert.equal(JSON.stringify(ritmoDeEstudo(db, agora)), JSON.stringify(cheio));
 });
 
-test("Seu dia fica em Progresso (R02), não em Hoje, e a Lei abre sem a trilha", async () => {
+test("Últimos 7 dias ficam em Progresso (R02, R09), não em Hoje, e a Lei abre sem a trilha", async () => {
   const db = vazio();
   const item = casosIntegrados(catalogo)[0];
   await avaliarCaso(db, item, "acertei", agora);
   assert.doesNotMatch(
     tela(db, "Hoje", contexto({ filaDoDia: [] })),
-    /id="titulo-seu-dia"/,
+    /aria-label="Últimos 7 dias"/,
   );
   const saida = tela(
     db,
     "Progresso",
     contexto({ filaDoDia: [], copia: { persistencia: "indisponivel" } }),
   );
-  assert.match(saida, /id="titulo-seu-dia"/);
-  assert.match(saida, /Fila de hoje concluída/);
-  assert.match(saida, /aria-label="1 item feito hoje de 1"/);
-  assert.match(saida, /<strong>1<\/strong> dia seguido</);
+  assert.match(saida, /id="semana-titulo"/);
   assert.match(saida, /aria-label="Últimos 7 dias"/);
+  assert.match(saida, /1 dia seguido com estudo/);
+  assert.match(saida, /Dias estudados[\s\S]*?<strong>1<\/strong> <span>de 7/);
+  assert.doesNotMatch(saida, /titulo-seu-dia|Fila de hoje concluída/);
   const lei = tela(db, "Lei", contexto());
   assert.match(lei, /class="pagina-cabecalho pagina-cabecalho-linha"/);
   assert.doesNotMatch(lei, /Trilha do método|aria-current="step"/);

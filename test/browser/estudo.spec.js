@@ -9,7 +9,6 @@ test("estudo, retomada e revisão sem revelar a solução", async ({ page }) => 
   await page.goto("/#/lei/civil.sucessoes.credores");
   const temas = page.locator('.lei-temas button[data-a^="selecionar/"]');
   await expect(temas.first()).toBeVisible();
-  const totalTemas = await temas.count();
   await page
     .getByRole("searchbox")
     .fill("Proteção dos credores na renúncia à herança");
@@ -74,18 +73,13 @@ test("estudo, retomada e revisão sem revelar a solução", async ({ page }) => 
   );
   await click("Voltar para Hoje");
   await click("Progresso");
-  await expect(
-    page.getByText(/Perguntas já avaliadas no acervo disponível · 3 de \d+/),
-  ).toBeVisible();
-  const indicador = (name) => page.getByRole("region", { name, exact: true });
-  await expect(indicador("Cobertura do acervo")).toContainText(
-    `1 de ${totalTemas}`,
-  );
-  await expect(indicador("Primeira recordação")).toContainText("3 de 3");
-  await expect(indicador("Aplicação em casos")).toContainText("0 de 1");
-  await expect(indicador("Recordação em revisão")).toContainText(
-    "Ainda sem revisões suficientes para calcular.",
-  );
+  // Os indicadores do Progresso (R09): o caso errado conta, a primeira
+  // resposta das perguntas não é revisão.
+  const indicador = (nome) =>
+    page.locator(".progresso-indicadores li").filter({ hasText: nome });
+  await expect(indicador("Casos certos")).toContainText("0 de 1");
+  await expect(indicador("Lembrou na revisão")).toContainText("—");
+  await expect(indicador("Dias estudados")).toContainText("1 de 7");
   await page.clock.install();
   await page.clock.fastForward(30 * 86400000);
   await click("Hoje");

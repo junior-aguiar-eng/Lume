@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { criarCatalogo } from "../src/dados/catalogo.js";
 import { hashDoTexto } from "../src/dados/importacao-lei.js";
 import { dispositivosDaLei } from "../src/dados/lei-integral.js";
-import { migrarLegado } from "../src/dados/migracao.js";
+import { migrarLegado, validarEstado } from "../src/dados/migracao.js";
 import {
   casoPodeSerAvaliado,
   casosDoCapitulo,
@@ -14,6 +14,7 @@ import {
   capituloDoArtigo,
   estruturaDoInstituto,
 } from "../src/dominio/instituto.js";
+import { motivosDosCasos } from "../src/dominio/progresso.js";
 import { avaliarArtigo } from "../src/dominio/revisao-artigos.js";
 import { chaveDoCaso } from "../src/dominio/revisao-casos.js";
 import { agir, casosPendentes } from "../src/dominio/sessao.js";
@@ -198,6 +199,35 @@ test("resolver pelo capítulo grava o mesmo evento da aplicação, sem sessão, 
     casosPendentes(db, db.sessao, u).map((c) => c.id),
     pendentesAntes,
   );
+});
+
+test("R09: os motivos dos quesitos errados vão no evento do caso, validados na migração", async () => {
+  const catalogo = catalogoDoCapitulo();
+  const db = migrarLegado(undefined);
+  const item = casosDoCapitulo(db, catalogo, capituloDe(catalogo, "10"))
+    .cruzam[0];
+  // Acerto sem motivo: o evento não ganha o campo.
+  assert.equal(await registrarCasoDoCapitulo(db, item, true, t), true);
+  assert.equal(Object.hasOwn(db.casos[0], "motivos"), false);
+  // Motivo desconhecido é descartado; os conhecidos ficam, na ordem.
+  assert.equal(
+    await registrarCasoDoCapitulo(db, item, false, t, [
+      "norma",
+      "inventado",
+      "artigo",
+    ]),
+    true,
+  );
+  assert.deepEqual(db.casos[1].motivos, ["norma", "artigo"]);
+  assert.deepEqual(motivosDosCasos(db, t), [
+    { motivo: "norma", vezes: 1 },
+    { motivo: "artigo", vezes: 1 },
+    { motivo: "aplicacao", vezes: 0 },
+  ]);
+  // A migração aceita o campo e recusa um motivo fora da lista.
+  validarEstado(db);
+  db.casos[1].motivos = ["qualquer"];
+  assert.throws(() => validarEstado(db), /casos\[1\]\.motivos/);
 });
 
 test("o caso integrado só é avaliado novo ou vencido, e o de unidade sempre", () => {
