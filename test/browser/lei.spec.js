@@ -342,8 +342,12 @@ test("o painel lista o que mexe no artigo, sem desenho, e a lista abre o artigo 
 }) => {
   await page.goto("/#/lei/civil.sucessoes.indignidade?artigo=cc.1814.v1");
   const p = painel(page, "CC, art. 1.814");
-  // O código inteiro chega depois da primeira tela e redesenha o painel.
+  // O código inteiro chega depois da primeira tela e redesenha o painel: só
+  // então as remissões do art. 1.814 alcançam o 1.962 e o 1.963.
   await expect(page.locator("[data-carga]")).toBeHidden();
+  await expect(
+    p.getByRole("link", { name: /CC, art\. 1\.963$/ }),
+  ).toBeVisible();
   // O desenho radial saiu (R05): a lista é a única camada das conexões.
   await expect(
     p.getByRole("heading", { name: /^O que mexe neste artigo/ }),
