@@ -83,7 +83,7 @@ test("V21 (R04): cada capítulo do piloto mostra os casos que o tocam, e os que 
   await expect(page.locator("[data-caso]")).toHaveCount(0);
 });
 
-test("V22: resolver o caso pelo capítulo registra como na sessão, sem tocar a sessão aberta", async ({
+test("V22 (R06): o caso do capítulo segue quesito a quesito e registra como na sessão, sem tocar a sessão aberta", async ({
   page,
 }) => {
   const erros = [];
@@ -104,13 +104,32 @@ test("V22: resolver o caso pelo capítulo registra como na sessão, sem tocar a 
     .locator('[data-caso$="/sucessoes.caso.guarda-e-silencio"]')
     .click();
 
-  // A solução e a autoavaliação só vêm depois de conferir.
+  // Um quesito por vez (R06): a resposta e Acertei/Errei só depois de conferir.
   await expect(page.getByRole("heading", { name: "Caso" })).toBeFocused();
+  const posicao = page.locator("[data-caso-posicao]");
+  await expect(posicao).toHaveText("Quesito 1 de 2");
+  await expect(page.locator(".lei-caso-quesito")).toContainText(
+    "Antes da intimação",
+  );
+  await expect(page.getByText("Qual é o efeito do silêncio")).toHaveCount(0);
   await expect(botao(page, "Acertei")).toHaveCount(0);
-  await expect(page.getByText("Resposta ao quesito 1")).toHaveCount(0);
-  await botao(page, "Conferir solução").click();
-  await expect(page.getByText("Resposta ao quesito 1")).toBeFocused();
-  await expect(botao(page, "Acertei")).toBeVisible();
+  await expect(page.locator("[data-resposta]")).toHaveCount(0);
+  await botao(page, "Responda de cabeça e confira").click();
+  await expect(page.locator("[data-resposta]")).toBeFocused();
+  await expect(botao(page, "Conferir solução")).toHaveCount(0);
+  await botao(page, "Errei").click();
+  // O primeiro quesito não grava nada: o caso segue ao segundo.
+  await expect(posicao).toHaveText("Quesito 2 de 2");
+  await expect(page.locator(".lei-caso-quesito")).toBeFocused();
+  await expect(page.locator(".lei-caso-quesito")).toContainText(
+    "Qual é o efeito do silêncio",
+  );
+  await expect(page.locator("[data-resposta]")).toHaveCount(0);
+  expect((await lerBanco(page)).estado.casos).toEqual([]);
+  // Recarregar mantém o quesito em que o caso está.
+  await page.reload();
+  await expect(posicao).toHaveText("Quesito 2 de 2");
+  await botao(page, "Responda de cabeça e confira").click();
   await botao(page, "Acertei").click();
 
   // De volta ao bloco, com o resultado à mostra.
@@ -118,11 +137,11 @@ test("V22: resolver o caso pelo capítulo registra como na sessão, sem tocar a 
     page.getByRole("heading", { name: "Fixar este capítulo" }),
   ).toBeFocused();
   await expect(page.locator("[data-aviso-instituto]")).toContainText(
-    "Resultado registrado: acertei.",
+    "Resultado registrado: preciso rever (1 de 2 quesitos certos).",
   );
   await expect(
     page.locator('[data-caso$="/sucessoes.caso.guarda-e-silencio"]'),
-  ).toContainText("último resultado: acertei");
+  ).toContainText("último resultado: preciso rever");
 
   await expect
     .poll(async () => (await lerBanco(page)).estado.casos.length)
@@ -132,7 +151,7 @@ test("V22: resolver o caso pelo capítulo registra como na sessão, sem tocar a 
   expect(evento).toMatchObject({
     unidadeId: "civil.sucessoes.aceitacao-renuncia",
     casoId: "sucessoes.caso.guarda-e-silencio",
-    acerto: true,
+    acerto: false,
     revisao: false,
   });
   // Sem sessão: o evento não conta como caso respondido da sessão aberta nem
@@ -161,7 +180,7 @@ test.describe("320 px", () => {
     await page
       .locator('[data-caso$="/sucessoes.caso.guarda-e-silencio"]')
       .click();
-    await botao(page, "Conferir solução").click();
+    await botao(page, "Responda de cabeça e confira").click();
     await expect(botao(page, "Acertei")).toBeVisible();
     expect(await estoura()).toBe(false);
   });

@@ -534,6 +534,10 @@ const estadoDaLei = () => ({
     id: institutoLei.id,
     etapa: institutoLei.etapa,
     caso: institutoLei.caso,
+    // O quesito em que o caso está e as notas dos anteriores (R06): sem elas,
+    // o resultado do caso, gravado no último quesito, sairia errado.
+    quesito: institutoLei.quesito,
+    acertos: institutoLei.acertos,
     destaque: institutoLei.destaque,
   },
   lente: lenteLei,
@@ -975,6 +979,8 @@ async function casoDoCapitulo(nome, aberto) {
       id: institutoLei.id,
       etapa: "caso",
       caso: [aberto[1], aberto[2]],
+      quesito: 0,
+      acertos: [],
       aberta: false,
     };
     registrarContextoDaLei();
@@ -994,18 +1000,48 @@ async function casoDoCapitulo(nome, aberto) {
     main.querySelector("[data-resposta]")?.focus({ preventScroll: true });
     return;
   }
-  // A autoavaliação só vem depois de conferir a solução (D21).
+  // A autoavaliação só vem depois de conferir a resposta (D21).
   if (!institutoLei.aberta) return;
-  const acerto = nome === "instituto-caso-acerto";
+  const total = item.caso.quesitos.length;
+  const atual = institutoLei.quesito ?? 0;
+  // Caso que ainda não venceu em Revisar: só se percorre, sem nota.
+  if (nome === "instituto-caso-proximo") {
+    if (atual >= total - 1) return;
+    institutoLei = { ...institutoLei, quesito: atual + 1, aberta: false };
+    registrarContextoDaLei(true);
+    render();
+    main.querySelector("#quesito-atual")?.focus({ preventScroll: true });
+    return;
+  }
+  const acertos = [...(institutoLei.acertos ?? [])];
+  acertos[atual] = nome === "instituto-caso-acerto";
+  // Antes do último quesito, a nota fica na tela e o caso segue (R06).
+  if (atual < total - 1) {
+    institutoLei = {
+      ...institutoLei,
+      quesito: atual + 1,
+      acertos,
+      aberta: false,
+    };
+    registrarContextoDaLei(true);
+    render();
+    main.querySelector("#quesito-atual")?.focus({ preventScroll: true });
+    return;
+  }
+  const certos = acertos.filter(Boolean).length;
+  const acerto = certos === total;
   const proximo = globalThis.structuredClone(db);
   if (!(await registrarCasoDoCapitulo(proximo, item, acerto, new Date())))
     return;
   await confirmar(proximo);
   if (retornoPendente) return;
+  const conta = total > 1 ? ` (${certos} de ${total} quesitos certos)` : "";
   mostrarFixar(
-    acerto
-      ? "Resultado registrado: acertei."
-      : "Resultado registrado: preciso rever.",
+    (acerto
+      ? "Resultado registrado: acertei"
+      : "Resultado registrado: preciso rever") +
+      conta +
+      ".",
   );
 }
 
@@ -1585,6 +1621,7 @@ document.addEventListener("click", async (e) => {
         "instituto-caso-conferir",
         "instituto-caso-acerto",
         "instituto-caso-erro",
+        "instituto-caso-proximo",
       ].includes(nome))
   ) {
     await casoDoCapitulo(nome, casoAberto);

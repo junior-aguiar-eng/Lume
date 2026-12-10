@@ -96,41 +96,41 @@ export function fixarOCapitulo(db, catalogo, instituto, d) {
     ${seguinte ? `<p class="lei-fixar-segue"><button type="button" class="lei-continuar" data-a="artigo/${html(seguinte.artigos[0].id)}">Próximo capítulo · ${html(seguinte.titulo)} ›</button></p>` : ""}</section>`;
 }
 
-// O caso aberto pelo capítulo: fatos e quesitos, a solução só depois de
-// conferir (D21) e a autoavaliação com o registro do resultado.
+// O caso aberto pelo capítulo, quesito a quesito (R06, protótipo 3.0): os
+// fatos, o quesito atual, a resposta só depois de "Responda de cabeça e
+// confira" (D21) e Acertei ou Errei, que leva ao quesito seguinte. O resultado
+// do caso é gravado no último quesito: acerta quem acertou todos.
 export function telaDoCaso(db, catalogo, instituto, d, estado, now) {
   const estrutura = estruturaDoInstituto(catalogo, instituto);
   const capitulo = capituloDoArtigo(estrutura, d);
   const item = estado.caso && casoPelaChave(catalogo, ...estado.caso);
   if (!capitulo || !item) return "";
   const { caso } = item;
-  const solucoes = caso.quesitos
-    .map((q, i) =>
-      solucao(
-        q,
-        catalogo.dispositivos,
-        "Resposta ao quesito " + (i + 1),
-        false,
-        true,
-      ),
-    )
-    .join("");
+  const n = caso.quesitos.length;
+  const i = Math.min(Math.max(estado.quesito ?? 0, 0), n - 1);
+  const quesito = caso.quesitos[i];
+  const ultimo = i === n - 1;
   const avaliavel = casoPodeSerAvaliado(db, item, now);
   const acoes = !estado.aberta
-    ? `<p class="lei-caso-acoes"><button type="button" class="main" data-a="instituto-caso-conferir">Conferir solução</button></p>
-       <p class="lei-ajuda">Responda aos quesitos de cabeça antes de conferir.</p>`
-    : solucoes +
+    ? `<p class="lei-caso-acoes"><button type="button" class="main" data-a="instituto-caso-conferir">Responda de cabeça e confira</button></p>`
+    : solucao(quesito, catalogo.dispositivos, "Resposta", false, true) +
       (avaliavel
-        ? `<div class="lei-caso-acoes lei-caso-resultado" role="group" aria-label="Como foi">
+        ? `<div class="lei-caso-acoes lei-caso-resultado" role="group" aria-label="Como foi no quesito ${i + 1}">
             <button type="button" class="main" data-a="instituto-caso-acerto">Acertei</button>
-            <button type="button" data-a="instituto-caso-erro">Preciso rever</button></div>`
-        : `<p class="lei-ajuda">Este caso já tem cartão em Revisar e só é avaliado quando vencer.</p>`);
-  const n = caso.quesitos.length;
+            <button type="button" data-a="instituto-caso-erro">Errei</button></div>`
+        : `<p class="lei-ajuda">Este caso já tem cartão em Revisar e só é avaliado quando vencer.</p>${
+            ultimo
+              ? ""
+              : `<p class="lei-caso-acoes"><button type="button" data-a="instituto-caso-proximo">Próximo quesito ›</button></p>`
+          }`);
   return `<section class="lei-caso-tela" data-caso-tela aria-labelledby="titulo-caso">
-    <p class="lei-caminho"><button type="button" class="lei-voltar" data-a="instituto-voltar-fixar">‹ ${html(capitulo.titulo)}</button></p>
-    <p class="lei-legenda">${html(nomeDaLei(d).nome)} · ${html(capitulo.rotulo)} · ${n} ${n === 1 ? "quesito" : "quesitos"}</p>
+    <div class="lei-caso-topo">
+      <button type="button" class="lei-voltar" data-a="instituto-voltar-fixar">‹ ${html(capitulo.titulo)}</button>
+      <span data-caso-posicao>Quesito ${i + 1} de ${n}</span>
+    </div>
+    <p class="lei-legenda">Caso prático · ${html(nomeDaLei(d).nome)} · ${html(capitulo.rotulo)}</p>
     <h2 id="titulo-caso" tabindex="-1">Caso</h2>
     <article class="estudo-fatos">${html(caso.fatos)}</article>
-    <section class="quesitos"><h3>Quesitos</h3><ol>${caso.quesitos.map((q) => "<li>" + html(q.texto) + "</li>").join("")}</ol></section>
+    <h3 class="lei-caso-quesito" id="quesito-atual" tabindex="-1">${html(quesito.texto)}</h3>
     ${acoes}</section>`;
 }

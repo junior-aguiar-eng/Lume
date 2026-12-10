@@ -1882,7 +1882,8 @@ mark[data-grifo]:focus-visible {
   margin-inline: auto;
   padding-bottom: 6rem;
 }
-.lei-zoom-topo {
+.lei-zoom-topo,
+.lei-caso-topo {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -2153,6 +2154,11 @@ mark[data-grifo]:focus-visible {
 }
 .lei-caso-tela .estudo-fatos {
   font: 400 1.05rem/1.55 var(--editorial);
+}
+/* O quesito atual (R06): a pergunta em destaque, abaixo dos fatos. */
+.lei-caso-quesito {
+  margin-top: var(--espaco-2);
+  font: 700 1.15rem/1.4 var(--interface);
 }
 .lei-caso-acoes {
   display: flex;
