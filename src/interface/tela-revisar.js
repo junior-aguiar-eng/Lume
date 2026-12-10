@@ -94,18 +94,19 @@ function referencia({ d, caso, contraste }) {
 const novaDoCapitulo = (item) =>
   !item.card && !ehCaso(item.id) && !ehContraste(item.id) && !ehArtigo(item.id);
 
-// O tipo de cada item na fila, como no protótipo: o artigo é a prioridade.
+// O tipo de cada item na fila, como no protótipo: o artigo é a prioridade; a
+// pergunta mantém o seu formato (pergunta, lacuna, certo ou errado).
 function tipoNaFila(item) {
   if (ehArtigo(item.id)) return "Prioridade";
   if (ehCaso(item.id)) return "Caso";
   if (ehContraste(item.id)) return "Contraste";
-  return "Pergunta";
+  return html(item.rotulo);
 }
 
 function linhaDaFila(item, i, atual, atualId) {
   const estado =
     atual < 0 || i > atual ? "Na fila" : i < atual ? "Feito" : "Agora";
-  const miolo = `<span class="fila-ref"><small class="fila-tipo">${tipoNaFila(item)}</small>${referencia(item)}<small>${html(item.rotulo)}</small></span>
+  const miolo = `<span class="fila-ref"><small class="fila-tipo">${tipoNaFila(item)}</small>${referencia(item)}</span>
         <span class="fila-estado">${estado}</span>`;
   const clicavel =
     atual < 0
