@@ -360,32 +360,30 @@ test("cada área tem cabeçalho com objeto e estado, trabalho e contexto (Hoje, 
   }
 });
 
-test("Revisar tem abas contadas e o Progresso termina em ações", async () => {
+test("R08: Revisar põe os artigos primeiro, sem abas, e o Progresso termina em ações", async () => {
   const db = vazio();
   const d = real.artigo("CC", "1.817");
   const [p] = real.perguntasDoArtigo(d);
-  // Uma pergunta que venceu há dias e um artigo que vence agora. Lido o
-  // artigo, as outras perguntas dele entram como novas, em "De hoje" (R04).
+  // Uma pergunta que venceu há dias e um artigo que venceu depois dela. Lido o
+  // artigo, as outras perguntas dele entram como novas, depois de tudo (R04).
   const novas = real.perguntasDoArtigo(d).length - 1;
   db.cards[p.id] = (await avaliar(undefined, Rating.Good, dias(-5))).card;
   assert.ok(await avaliarArtigo(db, d, "revisar", dias(-1)));
   const saida = tela(db, "Revisar", contexto());
-  assert.match(saida, /role="tablist"/);
-  for (const [aba, total] of [
-    ["todos", 2 + novas],
-    ["atrasadas", 1],
-    ["hoje", novas],
-    ["artigos", 1],
-  ])
-    assert.match(
-      saida,
-      new RegExp(
-        `data-aba="${aba}"[^>]+>[^<]+<span class="revisar-aba-total">${total}</span>`,
-      ),
-      aba,
-    );
-  assert.match(saida, /data-grupo="atrasadas"/);
-  assert.match(saida, /data-grupo="artigos"/);
+  assert.doesNotMatch(saida, /role="tablist"|data-aba=|data-grupo=/);
+  // A lei vem primeiro, mesmo vencendo depois da pergunta.
+  const artigos = saida.indexOf("Artigos para reler");
+  const depois = saida.indexOf("Depois, o que testa a leitura");
+  assert.ok(artigos > 0 && depois > artigos);
+  const itens = [...saida.matchAll(/data-fila-item="([^"]+)"/g)].map(
+    (m) => m[1],
+  );
+  assert.equal(itens.length, 2 + novas);
+  assert.match(itens[0], /@/);
+  assert.equal(itens[1], p.id);
+  assert.match(saida, />Prioridade</);
+  assert.match(saida, /\d+ pendentes/);
+  assert.doesNotMatch(saida, /vencidos</);
   const progresso = tela(db, "Progresso", contexto());
   const acoes = progresso.slice(progresso.indexOf('id="acoes"'));
   assert.match(acoes, /Próximas ações/);

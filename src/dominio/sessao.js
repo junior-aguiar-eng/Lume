@@ -87,9 +87,18 @@ export function filaDeRevisao(
     if (registro && registro.card.dueAt <= now)
       itens.push([chaveDoContraste(item.contraste), registro.card.dueAt]);
   }
+  // A lei vem primeiro (R08, protótipo 3.0): os artigos para reler, depois o
+  // que testa a leitura, cada grupo pela ordem de vencimento; por fim, as
+  // perguntas novas do capítulo lido (R04).
+  const grupo = ([id]) => (ehArtigo(id) ? 0 : 1);
   return [
     ...itens
-      .sort(([a, va], [b, vb]) => va - vb || (a < b ? -1 : a > b ? 1 : 0))
+      .sort(
+        (a, b) =>
+          grupo(a) - grupo(b) ||
+          a[1] - b[1] ||
+          (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0),
+      )
       .map(([id]) => id),
     ...perguntasNovas(db, perguntas, dispositivos),
   ];

@@ -54,7 +54,6 @@ import {
   instalarCerebroConceitual,
 } from "./interface/mapa-instituto.js";
 import { LIMITE_RESULTADOS_LEI, temaDoArtigo } from "./interface/tela-lei.js";
-import { instalarAbas } from "./interface/tela-revisar.js";
 import {
   caderno,
   cadernoDePontosCriticos,
@@ -152,7 +151,6 @@ let db,
   },
   notaStatus = null,
   retornoLei,
-  abaRevisar = "todos",
   limiteResultados = LIMITE_RESULTADOS_LEI,
   etapaDoMapa,
   visaoDoMapa = "conceitos",
@@ -265,32 +263,6 @@ const remissoes = instalarRemissoes(document, catalogo, {
   aoEspelhar: espelharArtigo,
 });
 instalarCerebroConceitual(main);
-instalarAbas(
-  main,
-  async (aba, acaoIr) => {
-    abaRevisar = aba;
-    if (!emRodada() || !acaoIr || interagindo || falhas.ativa() || !db?.sessao)
-      return;
-    const acao = {
-      nome: acaoIr,
-      itemId: db.sessao.perguntaId,
-      focarAba: aba,
-    };
-    interagindo = true;
-    try {
-      await confirmarRascunho();
-      await executar(acao);
-      falhas.limpar();
-    } catch (erro) {
-      falhas.mostrar(erro, acao);
-    } finally {
-      interagindo = false;
-      if (retornoPendente && !falhas.ativa()) await aplicarRetorno();
-    }
-  },
-  () => !interagindo && !falhas.ativa(),
-);
-
 const agenda = criarAgenda({
   main,
   revisarAgora,
@@ -324,7 +296,6 @@ function conteudo(now) {
     laboratorio: laboratorio.estado,
     lente: lenteLei,
     retornoLei,
-    abaRevisar,
     limiteResultados,
     filtrosDeGrifos,
     etapaDoMapa,
@@ -1228,15 +1199,6 @@ async function executar(acao) {
       focarDestino();
     }
   } else {
-    if (
-      nome === "revisar" ||
-      nome.startsWith("iniciar-revisao/") ||
-      nome === "fim" ||
-      nome === "fim-revisar" ||
-      nome === "fim-lei" ||
-      nome === "fim-retomar"
-    )
-      abaRevisar = "todos";
     const proximo = globalThis.structuredClone(db);
     const unidade =
       nome === "ler"
@@ -1277,11 +1239,7 @@ async function executar(acao) {
       );
     } else if (!retornoPendente) {
       render(nome.startsWith("ir-secao/") || nome.startsWith("ir-caso/"));
-      if (acao.focarAba)
-        main
-          .querySelector(`#aba-fila-${acao.focarAba}`)
-          ?.focus({ preventScroll: true });
-      else focarDestino(nome);
+      focarDestino(nome);
     }
   }
 }
