@@ -1,10 +1,12 @@
 import { Rating } from "ts-fsrs";
 import { ehPontoCritico, retencao } from "./revisao.js";
 import { artigosAgendados, estadoDoArtigo } from "./revisao-artigos.js";
-import { casosIntegrados, estadoDoCaso } from "./revisao-casos.js";
+import { casosIntegrados, ehCaso, estadoDoCaso } from "./revisao-casos.js";
+import { ehArtigo } from "./sessao.js";
 import {
   contrastesAgendados,
   contrastesDoAcervo,
+  ehContraste,
   estadoDoContrasteSalvo,
 } from "./revisao-contrastes.js";
 import {
@@ -60,7 +62,10 @@ export function ritmoDeEstudo(db, now, dias = 7) {
 
 // Vencimentos dos próximos `dias` dias locais, somando perguntas, artigos e
 // casos integrados. O que já venceu fica à parte, em `atrasados`.
-export function cargaUnificada(db, catalogo, now, dias) {
+// Com `fila` (a fila de Revisar, a mesma do selo do cabeçalho), a coluna
+// "Agora" conta essa fila, perguntas novas dos capítulos lidos incluídas, em
+// vez dos cartões vencidos; os dias seguintes não mudam.
+export function cargaUnificada(db, catalogo, now, dias, fila) {
   const inicio = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const lista = Array.from({ length: dias }, (_, i) => {
     const data = new Date(
@@ -108,6 +113,20 @@ export function cargaUnificada(db, catalogo, now, dias) {
   }
   for (const { contraste } of contrastesAgendados(db, catalogo))
     somar("contrastes", estadoDoContrasteSalvo(db, contraste)?.card?.dueAt);
+  if (fila) {
+    for (const tipo of Object.keys(atrasados)) atrasados[tipo] = 0;
+    for (const id of fila) {
+      const tipo = ehArtigo(id)
+        ? "artigos"
+        : ehCaso(id)
+          ? "casos"
+          : ehContraste(id)
+            ? "contrastes"
+            : "perguntas";
+      atrasados[tipo]++;
+      atrasados.total++;
+    }
+  }
   const maximo = Math.max(1, atrasados.total, ...lista.map((d) => d.total));
   return {
     dias: lista,

@@ -407,6 +407,6 @@ A onda refaz a interface por subtração, tela a tela, na ordem do caminho princ
 | R07  | 6    | Laboratório                                            | Concluída | Seletor em blocos, contador − +, Ocultar valores para prever, Por quê?; saem a fileira, Arriscar antes de ver e o palpite · `npm run verify` verde      |
 | R08  | 6    | Revisar                                                | Concluída | Fila com Artigos para reler primeiro e depois o que testa a leitura, tipo em cada item, contagem de pendentes; saem as abas · `npm run verify` verde    |
 | R09  | 6    | Progresso                                              | Concluída | Quatro indicadores, Reler agora, Domínio por artigo, Por que você erra, 7 e 14 dias; cópia e retenção em Ajustes · `npm run verify` verde               |
-| R10  | 6    | Auditoria do registro                                  | Concluída | Saem vade-mécum, desempenho, dificuldades, data da prova e agendamento; hoje = colunas do gráfico; CSS e data-a sem órfãos · `npm run verify` verde     |
+| R10  | 6    | Auditoria do registro                                  | Concluída | Saem vade-mécum, desempenho, dificuldades, data da prova e agendamento; hoje = selo de Revisar; CSS e data-a sem órfãos · `npm run verify` verde        |
 
 **Ordem de execução.** `E13 → E14` e `E15` (independentes entre si) `→ E16 → E17` e `E18` (esta também exige a ficha 1b) `→ E19`, antes de `E09–E12`. A branch de cada fase parte da `main` com a anterior fundida; se não estiver, avisar e declarar a dependência.

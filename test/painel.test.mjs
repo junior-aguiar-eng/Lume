@@ -13,6 +13,8 @@ import {
 import { avaliar } from "../src/dominio/revisao.js";
 import { avaliarArtigo } from "../src/dominio/revisao-artigos.js";
 import { avaliarCaso, casosIntegrados } from "../src/dominio/revisao-casos.js";
+import { contrastesDoAcervo } from "../src/dominio/revisao-contrastes.js";
+import { filaDeRevisao } from "../src/dominio/sessao.js";
 import { tela } from "../src/interface/telas.js";
 
 const ler = (padrao) =>
@@ -283,7 +285,7 @@ test("E02: cargaUnificada ignora revisões de artigos obsoletas", async () => {
   assert.equal(carga.total, 0);
 });
 
-test("R10: o “hoje” do Progresso soma as mesmas colunas do gráfico de 14 dias", async () => {
+test("R10: o “hoje” do Progresso e a coluna Já contam a mesma fila do selo de Revisar", async () => {
   const db = vazio();
   const [p, q] = catalogo.perguntas;
   db.cards[p.id] = (await avaliar(undefined, Rating.Again, dias(-3))).card;
@@ -296,9 +298,23 @@ test("R10: o “hoje” do Progresso soma as mesmas colunas do gráfico de 14 di
       dias(-5),
     ),
   );
-  const carga = cargaUnificada(db, catalogo, agora, 14);
-  const esperado = carga.atrasados.total + carga.dias[0].total;
-  assert.ok(esperado > 0);
+  const fila = filaDeRevisao(
+    db,
+    catalogo.perguntas,
+    catalogo.dispositivos.values(),
+    agora,
+    casosIntegrados(catalogo),
+    contrastesDoAcervo(catalogo),
+  );
+  const esperado = fila.length;
+  // As perguntas novas do artigo lido entram na fila sem cartão.
+  assert.ok(fila.some((id) => !id.includes("@") && !db.cards[id]));
+  const carga = cargaUnificada(db, catalogo, agora, 14, fila);
+  assert.equal(carga.atrasados.total, esperado);
+  assert.ok(
+    carga.atrasados.total >
+      cargaUnificada(db, catalogo, agora, 14).atrasados.total,
+  );
   const progresso = tela(
     db,
     "Progresso",

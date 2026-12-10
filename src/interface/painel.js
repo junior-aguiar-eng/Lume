@@ -51,8 +51,8 @@ export function cargaEmBarras(carga, compacto = false) {
       ),
     ),
   ];
-  const resumo = `<p class="carga-resumo">Total previsto: <strong>${plural(carga.total, "item", "itens")}</strong>${carga.atrasados.total ? ` (${plural(carga.atrasados.total, "já vencido", "já vencidos")} agora)` : ""}.</p>`;
-  const legenda = `<ul class="carga-legenda" aria-hidden="true"><li><i class="legenda-agora"></i>Agora (já vencidos)</li><li><i class="legenda-futuro"></i>Previstos nos próximos dias (perguntas, artigos, casos e contrastes)</li></ul>`;
+  const resumo = `<p class="carga-resumo">Total previsto: <strong>${plural(carga.total, "item", "itens")}</strong>${carga.atrasados.total ? ` (${plural(carga.atrasados.total, "pendente", "pendentes")} agora)` : ""}.</p>`;
+  const legenda = `<ul class="carga-legenda" aria-hidden="true"><li><i class="legenda-agora"></i>Agora (pendentes em Revisar)</li><li><i class="legenda-futuro"></i>Previstos nos próximos dias (perguntas, artigos, casos e contrastes)</li></ul>`;
   return `${resumo}<ol class="carga-barras" aria-label="Revisões por dia">${colunas.join("")}</ol>${legenda}`;
 }
 

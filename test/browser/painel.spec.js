@@ -130,7 +130,7 @@ test("depois da 1ª unidade, Hoje fica nas linhas do protótipo e a carga com le
   ).toContainText("Próxima revisão em");
   await botao(page, "Progresso").click();
   await expect(page.locator(".carga-legenda")).toContainText(
-    "Agora (já vencidos)",
+    "Agora (pendentes em Revisar)",
   );
   await expect(page.locator(".carga-resumo")).toContainText("Total previsto:");
 });

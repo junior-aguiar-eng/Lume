@@ -1,5 +1,8 @@
 import { indicadores } from "../dominio/indicadores.js";
 import { notas } from "../dominio/revisao.js";
+import { casosIntegrados } from "../dominio/revisao-casos.js";
+import { contrastesDoAcervo } from "../dominio/revisao-contrastes.js";
+import { filaDeRevisao } from "../dominio/sessao.js";
 import { html, btn, data } from "./elementos.js";
 
 import { cabecalhoDaPagina } from "./esqueleto.js";
@@ -251,9 +254,18 @@ export function painelProgresso(db, catalogo, demonstracao, now, copia) {
       : "Nenhuma cópia de segurança exportada",
     demonstracao,
   });
-  // "hoje" soma as mesmas colunas do gráfico: já vencidos e o dia corrente.
-  const carga = cargaUnificada(db, catalogo, now, 14);
-  const hoje = carga.atrasados.total + (carga.dias[0]?.total ?? 0);
+  // "hoje" é a mesma fila do selo de Revisar (perguntas novas dos capítulos
+  // lidos incluídas), e é ela que a coluna "Já" do gráfico mostra.
+  const fila = filaDeRevisao(
+    db,
+    catalogo.perguntas,
+    catalogo.dispositivos.values(),
+    now,
+    casosIntegrados(catalogo),
+    contrastesDoAcervo(catalogo),
+  );
+  const carga = cargaUnificada(db, catalogo, now, 14, fila);
+  const hoje = fila.length;
   const quatorze = `<p class="carga-hoje">hoje: <strong>${hoje}</strong></p>${cargaEmBarras(carga, true)}`;
   return (
     cabecalho +
