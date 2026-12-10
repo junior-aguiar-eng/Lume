@@ -482,7 +482,7 @@ test.describe("leitura em celular", () => {
     await expect(titulo(page)).toHaveText("Revisar");
     await expect(
       page.locator('.revisar-fila [data-fila-item="' + chaveA + '"]'),
-    ).toContainText("Artigo");
+    ).toContainText("Prioridade");
     await botao(page, "Iniciar revisões").tap();
     await expect(
       page.getByRole("heading", { name: "Item 1 de 1" }),
