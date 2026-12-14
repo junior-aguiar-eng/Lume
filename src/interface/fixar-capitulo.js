@@ -125,7 +125,8 @@ export function telaDoCaso(db, catalogo, instituto, d, estado, now) {
       (avaliavel && estado.porque
         ? `<div class="lei-caso-motivo lei-caso-resultado" role="group" aria-labelledby="titulo-motivo" data-motivo>
             <h4 id="titulo-motivo">Por quê?</h4>
-            ${motivos.map(([chave, rotulo]) => `<button type="button" data-a="instituto-caso-motivo/${chave}">${rotulo}</button>`).join("")}</div>`
+            ${motivos.map(([chave, rotulo]) => `<button type="button" data-a="instituto-caso-motivo/${chave}">${rotulo}</button>`).join("")}
+            <button type="button" class="lei-caso-pular" data-a="instituto-caso-motivo/pular">Pular</button></div>`
         : avaliavel
           ? `<div class="lei-caso-acoes lei-caso-resultado" role="group" aria-label="Como foi no quesito ${i + 1}">
             <button type="button" class="main" data-a="instituto-caso-acerto">Acertei</button>

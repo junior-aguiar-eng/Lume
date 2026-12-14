@@ -124,6 +124,7 @@ test("V22 (R06): o caso do capítulo segue quesito a quesito e registra como na 
     "Não sabia o artigo",
     "Não liguei a outra norma",
     "Apliquei errado",
+    "Pular",
   ]);
   await expect(porque.getByRole("button").first()).toBeFocused();
   await expect(botao(page, "Acertei")).toHaveCount(0);
@@ -174,6 +175,42 @@ test("V22 (R06): o caso do capítulo segue quesito a quesito e registra como na 
   expect(depois.sessao).toEqual(antes.sessao);
   expect(depois.conclusoes ?? []).toEqual([]);
   expect(erros).toEqual([]);
+});
+
+test("V26 (E19): errar e pular o motivo grava o erro sem motivo", async ({
+  page,
+}) => {
+  await page.goto("/#/lei");
+  await abrirSucessoes(page, { ir: false });
+  await page
+    .getByRole("button", { name: /Da Aceitação e Renúncia da Herança/ })
+    .click();
+  await page
+    .locator('[data-caso$="/sucessoes.caso.guarda-e-silencio"]')
+    .click();
+  const posicao = page.locator("[data-caso-posicao]");
+  const porque = page.getByRole("group", { name: "Por quê?" });
+  for (const n of [1, 2]) {
+    await expect(posicao).toHaveText(`Quesito ${n} de 2`);
+    await botao(page, "Responda de cabeça e confira").click();
+    await botao(page, "Errei").click();
+    await porque.getByRole("button", { name: "Pular" }).click();
+  }
+  await expect
+    .poll(async () => (await lerBanco(page)).estado.casos.length)
+    .toBe(1);
+  const [evento] = (await lerBanco(page)).estado.casos;
+  expect(evento).toMatchObject({
+    casoId: "sucessoes.caso.guarda-e-silencio",
+    acerto: false,
+  });
+  expect(evento.motivos).toBeUndefined();
+  // O Progresso conta o caso errado e não inventa motivo.
+  await page.goto("/#/progresso");
+  await expect(page.locator("#indicadores")).toContainText("0 de 1");
+  await expect(page.locator("#motivos")).toContainText(
+    "Quando você errar um quesito de caso",
+  );
 });
 
 test.describe("320 px", () => {
